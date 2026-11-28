@@ -1,6 +1,6 @@
 # T07 — Faktų konflikto klausimas be vidinių reikšmių
 
-**Būsena:** planuojama · **Šaka:** `fix/evidence-conflict-wording` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
+**Būsena:** vykdoma · **Šaka:** `fix/evidence-conflict-wording` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
 
 ## Tikslas
 Kai klientas prieštarauja tam, ką sakė anksčiau, agentas klausia aiškiai lietuviškai, be vidinių reikšmių,
