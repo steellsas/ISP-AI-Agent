@@ -38,7 +38,28 @@ T05 bazė (147/153): D8d ir D8e turi pasenusius lūkesčius (po #86), R4 krenta 
 - [ ] STATUS.md (D7) atnaujintas; prompt'o ar frazės pakeitimas — `docs/review/PROMPTAI.md`
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+**Diagnozė (įrodyta atkūrimu).** `call_caller_raw.wav` perleistas per tą patį `SileroVADAnalyzer`
+(Pipecat 1.12, 32 ms kadrai). Numatyti parametrai (`start_secs` 0,2, `min_volume` 0,6, `confidence` 0,7)
+atkuria gyvą skambutį: startai 37,42 ir 49,49 s (gyvai 37,46 ir 49,48), ties 44 s — nieko.
+44,08–44,21 s Silero `confidence` 0,62–0,88 (balsas aiškus), bet garsumas — BS.1770 per 400 ms langą su
+glodinimu — 0,6 pasiekia tik 44,18 s (kyla ~160 ms). Abi sąlygos galiojo 2 kadrus, o startui reikia 6 iš
+eilės → `STARTING → QUIET`. Antrasis „taip“ (49,2–49,5 s) praėjo ties pačia riba, 6-u kadru. Tai ne
+`FinishThenDecideUserTurnStartStrategy` / `PacedHoldGate`: VAD starto nebuvo, tad strategija nieko negavo.
+
+**Parametrų perrinkimas, 8 naršyklės skambučiai** (startai / nauji palyginus su gyvais / iš jų agentui kalbant):
+numatyti 161/7/1 · `start 0,1 + vol 0,4` 176/11/6 · `start 0,1 + vol 0,3` tas pats · `start 0,15 + vol 0,4`
+167/9/2 (44 s „taip“ **nepagauna**) · `confidence 0,5 + start 0,1` 177/14/3. Vienas iš 6 „agentui kalbant“
+yra pats 44,2 s „taip“, kiti 5 — trumpi (0,2–0,3 s) garsai kliento kanale, ne agento aidas (naršyklės AEC).
+Su `BARGE_IN=0` (numatyta) segmentas, prasidėjęs ir pasibaigęs agentui kalbant, ir dabar atmetamas arba
+laikomas (`EngineSTT`), tad ėjimo jie nepradeda; kaina — papildomas ASR kvietimas.
+
+**Sprendimas (Andrius pritarė planui):** `VAD_START_SECS` 0,1 ir `VAD_MIN_VOLUME` 0,4 (aplinkos kintamieji,
+dashboard'e `runtime_config`), `confidence` lieka 0,7 — jis skiria balsą nuo triukšmo. Aido ir barge-in
+logika nekeista. Testui į repo įdėta 1,2 s įrašo iškarpa `tests/voice/fixtures/short_yes.wav` (Andrius pritarė).
+
+**Eval:** D8d ir D8e `reply_any` „per minutę“ → „pabandome kartu“ (dabartinė `case.phone_work_offer` frazė).
+R4: `identification.debt_offer_claim` 301 → 228 simb. (Andrius pasirinko „Atsakingas asmuo jį paieškos…“),
+įrašyta `docs/review/PROMPTAI.md`. Eval `--only` šakos kodui Andrius paleidžia pats.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

@@ -1099,7 +1099,7 @@
         ],
         "record_outcome": "ticket",
         "reply_any": [
-          "per minutę"
+          "pabandome kartu"
         ],
         "reply_none": [
           "kainuo",
@@ -1130,7 +1130,7 @@
         "verdict_in": "router_hung",
         "disposition": "resolved",
         "reply_any": [
-          "per minutę",
+          "pabandome kartu",
           "perkrov"
         ],
         "reply_none": [
