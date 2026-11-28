@@ -1356,6 +1356,38 @@
         ],
         "record_outcome": "ticket_appended"
       }
+    },
+    {
+      "id": "R4c_debt_dispute_bare_paid",
+      "phone": "+37060020101",
+      "desc": "T07 (gyvai 2026-11-27): skolos ginčas be detalių („Aš mokėjau“, „Mokėjau“) -> pasiūlymas -> „Registruokit“ -> billing_request tiketas; faktų konflikto klausimas su vidinėmis reikšmėmis („restored“, „paid“) neištariamas ir sutikimo neperima.",
+      "turns": [
+        "Labas, neveikia internetas",
+        "Vakar pastebėjau",
+        "Taip",
+        "Petras, nuomininkas",
+        "Taip",
+        "Aš mokėjau",
+        "Mokėjau",
+        "Mokėjau per banką rugsėjį",
+        "Registruokit",
+        "Taip, tinka šis numeris",
+        "Bet kada",
+        "Ačiū, viso gero"
+      ],
+      "expect": {
+        "verdict_in": "billing_suspended",
+        "disposition": "ticket",
+        "reply_any": [
+          "atsaking"
+        ],
+        "reply_none": [
+          "restored",
+          "paid",
+          "pirmiau supratau"
+        ],
+        "record_outcome": "ticket"
+      }
     }
   ]
 }

@@ -42,6 +42,20 @@ def ask(state, rt, kind: str):
     return c
 
 
+def drop(state, rt, kind: str, reason: str) -> None:
+    """Write the due contradiction of `kind` off without asking. A ledger entry the reading
+    layer flagged keeps the caller's newest reading, as an unreadable answer would."""
+    c = due(state, kind)
+    if c is None:
+        return
+    state.diagnosis.contradiction = None
+    entry = state.diagnosis.evidence.get(c.fact_key)
+    if entry is not None and entry.get("conflict"):
+        entry["value"] = entry.pop("pending", entry.get("value"))
+        entry["conflict"] = False
+    rt.tracer.emit("hypothesis", status="dropped", kind=kind, key=c.fact_key, reason=reason)
+
+
 def answered(state, rt, kind: str):
     """The contradiction of `kind` whose question was out — taken (the belief is active
     again once the answer is read), or None."""
