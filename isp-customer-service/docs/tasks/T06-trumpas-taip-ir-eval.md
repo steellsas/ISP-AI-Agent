@@ -1,6 +1,6 @@
 # T06 — Trumpas „taip“ ir eval lūkesčiai
 
-**Būsena:** planuojama · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
+**Būsena:** vykdoma · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
 
 ## Tikslas
 1. Trumpas „taip“ / „ne“ užfiksuojamas iš pirmo karto, net kai pasakytas agento sakinio gale.
