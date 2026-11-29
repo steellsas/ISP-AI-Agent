@@ -276,6 +276,7 @@ class TestAnswers:
             ("Mirksi", {"lights": "blinking"}, "blinking"),
             ("Nežinau", None, "off"),
             ("O kam jums to reikia?", None, "off"),
+            ("Nenoriu atsakinėti", None, "off"),
             ("Viso gero", None, "off"),
         ],
     )
@@ -292,3 +293,26 @@ class TestAnswers:
         assert {"on", "off", settled} <= set(state.diagnosis.conflicts_settled["lights"])
         plan = plan_reply(state, rt, text)
         assert plan is None or plan.rule != CONFLICT_RULE
+
+    def test_a_hang_up_while_it_is_out_still_leaves_the_call_record(self, db_connection, tmp_path):
+        from adapters.tracing.jsonl_tracer import JsonlFileTracer
+        from agent.call_record.finalizer import finalize
+
+        from tests.calls import make_agent
+
+        agent = make_agent(
+            "+37000000000", tracer=JsonlFileTracer("conflict-hangup", trace_dir=tmp_path)
+        )
+        state, rt = agent.state, agent.runtime
+        state.intake.problem_type = "internet_down"
+        _doubt(state, rt, "lights", "on", "off")
+        hypothesis.ask(state, rt, "conflict")
+
+        finalize(state, rt, transport_end="client_closed")
+
+        with db_connection.cursor() as cur:
+            cur.execute(
+                "SELECT outcome FROM conversations WHERE session_id = ?", ("conflict-hangup",)
+            )
+            rows = [dict(r) for r in cur.fetchall()]
+        assert [r["outcome"] for r in rows] == ["abandoned"]
