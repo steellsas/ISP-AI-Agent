@@ -183,11 +183,9 @@ def _contradiction(state: Any, rt: Any, signal: Signal) -> None:
 
 
 def _contradiction_unfit(state: Any, key: str, entry: dict, value: Any) -> str | None:
-    """Why a contradiction signal is not one the caller can be asked about, or None.
-
-    The analyst reads the whole call and maps any clash onto some ledger key: live, „Mokėjau"
-    became `restored` = „paid" — a value that fact cannot take, so the question had no words.
-    """
+    """Why a contradiction signal is not one the caller can be asked about, or None: a value
+    the fact cannot take has no words to ask with, and a value the caller already weighed in
+    an answered contradiction question is not asked twice."""
     from ..fact_catalog import client_facts
 
     known = client_facts().get(key)

@@ -1,8 +1,5 @@
-"""The fact-contradiction question (D-05, T07): said in the caller's words or not at all, and
-never over another question the caller is answering.
-
-Live 2026-11-27 (debt dispute): „Norėčiau patikslinti dėl „restored“: pirmiau supratau
-„neturite“, o dabar — „paid“" — and the same question took the turn of „Registruokit"."""
+"""The fact-contradiction question (D-05): said in the caller's words or not at all, and never
+over another question the caller is answering."""
 
 import re
 

@@ -563,8 +563,8 @@ def _conflict_words(state: Any, rt: Any) -> str | None:
     """„Pirmiau supratau, kad …, o dabar — kad … Kaip yra iš tiesų?" — or None.
 
     The question is asked only when both readings have the fact's own prepared words and the
-    caller is not answering another engine question. Otherwise the contradiction is written
-    off: live, the question spoke „restored" / „paid" and took the turn of „Registruokit"."""
+    caller is not answering another engine question; otherwise the contradiction is written
+    off, so no internal name is spoken and no awaited answer is taken over."""
     from ...contract.locale import phrase
     from .. import hypothesis
     from .case_rule import fact_words
