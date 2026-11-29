@@ -1,7 +1,7 @@
-"""A short „taip“ / „ne“ said as the agent ends its question is heard the first time (T06).
+"""A short „taip“ / „ne“ said as the agent ends its question is heard the first time.
 
-`fixtures/short_yes.wav` is 1.2 s of the caller track of the live call 2026-11-27 15:43
-(43.4–44.6 s): the agent's „Ar teisingai?“ ends, the caller says „taip“ (~0.2 s)."""
+`fixtures/short_yes.wav` is 1.2 s of a live call's caller track: the agent's „Ar teisingai?“
+ends, the caller says „taip“ (~0.2 s)."""
 
 from __future__ import annotations
 
@@ -48,7 +48,8 @@ def test_with_pipecat_defaults_the_short_yes_was_lost():
     """The live call: no `vad_start`, the caller had to say it again 5 s later."""
     from pipecat.audio.vad.vad_analyzer import VADParams
 
-    assert not _starts_a_segment(VADParams(stop_secs=0.2))
+    old = VADParams(confidence=0.7, start_secs=0.2, stop_secs=0.2, min_volume=0.6)
+    assert not _starts_a_segment(old)
 
 
 def test_the_vad_thresholds_come_from_the_environment(monkeypatch):
@@ -88,3 +89,23 @@ def test_the_turn_after_the_short_answer_starts_at_once(monkeypatch, barge):
     gate = FakeGate(busy=False)
     first, _, started, _ = run_strategy(gate, FakeTracker(ASKED, False), "Mano vardas Tomas")
     assert first == ProcessFrameResult.STOP and started == [True] and gate.calls == []
+
+
+@pytest.mark.parametrize("said", ["Taip.", "Ne."])
+def test_a_short_answer_wholly_over_the_question_reaches_the_engine(monkeypatch, said):
+    """Said and ended while the agent still speaks: kept and handed over once it stops."""
+    import asyncio
+
+    from tests.voice.test_held_words import Call
+
+    call = Call(monkeypatch, ASKED, said)
+    call.stt._tracker = FakeTracker(ASKED, True)  # „Ar …?“: a yes/no question
+
+    async def go():
+        await call.say()
+        assert call.heard == [] and call.held() == []
+        await call.agent_stops()
+        await asyncio.sleep(0.05)
+
+    asyncio.run(go())
+    assert call.verdicts() == ["held"] and call.held() == [(said, True)]

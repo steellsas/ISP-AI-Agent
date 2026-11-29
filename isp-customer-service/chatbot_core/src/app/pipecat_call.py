@@ -678,7 +678,7 @@ def vad_params() -> VADParams:
 
     The voice must last `start_secs` with both Silero confidence and the smoothed loudness
     over their thresholds. The loudness is a 400 ms window, so it climbs for ~160 ms after a
-    word begins: with Pipecat's 0.2 s / 0.6 a 0.2 s „taip“ never started a segment (T06).
+    word begins: with Pipecat's 0.2 s / 0.6 a 0.2 s „taip“ never started a segment.
     Confidence stays at Pipecat's 0.7: it is what tells a voice from room noise."""
     return VADParams(
         start_secs=float(os.environ.get("VAD_START_SECS", "0.1")),

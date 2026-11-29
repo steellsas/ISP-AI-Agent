@@ -230,7 +230,7 @@ SCHEMA: list[dict[str, Any]] = [
         "kind": "env",
     },
     {
-        # A 0.2 s „taip“ needs both (T06): the loudness window climbs ~160 ms per word.
+        # A 0.2 s „taip“ needs both: the loudness window climbs ~160 ms per word.
         "key": "VAD_START_SECS",
         "label": "Pipecat: kiek balso reikia segmento pradžiai, s",
         "options": ["0.1", "0.15", "0.2"],
