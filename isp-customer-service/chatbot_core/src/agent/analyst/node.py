@@ -195,7 +195,7 @@ def _contradiction_unfit(state: Any, key: str, entry: dict, value: Any) -> str |
         return "value_unknown"
     if str(value) == str(entry.get("value")):
         return "same_value"
-    if key in state.diagnosis.conflicts_settled:
+    if str(value) in state.diagnosis.conflicts_settled.get(key, ()):
         return "already_settled"
     return None
 

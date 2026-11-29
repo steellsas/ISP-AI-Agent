@@ -138,11 +138,31 @@ class TestAnalystGate:
     def test_a_settled_fact_is_not_raised_again(self, make_state, make_runtime):
         state, rt = _identified(make_state), make_runtime()
         state.diagnosis.evidence["lights"] = {"value": "on", "source": "client", "turn": 1}
-        state.diagnosis.conflicts_settled = ["lights"]
+        state.diagnosis.conflicts_settled = {"lights": ["off", "on"]}
 
         apply(state, rt, [_signal(fact_key="lights", value="off")])
 
         assert state.diagnosis.contradiction is None
+
+    def test_a_new_value_after_a_settled_one_is_a_new_contradiction(self, make_state, make_runtime):
+        state, rt = _identified(make_state), make_runtime()
+        state.diagnosis.evidence["lights"] = {"value": "on", "source": "client", "turn": 1}
+        state.diagnosis.conflicts_settled = {"lights": ["off", "on"]}
+
+        apply(state, rt, [_signal(fact_key="lights", value="blinking")])
+
+        c = state.diagnosis.contradiction
+        assert c is not None and (c.before_value, c.now_value) == ("on", "blinking")
+
+    def test_an_address_correction_forgets_what_was_settled(self, make_state, make_runtime):
+        from agent.decide.rules.identification import reopen_identification
+
+        state, rt = _identified(make_state), make_runtime()
+        state.diagnosis.conflicts_settled = {"lights": ["off", "on"]}
+
+        reopen_identification(state, rt, "Ne, aš iš kito adreso")
+
+        assert state.diagnosis.conflicts_settled == {}
 
     def test_a_real_contradiction_still_puts_the_fact_in_doubt(self, make_state, make_runtime):
         state, rt = _identified(make_state), make_runtime()
@@ -269,6 +289,6 @@ class TestAnswers:
 
         assert state.diagnosis.contradiction is None
         assert state.diagnosis.evidence["lights"]["value"] == settled
-        assert "lights" in state.diagnosis.conflicts_settled
+        assert {"on", "off", settled} <= set(state.diagnosis.conflicts_settled["lights"])
         plan = plan_reply(state, rt, text)
         assert plan is None or plan.rule != CONFLICT_RULE
