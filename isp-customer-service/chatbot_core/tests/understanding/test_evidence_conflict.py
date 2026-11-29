@@ -190,6 +190,40 @@ class TestPrecedence:
         assert plan is None or plan.rule != CONFLICT_RULE
         assert state.diagnosis.contradiction is None
 
+    def test_an_answered_name_check_does_not_hold_back_a_card_contradiction(
+        self, make_state, make_runtime
+    ):
+        from agent.decide.rules.head import name_confirm_answer
+        from agent.decide.rules.reply import _name_confirm_plan
+
+        state, rt = _identified(make_state), make_runtime()
+        state.identity.name_confirm_open = True
+        _name_confirm_plan(state, rt)
+        assert state.dialog.active_question.key == "name_confirm"
+        name_confirm_answer(state, rt, "Taip")
+        _doubt(state, rt, "lights", "on", "off")
+
+        plan = plan_reply(state, rt, "Nedega")
+
+        assert plan.rule == CONFLICT_RULE
+
+    def test_an_answered_holder_check_does_not_hold_back_a_card_contradiction(
+        self, make_state, make_runtime
+    ):
+        from agent.decide.question import register
+        from agent.decide.rules.intake import apply_readings
+
+        state, rt = _identified(make_state), make_runtime()
+        state.identity.holder_clarify_open = state.identity.holder_clarify_asked = True
+        register(state, rt, "ident", "holder_clarify")
+        state.turn.caller_relation_reading = "family"
+        apply_readings(state, rt)
+        _doubt(state, rt, "lights", "on", "off")
+
+        plan = plan_reply(state, rt, "Nedega")
+
+        assert plan.rule == CONFLICT_RULE
+
 
 class TestAnswers:
     """Every answer to the asked question settles it, and the next turn does not ask again."""

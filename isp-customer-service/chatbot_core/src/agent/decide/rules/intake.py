@@ -37,6 +37,9 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
     state.turn.perception_step = None  # nor the model's step label taken from it
     s.identity.holder_clarify_open = False
     s.identity.holder_clarify_asked = False
+    from ..question import clear as _q_clear
+
+    _q_clear(state, rt, "holder_clarify")
     # The same answer often CORRECTS the name: live 2026-09-30 the caller said „Ne, mano vardu
     # Giedrius" and heard „Gedriau" for the rest of the call — the name question was already
     # closed, so nothing was listening. A name given here wins over what was misheard.
