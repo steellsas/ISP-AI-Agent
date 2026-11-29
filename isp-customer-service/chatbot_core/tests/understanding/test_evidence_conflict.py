@@ -10,6 +10,7 @@ import pytest
 from agent.analyst.node import apply
 from agent.analyst.signals import Signal
 from agent.decide import hypothesis
+from agent.decide.rules.case_rule import fact_words
 from agent.decide.rules.reply import plan_reply
 from agent.fact_catalog import client_facts
 
@@ -60,14 +61,18 @@ class TestWording:
         state, rt = _identified(make_state), make_runtime()
         _doubt(state, rt, key, before, now)
 
+        a, b = fact_words(key, before), fact_words(key, now)
+
         plan = plan_reply(state, rt, "Ne, jau kitaip")
 
-        if plan is None or plan.rule != CONFLICT_RULE:
+        if not a or not b or a == b:
+            assert plan is None or plan.rule != CONFLICT_RULE
             assert state.diagnosis.contradiction is None  # written off, not left hanging
             return
+        assert plan is not None and plan.rule == CONFLICT_RULE, (key, before, now)
         text = plan.say.text or ""
         for raw in {key, before, now}:
-            if re.fullmatch(r"[a-z_]+", raw) and raw not in ("on", "off"):
+            if re.fullmatch(r"[a-z_]+", raw):
                 assert not re.search(rf"\b{re.escape(raw)}\b", text), (raw, text)
         assert "{" not in text
 
