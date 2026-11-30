@@ -38,6 +38,10 @@ _HALLUCINATION_MARKERS = (
     "продолжение следует",
 )
 
+# Whisper's sentence on a short phone-line noise: „Atsiprašau, kad jūsų komentavimu būtų
+# įdomi.", „…įvairių komentarių." No caller turn on record says it.
+_HALLUCINATION_PATTERNS = (re.compile(r"^atsiprašau,? kad\b.*\bkoment"),)
+
 
 def compose_prompt(initial: str | None, context: str | None, max_len: int = 800) -> str:
     """Whisper prompt for one turn (VOICE_PLAN V1): the static domain prompt +
@@ -70,6 +74,8 @@ def is_asr_noise(text: str) -> bool:
         return True
     low = stripped.lower()
     if any(marker in low for marker in _HALLUCINATION_MARKERS):
+        return True
+    if any(p.search(low) for p in _HALLUCINATION_PATTERNS):
         return True
     # A URL is never a real spoken answer when reporting no internet.
     if "www." in low or "http" in low:

@@ -57,6 +57,18 @@ laikomas (`EngineSTT`), tad ėjimo jie nepradeda; kaina — papildomas ASR kviet
 dashboard'e `runtime_config`), `confidence` lieka 0,7 — jis skiria balsą nuo triukšmo. Aido ir barge-in
 logika nekeista. Testui į repo įdėta 1,2 s įrašo iškarpa `tests/voice/fixtures/short_yes.wav` (Andrius pritarė).
 
+**Telefono linija (peržiūros radinys 1).** Tie patys įrašai perleisti per seną ir naują VAD, naujos
+atkarpos (nepersidengiančios su senomis) nusiųstos į ASR. Telefonas (28 skambučiai): 46 naujos, iš jų 24
+pavienės (agentas tyli, klientas po jų nekalba). Pagal tekstą ~10 tikrų žodžių („Taip.“ ×6, „Teišk.“ /
+„Teis.“ = „teisingai“, „Dėkui.“, „Dabar.“) ir ~13 fantomų („Herbdyk.“, „Geriausias.“…). Naršyklė (17):
+15 pavienių, ~9 tikri, ~5 fantomai. `is_asr_noise` atmetė 1 iš 75. Variklio bandymas su fantomais
+(pasisveikinimas, „ar galite prieiti“, lemputės, žinia apie skolą): žingsnis nepajuda, veiksmo nėra.
+**Sprendimas (Andrius):** nauji parametrai ir telefono linijai, plius apsaugos: Whisper sakinys
+„Atsiprašau, kad … koment…“ (3 kartai, nė vieno tarp 1735 įrašytų kliento ėjimų) — `is_asr_noise`;
+„teis“ / „teiš“ vardo patikrinime = „taip“ (kitaip „Teišk.“ taptų vardu, kaip #85). Adreso patikrinimas
+neaiškų atsakymą jau perklausia. Variklio taisyklė „neaiškus atsakymas → fiksuotas perklausimas“ —
+siūloma atskira užduotis.
+
 **Eval:** D8d ir D8e `reply_any` „per minutę“ → „pabandome kartu“ (dabartinė `case.phone_work_offer` frazė).
 R4: `identification.debt_offer_claim` 301 → 228 simb. (Andrius pasirinko „Atsakingas asmuo jį paieškos…“),
 įrašyta `docs/review/PROMPTAI.md`. Eval `--only` šakos kodui Andrius paleidžia pats.

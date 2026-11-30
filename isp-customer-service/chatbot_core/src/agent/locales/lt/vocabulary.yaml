@@ -1493,9 +1493,10 @@ caller_not_holder: ["ne sutart", "nesu sudar", "ne aš sudar", "ne as sudar"]
 # The caller names THEMSELVES (a correction of the misheard name), not the holder.
 # #85 (live 2026-11-23: „Teiks." to „Išgirdau — Tomas. Ar teisingai?" became the name „Teiks"):
 # a one-word reply to the name check that is speech's „tiks" / „teisingai" / „tinka" — a yes.
+# On the phone line „teisingai" also comes as „Teišk." / „Teis.".
 # #86: „Gerai, paskambinsiu, kai grįšiu" to „Ar vis tiek registruoti meistrą?" — the call back.
 away_callback_words: ["paskambins", "perskambins", "skambinsiu", "pabandysiu", "grįšiu", "grisiu", "grįžęs", "grizes", "grįžusi"]
-name_check_yes_like: ["tiks", "teik", "tink", "teising", "tesing", "teisink", "taip", "tep"]
+name_check_yes_like: ["tiks", "teik", "tink", "teis", "teiš", "tesing", "taip", "tep"]
 caller_own_name_markers: ["mano vardas", "mano vardu", "vardas mano", "aš esu", "as esu", "mane vadina", "vadinuosi", "mano pavard"]
 caller_plain_yes: ["taip", "aš", "as "]
 # Homework step: consent words; a ticket/technician wish blocks the consent.
