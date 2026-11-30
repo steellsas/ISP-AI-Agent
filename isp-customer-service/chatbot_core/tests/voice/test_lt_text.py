@@ -23,6 +23,8 @@ class TestIsAsrNoise:
             "www.youtube.come",  # the observed live hallucination
             "WWW.YouTube.com",
             "Ačiū, kad žiūrėjote!",
+            "Atsiprašau, kad jūsų komentavimu būtų įdomi.",  # phone-line noise
+            "Atsiprašau, kad šiandien gali būti įvairių komentarių.",
             "...",
             "-",
         ],
@@ -39,6 +41,8 @@ class TestIsAsrNoise:
             "gerai",
             "nu",
             "lemputės dega",
+            "Atsiprašau, kad trukdau — neveikia internetas.",
+            "Norėčiau palikti komentarą",
         ],
     )
     def test_real_speech_kept(self, text):

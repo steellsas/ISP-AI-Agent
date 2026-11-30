@@ -12,6 +12,7 @@ turn runs under the session lock and ends with the same `turn_summary`.
 
 Env: SMART_TURN_STOP_SECS (silence fallback when Smart Turn says “not finished”, default
 1.2 — 2.0 left a caller waiting 1.5 s after a finished “Ne, …”, DELSA §5.4), VAD_STOP_SECS (pause that triggers a Smart Turn check, default 0.2).
+VAD_START_SECS / VAD_MIN_VOLUME (voice needed to start a segment, defaults 0.1 / 0.4, see `vad_params`).
 PHONE_LINE=on (the caller's audio through an 8 kHz G.711 line, `call_audio`).
 ASR_WHOLE_TURN (default on): every VAD segment is transcribed together with the turn so far,
 and the turn's text replaces what the turn had — Whisper never hears half a sentence.
@@ -672,6 +673,20 @@ class PacedHoldGate(FrameProcessor):
                 await self.push_frame(frame)
 
 
+def vad_params() -> VADParams:
+    """Silero VAD for the caller's line.
+
+    The voice must last `start_secs` with both Silero confidence and the smoothed loudness
+    over their thresholds. The loudness is a 400 ms window, so it climbs for ~160 ms after a
+    word begins: with Pipecat's 0.2 s / 0.6 a 0.2 s „taip“ never started a segment.
+    Confidence stays at Pipecat's 0.7: it is what tells a voice from room noise."""
+    return VADParams(
+        start_secs=float(os.environ.get("VAD_START_SECS", "0.1")),
+        stop_secs=float(os.environ.get("VAD_STOP_SECS", "0.2")),
+        min_volume=float(os.environ.get("VAD_MIN_VOLUME", "0.4")),
+    )
+
+
 def barge_in_enabled() -> bool:
     """`BARGE_IN=1` lets the caller interrupt the agent; off (the demo) it always finishes."""
     from agent.contract import limits
@@ -1206,9 +1221,7 @@ def build_call(connection, session, asr, tts_provider, turns, greeting: str | No
     recorder = CallRecorder(session.session_id, line="phone" if phone else "browser")
     engine = EngineProcessor(session, turns, tracker, recorder, gate)
     user_params = LLMUserAggregatorParams(
-        vad_analyzer=SileroVADAnalyzer(
-            params=VADParams(stop_secs=float(os.environ.get("VAD_STOP_SECS", "0.2")))
-        ),
+        vad_analyzer=SileroVADAnalyzer(params=vad_params()),
         user_turn_strategies=UserTurnStrategies(
             start=[FinishThenDecideUserTurnStartStrategy(gate, tracker, session)],
             stop=[

@@ -230,6 +230,21 @@ SCHEMA: list[dict[str, Any]] = [
         "kind": "env",
     },
     {
+        # A 0.2 s „taip“ needs both: the loudness window climbs ~160 ms per word.
+        "key": "VAD_START_SECS",
+        "label": "Pipecat: kiek balso reikia segmento pradžiai, s",
+        "options": ["0.1", "0.15", "0.2"],
+        "scope": "new_calls",
+        "kind": "env",
+    },
+    {
+        "key": "VAD_MIN_VOLUME",
+        "label": "Pipecat: mažiausias balso garsumas (0–1)",
+        "options": ["0.4", "0.3", "0.5", "0.6"],
+        "scope": "new_calls",
+        "kind": "env",
+    },
+    {
         # Analitikas (M5): skaito visą pokalbį ir grąžina tipizuotus signalus.
         # sync — ėjimo pabaigoje, async — fone (balsui), off — išjungtas.
         "key": "ANALYST_MODE",

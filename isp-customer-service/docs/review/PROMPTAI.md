@@ -419,6 +419,20 @@ buvo) ir naujas `ticket.details.phone_amend_unconfirmed` („Klientas paminėjo 
 **Matavimas:** eval `--only` scenarijai su registracija — užduoties faile
 `docs/tasks/T04-numeris-po-registracijos.md`.
 
+### T06 Trumpesnė skolos ginčo frazė (2026-11-28, Andrius pritarė)
+
+**Kas:** `identification.debt_offer_claim` (`locales/lt/phrases.yaml`), tik frazės galas po `{seen}`.
+
+| | Prieš | Po |
+|---|---|---|
+| Tekstas | „Ačiū. {seen} Jūsų nurodyto mokėjimo ({claim}) sistemoje nematau. Galiu perduoti jūsų klausimą atsakingam asmeniui — jis paieškos mokėjimo pagal šiuos duomenis ir jums paskambins. Ar registruoti?“ | „Ačiū. {seen} Jūsų mokėjimo ({claim}) sistemoje nematau. Atsakingas asmuo jį paieškos ir jums paskambins — ar registruoti?“ |
+| Ilgis R4 scenarijuje | 301 simb. (> 280, `reply_len` krenta 3/3) | 228 simb. |
+
+**Kodėl:** balse ilga frazė vargina, o eval R4 krito kiekvieną kartą. Prasmė ta pati: mokėjimo
+nematau, atsakingas asmuo jo ieškos ir paskambins, klausimas „ar registruoti?“.
+
+**Matavimas:** eval `--only R4_debt_dispute_request --runs 3` — užduoties faile
+`docs/tasks/T06-trumpas-taip-ir-eval.md`.
 ### T07 Faktų konflikto klausimas be vidinių reikšmių (2026-11-28, Andrius pritarė planui)
 
 **Kodėl:** gyvas skambutis 2026-11-27 (skolos ginčas) — agentas pasakė „Norėčiau patikslinti dėl

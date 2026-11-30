@@ -41,12 +41,13 @@ def test_a_street_is_not_a_name(call):
     assert c.identity.caller_name is None
 
 
-def test_teiks_is_a_yes(call):
+@pytest.mark.parametrize("said", ["Teiks.", "Teišk.", "Teis."])
+def test_teiks_is_a_yes(call, said):
     c = call(TOMAS)
     c.say("Neveikia internetas")
     c.say("Taip")
     c.say("Tomas mano vardas.")
-    c.say("Teiks.")
+    c.say(said)
     assert c.identity.caller_name == "Tomas"
     assert not c.identity.holder_clarify_open
 

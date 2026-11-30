@@ -1099,7 +1099,7 @@
         ],
         "record_outcome": "ticket",
         "reply_any": [
-          "per minutę"
+          "pabandome kartu"
         ],
         "reply_none": [
           "kainuo",
@@ -1112,7 +1112,7 @@
     {
       "id": "D8e_technician_requested_then_tries",
       "phone": "+37060020112",
-      "desc": "Andrius 2026-10-14: prašo meistro, bet po pasiūlymo „padarytume kartu per minutę“ sutinka pabandyti — perkrauna, veikia, išspręsta be tiketo.",
+      "desc": "Andrius 2026-10-14: prašo meistro, bet po pasiūlymo „pabandome kartu dabar?“ sutinka pabandyti — perkrauna, veikia, išspręsta be tiketo.",
       "turns": [
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
@@ -1130,7 +1130,7 @@
         "verdict_in": "router_hung",
         "disposition": "resolved",
         "reply_any": [
-          "per minutę",
+          "pabandome kartu",
           "perkrov"
         ],
         "reply_none": [
