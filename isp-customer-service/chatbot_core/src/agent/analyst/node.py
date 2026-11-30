@@ -172,10 +172,30 @@ def _contradiction(state: Any, rt: Any, signal: Signal) -> None:
     entry = state.diagnosis.evidence.get(key) or {}
     if not entry:
         return
+    reason = _contradiction_unfit(state, key, entry, signal.value)
+    if reason:
+        rt.tracer.emit("analyst_dropped", signal="contradiction", key=key, reason=reason)
+        return
     if hypothesis.doubt(
         state, rt, "conflict", key, entry.get("value"), signal.value, source="analyst"
     ):
         rt.tracer.emit("analyst_applied", signal="contradiction", key=key)
+
+
+def _contradiction_unfit(state: Any, key: str, entry: dict, value: Any) -> str | None:
+    """Why a contradiction signal is not one the caller can be asked about, or None: a value
+    the fact cannot take has no words to ask with, and a value the caller already weighed in
+    an answered contradiction question is not asked twice."""
+    from ..fact_catalog import client_facts
+
+    known = client_facts().get(key)
+    if known is None or value is None or str(value) not in known.values:
+        return "value_unknown"
+    if str(value) == str(entry.get("value")):
+        return "same_value"
+    if str(value) in state.diagnosis.conflicts_settled.get(key, ()):
+        return "already_settled"
+    return None
 
 
 def _already_answered(state: Any, rt: Any, signal: Signal) -> None:

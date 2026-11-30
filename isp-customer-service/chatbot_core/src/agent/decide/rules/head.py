@@ -275,6 +275,9 @@ def name_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
 
     s.identity.name_confirm_open = False
     s.identity.name_confirm_asked = False
+    from ..question import clear as _q_clear
+
+    _q_clear(state, rt, "name_confirm")
     state.turn.ident_answer = True  # not an answer to the Case
     from ...perceive.caller import detect_caller_relation
 

@@ -277,6 +277,11 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
             value=(s.diagnosis.evidence.get(pending_key) or {}).get("value"),
         )
         facts.pop(pending_key, None)
+        weighed = s.diagnosis.conflicts_settled.setdefault(pending_key, [])
+        settled = (s.diagnosis.evidence.get(pending_key) or {}).get("value")
+        for v in (conflict.before_value, conflict.now_value, settled):
+            if v is not None and str(v) not in weighed:
+                weighed.append(str(v))
     if pending and pending in facts:
         state.diagnosis.pending_evidence_key = None  # answered — later "taip" maps to nothing old
     # Contradiction corroboration (2026-08-10): an LLM fact that FLIPS an

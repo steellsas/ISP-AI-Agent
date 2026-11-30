@@ -95,7 +95,7 @@ identification:
   ticket_hours: "Gerai. O kada patogiausia jums skambinti?"
   ticket_hours_retry: "Nesupratau. Pavyzdžiui — „bet kada“ arba „po 17 valandos“?"
   ticket_done: "Užregistravau. Skambinsime {phone}, {hours}. Ar dar kuo padėti?"
-  evidence_conflict: "Norėčiau patikslinti dėl „{topic}“: pirmiau supratau „{a}“, o dabar — „{b}“. Kaip yra iš tiesų?"
+  evidence_conflict: "Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?"
   back_to_issue: "Grįžkime prie jūsų gedimo. {anchor}"
   solve_or_ticket: "Grįžkime prie gedimo — ar bandome išspręsti kartu dabar, ar registruoju meistrą?"
   checking_note: "Tuoj patikrinsiu ryšį iki jūsų buto."

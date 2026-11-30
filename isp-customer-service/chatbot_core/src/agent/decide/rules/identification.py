@@ -45,6 +45,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     # survive an address correction. The ticket dialogue, ask counters and
     # deviation streak reset with it; the thinker gets a clean slate too.
     s.diagnosis.evidence.clear()
+    s.diagnosis.conflicts_settled.clear()
     # A-2R (live 2026-09-07): the background telemetry read belongs to the
     # DROPPED account — after reopen it kept flooding the cleared diagnosis/
     # hypothesis back in and the narrator drove the old analysis question.
