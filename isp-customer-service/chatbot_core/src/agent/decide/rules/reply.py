@@ -224,22 +224,9 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     # A telemetry recheck that names another cause is no longer a "belief change": the
     # facts changed, and the Case re-judges its candidates over them (wave 3). What stays is
     # the CALLER contradicting what they said before — that is still one question.
-    from .. import hypothesis
-
-    conflict = hypothesis.ask(state, rt, "conflict")
-    if conflict is not None:
-        from ...evidence import gloss_label, gloss_value
-
-        key, old, new = conflict.fact_key, conflict.before_value, conflict.now_value
-        return _words(
-            "diagnosis.evidence_conflict_clarify",
-            phrase(
-                "identification.evidence_conflict",
-                topic=gloss_label(key),
-                a=gloss_value(old, key),
-                b=gloss_value(new, key),
-            ),
-        )
+    conflict_words = _conflict_words(state, rt)
+    if conflict_words:
+        return _words("diagnosis.evidence_conflict_clarify", conflict_words)
     # Farewell-mid-process clarify (any stage): ONE deterministic confirm question.
     if state.dialog.end_confirm_pending:
         if state.dialog.end_ticket_offer:
@@ -565,6 +552,40 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     state.identity.result_pending = False
     state.diagnosis.news_delivered = True
     return _words("inform.verdict_gloss", " ".join(b for b in bits if b))
+
+
+# Questions the caller is answering that a fact contradiction must not cut into: the
+# identification, the debt dialogue, the contact dialogue, the safety confirms.
+_CONFLICT_YIELDS_TO = ("safety", "ident", "inform", "ticket")
+
+
+def _conflict_words(state: Any, rt: Any) -> str | None:
+    """„Pirmiau supratau, kad …, o dabar — kad … Kaip yra iš tiesų?" — or None.
+
+    The question is asked only when both readings have the fact's own prepared words and the
+    caller is not answering another engine question; otherwise the contradiction is written
+    off, so no internal name is spoken and no awaited answer is taken over."""
+    from ...contract.locale import phrase
+    from .. import hypothesis
+    from .case_rule import fact_words
+
+    c = hypothesis.due(state, "conflict")
+    if c is None:
+        return None
+    q = state.dialog.active_question
+    if (q is not None and q.owner in _CONFLICT_YIELDS_TO) or state.closing.debt_offer in (
+        "facts",
+        "asked",
+    ):
+        hypothesis.drop(state, rt, "conflict", "other_question_open")
+        return None
+    a = fact_words(c.fact_key, c.before_value or "")
+    b = fact_words(c.fact_key, c.now_value or "")
+    if not a or not b or a == b:
+        hypothesis.drop(state, rt, "conflict", "no_words")
+        return None
+    hypothesis.ask(state, rt, "conflict")
+    return phrase("identification.evidence_conflict", a=a, b=b)
 
 
 def _thanks(state: Any) -> str:

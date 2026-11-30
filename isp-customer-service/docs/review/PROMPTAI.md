@@ -418,3 +418,21 @@ buvo) ir naujas `ticket.details.phone_amend_unconfirmed` („Klientas paminėjo 
 
 **Matavimas:** eval `--only` scenarijai su registracija — užduoties faile
 `docs/tasks/T04-numeris-po-registracijos.md`.
+
+### T07 Faktų konflikto klausimas be vidinių reikšmių (2026-11-28, Andrius pritarė planui)
+
+**Kodėl:** gyvas skambutis 2026-11-27 (skolos ginčas) — agentas pasakė „Norėčiau patikslinti dėl
+„restored“: pirmiau supratau „neturite“, o dabar — „paid“.“ Analitikas „Mokėjau“ priskyrė faktui
+`restored` su reikšme, kurios tas faktas neturi; frazė sakė rakto pavadinimą ir žalią reikšmę, o
+klausimas du kartus perėmė skolos dialogo eilę (taip pat „Registruokit“).
+
+**Kas pakeista** (promptai nekeisti):
+
+| | Prieš | Po |
+|---|---|---|
+| `identification.evidence_conflict` | „…dėl „{topic}“: pirmiau supratau „{a}“, o dabar — „{b}“…“ (`gloss_label`/`gloss_value`, atsarginis — raktas/reikšmė) | „Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?“ — {a}/{b} tik paruošti `evidence.said_back` sakiniai |
+| Reikšmė be LT sakinio | sakoma žalia | klausimas nesakomas, konfliktas išsprendžiamas tyliai (lieka naujausias kliento žodis) |
+| Atviras kito variklio klausimas (`safety`/`ident`/`inform`/`ticket`, skolos dialogas) | konfliktas perima eilę | konfliktas atmetamas, eilę gauna laukiamas atsakymas |
+| Analitiko `contradiction` signalas | priimamas bet koks | atmetamas, jei reikšmės nėra fakto kataloge, ji sutampa su esama arba raktas šiame skambutyje jau išspręstas |
+
+**Matavimas:** testai `tests/understanding/test_evidence_conflict.py`; eval `R4c_debt_dispute_bare_paid` (`--only`).

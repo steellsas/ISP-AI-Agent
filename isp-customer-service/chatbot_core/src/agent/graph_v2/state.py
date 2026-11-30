@@ -205,6 +205,9 @@ class DiagnosisState(BaseModel):
     # The open contradiction of the working belief (D-05): its confirm question is due
     # (doubt) or out (confirming); None = the belief is active.
     contradiction: Contradiction | None = None
+    # Fact key -> the values its settled contradiction weighed: the analyst does not raise
+    # them again (a value not among them is a new contradiction).
+    conflicts_settled: dict[str, list[str]] = Field(default_factory=dict)
     # The just-landed answer's declared meaning [label, value, meaning], one-shot.
     fact_meaning: list[str] | None = None
     # Keys whose give-up marker got its one revival ask.
