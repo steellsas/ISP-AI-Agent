@@ -1,6 +1,6 @@
 # T06 — Trumpas „taip“ ir eval lūkesčiai
 
-**Būsena:** vykdoma · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
+**Būsena:** peržiūra · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
 
 ## Tikslas
 1. Trumpas „taip“ / „ne“ užfiksuojamas iš pirmo karto, net kai pasakytas agento sakinio gale.
@@ -30,12 +30,12 @@ T05 bazė (147/153): D8d ir D8e turi pasenusius lūkesčius (po #86), R4 krenta 
 - Nedaroma: `diagnosis.evidence_conflict_clarify` (T07), ASR modelio keitimas, smart-turn `stop_secs`.
 
 ## Atlikta, kai
-- [ ] diagnozė su įrodymu užrašyta „Sprendimai eigoje“
-- [ ] trumpo „taip“ / „ne“ testas praeina
+- [x] diagnozė su įrodymu užrašyta „Sprendimai eigoje“
+- [x] trumpo „taip“ / „ne“ testas praeina
 - [ ] gyvas skambutis: 3 trumpi „taip“ iš eilės užfiksuoti iš pirmo karto (tikrina Andrius)
 - [ ] D8d, D8e, R4 praeina 3/3 (`--only`)
-- [ ] testai žali (`uv run pytest`), ruff švarus
-- [ ] STATUS.md (D7) atnaujintas; prompt'o ar frazės pakeitimas — `docs/review/PROMPTAI.md`
+- [x] testai žali (`uv run pytest`), ruff švarus
+- [x] STATUS.md (D7) atnaujintas; prompt'o ar frazės pakeitimas — `docs/review/PROMPTAI.md`
 
 ## Sprendimai eigoje
 **Diagnozė (įrodyta atkūrimu).** `call_caller_raw.wav` perleistas per tą patį `SileroVADAnalyzer`
@@ -74,4 +74,14 @@ R4: `identification.debt_offer_claim` 301 → 228 simb. (Andrius pasirinko „At
 įrašyta `docs/review/PROMPTAI.md`. Eval `--only` šakos kodui Andrius paleidžia pats.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+Šaka `fix/short-yes-and-eval`: `e6eb887` būsena · `870aa45` VAD 0,1 / 0,4, trumpo „taip“ testai, D8d/D8e
+lūkesčiai, R4 frazė 228 simb. · `56fcb20` peržiūros pataisos (3–6) · `829c1f1` telefono linijos apsaugos
+(`is_asr_noise` „Atsiprašau, kad … koment…“, „Teišk.“ / „Teis.“ vardo patikrinime = taip) · retro.
+`/code-review high`: 8 radiniai — 1, 3–6 pataisyti; 2 (VAD pabaigos delsa), 7 (D8d/R4 replikos vienu ėjimu
+pasislinkusios), 8 (bloga `VAD_*` reikšmė nutraukia `build_call`) praleisti. Testai žali, ruff švarus.
+
+Įvykdyta: diagnozė su įrodymu, trumpo „taip“ / „ne“ testai, testai ir ruff, PROMPTAI.md, STATUS D7.
+Laukia Andriaus: D8d, D8e, R4 `--only --runs 3`; gyvas skambutis su 3 trumpais „taip“ (geriausia telefonu;
+kartu pažiūrėti VAD pabaigos delsą).
+Siūlymai Patarėjui: variklio taisyklė „neaiškus atsakymas → fiksuotas perklausimas“; D8d/R4 replikų
+poslinkis; `VAD_*` reikšmės patikra; pre-commit hook'as istoriniams komentarams (datos, „(T0x)“).
