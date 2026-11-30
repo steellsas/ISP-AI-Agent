@@ -17,7 +17,7 @@ ASR fantomai matomi tik gyvame skambutyje. Formatas kaip [GYVI_SKAMBUCIAI_T05.md
 | # | Ką tikrinam | Kodėl | Skambutis | Režimas | Rezultatas (ID, ✓/✗) |
 |---|---|---|---|---|---|
 | S1 | trumpi „taip“ agento sakinio gale — iš pirmo karto | T06 tikslas; 11-27 „taip“ dingo | ⑫ Ginčijama skola, +37060020101 | naršyklė | |
-| S2 | tas pats telefono linijoje | VAD parinktas iš naršyklės; telefone — kitas garsas | ⑫, +37060020101 | telefonas | |
+| S2 | tas pats telefono linijoje | VAD parinktas iš naršyklės; telefone — kitas garsas | ⑫, +37060020101 | telefonas || `…151600…0002` ✗ — „taip“ 33 s dingo (#101); ir fantomas (#102) |
 | S3 | trumpas „ne“ ir „Teisingai“ sukąstas | „Teišk.“ neturi tapti vardu (#85, #95) | ① Skola, +37060020101 | telefonas | |
 | S4 | tyla — ASR fantomai nejudina pokalbio | jautresnis VAD įleidžia ~13 fantomų / 28 skambučių | ⑧ Pakibęs routeris, +37060020112 | telefonas | |
 | S5 | TV fone — agento aidas ir triukšmas netampa ėjimu | jautresnis VAD neturi pabloginti aido apsaugos | bet kuris, TV fone | naršyklė | |
