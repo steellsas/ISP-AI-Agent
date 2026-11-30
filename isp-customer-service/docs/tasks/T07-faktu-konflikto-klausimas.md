@@ -1,6 +1,6 @@
 # T07 — Faktų konflikto klausimas be vidinių reikšmių
 
-**Būsena:** peržiūra · **Šaka:** `fix/evidence-conflict-wording` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
+**Būsena:** retro · **Šaka:** `fix/evidence-conflict-wording` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
 
 ## Tikslas
 Kai klientas prieštarauja tam, ką sakė anksčiau, agentas klausia aiškiai lietuviškai, be vidinių reikšmių,
@@ -49,7 +49,7 @@ pasiūlymą registruoti — sutikimas buvo pertrauktas. Tai išgirs kiekvienas k
 - Eval scenarijus — naujas `R4c_debt_dispute_bare_paid` failo gale (R4 lieka T06).
 
 ## Rezultatas
-Šaka `fix/evidence-conflict-wording` (nepush'inta). Commit'ai:
+Šaka `fix/evidence-conflict-wording`, sujungta į `develop` (#154). Commit'ai:
 - `9b60ddd` būsena `vykdoma`;
 - `7974e6d` konflikto klausimas kliento žodžiais ir ne per kitą klausimą: analitiko vartai
   (`analyst/node.py`), `hypothesis.drop`, `reply.py::_conflict_words`, frazė `identification.evidence_conflict`,
@@ -62,7 +62,7 @@ pasiūlymą registruoti — sutikimas buvo pertrauktas. Tai išgirs kiekvienas k
 - Testai: 2532 passed, 13 skipped, 31 xfailed; ruff švarus. 87 testai faile, 21 jų krenta su senu kodu.
 
 Liko:
-- Eval `R4c_debt_dispute_bare_paid --runs 3` nepaleistas (worktree be `.env`, Andrius nusprendė praleisti) —
+- Eval `R4c_debt_dispute_bare_paid --runs 3` nepaleistas (worktree be `.env`, Andrius nusprendė praleisti); gyva patikra — `docs/testing/GYVI_SKAMBUCIAI_T06_T07.md` —
   leisti iš pagrindinio checkout'o po merge.
 - Ne apimtyje, siūlymai atskiroms užduotims: `case_rule.py:1506` `case.confirm` atsarginis kelias lipdo
   `gloss_label + gloss_value` (gali pasakyti žalią raktą); perception skolos eilėje įrašo gedimo faktą `restored=no`.
