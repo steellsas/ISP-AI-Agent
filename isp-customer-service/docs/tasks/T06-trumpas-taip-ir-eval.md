@@ -1,6 +1,6 @@
 # T06 — Trumpas „taip“ ir eval lūkesčiai
 
-**Būsena:** peržiūra · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
+**Būsena:** retro · **Šaka:** `fix/short-yes-and-eval` · **ROADMAP:** P1 (po projekto peržiūros 2026-11-26) · **Modelis:** Opus
 
 ## Tikslas
 1. Trumpas „taip“ / „ne“ užfiksuojamas iš pirmo karto, net kai pasakytas agento sakinio gale.
@@ -32,8 +32,8 @@ T05 bazė (147/153): D8d ir D8e turi pasenusius lūkesčius (po #86), R4 krenta 
 ## Atlikta, kai
 - [x] diagnozė su įrodymu užrašyta „Sprendimai eigoje“
 - [x] trumpo „taip“ / „ne“ testas praeina
-- [ ] gyvas skambutis: 3 trumpi „taip“ iš eilės užfiksuoti iš pirmo karto (tikrina Andrius)
-- [ ] D8d, D8e, R4 praeina 3/3 (`--only`)
+- [ ] gyvas skambutis: 3 trumpi „taip“ iš eilės užfiksuoti iš pirmo karto (tikrina Andrius; `docs/testing/GYVI_SKAMBUCIAI_T06_T07.md`)
+- [x] D8d, D8e, R4 praeina 3/3 (`--only`, Andrius paleido po merge — visi `STABLE`)
 - [x] testai žali (`uv run pytest`), ruff švarus
 - [x] STATUS.md (D7) atnaujintas; prompt'o ar frazės pakeitimas — `docs/review/PROMPTAI.md`
 
