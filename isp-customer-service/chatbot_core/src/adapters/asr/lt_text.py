@@ -36,21 +36,56 @@ _HALLUCINATION_MARKERS = (
     "ačiū kad žiūrėjote",
     "redaguota",
     "продолжение следует",
+    # English filler Whisper writes for a short Lithuanian word („penki").
+    "thank you",
+    "thanks",
 )
 
 # Whisper's sentence on a short phone-line noise: „Atsiprašau, kad jūsų komentavimu būtų
 # įdomi.", „…įvairių komentarių." No caller turn on record says it.
 _HALLUCINATION_PATTERNS = (re.compile(r"^atsiprašau,? kad\b.*\bkoment"),)
 
+# Real one- and two-letter answer words, never read as spelled-out initials.
+_SHORT_ANSWER_WORDS = frozenset(["ne", "jo", "na", "nu", "aš", "tu", "ok"])
+
+
+_CONTEXT_NAME = re.compile(r"\s*\bVardas:\s*(?P<name>[^\W\d_]+)\s*$", re.UNICODE)
+
+
+def prompt_words(context: str | None) -> str:
+    """The words of the dialogue context that may go into the Whisper prompt: the expected
+    name and the content words (≥ 4 letters, no digits) of the agent's LAST question
+    sentence, as a plain list — never the agent's sentences themselves.
+
+    On near-silence Whisper writes out its prompt: with an agent sentence in it, line noise
+    becomes that sentence as the caller's words, and a label („Klausimas:") a turn of its own.
+    A list of single words keeps the biasing („nedaga" → „nedega" when the question names
+    „dega") without a sentence to copy. „Taip"/„Ne" are left out on purpose: a copied
+    „Taip" would answer a question nobody answered."""
+    if not context or not context.strip():
+        return ""
+    text = context.strip()
+    name = ""
+    m = _CONTEXT_NAME.search(text)
+    if m:
+        name, text = m.group("name"), text[: m.start()]
+    text = re.sub(r"^\s*Klausimas:\s*", "", text)
+    questions = [s for s in re.split(r"(?<=[.!?])\s+", text) if s.rstrip().endswith("?")]
+    words: list[str] = [name] if name else []
+    if questions:
+        for w in re.findall(r"[^\W\d_]+", questions[-1], flags=re.UNICODE):
+            if len(w) >= 4 and w.lower() not in (x.lower() for x in words):
+                words.append(w)
+    return ", ".join(words) + "." if words else ""
+
 
 def compose_prompt(initial: str | None, context: str | None, max_len: int = 800) -> str:
-    """Whisper prompt for one turn (VOICE_PLAN V1): the static domain prompt +
-    the DIALOGUE context (the agent's last question and expected answer words).
-    Whisper biases decoding toward prompt vocabulary, so a short garbled
-    "nedaga" decodes as "nedega" when the expected answers name it. Trimmed to
-    `max_len` chars (Whisper reads ~224 tokens of prompt) — the CONTEXT wins
-    over the domain tail when space runs out."""
-    parts = [p.strip() for p in (initial, context) if p and p.strip()]
+    """Whisper prompt for one turn (VOICE_PLAN V1): the static domain prompt + the words
+    the dialogue expects (`prompt_words`). Whisper biases decoding toward prompt
+    vocabulary, so a short garbled "nedaga" decodes as "nedega" when the question names
+    it. Trimmed to `max_len` chars (Whisper reads ~224 tokens of prompt) — the dialogue
+    words win over the domain tail when space runs out."""
+    parts = [p.strip() for p in (initial, prompt_words(context)) if p and p.strip()]
     if not parts:
         return ""
     text = " ".join(parts)
@@ -91,6 +126,15 @@ def is_asr_noise(text: str) -> bool:
         run = run + 1 if t == prev else 1
         prev = t
         if run >= 3 and len(t) >= 4:
+            return True
+    # Initials and nothing else („Dr. D. D.", „M. M.", „A. A. A."): Whisper spelling out a
+    # breath or a click, never an answer. A short answer word in it („Ne, ne S. S.") is heard.
+    if (
+        len(tokens) >= 2
+        and all(len(t) <= 2 and t.isalpha() for t in tokens)
+        and not any(t in _SHORT_ANSWER_WORDS for t in tokens)
+    ):
+        if sum(len(t) == 1 for t in tokens) >= 2:
             return True
     # Nothing but punctuation/symbols (no letters or digits) -> noise.
     return not re.search(r"[^\W_]", stripped, re.UNICODE)
@@ -192,6 +236,48 @@ def is_prompt_echo(text: str, context: str | None) -> bool:
         return False
     asks = question[found[end].end() :].lstrip().startswith("?")
     return not asks or text.rstrip().endswith("?")
+
+
+# Calibrated on every logged call (2088 ASR results): agent sentences come back with
+# ≥ 6 words in the agent's order and ≥ 80 % of the transcript; callers repeating the
+# question („Tiks numeris, iš kurio skambinu.") share 3–5 words. Whisper's prompt copies
+# run at ≥ 20 words per second of voice, real speech at ≤ 15.
+PHANTOM_MIN_RUN = 6
+PHANTOM_RUN_SHARE = 0.8
+PHANTOM_MIN_WORDS = 5
+PHANTOM_MAX_WORDS_PER_SEC = 16.0
+
+
+def _content_words(text: str) -> list[str]:
+    """Words of three letters or more, no digits: what is left of a sentence without its
+    numbers and abbreviations („g.", „d.", „60", „3")."""
+    return [w for w in _words(text) if len(w) >= 3 and w.isalpha()]
+
+
+def agent_phantom(text: str, agent_texts: list[str] | tuple[str, ...], voiced_secs: float) -> str:
+    """Why a transcript is not the caller's words: "agent_text" when it is the agent's own
+    recent text (a run of ≥ 6 content words in its order, ≥ 80 % of the transcript's
+    content words — a sentence with a date or a sum in it counts, unlike in
+    `is_prompt_echo`), "rate" when it has more words than the voice could
+    carry (≥ 5 words at > 16 words per second of VAD speech), "" when it is the caller's.
+    The noise behind both: Whisper writing out its prompt or a sentence it heard before."""
+    words = _words(text)
+    if not words:
+        return ""
+    # The copy is told by the agent's own wording, not by the facts it names: a caller who
+    # reads an address or a sum back („Dėl Tilžės g. 60, butas 3.") shares those words.
+    content = _content_words(text)
+    for agent in agent_texts:
+        run, _ = _longest_common_run(content, _content_words(agent))
+        if run >= PHANTOM_MIN_RUN and run >= PHANTOM_RUN_SHARE * len(content):
+            return "agent_text"
+    if (
+        voiced_secs > 0
+        and len(words) >= PHANTOM_MIN_WORDS
+        and len(words) / voiced_secs > PHANTOM_MAX_WORDS_PER_SEC
+    ):
+        return "rate"
+    return ""
 
 
 # --- Whisper domain prime (proper nouns + vocabulary it must spell right) -----

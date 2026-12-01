@@ -245,6 +245,21 @@ SCHEMA: list[dict[str, Any]] = [
         "kind": "env",
     },
     {
+        # The phone line without the browser's level control: a short „taip" is ~4× quieter.
+        "key": "VAD_PHONE_START_SECS",
+        "label": "Pipecat telefonu: kiek balso reikia segmento pradžiai, s",
+        "options": ["0.1", "0.15", "0.2"],
+        "scope": "new_calls",
+        "kind": "env",
+    },
+    {
+        "key": "VAD_PHONE_MIN_VOLUME",
+        "label": "Pipecat telefonu: mažiausias balso garsumas (0–1)",
+        "options": ["0.3", "0.25", "0.4"],
+        "scope": "new_calls",
+        "kind": "env",
+    },
+    {
         # Analitikas (M5): skaito visą pokalbį ir grąžina tipizuotus signalus.
         # sync — ėjimo pabaigoje, async — fone (balsui), off — išjungtas.
         "key": "ANALYST_MODE",

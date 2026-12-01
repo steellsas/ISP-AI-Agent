@@ -1,6 +1,6 @@
 # T08 — Balso įvesties vientisumas
 
-**Būsena:** planuojama · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** peržiūra · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas girdi tai, ką klientas pasakė, ir nieko daugiau: trumpas „taip“ telefone nedingsta, agento paties
@@ -44,7 +44,65 @@ telefono linija; radiniai #101–#104 `docs/demo/DERINIMO_RADINIAI.md`):
 - [ ] radiniai #101–#104 pažymėti, STATUS.md atnaujintas
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+Planas patvirtintas 2026-11-30. Matavimai — iš abiejų skambučių `call_caller_raw.wav` / `call_timeline.jsonl` ir
+visų `logs/sessions` įrašų.
+
+**Priežastys (rasta įrašuose)**
+- Fantomas 68,2 s: `asr_context()` = `Klausimas: ` + **visas** agento atsakymas su teiginiais; `is_prompt_echo` jo
+  nepagavo, nes tekste skaitmuo („5 d.“). 10 žodžių per 0,40 s VAD balso. 194 s (0001): 14 žodžių per 0,48 s.
+- „Klausimas.“ (0002 93 s, 0001 176 s) kaip kliento ėjimas — Whisper nukopijavo prompt'o žymę `Klausimas:`.
+- Telefono „taip“ 33,0 s: Silero offline — garsus tik ~0,12 s (RMS 1450 → 5; tikėtina naršyklės echo slopintuvas,
+  agentas kalbėjo iki 33,30 s). conf ≥ 0,7 ir garsumas ≥ 0,4 sutapo 2 kadrus iš 3 reikalingų.
+- Du atsakymai iš eilės (81,9 s, 114,7 s): naujas ėjimas atėjo, kai senas atsakymas dar negrojo / ką tik prasidėjo,
+  `_reply` jį grojo po senojo. „Taip, būtent.“ (115 s) laukė, kol baigsis 6 s pasenęs atsakymas; jo klausimas
+  („Atsiprašau, noriu įsitikinti — ar …?“) nelaikytas taip/ne.
+
+**Sprendimai**
+1. Prompt'as (`prompt_words`): domeno tekstas + vardas + paskutinio klausiamojo sakinio žodžiai (≥ 4 raidės, be
+   skaitmenų) sąrašu, be žymių. Agento teiginiai ir „Klausimas“ nebepatenka. „Taip / Ne“ sąmoningai nededami —
+   nukopijuotas „Taip“ būtų pavojingesnis už nukopijuotą teiginį. `session.asr_context()` nekeistas (T09 sritis).
+2. Fantomų filtras (`agent_phantom`), kalibruota ant 2088 ASR rezultatų / 668 segmentų su VAD laiku:
+   - agento tekstas (paskutiniai 2 atsakymai + dabartinis): bendra seka ≥ 6 žodžiai ir ≥ 80 % transkripto. Pagauna 6
+     agento sakinius, nė vieno tikro atsakymo (klientai kartoja 3–5 klausimo žodžius: „Tiks numeris, iš kurio skambinu.“);
+   - greitis: ≥ 5 žodžiai ir > 16 ž/s VAD balso. Fantomai ≥ 20,9 ž/s, tikra kalba ≤ 14,6 ž/s. Pagauna 3.
+   - `is_asr_noise`: „thank you“, „thanks“; vien inicialai („Dr. D. D.“, „M. M.“, „A. A.“) — triukšmas, bet ne kai
+     yra trumpas atsakymo žodis („Ne, ne S. S.“). Įrašuose taip pažymėta 20 naujų rezultatų, visi triukšmas.
+3. VAD: naršyklė be pakeitimų (0,1 s / 0,4); telefonas — `VAD_PHONE_START_SECS 0.1`, `VAD_PHONE_MIN_VOLUME 0.3`
+   (dashboard'e redaguojami). Offline: 0,3 prideda tik „taip“ 33,2 s (0002) ir vieną trumpą garsą 160,1 s (0001);
+   0,25 / 0,2 / start 0,064 nieko daugiau neprideda. Fixture'as perpjautas VAD 32 ms kadrų tinklelyje (32,384 s), kaip
+   gyvame takelyje — kitaip lygiavimas pakeičia rezultatą (riba siaura).
+4. Tyla po taip/ne klausimo: po `voice_repeat_yes_no_s` (5 s, `limits.yaml`) kartojamas klausimo sakinys (trumpas —
+   su ankstesniu sakiniu); vieną kartą, toliau — įprastas „Ar mane girdite?“.
+5. Pasenęs atsakymas = jo garsas dar negrojo arba prasidėjo po to, kai klientas pradėjo naują ėjimą
+   (`CallerClock`). Tada atsakymas nutraukiamas (kaip pertraukimas), vartai išmeta jo garsą ir tai, ką TTS dar
+   pagamins (pagal TTS `context_id`); nieko negirdėjus — `rewind_cut_turn` sujungia ėjimus. Pipecat viso
+   pipeline'o pertraukimas nenaudojamas: grįžęs `InterruptionFrame` nutrauktų jau naują atsakymą.
+   Kaina: naujas atsakymas laukia, kol TTS baigs seną (Piper — sakinio laikas).
+6. Ėjimo surinkimas: klientas prabyla ≤ 2 s po ėjimo pabaigos, kol agentas dar nepradėjo atsakyti → segmentas
+   transkribuojamas su ankstesnio ėjimo garsu (`turn_join`), agregatorius perduoda tik naujus žodžius. Vėlyva ėjimo
+   uodega (atėjusi po ėjimo pabaigos, klientui tylint) iškart perduodama varikliui, užuot atidariusi kitą ėjimą.
+7. „Taip“ / „ne“ agentui kalbant (tik be barge-in): ≤ 3 žodžiai, pirmas taip/ne/jo/nea, atviras taip/ne klausimas →
+   agentas baigia frazę, žodžiai — atsakymas. Ne, kai klausimas pats turi tą žodį („… — taip?“: gali būti aidas).
+   Taip/ne klausimas: jis ar viena jo dalis prasideda „ar“ (vienintelė — „ar banku, ar grynais?“ yra pasirinkimas),
+   arba baigiasi „…, taip?“.
+
+**Po `/code-review high` (Andrius: taisyti visus)**
+- Agento teksto taisyklė skaičiuoja tik turinio žodžius (≥ 3 raidės, be skaitmenų): adreso pakartojimas („Dėl Tilžės
+  g. 60, butas 3.“) nebeatmetamas; kalibracija ta pati (9 fantomai, 0 tikrų).
+- Pasenęs atsakymas: `InterruptionFrame` siunčiamas tik žemyn iš variklio procesoriaus — TTS išmeta dar negarsintą
+  tekstą, vartai ir išvestis — garsą; atsakymas nutraukiamas ir pranešamas vieną kartą (`_reply_cut`); garsas,
+  grojęs iškart po ankstesnio (be `BotStartedSpeaking`), atpažįstamas iš vartų naujo TTS konteksto laiko.
+- „Taip“ virš agento eina kaip `HeldWordsFrame(answers=True)`: atsakymo likutis nutraukiamas be rewind, ėjimas
+  nelaukia Smart Turn.
+- `CallerClock`: agentui pradėjus kalbėti ėjimas užsidaro, tad laikas neužsistovi.
+- Vėlyva uodega iškart perduodama tik tada, kai agentas dar nepradėjo atsakyti.
+- Whisper prompt'o pakeitimas įrašytas į `docs/review/PROMPTAI.md`.
+
+**Liko patikrinti:** eval `D8d`, `D8e`, `R4` `--voice --runs 3` (Andrius); gyvai S2 ir S4. 5–7 p. liečia Pipecat frame'ų
+laiką — testuota su netikrais vartais / sesija, gyvas skambutis būtinas.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `7113842` (būsena), `5620665` (įgyvendinimas), `00daa6e` (peržiūros radiniai).
+- `/code-review high`: 7 svarbūs + 3 smulkūs radiniai, visi ištaisyti.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/voice-input-integrity
+- Liko: eval `D8d`, `D8e`, `R4` `--voice --runs 3`; gyvai S2 ir S4.
