@@ -419,3 +419,68 @@ def understand_ticket(
     except Exception as e:  # pragma: no cover - defensive
         logger.warning(f"understand_ticket failed: {e}")
         return None
+
+
+_IDENT_PARTS = ("city", "street", "house", "apartment")
+_IDENT_ANSWERS = ("yes", "no", "value", "question", "refusal", "farewell", "none")
+
+
+def understand_identity(
+    utterance: str, *, anchor: str, model: str | None = None
+) -> dict[str, Any] | None:
+    """Read one identification reply the engine readers could not (D-23): address parts with
+    the caller's quote and a confidence, the answer kind, a name said as their own.
+
+    Only signals: a part without its quote in the utterance is dropped here, and the engine
+    takes the rest as heard (never committed), checks it in the registry and confirms it with
+    the caller. None on any failure — the engine's own reading stands."""
+    if not utterance or not utterance.strip():
+        return None
+    from ..evidence import _fold
+    from ..prompts import load_node_prompt
+
+    system = load_node_prompt("sensors/ident_reader").replace("<<anchor>>", anchor or "")
+    try:
+        from src.services.llm.client import llm_json_completion
+
+        data = llm_json_completion(
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": utterance[:300]},
+            ],
+            model=perception_model(model),
+            role="ident_reader",
+            temperature=limits.get("perception_temperature"),
+            max_tokens=limits.get("perception_max_tokens"),
+        )
+    except Exception as e:  # pragma: no cover - provider failures
+        logger.warning(f"understand_identity failed: {e}")
+        return None
+    if not isinstance(data, dict):
+        return None
+    said = _fold(utterance)
+
+    def grounded(item: Any) -> bool:
+        quote = str((item or {}).get("quote") or "").strip()
+        return bool(quote) and _fold(quote) in said
+
+    parts = []
+    for item in data.get("parts") or []:
+        if not isinstance(item, dict) or item.get("part") not in _IDENT_PARTS:
+            continue
+        value = str(item.get("value") or "").strip()[:60]
+        if not value or not grounded(item):
+            continue
+        try:
+            confidence = float(item.get("confidence") or 0.0)
+        except (TypeError, ValueError):
+            confidence = 0.0
+        parts.append({"part": item["part"], "value": value, "confidence": confidence})
+    answer = str(data.get("answer") or "none").lower()
+    name = data.get("name") if isinstance(data.get("name"), dict) else None
+    name_value = str(name.get("value") or "").strip()[:40] if name and grounded(name) else None
+    return {
+        "parts": parts,
+        "answer": answer if answer in _IDENT_ANSWERS else "none",
+        "name": name_value or None,
+    }

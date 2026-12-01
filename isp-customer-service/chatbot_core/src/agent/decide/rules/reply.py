@@ -691,9 +691,17 @@ def _plan(
 def _name_given_unasked(state: Any, rt: Any) -> bool:
     """The caller introduced themselves before the name question („esu Paulius, neveikia
     internetas") — take it through the same intro path (holder check included)."""
+    from ...identify import notes
     from ...perceive.caller import introduced_name
     from .head import caller_intro
 
+    noted = notes.latest(state, "name")
+    if noted is not None and noted.status == "heard":
+        # D-23: the name written down in passing („Tomas, manau, vardas") is said back now.
+        rt.tracer.emit("caller_intro", name=noted.value, volunteered=True, noted=True)
+        caller_intro(state, rt, f"Mano vardas {noted.value}")
+        notes.settle(state, "name", "confirmed")
+        return bool(state.identity.caller_name)
     for said in state.intake.heard_utterances or []:
         name = introduced_name(said)
         if name:

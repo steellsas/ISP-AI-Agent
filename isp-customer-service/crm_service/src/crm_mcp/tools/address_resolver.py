@@ -36,6 +36,10 @@ logger = get_logger(__name__)
 # silent accept.
 MATCH_THRESHOLD = 0.75
 AMBIGUOUS_THRESHOLD = 0.55
+# Narrowed search: once the locality is known, a street the caller garbled is
+# looked up only among that locality's streets, offered as a short list.
+LOOSE_THRESHOLD = 0.4
+LOOSE_LIMIT = 3
 
 # Words that carry no identity in spoken street/locality names.
 _STREET_STOPWORDS = {"g", "g.", "gatvė", "gatve", "ir"}
@@ -169,6 +173,22 @@ def _streets_in_city(db: DatabaseConnection, city: str) -> list[str]:
     return [f"{r['street_name']} {r['street_type'] or 'g.'}".strip() for r in rows]
 
 
+def streets_in_locality(
+    db: DatabaseConnection,
+    city: str,
+    street: str,
+    threshold: float = LOOSE_THRESHOLD,
+    limit: int = LOOSE_LIMIT,
+) -> list[str]:
+    """Best street candidates within one locality, looser than the normal match."""
+    scored = sorted(
+        ((street_match_score(street, s), s) for s in _streets_in_city(db, city)),
+        key=lambda x: x[0],
+        reverse=True,
+    )
+    return [s for score, s in scored if score >= threshold][:limit]
+
+
 def _street_everywhere(db: DatabaseConnection, street: str) -> list[dict]:
     """Localities where a street with this (fuzzy) name exists."""
     with db.cursor() as cursor:
@@ -245,7 +265,8 @@ def resolve_address(db: DatabaseConnection, args: dict[str, Any]) -> dict[str, A
     Resolve a (possibly partial) spoken address into a customer.
 
     Args keys (all optional strings): city, street, house_number,
-    apartment_number, surname.
+    apartment_number, surname; `loose_street` (bool) narrows a street not
+    found in a known locality to that locality's closest streets.
 
     Returns the §8.2 envelope: {success, customer_id, resolution: {city,
     street, house, apartment}, hint} — `hint` is a short Lithuanian
@@ -256,6 +277,7 @@ def resolve_address(db: DatabaseConnection, args: dict[str, Any]) -> dict[str, A
     house_in = (args.get("house_number") or "").strip()
     apartment_in = (args.get("apartment_number") or "").strip()
     surname_in = (args.get("surname") or "").strip()
+    loose_street = bool(args.get("loose_street"))
 
     logger.info(
         f"Resolving address: city={city_in!r} street={street_in!r} "
@@ -445,6 +467,15 @@ def resolve_address(db: DatabaseConnection, args: dict[str, Any]) -> dict[str, A
             envelope["hint"] = "Gatvė neaiški — pasiūlyk pasirinkimą: " + " ar ".join(cands) + "?"
             return envelope
         else:
+            loose = streets_in_locality(db, city, street_in) if loose_street else []
+            if loose:
+                resolution["street"].update(
+                    {"status": "unclear", "fuzzy_candidates": loose, "loose": True}
+                )
+                envelope["hint"] = (
+                    f"{city}: tokios gatvės tiksliai nėra — pasiūlyk: " + " ar ".join(loose) + "?"
+                )
+                return envelope
             elsewhere = [
                 hit
                 for hit in _street_everywhere(db, street_in)

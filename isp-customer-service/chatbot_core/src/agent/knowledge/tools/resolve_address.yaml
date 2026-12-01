@@ -2,7 +2,7 @@
 tool: resolve_address
 capability: crm
 adapter: demo_db
-args: { city: str, street: str, house: str, apartment: str }
+args: { city: str, street: str, house: str, apartment: str, loose_street: bool }
 requires: []            # the whole point is to run BEFORE anyone is identified
 timeout_s: 5
 retries: 1

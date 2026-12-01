@@ -222,6 +222,7 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
     ):
         reading.apartment, reading.house, reading.alternatives = reading.house, None, []
     state.turn.address_reading = {
+        "city": reading.city,
         "street": reading.street,
         "house": reading.house,
         "apartment": reading.apartment,

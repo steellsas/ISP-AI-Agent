@@ -1,6 +1,6 @@
 # T09 — Fazė su tikslu: identifikacija variklio rankose
 
-**Būsena:** planuojama · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** peržiūra · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas kiekvienoje fazėje žino savo tikslą, ką jau turi ir ko trūksta, ir neskuba: renka informaciją,
@@ -108,7 +108,50 @@ Prompt'ų pakeitimai — tik su Andriaus pritarimu, įrašomi į `docs/review/PR
 - [ ] D-23 `docs/DECISIONS.md`, ARCHITECTURE §4.2 ir §14 atnaujinti, radiniai #105–#110 pažymėti, STATUS.md
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- 2026-12-01, Andrius pritarė planui (ADR D-23 juodraštis + identify būsenų mašina) prieš kodą.
+- **Variantas A = kontaktinis įrašas**, ne tiketas: `unidentified_reason=callback_requested`,
+  `needs_review`, summary su numeriu, adresu kaip girdėtas ir problema. Tiketo be `customer_id`
+  šiandien neleidžia DB (`NOT NULL`), CRM patikra ir `requires: identified`; D-14 lieka.
+- **Patvirtinimas: aidas + galutinis „taip“.** Registre vienareikšmiškai rasta dalis pakartojama
+  kitame klausime (nepataisė = patvirtinta); atskiras „ar teisingai?“ — spėtai daliai (fuzzy, iš
+  variantų, iš užrašų) ir visam adresui prieš commit.
+- **„Mhm“ = taip tik identifikacijos patvirtinimuose** (adresas, vardas); pasiūlymuose lieka
+  „ne sutikimas“ (STRUKTURA_V3, 2026-10-14).
+- **Naujas LLM skaitytuvas** `sensors/ident_reader.md` — tik kai taisyklės nieko neperskaitė;
+  prompto tekstas rodomas Andriui prieš įrašant.
+- „Pink“ / „Tenki“ → 5 taisoma agento pusėje (`locales/lt/lang.py`), ne `adapters/asr/` (T08).
+  Žemėlapis `misheard_numbers` taikomas kiekvienam `normalize_numbers` (ne tik laukiant numerio):
+  šie žodžiai lietuviškai nieko kito nereiškia, o konteksto žymė būtų reikalavusi keisti visus
+  kvietėjus.
+- Eigoje: `address_yes` turi „jo“, kuris randamas ir „ra**jo**nas“ viduje — naujame kelyje „taip“
+  skaitomas tik kaip žodis (`ident_yes_words`); senas kelias nekeistas.
+- Paraidžiui: trečias gatvės klausimas (`ask_street_3`) prašo raidžių; raidės skaitomos tik
+  sakinyje su „kaip“, o ne per `spell_mode` (kitaip „Taip“ tapdavo „Tilžės g.“, o skaičiai
+  nebūdavo perskaitomi).
+- Variantas A tik kai **girdėta bent viena adreso dalis** ir numeris matomas; atsisakius ar nieko
+  negirdėjus — esama `no_location_goodbye` (`caller_refused`). Paslėptas numeris — frazė
+  „paskambinkite dar kartą“ (numerio neklausiama — žr. Rezultatą, likę darbai).
+- Formuluotės kartojasi ratu (`ask_*`, `ask_*_2`, `ask_*_3`), kad pakartotas klausimas visada
+  skambėtų kitaip.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+Commit'ai (`develop...feat/phase-owned-identification`):
+- `dda2388` būsena ir sutarti sprendimai
+- `cc85d28` D-23 „Fazė su tikslu“
+- `d419fc7` resolver'is: gatvė siaurinama žinomoje vietovėje (`loose_street`)
+- `485e3b7` identify fazė už `PHASE_OWNED=identify`
+- `990b274` ARCHITECTURE §4.2/§14, radiniai #105–#110, STATUS
+- `2b02f16` `ident_reader` sensor ir `identify_step` skill
+- `dc95181` ARCHITECTURE §8
+- `fe683f8` `/code-review high` radinių taisymai (8 iš 8)
+
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/phase-owned-identification
+
+Patikra: `pytest` 2625 passed, 0 failed; `ruff check` ir `ruff format --check` švarūs.
+
+Kas liko:
+- Andrius paleidžia eval su `PHASE_OWNED=identify`: visas (ne blogiau nei 147/153),
+  `--only I9_ginkunai_narrowing`, `--only I10_address_in_first_sentence`.
+- Follow-up: ASR prompte savininko vardas (`_expected_name`); manifesto `house` vs
+  `house_number`; #110 išgalvotas greitis; numerio klausimas, kai caller ID paslėptas;
+  kitos fazės (intake, analysis, solution) pagal D-23.

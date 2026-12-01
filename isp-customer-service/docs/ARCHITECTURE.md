@@ -164,6 +164,40 @@ transition is flagged. Rules still own the real transitions. The phase is alread
 things: skipping the LLM reader in identify/closing, choosing the speak prompt block, and the
 hang-up note.
 
+**A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`).** The identify phase is the
+first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). From the first
+turn with a problem or an address part until the caller says „taip" to the whole address, it
+plans every turn (policy row 3.5, ahead of the head guards and the old ladder):
+
+```
+caller turn ─► answer kind (farewell · refusal · no · yes · question · value · none)
+   │           name in passing ─► notes (confirmed after the commit, by the name ladder)
+   ▼
+read the reply to the phase's own question
+   note_confirm „Minėjote X — ar dėl šio adreso?"   yes → part confirmed │ no → dropped
+   choose_*    (locality / street from 2–3 offered)   name, „antrą", or yes to the one offered
+   address_confirm                                     yes → engine_resolve_from_slots → commit
+   echoed parts not corrected in the answer            → confirmed
+   ▼
+resolve_address(apply=False) with every part heard ─► address card (per part: confirmed /
+   found / heard / choices / not found / needed) ─► next step from the `resolution` statuses:
+   city ambiguous → which village / locality │ city not_found → closest served ones
+   street not_found → the locality │ not_in_city → „radau X kitur — ar ten?" or the street again
+   street unclear (or narrowed: `loose_street` in the known locality) → offer 2–3
+   house / flat not given or not found → ask, then digit by digit │ found → read back, yes/no
+   ▼
+progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
+ends the call. `ident_no_progress_max` turns with nothing new, a second refusal or a goodbye →
+give up: with an address heard and a caller ID the contact record asks for a callback
+(`unidentified_reason=callback_requested`, variant A; not a ticket, D-14).
+```
+
+The step goes out as a directive whose written words are also its `fallback`: the speaker sees
+only the address card and the goal (no case, no knowledge base — `_kb_answer` is off before
+identification), and a reply that loses the step or asks about the fault, the equipment or the
+name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check.off_goal`).
+With the flag off the old ladder runs unchanged.
+
 ---
 
 ## 5. Decide — one plan per turn
@@ -191,6 +225,7 @@ First non-empty plan wins:
 2 closing                    farewell, “anything else?”, close
 3 tools.unavailable          a failed tool's manifest fallback (ask / ticket / end / skip)
 4 ticket                     the contact dialogue (phone, hours, consent)
+4.5 identify (D-23)          PHASE_OWNED=identify: every turn until the address is confirmed
 5 head guards                end/reopen confirm, farewell mid-process, name confirm,
                              caller intro, unidentified address, address correction
 6 stage.plan                 not identified → identification reply
@@ -333,6 +368,7 @@ All go through `services/llm/client.py` (litellm), tagged by role.
 | `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
 | `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | called by decide (`decide/rules/ticket.py` capture) only on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
+| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | `PHASE_OWNED=identify`: an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
 | `speak` | `speak/node.py` | §7 | `say.kind = directive` | `LLM_MODEL`, t=0.2, ≤150 tok, streamed |
 
@@ -506,7 +542,7 @@ Found while writing this document; none of it changes behaviour today.
 | What | Where |
 |---|---|
 | Two evidence stores: ledger v1 (`diagnosis.evidence`) mirrored into `case.facts` | `evidence.py`, `ledger.py` |
-| Phase is derived and shadowed, not owned — rules still move phases | `phase.py` |
+| Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal behind `PHASE_OWNED=identify` (§4.2); intake, analysis and solution still to do, and the old identification ladder goes once the eval shows the new path is not worse | `phase.py`, `decide/rules/identification.py` |
 | Legacy state: `resolution` counters with no readers, `HypothesisView`, `verdicts.yaml`, `resolution.Outcome` | `graph_v2/state.py`, `decide/plan.py`, `faults.py` |
 | Dead code: `playbook.py` (tests only), `executor_flow.simulate_*` (tests only), `config.solver_model`, LLM cache settings, `ports/llm.py` | as named |
 | 9 example files with no reader | `locales/lt/examples/` (`common`, `crc_errors`, `foreign_mac`, …) |

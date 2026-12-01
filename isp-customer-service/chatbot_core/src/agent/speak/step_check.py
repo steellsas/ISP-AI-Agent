@@ -69,3 +69,13 @@ def lost(reply: str, step_words: str) -> str | None:
             missing = sorted(wanted - kept)
             return "lost_words:" + ",".join(missing[:6])
     return None
+
+
+def off_goal(reply: str) -> str | None:
+    """Before the caller is identified the reply asks only for the address (D-23): a word about
+    the fault, the equipment or the name means the speaker asked something else."""
+    from ..contract.locale import lang, vocab
+
+    low = lang().fold(reply or "")
+    hit = next((w for w in vocab("ident_offgoal_words") if lang().fold(w) in low), None)
+    return f"off_goal:{hit}" if hit else None

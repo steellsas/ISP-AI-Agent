@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .plan import TurnPlan
-from .rules import closing, dialog, head, intake, stage, ticket, tools
+from .rules import closing, dialog, head, identify_phase, intake, stage, ticket, tools
 
 Rule = Callable[[Any, Any], TurnPlan | None]
 
@@ -27,6 +27,9 @@ RULES: list[tuple[float, str, Rule]] = [
     # before the stage families plan around a check that never ran (wave 2c-4).
     (2.5, "tools.unavailable", tools.plan),
     (3, "ticket", ticket.plan),
+    # D-23: behind PHASE_OWNED=identify the identify phase owns every turn until the caller
+    # is identified; the head guards and the old ladder below do not run for it.
+    (3.5, "identify", identify_phase.plan),
     (4, "dialog.end_confirm_answer", head.head_rule(head.end_confirm_answer)),
     (5, "identification.reopen_confirm_answer", head.head_rule(head.reopen_confirm_answer)),
     (7, "dialog.farewell_mid_process", head.head_rule(head.farewell_mid_process)),

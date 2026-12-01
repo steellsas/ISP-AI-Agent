@@ -19,6 +19,8 @@ ident_max_empty_turns: {value: 4, env: IDENT_MAX_TURNS}  # empty address turns b
 ident_warn_min_empty_turns: 2       # the "I need the address" warning comes at max(this, max - 2)
 address_unrecognized_turns_max: 3   # unrecognised street turns before the account code (#76: where, the street again, then the code)
 address_resolve_failures_max: 3     # failed street/house lookups before the account-code rung
+ident_reader_min_confidence: 0.6   # D-23: an address part from the identification reader (LLM) below this is not taken
+ident_no_progress_max: {value: 6, env: IDENT_NO_PROGRESS_MAX}  # D-23: turns in a row with no new or confirmed address part before the callback request
 account_code_grace_turns: 2         # non-code turns before code mode quietly switches off
 reopen_confirm_max_asks: 2          # unclear answers to the address-change confirm before dropping it
 address_confirm_max_asks: 3         # unclear answers to „Ar teisingai supratau — <adresas>?" before the account code is offered

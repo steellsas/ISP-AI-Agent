@@ -18,6 +18,7 @@ Checks per scenario (only those present in `expect` are scored, except the alway
   - disposition   : resolved | ticket | outage | inform | declined | open | any
                     (ticket = create_ticket ran; inform also accepts open/outage)
   - identified    : true/false — whether the call ended with a committed customer_id
+  - customer_id   : the customer the call ended committed to (e.g. CUST109)
   - reply_any     : at least ONE agent reply contains at least ONE listed substring
   - reply_none    : NO agent reply contains ANY listed substring (regression guard)
   - tool_used     : each listed tool_call actually ran (read from the session trace)
@@ -298,6 +299,11 @@ def _score(scn: dict, ev: dict) -> list[tuple[str, bool, str]]:
         checks.append(
             ("identified", got == want, f"want={want} customer={ev.get('customer_id') or '-'}")
         )
+    if "customer_id" in exp:
+        got = ev.get("customer_id")
+        checks.append(
+            ("customer_id", got == exp["customer_id"], f"want={exp['customer_id']} got={got}")
+        )
 
     # ticket_phone = the ticket's contact at the end of the call: the number the caller
     # confirmed at its read-back, never one they only said.
@@ -453,6 +459,17 @@ def _write_history(
     print(f"History line appended to {path}")
 
 
+def _env_matches(scn: dict) -> bool:
+    """A scenario for a behaviour behind a flag (`requires_env`, e.g. PHASE_OWNED=identify)
+    runs only when the flag is set — otherwise it is skipped, not counted."""
+    for key, want in (scn.get("requires_env") or {}).items():
+        have = {v.strip() for v in os.getenv(key, "").split(",")}
+        if want not in have:
+            print(f"skip {scn['id']}: needs {key}={want}")
+            return False
+    return True
+
+
 def main() -> int:
     from agent.eval.history import HISTORY_PATH
 
@@ -484,7 +501,7 @@ def main() -> int:
     from agent.contract import loader
 
     loader.startup()
-    scenarios = _load_scenarios()
+    scenarios = [s for s in _load_scenarios() if _env_matches(s)]
     if args.only:
         scenarios = [s for s in scenarios if s["id"] == args.only]
         if not scenarios:

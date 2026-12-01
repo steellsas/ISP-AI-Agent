@@ -31,6 +31,12 @@ HEADER = "CONTEXT CARD (the engine's truth for this reply — never re-ask what 
 
 def context_card(state, rt) -> str | None:
     """The card for this turn, or None when nothing is known yet."""
+    if state.turn.identify_goal:
+        # D-23: the identify phase owns the turn — its address card and goal ARE the card.
+        # Nothing about the fault, the knowledge base or the case reaches the speaker before
+        # the caller is identified.
+        lines = [HEADER, "THIS REPLY:", *(f"- {line}" for line in state.turn.identify_goal)]
+        return "\n".join(lines)
     # Built in this order on purpose: several sections consume one-shot notes and mark the step
     # as said, and later ones read those marks. Only the ORDER SHOWN below differs from it.
     built = {
@@ -201,9 +207,13 @@ def _kb_answer(state, rt) -> str:
         žinių bazės net nepasiekia. Atsisakymas įrašomas į žurnalą, kad ribą vėliau būtų galima
         peržiūrėti faktais, o ne nuomone.
     """
+    from ..identify import phase_owned
     from ..knowledge_base import find
     from ..knowledge_need import Refusal, device_markers, from_caller
 
+    if phase_owned("identify") and not state.identity.customer_id:
+        # D-23: no troubleshooting text before the caller is identified.
+        return ""
     # Which family of device this caller actually has: the catalogue already answers that
     # from the line's own reading ("TP-Link Archer C80" -> tplink), and `level` names the file
     # that won — exactly the tag the documents carry.

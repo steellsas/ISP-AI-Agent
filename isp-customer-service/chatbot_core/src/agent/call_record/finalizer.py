@@ -195,6 +195,8 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
     """The call's outcome, derived from state — the single source for the record and
     (later) the ticket. No LLM, no new reasoning: it only reports what the engine knows.
     `actions` come from the tool_calls in this session's trace."""
+    from ..execute.ticket import caller_id
+
     s = state
     net = s.diagnosis.verdicts.get("network") or {}
     h = s.diagnosis.hypothesis or {}
@@ -229,9 +231,22 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
                 "girdeta": list(s.intake.heard_utterances)[-6:],
                 "gatve": s.identity.profile.street.value,
                 "namas": s.identity.profile.house.value,
+                "butas": s.identity.profile.apartment.value,
                 "miestas": s.identity.profile.city.value,
+                # D-23 variant A: whom to call back and what was written down.
+                "telefonas": caller_id(s),
+                "perskambinti": s.closing.unidentified_reason == "callback_requested",
+                "pastabos": [
+                    {"kind": n.kind, "part": n.part, "value": n.value, "status": n.status}
+                    for n in s.notes.items
+                ],
             }
-            if not s.identity.customer_id and s.intake.problem_type
+            if not s.identity.customer_id
+            and (
+                s.intake.problem_type
+                or s.closing.unidentified_reason == "callback_requested"
+                or s.notes.items
+            )
             else None
         ),
     }

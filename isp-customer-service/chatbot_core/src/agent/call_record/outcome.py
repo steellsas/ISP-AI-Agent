@@ -70,6 +70,10 @@ def derive(state: Any, *, technical_error: bool = False) -> Outcome:
 
 
 def _unidentified(s: Any) -> Outcome:
+    if s.closing.unidentified_reason == "callback_requested":
+        # D-23 variant A: identification failed, the number, the address as heard and the
+        # problem are on the record — a person calls back (not a ticket, D-14).
+        return Outcome("unidentified", "callback_requested", True, "callback_requested")
     if s.closing.unidentified_reason == "stuck":
         return Outcome("unidentified", "stuck", True, "stuck")
     if s.closing.unidentified_reason == "not_a_customer":

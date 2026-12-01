@@ -253,3 +253,59 @@ in Python. Goal: **a new fault = YAML + Markdown, zero Python.**
 ### D-22 · Order of work
 
 Refactor first, presentation preparation afterwards.
+
+---
+
+## Part F — Phases
+
+### D-23 · A phase owns its goal (agreed 2026-12-01, task T09)
+
+- **Context.** The phase is derived from ~55 flags after each turn (`phase.py`, shadow only);
+  rules move phases. Identification rules are gated by `intake.anamnesis_asked` and
+  `problem_type`, so an address said in the first sentence skips the engine ladder and the LLM
+  runs identification through `identification.free_reply` with no goal (live call 2026-11-30,
+  findings #105–#110). Limits count attempts (`address_resolve_failures_max`,
+  `ident_max_empty_turns`) and close the call even while the caller is still giving new
+  information. What the caller said outside "its" phase is lost.
+- **Decision.** Every phase — **intake → identify → analysis → solution** — has a **goal**,
+  **notes** (what we have / what is missing), **paths** to the goal and an **exit** when the paths
+  are exhausted. The loop is *gather → analyse → decide*; what was understood imprecisely is
+  clarified. A phase keeps the turn until its goal is reached: no free reply, no question from
+  another phase.
+  - **Notes.** Anything said in any phase (address, name, symptoms) is written down with the
+    caller's quote and **confirmed before use** („Minėjote Dainų gatvę — ar dėl šio adreso
+    skambinate?").
+  - **Progress, not counts.** A new or confirmed piece of information resets the counters. Only a
+    safety cap — many turns with no new information — ends a phase.
+  - **Intake:** asks until the reason for the call is clear; if not → an "unclear fault" ticket
+    with what was heard.
+  - **Identify:** locality → street → house → apartment, driven by the resolver's per-part
+    `resolution` status (not its `hint` text). A part found unambiguously in the registry is
+    echoed in the next question (not corrected = confirmed); a guessed part (fuzzy, picked from
+    candidates, taken from notes) gets its own „— ar teisingai?"; the whole address is confirmed
+    before commit. On failure → **variant A**: the contact record (D-14) is marked
+    `unidentified_reason=callback_requested` with the phone number, the address as heard and the
+    problem, `needs_review`, and the caller hears a summary. It is not a ticket; D-14 stands.
+  - **Analysis / solution:** walk every card path; a missing fact is tried with another question,
+    another wording or telemetry. Giving up → a summary to the caller ("we checked X, could not
+    learn Y, likely Z"). A technician is registered **only with the caller's consent**. When it
+    is unclear what a technician should do → an automatic ticket with done / found / unclear,
+    support calls back the next day.
+- **Where the LLM helps the engine understand.** The LLM returns a **signal with a confidence
+  and a quote**; the engine verifies it (registry, telemetry, card) and confirms it with the
+  caller. The LLM never chooses an action, never invents a fact and never says account data.
+  1. address parts from garbled dictation → candidates for the registry;
+  2. the answer kind of a free reply (yes / no / new value / question / refusal / farewell) when
+     the rules cannot tell;
+  3. the reason for the call and symptoms from a long story (intake);
+  4. out-of-phase facts for the notes (a name at the start, an address with the problem);
+  5. noticing a misunderstanding ("I don't understand") → another wording;
+  6. wording the question for the engine's goal and card.
+  Identification uses 1, 2, 4 and 6.
+- **Rejected.** A separate graph node per phase (the rule chain already carries one plan per
+  turn); keeping LLM-led identification with a stricter prompt (the engine still would not own
+  the goal).
+- **Consequences.** New state: `notes` (all phases) and `identify` (address card, goal,
+  progress). Behind the flag `PHASE_OWNED=identify` an `identify.plan` rule owns every turn
+  until the customer is committed; the old ladder stays until the eval shows the new path is not
+  worse. Only identify is built now; intake, analysis and solution are separate tasks.

@@ -106,6 +106,12 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
 
     prefill_slots_from_text(state, rt, user_input)
     state.turn.reopen_note = True
+    # D-23: the identify phase starts over for the new address (it was said now, in the
+    # phase — no note to confirm, no counts carried over).
+    from ...graph_v2.state import IdentifyState
+    from ...identify import phase_owned
+
+    state.identify = IdentifyState(active=phase_owned("identify"))
 
 
 # The problem gate's prompts in order: ask, say why, say what happens without an answer.

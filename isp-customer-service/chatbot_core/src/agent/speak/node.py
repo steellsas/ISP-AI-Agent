@@ -175,7 +175,7 @@ def _checked(state: Any, rt: Any, messages: list[dict], fallback: str) -> str:
     Held, not streamed: once a sentence is heard it cannot be taken back, and a reply that lost
     the step is replaced whole by the written words. The cost is the first sentence waiting for
     the last (~2 short sentences)."""
-    from .step_check import lost
+    from .step_check import lost, off_goal
 
     tokens = _stream_tokens(state, rt, messages, held=True)
     while True:
@@ -187,6 +187,8 @@ def _checked(state: Any, rt: Any, messages: list[dict], fallback: str) -> str:
     say = (state.turn.plan or {}).get("say") or {}
     step = (say.get("text") or "").strip()
     why = lost(reply, step)
+    if why is None and str((state.turn.plan or {}).get("rule") or "").startswith("identify."):
+        why = off_goal(reply)
     if why is None and say.get("lead"):
         from ..perceive.detectors import says_it_fails
 
