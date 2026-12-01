@@ -368,6 +368,7 @@ All go through `services/llm/client.py` (litellm), tagged by role.
 | `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
 | `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | called by decide (`decide/rules/ticket.py` capture) only on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
+| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | `PHASE_OWNED=identify`: an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
 | `speak` | `speak/node.py` | §7 | `say.kind = directive` | `LLM_MODEL`, t=0.2, ≤150 tok, streamed |
 
