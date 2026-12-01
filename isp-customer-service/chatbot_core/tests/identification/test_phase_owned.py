@@ -321,3 +321,64 @@ def test_phone_candidate_is_offered_first(call):
     assert c.rule == "identify.offer"
     c.say("Taip")
     assert c.identity.customer_id == "CUST112"
+
+
+# --- the identification reader (LLM signals, D-23 §„Kur LLM padeda") ------------------------
+
+
+def _reader(monkeypatch, reply):
+    from agent.perceive import understand
+
+    monkeypatch.setenv("IDENT_READER", "on")
+    calls = []
+
+    def fake(messages, **kw):
+        calls.append(messages)
+        return reply
+
+    monkeypatch.setattr("src.services.llm.client.llm_json_completion", fake)
+    return understand, calls
+
+
+def test_reader_part_is_heard_then_checked_in_the_registry(call, monkeypatch):
+    _, calls = _reader(
+        monkeypatch,
+        {
+            "parts": [
+                {"part": "street", "value": "Dainų", "quote": "dainos gat", "confidence": 0.8}
+            ],
+            "answer": "value",
+            "name": None,
+        },
+    )
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Ten pas mus dainos gat kažkur")
+    assert calls, "the reader runs when the rules read nothing"
+    assert c.identity.profile.street.value == "Dainų g."  # the registry's name, not the model's
+    assert c.identity.customer_id is None
+    assert c.rule == "identify.ask_house"
+
+
+def test_reader_without_the_callers_words_is_dropped(call, monkeypatch):
+    _reader(
+        monkeypatch,
+        {
+            "parts": [{"part": "street", "value": "Tilžės", "quote": "Tilžės", "confidence": 0.9}],
+            "answer": "farewell",
+            "name": {"value": "Jonas", "quote": "Jonas"},
+        },
+    )
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Ten pas mus kažkur toli")
+    assert c.identity.profile.street.value is None
+    assert not c.state.closing.case_closed  # a goodbye is never taken from the model
+    assert not [n for n in c.state.notes.items if n.kind == "name"]
+    assert c.rule == "identify.ask_address"
+
+
+def test_speaker_gets_the_identify_step_skill(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    assert [e.get("skill") or e.get("name") for e in c.of("skill")][-1] == "identify_step"

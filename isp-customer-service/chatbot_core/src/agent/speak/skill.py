@@ -15,6 +15,8 @@ from typing import Any
 # Every skill has prompts/skills/<name>.md and locale examples skill_<name>.md.
 SKILLS = (
     "ask_identity",
+    # D-23: the identify phase's own step — the engine's one address question.
+    "identify_step",
     "ask_fact",
     "instruct_step",
     "explain_finding",
@@ -32,7 +34,7 @@ SKILLS = (
 # A plan rule's family -> the skill, when the turn's own directives do not say otherwise.
 _BY_FAMILY = {
     "identification": "ask_identity",
-    "identify": "ask_identity",
+    "identify": "identify_step",
     "intake": "ask_identity",
     "side_topic": "answer_side",
     "ticket": "ticket_offscript",

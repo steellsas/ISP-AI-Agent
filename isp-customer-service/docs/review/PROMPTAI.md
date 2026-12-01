@@ -450,3 +450,24 @@ klausimas du kartus perėmė skolos dialogo eilę (taip pat „Registruokit“).
 | Analitiko `contradiction` signalas | priimamas bet koks | atmetamas, jei reikšmės nėra fakto kataloge, ji sutampa su esama arba raktas šiame skambutyje jau išspręstas |
 
 **Matavimas:** testai `tests/understanding/test_evidence_conflict.py`; eval `R4c_debt_dispute_bare_paid` (`--only`).
+
+### T09 Identifikacijos fazė su tikslu: skaitytuvas ir žingsnio skill'as (2026-12-01, Andrius pritarė)
+
+**Kodėl:** gyvas skambutis 2026-11-30 (#105–#107): identifikaciją vedė LLM be tikslo
+(`identification.free_reply`) — klausė lempučių, „Ar mane girdite?“, kortelėje buvo RAG. D-23:
+variklis renkasi žingsnį, LLM jį tik suformuluoja; kai taisyklės kliento žodžių neperskaito,
+LLM duoda signalą, kurį variklis tikrina (skyrius „Kur LLM padeda varikliui suprasti“, 1, 2, 4, 6).
+Abu veikia tik su `PHASE_OWNED=identify`; senas kelias ir `ask_identity.md` nekeisti.
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/ident_reader.md` (naujas, rolė `ident_reader`, `PERCEPTION_MODEL`, t=0, ≤200 tok.) | — | JSON: adreso dalys su citata ir pasitikėjimu, atsakymo rūšis, vardas. Kviečiamas tik kai taisyklės neperskaitė nieko (≥2 žodžiai); dalis be kliento žodžių ar < `ident_reader_min_confidence` (0,6) atmetama; dalis — tik „išgirsta“, tikrinama registre ir patvirtinama su klientu; „atsisveikinimas“ iš modelio nepriimamas. Išjungiamas `IDENT_READER=off` (testuose išjungtas) |
+| `prompts/skills/identify_step.md` (naujas) + `locales/lt/examples/skill_identify_step.md` | `identify.*` ėjimai — `ask_identity` | kortelėje ADRESAS / TIKSLAS / SAY; užduoti tik SAY klausimą savais žodžiais, nieko kito (gedimas, įranga, vardas, „Ar mane girdite?“), į kliento klausimą — vienas sakinys, kodėl reikia adreso |
+| Kortelė identifikacijos metu | visos sekcijos, RAG (`_kb_answer`) | tik ADRESAS / TIKSLAS / SAY; `_kb_answer` iki identifikacijos tuščias |
+| Atsakymo patikra | — | `step_check.off_goal`: atsakyme `ident_offgoal_words` → sakomi variklio žodžiai |
+
+**Matavimas:** testai `tests/identification/test_phase_owned.py`, `test_phase_owned_card.py`,
+`tests/understanding/test_live_1130.py`; eval su `PHASE_OWNED=identify` — visas (ne blogiau 147/153)
+ir `--only I9_ginkunai_narrowing`, `--only I10_address_in_first_sentence` (paleidžia Andrius).

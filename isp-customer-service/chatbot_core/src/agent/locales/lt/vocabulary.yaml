@@ -1752,7 +1752,8 @@ ident_offgoal_words: ["lemput", "lempuc", "lempuč", "kabel", "laidą", "laidas"
   "vardu", "kaip į jus kreiptis", "žingsn"]
 # Words that are no street name when the caller answers the street question.
 ident_not_a_street: ["gatv", "namas", "namo", "butas", "buto", "nezin", "nežin", "gerai", "taip", "sakiau",
-  "neveik", "internet", "pasakyk", "kartoj", "atsipraš", "atsipras", "palauk", "minut"]
+  "neveik", "internet", "pasakyk", "kartoj", "atsipraš", "atsipras", "palauk", "minut", "kažkur",
+  "kazkur", "toli", "čia", "cia"]
 # A yes to the identify phase's own question, as a whole word (prefix for the long ones).
 ident_yes_words: ["taip", "jo", "aha", "mhm", "mhmm", "tvirtinu", "teisingai", "teising", "tiksliai", "tinka", "ten"]
 ident_yes_phrases: ["dėl šio", "del sio", "to adreso"]

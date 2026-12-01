@@ -56,6 +56,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             return None  # nothing to identify for yet: the intake gate asks the problem
         _enter(state, rt, text)
     answer = read_answer(state, text)
+    if answer["kind"] == "none":
+        answer = _llm_reading(state, rt, text) or answer
     rt.tracer.emit("identify", action="answer", kind=answer["kind"], asked=idf.asked.get("step"))
     if answer["kind"] == "farewell":
         return give_up(state, rt, "farewell")
@@ -159,6 +161,44 @@ def read_answer(state: Any, text: str) -> dict[str, Any]:
     if has_value or verdict == "yes":
         return {"kind": "value", "yes": verdict == "yes"}
     return {"kind": "none"}
+
+
+def _llm_reading(state: Any, rt: Any, text: str) -> dict[str, Any] | None:
+    """The rules read nothing: the identification reader (LLM) gives signals — address parts
+    with the caller's quote, the answer kind, a name. Parts land as HEARD only, so the
+    registry checks them and the caller confirms them; a goodbye is never taken from it (the
+    rules own the end of a call)."""
+    import os
+
+    if os.getenv("IDENT_READER", "on").lower() == "off" or len(text.split()) < 2:
+        return None
+    from ...dialog_utils import last_agent_question
+    from ...perceive.understand import understand_identity
+
+    read = understand_identity(text, anchor=last_agent_question(state) or "", model=rt.config.model)
+    if not read:
+        return None
+    rt.tracer.emit("identify", action="llm_read", answer=read["answer"], parts=read["parts"])
+    p = state.identity.profile
+    reading = dict(state.turn.address_reading or {})
+    took = False
+    for item in read["parts"]:
+        if item["confidence"] < limits.get("ident_reader_min_confidence"):
+            continue
+        part, value = item["part"], item["value"]
+        if getattr(p, part).value != value:
+            setattr(p, part, Slot())
+            getattr(p, part).propose(value, 0.5, SlotStatus.HEARD)
+        reading[part] = value
+        took = True
+    state.turn.address_reading = reading
+    if read["name"]:
+        notes.add(state, "name", read["name"].capitalize(), text)
+    if took:
+        return {"kind": "value", "yes": read["answer"] == "yes"}
+    if read["answer"] in ("yes", "no", "question", "refusal"):
+        return {"kind": read["answer"]}
+    return None
 
 
 def _says_yes(text: str) -> bool:
@@ -303,6 +343,8 @@ def _read_raw_street(state: Any, rt: Any, text: str) -> None:
     reading = state.turn.address_reading or {}
     if reading.get("street") or any(ch.isdigit() for ch in text):
         return
+    if len(text.split()) > limits.get("short_utterance_max_words"):
+        return  # a sentence, not a street said alone — the reader (LLM) reads those
     skip = tuple(_fold(w) for w in vocab("ident_not_a_street"))
     words = [w.strip(".,!?") for w in text.split()]
     words = [w for w in words if len(w) >= 4 and w.isalpha() and not _fold(w).startswith(skip)]
