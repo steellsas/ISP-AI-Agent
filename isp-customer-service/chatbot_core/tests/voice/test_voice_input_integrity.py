@@ -1,5 +1,5 @@
-"""The agent hears what the caller said and nothing more — regression fixtures from the two
-phone-line calls `20261130-151147-034767-0001` and `20261130-151600-115033-0002`:
+"""The agent hears what the caller said and nothing more — regression fixtures from
+phone-line audio and transcripts:
 
 - the Whisper prompt carries no agent sentence, so near-silence cannot come back as one;
 - a transcript that is the agent's own recent text, or has more words than the voice could
@@ -35,11 +35,11 @@ from app.pipecat_call import (  # noqa: E402
 
 FUNCTION = "Balso įvesties vientisumas"
 
-# 1.4 s of call 0002's caller track from 32.384 s (on the VAD's 32 ms frame grid, as the
-# live track ran): the agent ends „Ar teisingai?", the caller says a short „taip" (~0.12 s loud).
+# 1.4 s of a phone-line caller track, cut on the VAD's 32 ms frame grid as the whole track
+# runs: the agent ends „Ar teisingai?", the caller says a short „taip" (~0.12 s loud).
 FIXTURE = Path(__file__).parent / "fixtures" / "phone_short_yes.wav"
 
-# Call 0002, the reply before the 68.2 s phantom (agent_reply at 47.45 s).
+# A reply, and Whisper's copy of one of its sentences from 0.3 s of line noise.
 DEBT_REPLY = (
     "Malonu, Tomai! Patikrinau — paslauga sustabdyta dėl neapmokėtų sąskaitų. Skola 49 eurai "
     "98 centai už liepą ir rugpjūtį. Paskutinis mokėjimas gautas birželio 5 d. Apmokėjus, "
@@ -48,7 +48,7 @@ DEBT_REPLY = (
 DEBT_PHANTOM = (
     "Paskutinis mokėjimas gautas birželio 5 d. Apmokėjus, paslauga įsijungs automatiškai."
 )
-# Call 0001 at 194 s: 0.38 s of VAD voice, the agent's sentence half copied.
+# A reply half copied from 0.38 s of VAD voice.
 NAME_REPLY = (
     "Malonu susipažinti, Rasa. Dėl to, kaip tai veikia, dar negaliu pasakyti, tad palaukite, "
     "kol patikrinsiu ryšį. Ar routerio lemputės šiuo metu dega?"
@@ -62,7 +62,7 @@ class TestThePromptHasNoAgentSentence:
     def test_the_debt_news_is_not_in_the_prompt(self):
         prompt = compose_prompt("Domenas.", f"Klausimas: {DEBT_REPLY}")
         assert "Paskutinis" not in prompt and "mokėjimas" not in prompt
-        assert "Klausimas" not in prompt  # came back as a caller turn „Klausimas."
+        assert "Klausimas" not in prompt  # a copied label is not a caller turn
         assert prompt == "Domenas. galiu, padėti."
 
     def test_the_question_words_and_the_name_stay(self):
@@ -107,6 +107,13 @@ class TestPhantoms:
             ),
             ("Tai nevyk internetas, kas yra, kuo tyrit.", "Kuo galiu padėti?", 0.48),
             ("Taip.", "Išgirdau — Tomas. Ar teisingai?", 0.2),
+            # The address read back: the facts are shared, the agent's wording is not.
+            (
+                "Dėl Tilžės g. 60, butas 3.",
+                "Patikrinsiu liniją — ar skambinate dėl Tilžės g. 60, butas 3?",
+                1.6,
+            ),
+            ("Ne, dėl Tilžės g. 60, butas 3.", "Ar skambinate dėl Tilžės g. 60, butas 3?", 1.8),
         ],
     )
     def test_a_caller_using_the_agents_words_is_heard(self, heard, reply, voiced):
@@ -164,7 +171,7 @@ class TestThePhoneYes:
         assert self._starts(vad_params(phone=True))
 
     def test_with_the_browser_thresholds_it_was_lost(self):
-        """Live 0002 at 33.0 s: no `vad_start`, 12 s later „Ar mane girdite?"."""
+        """At 0.4 the loudness reaches it one frame too late."""
         from app.pipecat_call import vad_params
 
         assert not self._starts(vad_params(phone=False))
@@ -245,6 +252,7 @@ class Session:
 class Gate:
     def __init__(self) -> None:
         self.dropped = 0
+        self.context_started_at = 0.0
 
     def drop_reply(self) -> None:
         self.dropped += 1
@@ -258,6 +266,12 @@ def _engine(reply: str, spoken: list[str]) -> tuple[EngineProcessor, Session, Ga
     session, gate = Session(), Gate()
     engine = EngineProcessor(session, StandaloneTurns(), tracker, gate=gate, clock=CallerClock())
     engine.create_task = lambda coro: asyncio.get_running_loop().create_task(coro)
+    engine.pushed = []
+
+    async def push(frame, *_a):
+        engine.pushed.append(frame)
+
+    engine.push_frame = push
 
     async def done():
         return None
@@ -271,8 +285,8 @@ def _engine(reply: str, spoken: list[str]) -> tuple[EngineProcessor, Session, Ga
 
 
 class TestAStaleReplyIsNotSaid:
-    """Live 0002 at 73.6 s: the reply to „…Nešmokėjau" began while the caller was still on
-    „Lėpos mėnesis", and the reply to that came right after it — two replies, one answer."""
+    """A reply that began while the caller was still on the rest of their answer is not
+    said: otherwise the reply to that rest comes right after it — two replies, one answer."""
 
     def test_a_reply_not_yet_played_is_dropped_and_the_turns_read_as_one(self):
         engine, session, gate = _engine("Suprantu. Kokią sumą?", [])
@@ -281,7 +295,34 @@ class TestAStaleReplyIsNotSaid:
 
         asyncio.run(_drop(engine))
         assert gate.dropped == 1 and "stale_reply" in session.events
+        assert _interrupted(engine) == 1  # the TTS drops what it still has of it
         assert engine._cut_unheard  # → rewind_cut_turn joins the two turns
+
+    def test_a_reply_already_cut_is_not_cut_and_reported_again(self):
+        """The joined turn's start interrupts first; its context then must not cut again."""
+        engine, session, gate = _engine("Suprantu. Kokią sumą?", [])
+        engine._reply_audio_at = None
+
+        async def go():
+            engine._cut_reply("interrupted")
+            await engine._delivery_task
+            first = engine._delivery_task
+            await _drop(engine)
+            return first
+
+        first = asyncio.run(go())
+        assert engine._delivery_task is first and gate.dropped == 0
+        assert session.events.count("interrupted") == 1 and "stale_reply" not in session.events
+
+    def test_audio_that_followed_the_last_without_a_pause_counts_as_played(self):
+        """No BotStartedSpeaking for it: the gate's new-context time tells when it began."""
+        engine, session, gate = _engine("Suprantu. Kokią sumą?", ["Suprantu."])
+        engine._reply_audio_at = None
+        engine._reply_begun_at = 5.0
+        gate.context_started_at = 6.0
+        engine._clock.turn_speech_at = 8.0  # they spoke after hearing it begin
+        asyncio.run(_drop(engine))
+        assert gate.dropped == 0
 
     def test_a_reply_begun_after_the_caller_started_this_turn_is_stale(self):
         engine, session, gate = _engine("Suprantu. Kokią sumą?", [])
@@ -305,9 +346,15 @@ class TestAStaleReplyIsNotSaid:
 
 
 async def _drop(engine) -> None:
-    engine._drop_if_stale()
+    await engine._drop_if_stale()
     if engine._delivery_task is not None:
         await engine._delivery_task
+
+
+def _interrupted(engine) -> int:
+    from pipecat.frames.frames import InterruptionFrame
+
+    return sum(isinstance(f, InterruptionFrame) for f in engine.pushed)
 
 
 def test_the_gate_throws_away_what_the_tts_still_makes_of_a_stale_reply():
@@ -349,6 +396,31 @@ async def _with_processor_setup(gate, go):
         await go()
 
 
+def test_a_yes_over_the_question_cuts_the_rest_without_a_rewind():
+    """„Taip" to the question being asked answers it: the rest of the reply goes, the engine
+    hears what was played out, and the turn that asked is not undone."""
+    from app.pipecat_call import HeldWordsFrame
+    from pipecat.processors.frame_processor import FrameDirection
+
+    engine, session, gate = _engine("Supratau. Ar registruoti? Tada paskambins žmogus.", [])
+    replies: list[str] = []
+
+    async def reply(text, _previous):
+        replies.append(text)
+
+    engine._reply = reply
+
+    async def go():
+        frame = HeldWordsFrame(text="Taip, būtent.", asked=True, answers=True)
+        await engine.process_frame(frame, FrameDirection.DOWNSTREAM)
+        await engine._task
+        await engine._delivery_task
+
+    asyncio.run(_with_processor_setup(engine, go))
+    assert replies == ["Taip, būtent."] and gate.dropped == 1 and _interrupted(engine) == 1
+    assert not engine._cut_unheard and session.delivered is not None
+
+
 class TestSilenceAfterAYesNoQuestion:
     def _checkin(self, monkeypatch, reply: str, *, repeated: bool = False) -> list[str]:
         from pipecat.frames.frames import LLMTextFrame
@@ -369,7 +441,7 @@ class TestSilenceAfterAYesNoQuestion:
         return [f.text for f in pushed if isinstance(f, LLMTextFrame)]
 
     def test_the_same_question_once_more(self, monkeypatch):
-        """Live 0002: the „taip" to „Ar teisingai?" was lost; „Ar mane girdite?" came 12 s later."""
+        """The „taip" may have been lost on the line: ask it again."""
         said = self._checkin(monkeypatch, "Išgirdau — Tomas. Ar teisingai?")
         assert said == ["Išgirdau — Tomas. Ar teisingai?"]
 

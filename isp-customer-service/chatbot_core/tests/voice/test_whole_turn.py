@@ -153,8 +153,8 @@ class TestTheTurnIsHeardWhole:
         assert replaces(call.frames) == [0, 0]
 
     def test_going_on_before_the_reply_plays_is_the_same_turn(self, monkeypatch):
-        """Live: one answer came as five turns, each answered. The caller goes on right after
-        Smart Turn ended the turn, before the reply began: heard with the turn's audio, and
+        """One answer must not become several turns, each answered. The caller goes on right
+        after Smart Turn ended the turn, before the reply began: heard with the turn's audio, and
         its text replaces the turn's (the aggregator passes on only the new words)."""
         call = Call(monkeypatch, "A. Aš mokėjau.", "A. Aš mokėjau pinigus. Liepos mėnesį.")
         call.piece(1.0)
@@ -165,7 +165,7 @@ class TestTheTurnIsHeardWhole:
         assert any(kind == "turn_join" for kind, _ in call.session.events)
 
     def test_the_rest_of_a_turn_heard_after_it_ended_is_marked_late(self, monkeypatch):
-        """Live 0002 at 10.96 s: „…padėk." came after the turn went to the engine; marked
+        """„…padėk." heard after the turn went to the engine, before the reply: marked
         late, the aggregator hands it on at once instead of opening the next answer with it."""
         call = Call(monkeypatch, "Neveik internetas.", "Neveik internetas, padėk.")
         call.piece(1.0)
@@ -174,6 +174,16 @@ class TestTheTurnIsHeardWhole:
         call.hear(0.5)
         assert replaces(call.frames) == [0, 1]
         assert [f.result["late"] for f in call.frames] == [False, True]
+
+    def test_the_rest_heard_after_the_reply_began_is_not_late(self, monkeypatch):
+        """The reply is already playing: the words wait for the next turn, as before."""
+        call = Call(monkeypatch, "Neveik internetas.", "Neveik internetas, padėk.")
+        call.piece(1.0)
+        call.say(0.5)
+        call.frame(UserStoppedSpeakingFrame())
+        call.frame(BotStartedSpeakingFrame())
+        call.hear(0.5)
+        assert [f.result["late"] for f in call.frames] == [False, False]
 
     def test_after_the_agent_began_it_is_a_new_turn(self, monkeypatch):
         call = Call(monkeypatch, "Tomas.", "Taip.")

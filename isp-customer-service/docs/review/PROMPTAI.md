@@ -450,3 +450,20 @@ klausimas du kartus perėmė skolos dialogo eilę (taip pat „Registruokit“).
 | Analitiko `contradiction` signalas | priimamas bet koks | atmetamas, jei reikšmės nėra fakto kataloge, ji sutampa su esama arba raktas šiame skambutyje jau išspręstas |
 
 **Matavimas:** testai `tests/understanding/test_evidence_conflict.py`; eval `R4c_debt_dispute_bare_paid` (`--only`).
+
+### T08 Whisper prompt'as be agento sakinių (2026-12-01, Andrius pritarė planui)
+
+**Kodėl:** gyvi skambučiai 2026-11-30 (telefono linija) — į Whisper prompt'ą ėjo `Klausimas: ` ir **visas** agento
+atsakymas. Tyloje / triukšme Whisper išrašo prompt'ą: 0,3 s triukšmo tapo „Paskutinis mokėjimas gautas birželio 5 d.…“
+kaip kliento žodžiai (pateko į tiketą), o žymė „Klausimas:“ — atskiru ėjimu „Klausimas.“.
+
+**Kas pakeista** (LLM promptai nekeisti; tai ASR prompt'as, `adapters/asr/lt_text.py`):
+
+| | Prieš | Po |
+|---|---|---|
+| Dialogo dalis prompt'e | `Klausimas: <visas agento atsakymas> Vardas: X` | `prompt_words`: vardas + paskutinio klausiamojo sakinio žodžiai (≥ 4 raidės, be skaitmenų) sąrašu, be žymių |
+| „Taip / Ne“ | — | sąmoningai nededami: nukopijuotas „Taip“ atsakytų į neatsakytą klausimą |
+| Domeno tekstas (`DOMAIN_PROMPT_LT`) | — | nepakeistas |
+
+**Matavimas:** testai `tests/voice/test_voice_input_integrity.py`, `test_asr_biasing.py`; eval `D8d`, `D8e`, `R4`
+`--voice --runs 3`; gyvai S2 ir S4.

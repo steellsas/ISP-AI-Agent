@@ -94,7 +94,7 @@ def test_the_turn_after_the_short_answer_starts_at_once(monkeypatch, barge):
 @pytest.mark.parametrize("said", ["Taip.", "Ne.", "Taip, būtent."])
 def test_a_short_answer_wholly_over_the_question_is_the_turn(monkeypatch, said):
     """Said and ended while the agent still speaks its yes/no question: the agent ends its
-    phrase and the answer is the caller's turn — not held for the rest of the reply."""
+    phrase and the answer goes to the engine at once — not held for the rest of the reply."""
     import asyncio
 
     from tests.voice.test_held_words import Call
@@ -103,7 +103,11 @@ def test_a_short_answer_wholly_over_the_question_is_the_turn(monkeypatch, said):
     call.stt._tracker = FakeTracker(ASKED, True)  # „Ar …?“: a yes/no question
 
     asyncio.run(call.say())
-    assert call.verdicts() == ["taken"] and call.heard == [said] and call.held() == []
+    from app.pipecat_call import HeldWordsFrame
+
+    answers = [f for f in call.pushed if isinstance(f, HeldWordsFrame) and f.answers]
+    assert call.verdicts() == ["taken"] and call.heard == []
+    assert [(f.text, f.asked) for f in answers] == [(said, True)]
     assert call.gate.finished == 1
 
 

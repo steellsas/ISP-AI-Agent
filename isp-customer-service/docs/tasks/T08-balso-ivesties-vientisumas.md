@@ -82,9 +82,21 @@ visų `logs/sessions` įrašų.
    transkribuojamas su ankstesnio ėjimo garsu (`turn_join`), agregatorius perduoda tik naujus žodžius. Vėlyva ėjimo
    uodega (atėjusi po ėjimo pabaigos, klientui tylint) iškart perduodama varikliui, užuot atidariusi kitą ėjimą.
 7. „Taip“ / „ne“ agentui kalbant (tik be barge-in): ≤ 3 žodžiai, pirmas taip/ne/jo/nea, atviras taip/ne klausimas →
-   agentas baigia frazę, žodžiai — ėjimas. Ne, kai klausimas pats turi tą žodį („… — taip?“: gali būti aidas).
+   agentas baigia frazę, žodžiai — atsakymas. Ne, kai klausimas pats turi tą žodį („… — taip?“: gali būti aidas).
    Taip/ne klausimas: jis ar viena jo dalis prasideda „ar“ (vienintelė — „ar banku, ar grynais?“ yra pasirinkimas),
    arba baigiasi „…, taip?“.
+
+**Po `/code-review high` (Andrius: taisyti visus)**
+- Agento teksto taisyklė skaičiuoja tik turinio žodžius (≥ 3 raidės, be skaitmenų): adreso pakartojimas („Dėl Tilžės
+  g. 60, butas 3.“) nebeatmetamas; kalibracija ta pati (9 fantomai, 0 tikrų).
+- Pasenęs atsakymas: `InterruptionFrame` siunčiamas tik žemyn iš variklio procesoriaus — TTS išmeta dar negarsintą
+  tekstą, vartai ir išvestis — garsą; atsakymas nutraukiamas ir pranešamas vieną kartą (`_reply_cut`); garsas,
+  grojęs iškart po ankstesnio (be `BotStartedSpeaking`), atpažįstamas iš vartų naujo TTS konteksto laiko.
+- „Taip“ virš agento eina kaip `HeldWordsFrame(answers=True)`: atsakymo likutis nutraukiamas be rewind, ėjimas
+  nelaukia Smart Turn.
+- `CallerClock`: agentui pradėjus kalbėti ėjimas užsidaro, tad laikas neužsistovi.
+- Vėlyva uodega iškart perduodama tik tada, kai agentas dar nepradėjo atsakyti.
+- Whisper prompt'o pakeitimas įrašytas į `docs/review/PROMPTAI.md`.
 
 **Liko patikrinti:** eval `D8d`, `D8e`, `R4` `--voice --runs 3` (Andrius); gyvai S2 ir S4. 5–7 p. liečia Pipecat frame'ų
 laiką — testuota su netikrais vartais / sesija, gyvas skambutis būtinas.

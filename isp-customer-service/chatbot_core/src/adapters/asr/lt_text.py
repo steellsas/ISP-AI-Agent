@@ -36,7 +36,7 @@ _HALLUCINATION_MARKERS = (
     "ačiū kad žiūrėjote",
     "redaguota",
     "продолжение следует",
-    # English filler on a short Lithuanian word: a dictated „penki" came back as these.
+    # English filler Whisper writes for a short Lithuanian word („penki").
     "thank you",
     "thanks",
 )
@@ -57,9 +57,8 @@ def prompt_words(context: str | None) -> str:
     name and the content words (≥ 4 letters, no digits) of the agent's LAST question
     sentence, as a plain list — never the agent's sentences themselves.
 
-    On near-silence Whisper writes out its prompt: with the whole agent reply in it, 0.3 s
-    of line noise came back as „Paskutinis mokėjimas gautas birželio 5 d. …" and reached a
-    ticket as the caller's claim, and the „Klausimas:" label came back as a turn of its own.
+    On near-silence Whisper writes out its prompt: with an agent sentence in it, line noise
+    becomes that sentence as the caller's words, and a label („Klausimas:") a turn of its own.
     A list of single words keeps the biasing („nedaga" → „nedega" when the question names
     „dega") without a sentence to copy. „Taip"/„Ne" are left out on purpose: a copied
     „Taip" would answer a question nobody answered."""
@@ -249,18 +248,28 @@ PHANTOM_MIN_WORDS = 5
 PHANTOM_MAX_WORDS_PER_SEC = 16.0
 
 
+def _content_words(text: str) -> list[str]:
+    """Words of three letters or more, no digits: what is left of a sentence without its
+    numbers and abbreviations („g.", „d.", „60", „3")."""
+    return [w for w in _words(text) if len(w) >= 3 and w.isalpha()]
+
+
 def agent_phantom(text: str, agent_texts: list[str] | tuple[str, ...], voiced_secs: float) -> str:
     """Why a transcript is not the caller's words: "agent_text" when it is the agent's own
-    recent text (a run of ≥ 6 words in its order, ≥ 80 % of the transcript — digits
-    included, unlike `is_prompt_echo`), "rate" when it has more words than the voice could
+    recent text (a run of ≥ 6 content words in its order, ≥ 80 % of the transcript's
+    content words — a sentence with a date or a sum in it counts, unlike in
+    `is_prompt_echo`), "rate" when it has more words than the voice could
     carry (≥ 5 words at > 16 words per second of VAD speech), "" when it is the caller's.
     The noise behind both: Whisper writing out its prompt or a sentence it heard before."""
     words = _words(text)
     if not words:
         return ""
+    # The copy is told by the agent's own wording, not by the facts it names: a caller who
+    # reads an address or a sum back („Dėl Tilžės g. 60, butas 3.") shares those words.
+    content = _content_words(text)
     for agent in agent_texts:
-        run, _ = _longest_common_run(words, _words(agent))
-        if run >= PHANTOM_MIN_RUN and run >= PHANTOM_RUN_SHARE * len(words):
+        run, _ = _longest_common_run(content, _content_words(agent))
+        if run >= PHANTOM_MIN_RUN and run >= PHANTOM_RUN_SHARE * len(content):
             return "agent_text"
     if (
         voiced_secs > 0
