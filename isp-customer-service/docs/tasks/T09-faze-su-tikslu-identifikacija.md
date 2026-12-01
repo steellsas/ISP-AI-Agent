@@ -1,6 +1,6 @@
 # T09 — Fazė su tikslu: identifikacija variklio rankose
 
-**Būsena:** planuojama · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** vykdoma · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas kiekvienoje fazėje žino savo tikslą, ką jau turi ir ko trūksta, ir neskuba: renka informaciją,
@@ -108,7 +108,18 @@ Prompt'ų pakeitimai — tik su Andriaus pritarimu, įrašomi į `docs/review/PR
 - [ ] D-23 `docs/DECISIONS.md`, ARCHITECTURE §4.2 ir §14 atnaujinti, radiniai #105–#110 pažymėti, STATUS.md
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- 2026-12-01, Andrius pritarė planui (ADR D-23 juodraštis + identify būsenų mašina) prieš kodą.
+- **Variantas A = kontaktinis įrašas**, ne tiketas: `unidentified_reason=callback_requested`,
+  `needs_review`, summary su numeriu, adresu kaip girdėtas ir problema. Tiketo be `customer_id`
+  šiandien neleidžia DB (`NOT NULL`), CRM patikra ir `requires: identified`; D-14 lieka.
+- **Patvirtinimas: aidas + galutinis „taip“.** Registre vienareikšmiškai rasta dalis pakartojama
+  kitame klausime (nepataisė = patvirtinta); atskiras „ar teisingai?“ — spėtai daliai (fuzzy, iš
+  variantų, iš užrašų) ir visam adresui prieš commit.
+- **„Mhm“ = taip tik identifikacijos patvirtinimuose** (adresas, vardas); pasiūlymuose lieka
+  „ne sutikimas“ (STRUKTURA_V3, 2026-10-14).
+- **Naujas LLM skaitytuvas** `sensors/ident_reader.md` — tik kai taisyklės nieko neperskaitė;
+  prompto tekstas rodomas Andriui prieš įrašant.
+- „Pink“ / „Tenki“ → 5 taisoma agento pusėje (`locales/lt/lang.py`), ne `adapters/asr/` (T08).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
