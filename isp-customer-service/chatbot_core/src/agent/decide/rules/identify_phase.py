@@ -1,0 +1,596 @@
+"""The identify phase that owns its goal (D-23, `PHASE_OWNED=identify`).
+
+Until the customer is found and confirmed, every caller turn is this phase's: it reads the
+answer to its own question, writes what was heard into the notes, asks the registry with
+everything heard so far and picks the ONE next step from the registry's per-part answer:
+
+    gather (notes, slots) → analyse (resolve_address) → decide (address card → next step)
+
+A new or confirmed part is progress and resets the count; a partial address never ends the
+call. Only many turns with nothing new (the safety cap), a second refusal or a goodbye end
+it — with a callback request on the contact record (variant A) when there is something to
+call back about. The speaker words the step; a reply that loses it or asks about something
+else is replaced by the step's own words.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ...contract import limits
+from ...contract.locale import phrase, phrase_or, vocab
+from ...identify import card, notes, phase_owned
+from ...identify.card import PARTS, Step
+from ...slots import Slot, SlotStatus
+from ..plan import Action, Say, TurnPlan
+
+_RANK = {
+    SlotStatus.EMPTY: 0,
+    SlotStatus.HEARD: 1,
+    SlotStatus.RESOLVED: 2,
+    SlotStatus.CONFIRMED: 3,
+}
+# Steps whose yes / no is about one offered value (or the address read back).
+_YES_NO = (
+    "address_confirm",
+    "note_confirm",
+    "offer",
+    "locality_elsewhere",
+    "house_elsewhere",
+    "choose_street_one",
+)
+
+
+def plan(state: Any, rt: Any) -> TurnPlan | None:
+    """This turn's identify step, or None when the phase does not hold the call."""
+    s = state
+    if not phase_owned("identify") or s.identity.customer_id or s.closing.case_closed:
+        return None
+    text = s.turn.user_input
+    if not text or s.turn.head_owner or s.ticket.stage:
+        return None
+    idf = s.identify
+    _take_name(state, rt, text)
+    if not idf.active:
+        if not (s.intake.problem_type or _address_heard(state)):
+            return None  # nothing to identify for yet: the intake gate asks the problem
+        _enter(state, rt, text)
+    answer = read_answer(state, text)
+    rt.tracer.emit("identify", action="answer", kind=answer["kind"], asked=idf.asked.get("step"))
+    if answer["kind"] == "farewell":
+        return give_up(state, rt, "farewell")
+    before = _snapshot(state)
+    committed = _read_reply(state, rt, text, answer)
+    if committed:
+        return None  # identified: the rest of the chain words the next step (the name)
+    if answer["kind"] == "refusal":
+        idf.refusals += 1
+        if idf.refusals >= 2:
+            return give_up(state, rt, "refused")
+    _resolve(state, rt)
+    progressed = _snapshot(state) != before and _gained(before, _snapshot(state))
+    idf.stale_turns = 0 if progressed else idf.stale_turns + 1
+    rt.tracer.emit(
+        "identify",
+        action="progress" if progressed else "no_progress",
+        stale=idf.stale_turns,
+        card=card.render(state, None)[1:],
+    )
+    if idf.stale_turns >= limits.get("ident_no_progress_max"):
+        return give_up(state, rt, "no_progress")
+    step = _note_step(state) or card.next_step(state)
+    return _ask(state, rt, step, answer, text, progressed)
+
+
+# --- entering the phase -------------------------------------------------------------------
+
+
+def _address_heard(state: Any) -> bool:
+    p = state.identity.profile
+    return any(getattr(p, part).value for part in PARTS)
+
+
+def _enter(state: Any, rt: Any, text: str) -> None:
+    """The phase takes the call. Address parts said before anyone asked are notes: they are
+    confirmed before they are used („Minėjote Dainų gatvę — ar dėl šio adreso?")."""
+    idf = state.identify
+    p = state.identity.profile
+    for part in PARTS:
+        value = getattr(p, part).value
+        if value:
+            notes.add(state, "address", str(value), text, part=part)
+    idf.active = True
+    state.intake.anamnesis_asked = True  # the old ladder's "address phase is live" marker
+    _capture_anamnesis(state, rt, text)
+    rt.tracer.emit("identify", action="enter", notes=len(notes.heard(state, "address")))
+
+
+def _capture_anamnesis(state: Any, rt: Any, text: str) -> None:
+    """What the caller already said about when it broke is kept, as the old ladder did."""
+    from ...perceive.nlu import extract_anamnesis
+
+    read = extract_anamnesis(text)
+    if read.get("when") not in (None, "unknown") or read.get("trigger"):
+        state.intake.anamnesis_raw = text.strip()[:200]
+        state.intake.anamnesis_when = read.get("when")
+        state.intake.anamnesis_trigger = read.get("trigger")
+        rt.tracer.emit("anamnesis", text=state.intake.anamnesis_raw, from_opening=True)
+
+
+def _take_name(state: Any, rt: Any, text: str) -> None:
+    """A name said in passing, in any turn, goes into the notes; it is confirmed once the
+    customer is identified (the name ladder says it back)."""
+    from ...perceive.caller import name_in_passing
+
+    name = name_in_passing(text)
+    if name:
+        notes.add(state, "name", name, text)
+        rt.tracer.emit("identify", action="name_noted", name=name)
+
+
+# --- reading the answer -------------------------------------------------------------------
+
+
+def read_answer(state: Any, text: str) -> dict[str, Any]:
+    """What kind of answer this is: farewell, refusal, question, yes, no, value or none."""
+    from ...perceive.detectors import (
+        detect_address_confirm,
+        detect_farewell,
+        is_real_question,
+    )
+    from .head import refuses_to_continue
+
+    low = text.lower()
+    reading = state.turn.address_reading or {}
+    has_value = any(reading.get(k) for k in ("city", "street", "house", "apartment"))
+    if detect_farewell(text) or refuses_to_continue(text):
+        return {"kind": "farewell"}
+    if any(m in low for m in vocab("address_refused")):
+        return {"kind": "refusal"}
+    verdict = detect_address_confirm(text)
+    if verdict == "yes" and not _says_yes(text):
+        verdict = None  # „jo" inside „rajonas" is no yes
+    if verdict == "no":
+        return {"kind": "no", "value": has_value}
+    if verdict == "yes" and not has_value:
+        return {"kind": "yes"}
+    if is_real_question(text) and not has_value:
+        return {"kind": "question"}
+    if has_value or verdict == "yes":
+        return {"kind": "value", "yes": verdict == "yes"}
+    return {"kind": "none"}
+
+
+def _says_yes(text: str) -> bool:
+    """A yes said as a word („taip", „jo", „mhm"), never a marker inside another word."""
+    from ...evidence import _fold
+
+    low = _fold(text)
+    tokens = [t.strip(".,!?…") for t in low.split()]
+    words = [_fold(w) for w in vocab("ident_yes_words")]
+    return any(t == w or (len(w) >= 5 and t.startswith(w)) for t in tokens for w in words) or any(
+        _fold(m) in low for m in vocab("ident_yes_phrases")
+    )
+
+
+def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
+    """The answer to the phase's own last question. True when it identified the caller."""
+    idf = state.identify
+    asked = idf.asked or {}
+    step = asked.get("step")
+    kind = answer["kind"]
+    p = state.identity.profile
+    yes = kind == "yes" or answer.get("yes")
+    # Parts echoed in the question and not corrected now are confirmed (aidas + taip).
+    if kind not in ("no", "refusal") and idf.echoed:
+        reading = state.turn.address_reading or {}
+        for part in idf.echoed:
+            slot = getattr(p, part)
+            if slot.value and not reading.get(part) and slot.status != SlotStatus.CONFIRMED:
+                slot.propose(slot.value, 1.0, SlotStatus.CONFIRMED)
+                notes.settle(state, "address", "confirmed", part)
+    idf.echoed = []
+    if step == "address_confirm":
+        if yes and kind != "value":
+            return _commit(state, rt)
+        if kind in ("no", "value"):
+            from .identification import forget_heard_numbers
+
+            forget_heard_numbers(state, rt)
+            _apply_said(state)
+            idf.found_customer = None
+        return False
+    if step == "note_confirm":
+        parts = asked.get("parts") or []
+        if yes:
+            for part in parts:
+                slot = getattr(p, part)
+                if slot.value:
+                    slot.propose(slot.value, 1.0, SlotStatus.CONFIRMED)
+            notes.settle(state, "address", "confirmed")
+            rt.tracer.emit("identify", action="note_confirmed", parts=parts)
+        elif kind == "no":
+            said = {n.part for n in state.notes.items if n.kind == "address"}
+            for part in PARTS:
+                # The parts the caller named go, and what the registry derived from them.
+                if part in parts or (getattr(p, part).value and part not in said):
+                    setattr(p, part, Slot())
+            notes.settle(state, "address", "rejected")
+            _apply_said(state)
+            rt.tracer.emit("identify", action="note_rejected", parts=parts)
+        elif kind == "value":
+            notes.settle(state, "address", "confirmed")
+            _apply_said(state)
+        return False
+    if step == "offer":
+        cand = state.identity.phone_candidate or {}
+        if yes and kind != "value" and cand.get("street"):
+            for part, key in (
+                ("street", "street"),
+                ("house", "house"),
+                ("apartment", "apartment"),
+                ("city", "city"),
+            ):
+                if cand.get(key):
+                    getattr(p, part).propose(str(cand[key]), 1.0, SlotStatus.CONFIRMED)
+            return _commit(state, rt)
+        if kind in ("no", "value"):
+            state.identity.phone_candidate = None
+            _apply_said(state)
+        return False
+    if step in (
+        "choose_locality",
+        "ask_village",
+        "locality_unclear",
+        "locality_elsewhere",
+        "house_elsewhere",
+    ):
+        chosen = _pick(text, asked.get("choices") or [], yes, asked.get("value"), locality=True)
+        if chosen:
+            p.city = Slot()
+            p.city.propose(chosen, 0.95, SlotStatus.RESOLVED)
+            idf.narrow_street = True
+            rt.tracer.emit("identify", action="locality_chosen", value=chosen)
+        elif kind == "no" and step in ("locality_elsewhere", "house_elsewhere"):
+            idf.narrow_street = True
+        return False
+    if step in ("choose_street", "choose_street_one"):
+        chosen = _pick(text, asked.get("choices") or [], yes, asked.get("value"), locality=False)
+        if chosen:
+            p.street = Slot()
+            p.street.propose(chosen, 0.95, SlotStatus.RESOLVED)
+            rt.tracer.emit("identify", action="street_chosen", value=chosen)
+        elif kind == "no":
+            p.street = Slot()
+            _apply_said(state)
+        return False
+    if asked.get("spell") and f" {vocab('spell_anchor')[0]} " in f" {text.lower()} ":
+        _read_spelling(state, rt, text)
+        return False
+    placed = _read_place(state, rt, text)
+    if not placed and step in ("ask_street", "ask_address") and kind == "none":
+        _read_raw_street(state, rt, text)
+    return False
+
+
+def _read_place(state: Any, rt: Any, text: str) -> bool:
+    """„Šiaulių rajonas", „Ginkūnai": a place said alone is the locality — a district without
+    a village makes the registry list the district's villages."""
+    from .identification import _place_only
+
+    if (state.turn.address_reading or {}).get("city"):
+        return True
+    place = _place_only(state, rt, state, text)
+    if place is None:
+        return False
+    p = state.identity.profile
+    locality = place.get("locality")
+    if place.get("district") and (locality is None or locality == vocab("district_city")[0]):
+        locality = vocab("district_name")[0]
+    if locality and p.city.value != locality:
+        p.city = Slot()
+        p.city.propose(str(locality), 0.9, SlotStatus.HEARD)
+        rt.tracer.emit("identify", action="place", value=locality)
+    return True
+
+
+def _read_raw_street(state: Any, rt: Any, text: str) -> None:
+    """The street was asked and no registry street was read: the word the caller said is
+    kept as heard, so the registry can be searched around it in the known locality
+    („Žėmo" in Ginkūnai → „Žeimių g.?")."""
+    from ...evidence import _fold
+
+    reading = state.turn.address_reading or {}
+    if reading.get("street") or any(ch.isdigit() for ch in text):
+        return
+    skip = tuple(_fold(w) for w in vocab("ident_not_a_street"))
+    words = [w.strip(".,!?") for w in text.split()]
+    words = [w for w in words if len(w) >= 4 and w.isalpha() and not _fold(w).startswith(skip)]
+    if not words:
+        return
+    word = max(words, key=len)
+    p = state.identity.profile
+    p.street = Slot()
+    p.street.propose(word, 0.4, SlotStatus.HEARD)
+    state.identity.street_attempts = [*state.identity.street_attempts[-3:], _fold(word)]
+    state.identify.narrow_street = True
+    rt.tracer.emit("identify", action="raw_street", value=word)
+
+
+def _apply_said(state: Any) -> None:
+    """Parts the caller states now replace what we held — a correction is never outranked by
+    an older reading."""
+    reading = state.turn.address_reading or {}
+    p = state.identity.profile
+    for part in PARTS:
+        value = reading.get(part)
+        if value and getattr(p, part).value != value:
+            setattr(p, part, Slot())
+            getattr(p, part).propose(str(value), 0.9, SlotStatus.HEARD)
+
+
+def _pick(
+    text: str, choices: list[str], yes: bool, value: str | None, *, locality: bool
+) -> str | None:
+    """The choice the caller named: by name, by position („antrą"), or a yes to the one offered."""
+    from ...evidence import _fold
+    from ...tooling.address_matching import locality_match_score, street_match_score
+
+    if not choices:
+        return value if yes else None
+    low = _fold(text)
+    for i, words in enumerate(vocab("choice_ordinals")):
+        if i < len(choices) and any(_fold(w) in low for w in words.split("|")):
+            return choices[i]
+    score = locality_match_score if locality else street_match_score
+    scored = []
+    for choice in choices:
+        best = max(
+            (score(tok, choice) for tok in text.replace(",", " ").split() if len(tok) >= 3),
+            default=0.0,
+        )
+        scored.append((best, choice))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    if scored and scored[0][0] >= 0.6:
+        return scored[0][1]
+    if yes and (value or len(choices) == 1):
+        return value or choices[0]
+    return None
+
+
+def _read_spelling(state: Any, rt: Any, text: str) -> None:
+    """„Ž kaip Žemaitija, E kaip Ema": the letters narrow the registry's streets (spell_mode)."""
+    from .identification import _spell_prefix, _street_by_prefix_and_garble
+
+    state.identity.spell_mode = False
+    prefix = _spell_prefix(text)
+    garble = (state.identity.street_attempts or [None])[-1]
+    if len(prefix) < (1 if garble else 2):
+        return
+    street = _street_by_prefix_and_garble(state, rt, prefix, garble)
+    if street:
+        state.identity.profile.street = Slot()
+        state.identity.profile.street.propose(street, 0.9, SlotStatus.HEARD)
+        rt.tracer.emit("identify", action="spelled", prefix=prefix, street=street)
+
+
+# --- the registry -------------------------------------------------------------------------
+
+
+def _resolve(state: Any, rt: Any) -> None:
+    """Ask the registry with everything heard so far; its per-part answer is the card."""
+    from ...perceive.slots import lookup_heard_address
+
+    idf = state.identify
+    p = state.identity.profile
+    idf.found_customer = None
+    if not any(getattr(p, part).value for part in PARTS):
+        idf.resolution = {}
+        return
+    try:
+        if p.street.value:
+            args, res = lookup_heard_address(state, rt, "identify")
+            street_status = ((res.get("resolution") or {}).get("street") or {}).get("status")
+            if idf.narrow_street and p.city.value and street_status in ("not_found", "not_in_city"):
+                narrowed = _run(state, rt, {**args, "loose_street": True}, "identify_narrow")
+                res = narrowed if narrowed.get("resolution") else res
+        else:
+            res = _run(state, rt, {"city": str(p.city.value)}, "identify")
+    except Exception as e:  # pragma: no cover - a registry that did not answer
+        rt.tracer.emit("identify", action="resolve_failed", error=str(e)[:200])
+        return
+    resolution = res.get("resolution") or {}
+    idf.resolution = resolution
+    p.update_from_resolution(resolution)
+    city = resolution.get("city") or {}
+    if city.get("status") == "derived" and city.get("matched"):
+        p.city.propose(str(city["matched"]), 0.9, SlotStatus.RESOLVED)
+    state.identity.apartment_needed = (resolution.get("apartment") or {}).get(
+        "status"
+    ) == "required"
+    if res.get("success") and res.get("customer_id"):
+        idf.found_customer = res["customer_id"]
+
+
+def _run(state: Any, rt: Any, args: dict, reason: str) -> dict:
+    return rt.tools.run(state, rt, "resolve_address", args, reason=reason, apply=False).data
+
+
+def _commit(state: Any, rt: Any) -> bool:
+    """The caller's yes to the whole address: the engine commits it (the same routine as the
+    old ladder), then the name follows from the notes or is asked."""
+    from ...identification import ask_caller
+    from .identification import engine_resolve_from_slots
+
+    p = state.identity.profile
+    if not (p.street.value and p.house.value) or not engine_resolve_from_slots(state, rt):
+        state.identify.found_customer = None
+        return False
+    for part in PARTS:
+        slot = getattr(p, part)
+        if slot.value:
+            slot.propose(slot.value, 1.0, SlotStatus.CONFIRMED)
+    notes.settle(state, "address", "confirmed")
+    state.identity.address_confirmed = True
+    state.identity.just_identified = True
+    if ask_caller() and not state.identity.caller_name:
+        state.identity.result_pending = True
+    state.identify.active = False
+    state.identify.asked = {}
+    state.turn.head_owner = "identify"
+    rt.tracer.emit("identify", action="committed", customer_id=state.identity.customer_id)
+    return True
+
+
+# --- progress -----------------------------------------------------------------------------
+
+
+def _snapshot(state: Any) -> tuple:
+    p = state.identity.profile
+    return tuple((getattr(p, part).value, _RANK[getattr(p, part).status]) for part in PARTS) + (
+        state.identify.found_customer,
+    )
+
+
+def _gained(before: tuple, after: tuple) -> bool:
+    """A part was added, changed to a new value or became surer; a part dropped is not news."""
+    for (v0, r0), (v1, r1) in zip(before[:-1], after[:-1], strict=True):
+        if v1 and (v1 != v0 or r1 > r0):
+            return True
+    return bool(after[-1] and after[-1] != before[-1])
+
+
+# --- asking -------------------------------------------------------------------------------
+
+
+def _note_step(state: Any) -> Step | None:
+    """Address parts noted before the phase asked are confirmed before they are used."""
+    waiting = [n for n in notes.heard(state, "address") if n.phase != "identify"]
+    if not waiting:
+        return None
+    p = state.identity.profile
+    parts = [n.part for n in waiting if n.part and getattr(p, n.part).value]
+    if not parts:
+        notes.settle(state, "address", "rejected")
+        return None
+    heard = card.place(state)
+    return Step(
+        "note_confirm",
+        vars={"heard": heard},
+        echo=[],
+        goal=f"The caller mentioned „{heard}“ before we asked: ask whether they call about it.",
+        choices=parts,
+    )
+
+
+def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: bool) -> TurnPlan:
+    """The step in words, with the variant for how often it was asked; the plan carries the
+    written words both as the speaker's step and as the words said when it loses them."""
+    from ..question import register
+
+    idf = state.identify
+    if step.kind == "ask_address" and _offer_due(state):
+        step = _offer_step(state)
+    n = idf.asks.get(step.kind, 0)
+    idf.asks[step.kind] = n + 1
+    words = _words(step, n)
+    if answer["kind"] == "refusal":
+        words = phrase("identification.phase.why_address", ask=words)
+    elif answer["kind"] == "question":
+        words = phrase("identification.phase.answer_question", ask=words)
+    elif (
+        not progressed
+        and answer["kind"] == "none"
+        and n >= 1
+        and len(text.split()) >= 3
+        and step.kind in ("ask_address", "ask_street")
+    ):
+        words = phrase("identification.phase.repeat_heard", heard=text.strip()[:60])
+    idf.asked = {
+        "step": step.kind,
+        "part": step.part,
+        "choices": step.choices,
+        "value": step.value,
+        "parts": step.choices if step.kind == "note_confirm" else [],
+        # The third street ask is the spelling one: „Ž kaip Žemaitija" is read as letters.
+        "spell": step.kind == "ask_street" and _variant(step, n) == 2,
+    }
+    p = state.identity.profile
+    idf.echoed = [part for part in step.echo if getattr(p, part).value]
+    register(state, rt, "ident", f"identify.{step.kind}")
+    state.turn.identify_goal = card.render(state, step) + [f"SAY, in substance: „{words}“"]
+    rt.tracer.emit("identify", action="ask", step=step.kind, variant=n + 1, part=step.part)
+    return TurnPlan(
+        owner="identification",
+        rule=f"identify.{step.kind}",
+        say=Say(kind="directive", stage="intake", goal=step.goal, text=words, fallback=words),
+        awaiting=step.part,
+    )
+
+
+def _variant(step: Step, n: int) -> int:
+    """Which wording the n-th ask of this step uses (0 = the first): they take turns, so a
+    question asked again always comes in other words."""
+    base = f"identification.phase.{step.kind}"
+    count = 1
+    while phrase_or(f"{base}_{count + 1}", None) is not None:
+        count += 1
+    return n % count
+
+
+def _words(step: Step, n: int) -> str:
+    base = f"identification.phase.{step.kind}"
+    if step.kind == "offer":
+        return phrase("identification.address_offer", **step.vars)
+    variant = _variant(step, n)
+    return phrase(f"{base}_{variant + 1}" if variant else base, **step.vars)
+
+
+def _offer_due(state: Any) -> bool:
+    """The address the caller's number is registered at is offered once, before asking."""
+    from ...identification import offer_phone_address
+
+    c = state.identity.phone_candidate
+    return bool(
+        offer_phone_address() and c and c.get("street") and "offer" not in state.identify.asks
+    )
+
+
+def _offer_step(state: Any) -> Step:
+    c = state.identity.phone_candidate
+    flat = f", butas {c['apartment']}" if c.get("apartment") else ""
+    return Step(
+        "offer",
+        vars={"address": f"{c['street']} {c.get('house')}{flat}"},
+        goal="Offer the address the caller's number is registered at (yes / no).",
+    )
+
+
+# --- giving up ----------------------------------------------------------------------------
+
+
+def give_up(state: Any, rt: Any, why: str) -> TurnPlan:
+    """The paths are spent (or the caller leaves): say what happens next and end. With
+    something to call back about and a number to call, the contact record asks for a
+    callback (variant A, D-23) — the record, not a ticket (D-14)."""
+    from ...execute.ticket import caller_id
+
+    s = state
+    heard = _address_heard(state) and why != "refused"
+    if heard and caller_id(state):
+        s.closing.unidentified_reason = "callback_requested"
+        s.identify.gave_up = True
+        key = "identification.phase.give_up"
+    elif heard:
+        key = "identification.phase.give_up_no_number"
+    else:
+        # Nothing to find the caller by: the reason and how to come back (U8/U10).
+        key = "identification.no_location_goodbye"
+    s.identify.asked = {}
+    rt.tracer.emit("identify", action="give_up", why=why, callback=s.identify.gave_up)
+    return TurnPlan(
+        owner="identification",
+        rule=f"identify.give_up.{why}",
+        action=Action(type="close", name="declined", args={"complete": True}),
+        say=Say(kind="phrase", key=key, stage="intake"),
+    )

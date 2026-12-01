@@ -32,6 +32,7 @@ SKILLS = (
 # A plan rule's family -> the skill, when the turn's own directives do not say otherwise.
 _BY_FAMILY = {
     "identification": "ask_identity",
+    "identify": "ask_identity",
     "intake": "ask_identity",
     "side_topic": "answer_side",
     "ticket": "ticket_offscript",

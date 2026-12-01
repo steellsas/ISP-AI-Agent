@@ -13,6 +13,9 @@ SECTION_5 = [
     # fallback before any family plans around a check that never ran.
     (2.5, "tools.unavailable"),
     (3, "ticket"),
+    # Not in §5: D-23. Behind PHASE_OWNED=identify the identify phase owns its turns before
+    # the head guards (it returns nothing with the flag off).
+    (3.5, "identify"),
     (4, "dialog.end_confirm_answer"),
     (5, "identification.reopen_confirm_answer"),
     (6, "dialog.cannot_now"),
@@ -46,4 +49,4 @@ def test_rules_follow_section_5_order():
     assert rows == sorted(rows)
     # Every row of the head (1-10) is ported, in order, with 2c's family in its place.
     # Row 6 (the cannot-now shield) went with v1's `resolution.procedure`, which gated it.
-    assert [row for row, _f in ported if row <= 10] == [1, 2, 2.5, 3, 4, 5, 7, 7.5, 8, 9, 10]
+    assert [row for row, _f in ported if row <= 10] == [1, 2, 2.5, 3, 3.5, 4, 5, 7, 7.5, 8, 9, 10]

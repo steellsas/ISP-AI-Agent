@@ -201,6 +201,8 @@ lights_no:
   - "niekas"
   - "vis tiek ne"
   - "negyv"
+  - "nėra lemp"
+  - "nera lemp"
 
 # A negative pronoun („jokia", „nė viena") makes the answer „no" even when ASR lost the „ne".
 lights_none_pronoun: ["joki", "nė vien", "ne viena", "nei viena", "niekas"]
@@ -878,6 +880,10 @@ fact_lights_no:
   - "ne viena"
   - "jokia lemp"
   - "nešvie"
+  - "nėra lemp"
+  - "lempučių nėra"
+  - "lemputės nėra"
+  - "lemputė nėra"
 
 fact_lights_yes: ["dega", "šviečia", "sviecia", "žiba", "ziba"]
 
@@ -941,6 +947,8 @@ pending_answers:
         - "jokia"
         - "nė viena"
         - "ne viena"
+        - "nėra"
+        - "nera"
         - "ne,"
         - "ne "
     -
@@ -1241,7 +1249,7 @@ negated_word: "\\bne\\w*"
 # ... unless it negates the PROBLEM ("neveikia", "nėra interneto"), not the address, or says the
 # caller did not catch the question ("nesuprantu", "negirdžiu") — that is unclear, not a no.
 problem_negations: ["neveik", "nevyk", "nėra", "nera", "netur", "nebeveik", "nebėr", "neber", "nesupr", "negird", "nežin", "nezin"]
-address_yes: ["taip", "tvirtinu", "to adreso", "dėl šio", "del sio", "aha", "jo", "teising"]
+address_yes: ["taip", "tvirtinu", "to adreso", "dėl šio", "del sio", "aha", "jo", "teising", "mhm"]
 # A word starting with these is negated ("NEregistruokite" is not a ticket demand).
 negation_prefixes: ["ne", "nebe"]
 # "Ačiū, nereikia" / "nebereikia" = polite done-signal (live 2026-08-13).
@@ -1295,6 +1303,8 @@ street_kind_words: ["gatv", " g.", "prospekt", "alėj", "aikšt", "plent", "sker
 # #76: the district the agent asks about, and its city.
 district_words: ["rajon", " r."]
 district_city: ["Šiauliai"]
+# The district as the registry names it (resolve_address lists its villages).
+district_name: ["Šiaulių r."]
 # The last question asked for the street / address name.
 street_asked_words: ["gatv", "adres", "pavadinim"]
 # "Koks mano adresas?" / "Dėl kokio adreso kalbam?"
@@ -1496,7 +1506,7 @@ caller_not_holder: ["ne sutart", "nesu sudar", "ne aš sudar", "ne as sudar"]
 # On the phone line „teisingai" also comes as „Teišk." / „Teis.".
 # #86: „Gerai, paskambinsiu, kai grįšiu" to „Ar vis tiek registruoti meistrą?" — the call back.
 away_callback_words: ["paskambins", "perskambins", "skambinsiu", "pabandysiu", "grįšiu", "grisiu", "grįžęs", "grizes", "grįžusi"]
-name_check_yes_like: ["tiks", "teik", "tink", "teis", "teiš", "tesing", "taip", "tep"]
+name_check_yes_like: ["tiks", "teik", "tink", "teis", "teiš", "tesing", "taip", "tep", "mhm"]
 caller_own_name_markers: ["mano vardas", "mano vardu", "vardas mano", "aš esu", "as esu", "mane vadina", "vadinuosi", "mano pavard"]
 caller_plain_yes: ["taip", "aš", "as "]
 # Homework step: consent words; a ticket/technician wish blocks the consent.
@@ -1585,6 +1595,8 @@ payment_months:
   biržel: "birželio mėn."
   birzel: "birželio mėn."
   liep: "liepos mėn."
+  lėp: "liepos mėn."
+  lep: "liepos mėn."
   rugpj: "rugpjūčio mėn."
   rugsėj: "rugsėjo mėn."
   rugsej: "rugsėjo mėn."
@@ -1721,3 +1733,26 @@ secondary_problem_marks: ["neveik", "nevei", "nevyk", "nebeveik", "gedim", "tv",
 # jūsų namuose" before the address was known). „Patikrinsiu liniją" is not a claim.
 diagnosis_claim: ["linija yra", "linija gerai", "linija veikia", "linijoje", "problema gali būti",
   "problema yra", "gedimas yra", "jūsų namuose", "jusu namuose"]
+
+# --- identify phase (D-23, decide/rules/identify_phase.py) ------------------------------------
+
+# ASR words for short numbers said alone (live 2026-11-30: „Pink", „Tenki" for „penki").
+misheard_numbers:
+  pink: "penki"
+  tenki: "penki"
+# The caller will not give the address: explained once why it is needed, the second time ends.
+address_refused: ["nesakysiu", "nepasakysiu", "nenoriu sakyti", "nenoriu pasakyti", "kam jums adres",
+  "nesakysiu adreso", "neduosiu adreso"]
+# „Pirmą", „antrą" — which of the offered choices; one entry per position, `|` between forms.
+choice_ordinals: ["pirm|pirmoj|pirmas", "antr|antroj|antras", "treč|trec|trečioj"]
+# A question about these before the caller is identified is off the phase's goal: the reply is
+# replaced by the engine's own words (the fault questions wait for the identified line).
+ident_offgoal_words: ["lemput", "lempuc", "lempuč", "kabel", "laidą", "laidas", "maršrutizator",
+  "marsrutizator", "router", "perkrau", "wifi", "wi-fi", "greit", "mbps", "girdite", "vardas",
+  "vardu", "kaip į jus kreiptis", "žingsn"]
+# Words that are no street name when the caller answers the street question.
+ident_not_a_street: ["gatv", "namas", "namo", "butas", "buto", "nezin", "nežin", "gerai", "taip", "sakiau",
+  "neveik", "internet", "pasakyk", "kartoj", "atsipraš", "atsipras", "palauk", "minut"]
+# A yes to the identify phase's own question, as a whole word (prefix for the long ones).
+ident_yes_words: ["taip", "jo", "aha", "mhm", "mhmm", "tvirtinu", "teisingai", "teising", "tiksliai", "tinka", "ten"]
+ident_yes_phrases: ["dėl šio", "del sio", "to adreso"]

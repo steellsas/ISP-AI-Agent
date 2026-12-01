@@ -453,6 +453,8 @@ class TurnScratch(BaseModel):
     analyst_signals: list[dict[str, Any]] | None = None
     # Identification notes for this turn's facts block.
     address_lookup_note: str | None = None
+    # The identify phase's card and goal for the speaker (D-23): when set, it is the card.
+    identify_goal: list[str] | None = None
     address_confirm_note: str | None = None
     # A plain „ne" to the offered address, no other address in it (live 2026-11-23: the same
     # address was offered again, and „Taip, palauk" took it): the engine asks which one.
@@ -704,6 +706,48 @@ class ToolsState(BaseModel):
     last_at: dict[str, float] = Field(default_factory=dict)  # epoch seconds
 
 
+class Note(BaseModel):
+    """Something the caller said, kept with their words until it is confirmed (D-23)."""
+
+    phase: str  # the phase it was heard in: "intake" | "identify" | …
+    kind: str  # "address" | "name" | "problem"
+    part: str | None = None  # for an address: "city" | "street" | "house" | "apartment"
+    value: str
+    quote: str = ""
+    turn: int = 0
+    status: str = "heard"  # "heard" | "confirmed" | "rejected"
+
+
+class NotesState(BaseModel):
+    """The call's notes: everything said, in any phase, before it is used (D-23)."""
+
+    items: list[Note] = Field(default_factory=list)
+
+
+class IdentifyState(BaseModel):
+    """The identify phase when it owns its goal (D-23, `PHASE_OWNED=identify`)."""
+
+    # The phase has taken the call (a problem or an address part was heard).
+    active: bool = False
+    # The registry's last per-part answer (`resolve_address` resolution) and success.
+    resolution: dict[str, Any] = Field(default_factory=dict)
+    found_customer: str | None = None
+    # The question out and what an answer to it is read against:
+    # {"step", "part", "value", "choices"}.
+    asked: dict[str, Any] = Field(default_factory=dict)
+    # Parts echoed in the last question: not corrected in the answer = confirmed.
+    echoed: list[str] = Field(default_factory=list)
+    # How often each step was asked — the next ask uses other words.
+    asks: dict[str, int] = Field(default_factory=dict)
+    # Turns in a row that brought no new or confirmed part (the safety cap counts these).
+    stale_turns: int = 0
+    refusals: int = 0
+    # The street was not found where the caller is: look only in that locality, looser.
+    narrow_street: bool = False
+    # The phase gave up: the contact record asks for a callback (variant A).
+    gave_up: bool = False
+
+
 class GraphState(BaseModel):
     """The single source of truth for a call, checkpointable end-to-end."""
 
@@ -720,4 +764,6 @@ class GraphState(BaseModel):
     voice: VoiceState = Field(default_factory=VoiceState)
     case: CaseState = Field(default_factory=CaseState)
     tools: ToolsState = Field(default_factory=ToolsState)
+    notes: NotesState = Field(default_factory=NotesState)
+    identify: IdentifyState = Field(default_factory=IdentifyState)
     turn: TurnScratch = Field(default_factory=TurnScratch)

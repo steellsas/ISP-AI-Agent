@@ -13,7 +13,22 @@ import re
 LANGUAGE_NAME = "Lithuanian"
 
 # Spoken number words -> digits ("šešiasdešimt" -> 60), shared with the ASR adapter.
-from adapters.asr.lt_text import normalize_lt_numbers as normalize_numbers  # noqa: F401
+from adapters.asr.lt_text import normalize_lt_numbers as _normalize_lt_numbers
+
+
+def normalize_numbers(text: str) -> str:
+    """Number words -> digits, after the words ASR makes of short numbers („Pink" -> penki)."""
+    from agent.contract.locale import vocab_map
+
+    misheard = vocab_map("misheard_numbers") or {}
+    if misheard and text:
+
+        def _swap(m: re.Match[str]) -> str:
+            return misheard.get(m.group(0).lower(), m.group(0))
+
+        text = re.sub(r"\w+", _swap, text)
+    return _normalize_lt_numbers(text)
+
 
 # STT routinely drops Lithuanian diacritics ("Tai ikištas", "razetė") — keyword
 # matches fold BOTH sides so a dropped nosinė never hides a fact.
