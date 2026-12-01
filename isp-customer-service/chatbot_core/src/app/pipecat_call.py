@@ -713,12 +713,15 @@ class PacedHoldGate(FrameProcessor):
 
     async def finish_phrase(self) -> None:
         """Let the phrase playing now end at its pause (`finish_then_hold`) and wait for it,
-        at most `barge_finish_max_ms` and a little."""
+        at most `barge_finish_max_ms` and a little. With nothing left queued, the phrase
+        is the audio already out: it ends when that has played."""
         from agent.contract import limits
 
         self.finish_then_hold()
         deadline = time.monotonic() + limits.get("barge_finish_max_ms") / 1000 + 0.3
         while self._state == "finishing" and time.monotonic() < deadline:
+            if not self._queue and time.monotonic() >= self._out_until:
+                return
             await asyncio.sleep(0.02)
 
     def drop(self) -> None:
@@ -1210,7 +1213,10 @@ class EngineProcessor(FrameProcessor):
         reacted to it, and the turn now in already says more than it answered."""
         if self._reply_cut or self._task is None:
             return False
-        if not self._tracker.reply.strip() or not self._tracker.unheard():
+        if not self._tracker.reply.strip():
+            # The engine is still working it out: nothing of it can have been heard.
+            return not self._task.done()
+        if not self._tracker.unheard():
             return False
         audio_at = self._reply_audio_at
         if audio_at is None and self._gate is not None:
@@ -1475,14 +1481,18 @@ def phone_line_enabled() -> bool:
 
 
 def _last_user_text(context: LLMContext) -> str:
-    for message in reversed(context.get_messages()):
-        if message.get("role") != "user":
-            continue
-        content = message.get("content")
-        if isinstance(content, str):
-            return content.strip()
-        if isinstance(content, list):
-            return " ".join(p.get("text", "") for p in content if isinstance(p, dict)).strip()
+    """The caller's words that this context asks a reply to: its newest message, when that
+    is the caller's. A context ending in anything else (a note Pipecat adds for a turn
+    with no words) asks nothing — taking the caller's last words from further back would
+    answer them a second time."""
+    messages = context.get_messages()
+    if not messages or messages[-1].get("role") != "user":
+        return ""
+    content = messages[-1].get("content")
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        return " ".join(p.get("text", "") for p in content if isinstance(p, dict)).strip()
     return ""
 
 
@@ -1511,6 +1521,9 @@ def build_call(connection, session, asr, tts_provider, turns, greeting: str | No
     vad = vad_params(phone)
     user_params = LLMUserAggregatorParams(
         vad_analyzer=SileroVADAnalyzer(params=vad),
+        # A turn with no words (noise, or a piece that added none to the joined turn) is
+        # not answered: the engine has nothing new to read.
+        empty_user_turn=None,
         user_turn_strategies=UserTurnStrategies(
             start=[FinishThenDecideUserTurnStartStrategy(gate, tracker, session)],
             stop=[

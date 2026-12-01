@@ -106,3 +106,19 @@ laiką — testuota su netikrais vartais / sesija, gyvas skambutis būtinas.
 - `/code-review high`: 7 svarbūs + 3 smulkūs radiniai, visi ištaisyti.
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/voice-input-integrity
 - Liko: eval `D8d`, `D8e`, `R4` `--voice --runs 3`; gyvai S2 ir S4.
+
+## Po gyvų skambučių (`fix/voice-reply-gaps`)
+Eval `D8d`, `D8e`, `R4` `--voice --runs 3` — 3/3. Gyvai `20261201-152333-…-0001` (S4) ir `…-152720-…-0002` (S2):
+trumpas „taip“ išgirstas, fantomų nėra, „…30 dieną“ + „39 eurus“ — vienas ėjimas, „taip“ virš klausimo priimtas.
+Rastos trys skylės, ištaisytos atskira šaka:
+- **Trys atsakymai iš eilės (0001, 85–93 s).** Prijungtas gabalas naujų žodžių nedavė → Pipecat 1.12 tuščią ėjimą
+  „atkuria“ (`empty_user_turn`: prideda savo pastabą ir vėl siunčia kontekstą), o `EngineProcessor` paėmė paskutinį
+  kliento tekstą iš toliau ir atsakė į jį antrą kartą. Dabar `empty_user_turn=None`, o `_last_user_text` skaito tik
+  naujausią pranešimą, jei jis kliento.
+- **„grynais.“ — atskiras ėjimas.** Atėjo, kol variklis dar skaičiavo atsakymą; `_stale_reply` laikė pasenusiu tik
+  atsakymą su tekstu. Dabar skaičiuojamas atsakymas (dar be teksto) — pasenęs: nutraukiamas, ėjimai sujungiami.
+- **7 s tylos po „taip“ (0002, 34–41 s).** `finish_phrase` laukė visas 1,8 s, kai vartuose nebebuvo garso (būsena
+  „finishing“ keičiasi tik ant kito kadro). Dabar, kai eilė tuščia, laukia tik kol išgros jau išsiųstas garsas.
+- **„Lietuvoje.“ (0002, 82,4 s)** — Whisper išsigalvojimas iš tylaus garso (RMS iki 853, tikra kalba ≥ 2100); VAD
+  jį praleidžia ir su 0,4, tad T08 VAD pakeitimas nekaltas. Garsumo riba trumpiems transkriptams — atskira užduotis
+  (reikia kalibruoti per visus `logs/sessions`).
