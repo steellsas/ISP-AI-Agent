@@ -344,6 +344,24 @@ class TestAStaleReplyIsNotSaid:
         asyncio.run(_drop(engine))
         assert gate.dropped == 0
 
+    def test_a_reply_still_being_worked_out_is_stale(self):
+        """„…perlo terminalę" and then „grynais" while the engine still worked on the first:
+        it is cut and the two are read as one, not answered one after the other."""
+        engine, session, gate = _engine("", [])
+
+        async def go():
+            engine._task = asyncio.get_running_loop().create_task(asyncio.sleep(0.05))
+            await _drop(engine)
+
+        asyncio.run(go())
+        assert gate.dropped == 1 and "stale_reply" in session.events
+        assert session.cancelled == 1 and engine._cut_unheard
+
+    def test_a_finished_turn_with_no_reply_is_not_stale(self):
+        engine, session, gate = _engine("", [])
+        asyncio.run(_drop(engine))
+        assert gate.dropped == 0 and session.cancelled == 0
+
 
 async def _drop(engine) -> None:
     await engine._drop_if_stale()
@@ -419,6 +437,51 @@ def test_a_yes_over_the_question_cuts_the_rest_without_a_rewind():
     asyncio.run(_with_processor_setup(engine, go))
     assert replies == ["Taip, būtent."] and gate.dropped == 1 and _interrupted(engine) == 1
     assert not engine._cut_unheard and session.delivered is not None
+
+
+def test_a_yes_after_the_question_was_all_sent_does_not_wait_for_a_phrase_end():
+    """Nothing left queued: the phrase ends when the audio out has played, not after
+    `barge_finish_max_ms` (7 s of silence after a „taip" on the phone line)."""
+    import time
+
+    gate = PacedHoldGate()
+
+    async def go():
+        gate._out_until = time.monotonic() + 0.1  # the question's last audio plays out
+        started = time.monotonic()
+        await gate.finish_phrase()
+        return time.monotonic() - started
+
+    took = asyncio.run(go())
+    assert 0.08 <= took < 0.5
+
+
+class TestAContextWithNoNewWords:
+    """Pipecat runs the LLM for a turn with no words by adding a note of its own; the engine
+    must not take the caller's previous words from further back and answer them again."""
+
+    def _context(self, *messages):
+        from pipecat.processors.aggregators.llm_context import LLMContext
+
+        return LLMContext(messages=list(messages))
+
+    def test_the_callers_newest_words_are_read(self):
+        from app.pipecat_call import _last_user_text
+
+        context = self._context(
+            {"role": "assistant", "content": "Kokiu būdu?"},
+            {"role": "user", "content": "perlo terminalę."},
+        )
+        assert _last_user_text(context) == "perlo terminalę."
+
+    def test_a_note_after_them_asks_nothing(self):
+        from app.pipecat_call import _last_user_text
+
+        context = self._context(
+            {"role": "user", "content": "perlo terminalę."},
+            {"role": "developer", "content": "The user turn had no transcript."},
+        )
+        assert _last_user_text(context) == ""
 
 
 class TestSilenceAfterAYesNoQuestion:
