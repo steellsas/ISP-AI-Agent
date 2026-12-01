@@ -120,6 +120,19 @@ Prompt'ų pakeitimai — tik su Andriaus pritarimu, įrašomi į `docs/review/PR
 - **Naujas LLM skaitytuvas** `sensors/ident_reader.md` — tik kai taisyklės nieko neperskaitė;
   prompto tekstas rodomas Andriui prieš įrašant.
 - „Pink“ / „Tenki“ → 5 taisoma agento pusėje (`locales/lt/lang.py`), ne `adapters/asr/` (T08).
+  Žemėlapis `misheard_numbers` taikomas kiekvienam `normalize_numbers` (ne tik laukiant numerio):
+  šie žodžiai lietuviškai nieko kito nereiškia, o konteksto žymė būtų reikalavusi keisti visus
+  kvietėjus.
+- Eigoje: `address_yes` turi „jo“, kuris randamas ir „ra**jo**nas“ viduje — naujame kelyje „taip“
+  skaitomas tik kaip žodis (`ident_yes_words`); senas kelias nekeistas.
+- Paraidžiui: trečias gatvės klausimas (`ask_street_3`) prašo raidžių; raidės skaitomos tik
+  sakinyje su „kaip“, o ne per `spell_mode` (kitaip „Taip“ tapdavo „Tilžės g.“, o skaičiai
+  nebūdavo perskaitomi).
+- Variantas A tik kai **girdėta bent viena adreso dalis** ir numeris matomas; atsisakius ar nieko
+  negirdėjus — esama `no_location_goodbye` (`caller_refused`). Paslėptas numeris — frazė
+  „paskambinkite dar kartą“ (numerio neklausiama — žr. Rezultatą, likę darbai).
+- Formuluotės kartojasi ratu (`ask_*`, `ask_*_2`, `ask_*_3`), kad pakartotas klausimas visada
+  skambėtų kitaip.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
