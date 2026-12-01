@@ -326,6 +326,7 @@ def resolve_address(
     house_number: str = None,
     apartment_number: str = None,
     surname: str = None,
+    loose_street: bool = False,
 ) -> dict:
     """
     Resolve a (possibly partial) spoken address into a customer — rich result.
@@ -353,6 +354,7 @@ def resolve_address(
                 "house_number": house_number,
                 "apartment_number": apartment_number,
                 "surname": surname,
+                "loose_street": loose_street,
             },
         )
 
@@ -1337,6 +1339,13 @@ REAL_TOOLS = [
             "surname": {
                 "type": "string",
                 "description": "ONLY for confirmation/disambiguation when the tool asks — the customer says it first",
+            },
+            "loose_street": {
+                "type": "boolean",
+                "description": (
+                    "The locality is known and the street was not found there: return the "
+                    "locality's closest streets (2-3) to offer the caller"
+                ),
             },
         },
         function=resolve_address,
