@@ -1,6 +1,6 @@
 # T08 — Balso įvesties vientisumas
 
-**Būsena:** planuojama · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** vykdoma · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas girdi tai, ką klientas pasakė, ir nieko daugiau: trumpas „taip“ telefone nedingsta, agento paties
