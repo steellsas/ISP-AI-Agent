@@ -14,10 +14,8 @@
 | T05 | Gyvų skambučių patikros ratas | retro | docs/live-check-round | ISP-T05 gyvų skambučių patikra |
 | T06 | Trumpas „taip“ ir eval lūkesčiai | retro | fix/short-yes-and-eval | ISP-T06 trumpas taip ir eval |
 | T07 | Faktų konflikto klausimas be vidinių reikšmių | retro | fix/evidence-conflict-wording | ISP-T07 konflikto klausimas |
-| T08 | Balso įvesties vientisumas | planuojama | fix/voice-input-integrity | ISP-T08 balso įvestis |
 | T09 | Fazė su tikslu: identifikacija variklio rankose | peržiūra | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
-| T08 | Balso įvesties vientisumas | peržiūra | fix/voice-input-integrity | ISP-T08 balso įvestis |
-| T09 | Fazė su tikslu: identifikacija variklio rankose | planuojama | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
+| T08 | Balso įvesties vientisumas | retro | fix/voice-input-integrity | ISP-T08 balso įvestis |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

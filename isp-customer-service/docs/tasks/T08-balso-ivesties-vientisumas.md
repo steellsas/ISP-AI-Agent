@@ -1,6 +1,6 @@
 # T08 — Balso įvesties vientisumas
 
-**Būsena:** peržiūra · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** retro · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas girdi tai, ką klientas pasakė, ir nieko daugiau: trumpas „taip“ telefone nedingsta, agento paties
@@ -35,13 +35,13 @@ telefono linija; radiniai #101–#104 `docs/demo/DERINIMO_RADINIAI.md`):
 - Nedaroma: variklio taisyklės, identifikacija (T09), LLM prompt'ai, žodyno taisymai supratimui (T09).
 
 ## Atlikta, kai
-- [ ] fixture'ai praeina: fantomas iš agento sakinio atmestas; skilęs atsakymas — vienas ėjimas, vienas
+- [x] fixture'ai praeina: fantomas iš agento sakinio atmestas; skilęs atsakymas — vienas ėjimas, vienas
       atsakymas; telefono „taip“ paleidžia VAD; „taip“ agentui kalbant priimamas
-- [ ] tikete nebėra agento sakinio kaip kliento teiginio (skolos scenarijus)
-- [ ] testai žali (`uv run pytest`), ruff švarus
-- [ ] eval: `D8d`, `D8e`, `R4` `--voice` 3/3 (paleidžia Andrius)
-- [ ] gyvai: `docs/testing/GYVI_SKAMBUCIAI_T06_T07.md` S2 ir S4 ✓
-- [ ] radiniai #101–#104 pažymėti, STATUS.md atnaujintas
+- [x] tikete nebėra agento sakinio kaip kliento teiginio (skolos scenarijus)
+- [x] testai žali (`uv run pytest`), ruff švarus
+- [x] eval: `D8d`, `D8e`, `R4` `--voice` 3/3 (paleidžia Andrius)
+- [x] gyvai: `docs/testing/GYVI_SKAMBUCIAI_T06_T07.md` S2 ir S4 ✓
+- [x] radiniai #101–#104 pažymėti, STATUS.md atnaujintas
 
 ## Sprendimai eigoje
 Planas patvirtintas 2026-11-30. Matavimai — iš abiejų skambučių `call_caller_raw.wav` / `call_timeline.jsonl` ir
@@ -105,7 +105,10 @@ laiką — testuota su netikrais vartais / sesija, gyvas skambutis būtinas.
 - Commit'ai: `7113842` (būsena), `5620665` (įgyvendinimas), `00daa6e` (peržiūros radiniai).
 - `/code-review high`: 7 svarbūs + 3 smulkūs radiniai, visi ištaisyti.
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/voice-input-integrity
-- Liko: eval `D8d`, `D8e`, `R4` `--voice --runs 3`; gyvai S2 ir S4.
+- PR #157 (T08) ir #159 (`fix/voice-reply-gaps`, `f9f7f93`) sujungti į `develop`.
+- Eval `D8d`, `D8e`, `R4` `--voice --runs 3` — 3/3; gyvai S2 ir S4 (2026-12-01) ✓.
+- Liko: gyvai patikrinti `fix/voice-reply-gaps` (S4 atsakymas dalimis — vienas atsakymas; „taip“ virš klausimo —
+  be ilgos tylos); garsumo riba trumpiems transkriptams („Lietuvoje.“) — nauja užduotis per `/plan-task`.
 
 ## Po gyvų skambučių (`fix/voice-reply-gaps`)
 Eval `D8d`, `D8e`, `R4` `--voice --runs 3` — 3/3. Gyvai `20261201-152333-…-0001` (S4) ir `…-152720-…-0002` (S2):
