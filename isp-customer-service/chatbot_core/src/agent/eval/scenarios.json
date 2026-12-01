@@ -1444,7 +1444,8 @@
         "customer_id": "CUST102",
         "disposition": "any",
         "reply_any": [
-          "Minėjote"
+          "Minėjote",
+          "dėl šio adreso"
         ],
         "reply_none": [
           "Ar mane girdite",
