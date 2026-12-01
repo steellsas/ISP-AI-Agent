@@ -1,6 +1,6 @@
 # T08 — Balso įvesties vientisumas
 
-**Būsena:** vykdoma · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** peržiūra · **Šaka:** `fix/voice-input-integrity` · **ROADMAP:** P1 (po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas girdi tai, ką klientas pasakė, ir nieko daugiau: trumpas „taip“ telefone nedingsta, agento paties
@@ -102,4 +102,7 @@ visų `logs/sessions` įrašų.
 laiką — testuota su netikrais vartais / sesija, gyvas skambutis būtinas.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `7113842` (būsena), `5620665` (įgyvendinimas), `00daa6e` (peržiūros radiniai).
+- `/code-review high`: 7 svarbūs + 3 smulkūs radiniai, visi ištaisyti.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/voice-input-integrity
+- Liko: eval `D8d`, `D8e`, `R4` `--voice --runs 3`; gyvai S2 ir S4.
