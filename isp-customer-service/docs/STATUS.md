@@ -70,6 +70,7 @@ network, in the browser, with cloud LLM and ASR.
 | D5 | **Phases owned in one place** (v3) | the remaining live-call bugs come from scattered ownership | M |
 | D6 | Demo script refresh | [demo/DEMO_PRISTATYMAS.md](demo/DEMO_PRISTATYMAS.md) dates from 2026-09-28 | S |
 | D7 | Stable eval: baseline 2026-11-27 (`968be2f`, `--runs 3`) 147/153 — `X_dhcp_silent`, `I2`, `S4b` now 3/3; steady fails `D8d` (stale expectation after #86) and `R4` (`reply_len`, engine phrase 301 > 280) — see `tasks/T05`; T06 fixed D8d/D8e expectations and shortened R4's phrase to 228, `--only` rerun pending | confidence before a show | S |
+| D8 | **Voice input integrity on the phone line** (T08): Whisper prompt without agent sentences, phantom filter (agent text / words per second of voice), phone VAD thresholds, stale reply dropped, one answer = one turn, „taip" over a yes/no question taken, silence → the same question again. Code and fixtures done; eval `D8d`/`D8e`/`R4` `--voice` and live S2/S4 pending | live calls 2026-11-30: agent sentences reached a ticket as the caller's claim, a short phone „taip" was lost | S |
 
 ## 5. What production needs
 

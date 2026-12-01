@@ -101,6 +101,16 @@ class FakeTracker:
     def question_is_yes_no(self):
         return True
 
+    def agent_texts(self) -> list[str]:
+        return [self.reply]
+
+    def last_question(self) -> str:
+        from app.pipecat_call import SpokenTracker
+
+        tracker = SpokenTracker()
+        tracker.reply = self.reply
+        return tracker.last_question()
+
 
 class FakeSession:
     def __init__(self) -> None:

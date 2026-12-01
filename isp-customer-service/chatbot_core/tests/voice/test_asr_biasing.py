@@ -22,11 +22,12 @@ class TestComposePrompt:
     def test_joins_and_prefers_context_on_overflow(self):
         from src.adapters.asr.lt_text import compose_prompt
 
-        assert compose_prompt("domenas", "kontekstas") == "domenas kontekstas"
-        assert compose_prompt(None, "tik kontekstas") == "tik kontekstas"
+        asked = "Klausimas: Ar dega lemputė?"
+        assert compose_prompt("domenas", asked) == "domenas dega, lemputė."
+        assert compose_prompt(None, asked) == "dega, lemputė."
         assert compose_prompt("d", None) == "d"
-        long = compose_prompt("x" * 900, "SVARBUS KONTEKSTAS", max_len=100)
-        assert long.endswith("SVARBUS KONTEKSTAS") and len(long) <= 100
+        long = compose_prompt("x" * 900, "Klausimas: Ar SVARBUS KONTEKSTAS?", max_len=100)
+        assert long.endswith("SVARBUS, KONTEKSTAS.") and len(long) <= 100
 
 
 class TestEchoOverlap:

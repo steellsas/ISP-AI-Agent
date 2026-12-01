@@ -91,9 +91,10 @@ def test_the_turn_after_the_short_answer_starts_at_once(monkeypatch, barge):
     assert first == ProcessFrameResult.STOP and started == [True] and gate.calls == []
 
 
-@pytest.mark.parametrize("said", ["Taip.", "Ne."])
-def test_a_short_answer_wholly_over_the_question_reaches_the_engine(monkeypatch, said):
-    """Said and ended while the agent still speaks: kept and handed over once it stops."""
+@pytest.mark.parametrize("said", ["Taip.", "Ne.", "Taip, būtent."])
+def test_a_short_answer_wholly_over_the_question_is_the_turn(monkeypatch, said):
+    """Said and ended while the agent still speaks its yes/no question: the agent ends its
+    phrase and the answer is the caller's turn — not held for the rest of the reply."""
     import asyncio
 
     from tests.voice.test_held_words import Call
@@ -101,11 +102,31 @@ def test_a_short_answer_wholly_over_the_question_reaches_the_engine(monkeypatch,
     call = Call(monkeypatch, ASKED, said)
     call.stt._tracker = FakeTracker(ASKED, True)  # „Ar …?“: a yes/no question
 
-    async def go():
-        await call.say()
-        assert call.heard == [] and call.held() == []
-        await call.agent_stops()
-        await asyncio.sleep(0.05)
+    asyncio.run(call.say())
+    assert call.verdicts() == ["taken"] and call.heard == [said] and call.held() == []
+    assert call.gate.finished == 1
 
-    asyncio.run(go())
-    assert call.verdicts() == ["held"] and call.held() == [(said, True)]
+
+def test_a_yes_over_a_statement_is_held(monkeypatch):
+    """Over news, not a question: kept until the agent stops, as before."""
+    import asyncio
+
+    from tests.voice.test_held_words import NEWS, Call
+
+    call = Call(monkeypatch, NEWS, "Taip.")
+    call.stt._tracker = FakeTracker(NEWS, False)
+    asyncio.run(call.say())
+    assert call.verdicts() != ["taken"] and call.heard == []
+
+
+def test_a_yes_the_question_itself_says_may_be_its_echo(monkeypatch):
+    """„… — taip?": a „Taip." over it may be the agent heard back — held, not taken."""
+    import asyncio
+
+    from tests.voice.test_held_words import Call
+
+    asked = "Dainų gatvė, 5, 5-as butas — taip?"
+    call = Call(monkeypatch, asked, "Taip.")
+    call.stt._tracker = FakeTracker(asked, True)
+    asyncio.run(call.say())
+    assert call.verdicts() == ["held"] and call.heard == []

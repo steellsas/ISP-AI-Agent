@@ -120,6 +120,7 @@ voice_checkin_after_s: {value: 35, env: VOICE_CHECKIN_AFTER_S}  # caller silence
 # (2026-11-11). 0 = off.
 voice_hold_after_s: {value: 15, env: VOICE_HOLD_AFTER_S}
 voice_checkin_question_s: {value: 12, env: VOICE_CHECKIN_QUESTION_S}  # …after a question (no task to do, F4)
+voice_repeat_yes_no_s: {value: 5, env: VOICE_REPEAT_YES_NO_S}  # …after a yes/no question: the same question once more
 closing_silence_s: {value: 5, env: CLOSING_SILENCE_S}   # no answer to „Ar dar kuo galiu padėti?" → goodbye, hang up
 goodbye_hangup_after_s: {value: 1.5, env: GOODBYE_HANGUP_S}  # the goodbye has played → this pause → the line goes down
 echo_overlap_threshold: 0.8         # token overlap with our own last words that reads as echo

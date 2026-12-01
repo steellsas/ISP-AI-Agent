@@ -95,6 +95,7 @@ class Call:
         recorder = type("R", (), {"caller": lambda *_a: None, "raw": RawCallTrack(None, "x")})()
         self.stt = EngineSTT(self.session, self.asr, recorder, self.gate)
         self.stt.UNFINISHED_WAIT_SECS = 0.01
+        self.stt._vad_start_secs = 1.0  # VAD frames come at once here: a second of voice each
         self.stt.start_processing_metrics = passthrough
         self.stt.stop_processing_metrics = passthrough
         self.frames: list[TranscriptionFrame] = []
@@ -144,10 +145,42 @@ class TestTheTurnIsHeardWhole:
 
     def test_a_new_turn_starts_afresh(self, monkeypatch):
         call = Call(monkeypatch, "Tomas.", "Taip.")
+        call.stt.TURN_JOIN_SECS = -1.0  # past the join window
         call.piece(1.0)
         call.frame(UserStoppedSpeakingFrame())  # Smart Turn: the turn is over
         call.piece(0.5)
         assert call.asr.heard == [1.5, 1.0]
+        assert replaces(call.frames) == [0, 0]
+
+    def test_going_on_before_the_reply_plays_is_the_same_turn(self, monkeypatch):
+        """Live: one answer came as five turns, each answered. The caller goes on right after
+        Smart Turn ended the turn, before the reply began: heard with the turn's audio, and
+        its text replaces the turn's (the aggregator passes on only the new words)."""
+        call = Call(monkeypatch, "A. Aš mokėjau.", "A. Aš mokėjau pinigus. Liepos mėnesį.")
+        call.piece(1.0)
+        call.frame(UserStoppedSpeakingFrame())
+        call.piece(0.5)
+        assert call.asr.heard == [1.5, 2.0]
+        assert replaces(call.frames) == [0, 1]
+        assert any(kind == "turn_join" for kind, _ in call.session.events)
+
+    def test_the_rest_of_a_turn_heard_after_it_ended_is_marked_late(self, monkeypatch):
+        """Live 0002 at 10.96 s: „…padėk." came after the turn went to the engine; marked
+        late, the aggregator hands it on at once instead of opening the next answer with it."""
+        call = Call(monkeypatch, "Neveik internetas.", "Neveik internetas, padėk.")
+        call.piece(1.0)
+        call.say(0.5)
+        call.frame(UserStoppedSpeakingFrame())  # the turn ends before the piece is heard
+        call.hear(0.5)
+        assert replaces(call.frames) == [0, 1]
+        assert [f.result["late"] for f in call.frames] == [False, True]
+
+    def test_after_the_agent_began_it_is_a_new_turn(self, monkeypatch):
+        call = Call(monkeypatch, "Tomas.", "Taip.")
+        call.piece(1.0)
+        call.frame(UserStoppedSpeakingFrame())
+        call.frame(BotStartedSpeakingFrame())
+        call.piece(0.5)
         assert replaces(call.frames) == [0, 0]
 
     def test_the_agent_speaking_ends_the_turn(self, monkeypatch):

@@ -66,10 +66,24 @@ class Tracker:
     def question_is_yes_no(self) -> bool:
         return False
 
+    def agent_texts(self) -> list[str]:
+        return [self.reply]
+
+    def last_question(self) -> str:
+        from app.pipecat_call import SpokenTracker
+
+        tracker = SpokenTracker()
+        tracker.reply = self.reply
+        return tracker.last_question()
+
 
 class Gate:
     def __init__(self) -> None:
         self.busy = True  # the agent is speaking
+        self.finished = 0
+
+    async def finish_phrase(self) -> None:
+        self.finished += 1
 
 
 class Session:
@@ -122,6 +136,7 @@ class Call:
         recorder = type("R", (), {"caller": lambda *_a: None, "raw": RawCallTrack(None, "x")})()
         self.stt = EngineSTT(self.session, Asr(), recorder, self.gate, Tracker(reply))
         self.stt.HELD_WAIT_SECS = 0.01
+        self.stt._vad_start_secs = 1.0  # VAD frames come at once here: a second of voice each
         self.stt.start_processing_metrics = passthrough
         self.stt.stop_processing_metrics = passthrough
         self.pushed: list = []
