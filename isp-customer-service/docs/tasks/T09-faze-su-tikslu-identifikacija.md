@@ -1,6 +1,6 @@
 # T09 — Fazė su tikslu: identifikacija variklio rankose
 
-**Būsena:** vykdoma · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** peržiūra · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas kiekvienoje fazėje žino savo tikslą, ką jau turi ir ko trūksta, ir neskuba: renka informaciją,
@@ -135,4 +135,23 @@ Prompt'ų pakeitimai — tik su Andriaus pritarimu, įrašomi į `docs/review/PR
   skambėtų kitaip.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+Commit'ai (`develop...feat/phase-owned-identification`):
+- `dda2388` būsena ir sutarti sprendimai
+- `cc85d28` D-23 „Fazė su tikslu“
+- `d419fc7` resolver'is: gatvė siaurinama žinomoje vietovėje (`loose_street`)
+- `485e3b7` identify fazė už `PHASE_OWNED=identify`
+- `990b274` ARCHITECTURE §4.2/§14, radiniai #105–#110, STATUS
+- `2b02f16` `ident_reader` sensor ir `identify_step` skill
+- `dc95181` ARCHITECTURE §8
+- `fe683f8` `/code-review high` radinių taisymai (8 iš 8)
+
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/phase-owned-identification
+
+Patikra: `pytest` 2625 passed, 0 failed; `ruff check` ir `ruff format --check` švarūs.
+
+Kas liko:
+- Andrius paleidžia eval su `PHASE_OWNED=identify`: visas (ne blogiau nei 147/153),
+  `--only I9_ginkunai_narrowing`, `--only I10_address_in_first_sentence`.
+- Follow-up: ASR prompte savininko vardas (`_expected_name`); manifesto `house` vs
+  `house_number`; #110 išgalvotas greitis; numerio klausimas, kai caller ID paslėptas;
+  kitos fazės (intake, analysis, solution) pagal D-23.
