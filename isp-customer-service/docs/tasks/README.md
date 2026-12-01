@@ -16,6 +16,8 @@
 | T07 | Faktų konflikto klausimas be vidinių reikšmių | retro | fix/evidence-conflict-wording | ISP-T07 konflikto klausimas |
 | T08 | Balso įvesties vientisumas | planuojama | fix/voice-input-integrity | ISP-T08 balso įvestis |
 | T09 | Fazė su tikslu: identifikacija variklio rankose | peržiūra | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
+| T08 | Balso įvesties vientisumas | peržiūra | fix/voice-input-integrity | ISP-T08 balso įvestis |
+| T09 | Fazė su tikslu: identifikacija variklio rankose | planuojama | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
