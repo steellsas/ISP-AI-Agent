@@ -60,3 +60,15 @@ def test_name_in_passing(said, name):
 )
 def test_no_name_in_passing(said):
     assert name_in_passing(said) is None
+
+
+@pytest.mark.parametrize(
+    "said", ["O koks jūsų vardas?", "Koks tavo vardas", "Sakiau jau, manau vardas nesvarbus"]
+)
+def test_no_name_from_questions_or_pronouns(said):
+    assert name_in_passing(said) is None
+
+
+def test_no_name_from_a_registry_street():
+    assert name_in_passing("Tilžės, manau, varnas", ["Tilžės", "Dainų"]) is None
+    assert name_in_passing("Tomas, manau, varnas", ["Tilžės", "Dainų"]) == "Tomas"

@@ -15,7 +15,6 @@ from typing import Any
 from ..slots import SlotStatus
 
 PARTS = ("city", "street", "house", "apartment")
-PART_NAMES = {"city": "vietovė", "street": "gatvė", "house": "namas", "apartment": "butas"}
 
 _FOUND = ("ok", "derived", "recovered")
 

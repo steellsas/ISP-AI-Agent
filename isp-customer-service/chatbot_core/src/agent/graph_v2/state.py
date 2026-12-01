@@ -744,6 +744,8 @@ class IdentifyState(BaseModel):
     refusals: int = 0
     # The street was not found where the caller is: look only in that locality, looser.
     narrow_street: bool = False
+    # A locality the registry derived from the street (not said): it goes with that street.
+    derived_city: str | None = None
     # The phase gave up: the contact record asks for a callback (variant A).
     gave_up: bool = False
 

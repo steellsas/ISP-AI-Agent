@@ -3,15 +3,13 @@
 The live call of 2026-11-30 (findings #105–#110), the Ginkūnai narrowing, every answer kind to
 the engine's address confirmation and the turn after it, the safety cap and the callback
 request (variant A), the speaker's off-goal question replaced, and the old path with the flag
-off. The speaking LLM answers `LLM_REPLY` unless a test gives its words.
+off. The speaking LLM answers `‹LLM›` unless a test gives its words.
 """
 
 import json
 
 import pytest
 from agent.contract.locale import phrase
-
-from tests.phases import LLM_REPLY
 
 FUNCTION = "Identifikacijos fazė"
 
@@ -312,7 +310,7 @@ def test_flag_off_keeps_the_old_path(call, monkeypatch):
     c.say("Laba diena, neveikia internetas")
     assert c.rule == "identification.address_move"
     assert not any(r.startswith("identify.") for r in c.rules)
-    assert c.replies[-1] != LLM_REPLY or c.rule == "identification.address_move"
+    assert c.state.identify.active is False and not c.state.notes.items
 
 
 def test_phone_candidate_is_offered_first(call):
@@ -382,3 +380,61 @@ def test_speaker_gets_the_identify_step_skill(call):
     c = call(UNKNOWN)
     c.say("Neveikia internetas")
     assert [e.get("skill") or e.get("name") for e in c.of("skill")][-1] == "identify_step"
+
+
+# --- review fixes: corrections, derived locality, the reader, a reopened identification -----
+
+
+def test_street_corrected_at_the_house_question(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Dainų gatvė")
+    assert c.rule == "identify.ask_house"
+    c.say("Ne, Tilžės gatvė 60")
+    assert c.identity.profile.street.value == "Tilžės g."
+    assert c.identity.profile.house.value == "60"
+    assert c.rule == "identify.ask_apartment"
+
+
+def test_derived_locality_goes_with_its_street(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Dainų gatvė")
+    assert c.identity.profile.city.value == "Šiauliai"  # derived from Dainų
+    c.say("Ne, Žeimių gatvė 12")
+    assert c.identity.profile.city.value == "Ginkūnai"
+    assert c.rule == "identify.ask_apartment"  # no „radau kitur — ar ten?" round
+
+
+def test_reader_never_replaces_a_confirmed_part(call, monkeypatch):
+    _reader(
+        monkeypatch,
+        {
+            "parts": [{"part": "city", "value": "Šiauliai", "quote": "pas mus", "confidence": 0.9}],
+            "answer": "value",
+            "name": None,
+        },
+    )
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Šiaulių rajonas")
+    c.say("Ginkūnai")
+    c.say("Ten pas mus gyvenu, kaime")
+    assert c.identity.profile.city.value == "Ginkūnai"
+    assert any(e.get("action") == "llm_part_ignored" for e in c.of("identify"))
+
+
+def test_reopened_identification_starts_the_phase_over(call):
+    c = _at_confirm(call)
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST102"
+    c.state.identify.stale_turns = 4  # what the first address cost
+    from agent.decide.rules.identification import reopen_identification
+
+    def reopen(state, rt):
+        reopen_identification(state, rt, "Ne, skambinu dėl Tilžės gatvė 60 butas 7")
+
+    c.session._write_between_turns(reopen)
+    assert c.state.identify.active and c.state.identify.stale_turns == 0
+    c.say("Tilžės gatvė 60 butas 7")
+    assert c.rule == "identify.address_confirm"  # said in the phase: no „Minėjote …?"

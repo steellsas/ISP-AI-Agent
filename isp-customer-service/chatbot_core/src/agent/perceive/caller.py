@@ -197,14 +197,20 @@ def introduced_name(text: str | None) -> str | None:
     return name.capitalize()
 
 
-def name_in_passing(text: str | None) -> str | None:
+def name_in_passing(text: str | None, streets: list[str] | None = None) -> str | None:
     """A name said in any turn, before anyone asked (D-23 notes): „esu Paulius", and the name
-    put before the word itself — „Tomas, manau, vardas", „rasa, manau vardas" (live
-    2026-11-30, ASR also wrote „varnas"). The note is confirmed before it is used."""
+    put before the word itself — „Tomas, manau, vardas", „rasa, manau vardas" (ASR also writes
+    „varnas"). Never from a question („O koks jūsų vardas?"), a pronoun or filler before the
+    word, or a street of the registry (`streets`). The note is confirmed before it is used."""
     name = introduced_name(text)
     if name or not text:
         return name
     import re as _re
+
+    from .detectors import is_real_question
+
+    if is_real_question(text):
+        return None
 
     word = vocab_text("name_word")
     m = _re.search(
@@ -216,6 +222,12 @@ def name_in_passing(text: str | None) -> str | None:
     low = name.lower()
     if low in vocab_set("name_stop_words") or low in vocab_set("not_a_name") or len(name) < 3:
         return None
+    if low in vocab_set("not_a_name_before_vardas"):
+        return None
     if _place(name) or _garbled_marker(name):
         return None
+    from ..evidence import _fold
+
+    if any(_fold(name) == _fold(str(s)) for s in streets or ()):
+        return None  # „Tilžės, manau, varnas" — the street, garbled „gatvė"
     return name.capitalize()

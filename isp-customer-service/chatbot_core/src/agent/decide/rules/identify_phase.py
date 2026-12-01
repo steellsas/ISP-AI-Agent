@@ -30,15 +30,6 @@ _RANK = {
     SlotStatus.RESOLVED: 2,
     SlotStatus.CONFIRMED: 3,
 }
-# Steps whose yes / no is about one offered value (or the address read back).
-_YES_NO = (
-    "address_confirm",
-    "note_confirm",
-    "offer",
-    "locality_elsewhere",
-    "house_elsewhere",
-    "choose_street_one",
-)
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
@@ -124,7 +115,11 @@ def _take_name(state: Any, rt: Any, text: str) -> None:
     customer is identified (the name ladder says it back)."""
     from ...perceive.caller import name_in_passing
 
-    name = name_in_passing(text)
+    try:
+        streets = list(rt.tools.address_registry().street_names)
+    except Exception:  # pragma: no cover - a registry that did not load
+        streets = []
+    name = name_in_passing(text, streets)
     if name:
         notes.add(state, "name", name, text)
         rt.tracer.emit("identify", action="name_noted", name=name)
@@ -186,7 +181,13 @@ def _llm_reading(state: Any, rt: Any, text: str) -> dict[str, Any] | None:
         if item["confidence"] < limits.get("ident_reader_min_confidence"):
             continue
         part, value = item["part"], item["value"]
-        if getattr(p, part).value != value:
+        slot = getattr(p, part)
+        if slot.value and slot.value != value and slot.status != SlotStatus.HEARD:
+            # A part the registry found or the caller confirmed is never replaced by a model
+            # reading — only the caller's own correction (read by the rules) does that.
+            rt.tracer.emit("identify", action="llm_part_ignored", part=part, value=value)
+            continue
+        if slot.value != value:
             setattr(p, part, Slot())
             getattr(p, part).propose(value, 0.5, SlotStatus.HEARD)
         reading[part] = value
@@ -293,6 +294,9 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
             rt.tracer.emit("identify", action="locality_chosen", value=chosen)
         elif kind == "no" and step in ("locality_elsewhere", "house_elsewhere"):
             idf.narrow_street = True
+            _apply_said(state)
+        elif kind == "value" or answer.get("value"):
+            _apply_said(state)
         return False
     if step in ("choose_street", "choose_street_one"):
         chosen = _pick(text, asked.get("choices") or [], yes, asked.get("value"), locality=False)
@@ -303,10 +307,15 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
         elif kind == "no":
             p.street = Slot()
             _apply_said(state)
+        elif kind == "value":
+            _apply_said(state)
         return False
     if asked.get("spell") and f" {vocab('spell_anchor')[0]} " in f" {text.lower()} ":
         _read_spelling(state, rt, text)
         return False
+    if kind == "value" or answer.get("value"):
+        # „Ne, Tilžės gatvė 60" to the house question: what is said now replaces what we held.
+        _apply_said(state)
     placed = _read_place(state, rt, text)
     if not placed and step in ("ask_street", "ask_address") and kind == "none":
         _read_raw_street(state, rt, text)
@@ -369,6 +378,19 @@ def _apply_said(state: Any) -> None:
         if value and getattr(p, part).value != value:
             setattr(p, part, Slot())
             getattr(p, part).propose(str(value), 0.9, SlotStatus.HEARD)
+            if part == "street":
+                _drop_derived_city(state)
+
+
+def _drop_derived_city(state: Any) -> None:
+    """A locality the registry derived from the old street goes with it — unless the caller
+    named one now."""
+    idf = state.identify
+    p = state.identity.profile
+    said_city = (state.turn.address_reading or {}).get("city")
+    if idf.derived_city and p.city.value == idf.derived_city and not said_city:
+        p.city = Slot()
+    idf.derived_city = None
 
 
 def _pick(
@@ -445,8 +467,9 @@ def _resolve(state: Any, rt: Any) -> None:
     idf.resolution = resolution
     p.update_from_resolution(resolution)
     city = resolution.get("city") or {}
-    if city.get("status") == "derived" and city.get("matched"):
+    if city.get("status") == "derived" and city.get("matched") and not p.city.value:
         p.city.propose(str(city["matched"]), 0.9, SlotStatus.RESOLVED)
+        idf.derived_city = str(city["matched"])
     state.identity.apartment_needed = (resolution.get("apartment") or {}).get(
         "status"
     ) == "required"

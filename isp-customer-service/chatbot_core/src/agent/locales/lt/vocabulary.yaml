@@ -1736,10 +1736,13 @@ diagnosis_claim: ["linija yra", "linija gerai", "linija veikia", "linijoje", "pr
 
 # --- identify phase (D-23, decide/rules/identify_phase.py) ------------------------------------
 
-# ASR words for short numbers said alone (live 2026-11-30: „Pink", „Tenki" for „penki").
+# ASR words for short numbers said alone („Pink", „Tenki" for „penki").
 misheard_numbers:
   pink: "penki"
   tenki: "penki"
+# Words before „vardas" that are no name („jūsų vardas", „koks vardas", „jau, manau vardas…").
+not_a_name_before_vardas: ["jūsų", "jusu", "tavo", "mano", "jo", "jos", "koks", "kokia", "kieno", "toks",
+  "tas", "šitas", "sitas", "jau", "tai", "bet", "nu", "na", "o", "ir", "sakiau", "sakau", "pasakysiu"]
 # The caller will not give the address: explained once why it is needed, the second time ends.
 address_refused: ["nesakysiu", "nepasakysiu", "nenoriu sakyti", "nenoriu pasakyti", "kam jums adres",
   "nesakysiu adreso", "neduosiu adreso"]
