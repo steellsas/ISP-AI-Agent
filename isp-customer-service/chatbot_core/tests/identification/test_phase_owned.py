@@ -438,3 +438,51 @@ def test_reopened_identification_starts_the_phase_over(call):
     assert c.state.identify.active and c.state.identify.stale_turns == 0
     c.say("Tilžės gatvė 60 butas 7")
     assert c.rule == "identify.address_confirm"  # said in the phase: no „Minėjote …?"
+
+
+# --- the phone offer is patient (eval S1, I1, S8 with the flag on) --------------------------
+
+
+def test_offer_survives_an_answer_to_another_question(call):
+    c = call("+37060020105")
+    c.say("Labas, neveikia internetas")
+    assert c.rule == "identify.offer"
+    c.say("Prieš valandą dingo, po nieko ypatingo")
+    assert c.rule == "identify.offer"  # asked again, in other words
+    assert c.state.intake.anamnesis_raw  # what was said is kept
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST105"
+    c.say("Jonas, taip, aš sutartį sudaręs")
+    assert c.identity.caller_name == "Jonas"
+
+
+def test_offer_taken_by_this_address(call):
+    c = call("+37060020105")
+    c.say("Labas, neveikia internetas")
+    c.say("Vakar vakare, po audros")
+    assert c.rule == "identify.offer"
+    c.say("Taip, dėl šito adreso")
+    assert c.identity.customer_id == "CUST105"
+
+
+def test_offer_late_yes_is_checked_not_guessed(call):
+    c = call("+37060020101")
+    c.say("Labas, neveikia internetas")
+    c.say("Vakar pastebėjau")
+    c.say("Hmm, kaip čia pasakius")
+    assert c.rule == "identify.ask_address"  # the offer was asked twice
+    c.say("Taip")
+    assert c.rule == "identify.offer"  # a bare yes to „pasakykite adresą" is confirmed
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST101"
+
+
+def test_name_or_role_is_no_street(call):
+    c = call(UNKNOWN)
+    c.say("Labas, neveikia internetas")
+    assert c.rule == "identify.ask_address"
+    c.say("Petras, nuomininkas")
+    assert not c.identity.profile.street.value
+    c.say("Andrius")
+    assert not c.identity.profile.street.value
+    assert c.rule == "identify.ask_address"

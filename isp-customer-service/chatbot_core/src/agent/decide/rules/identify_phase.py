@@ -46,6 +46,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         if not (s.intake.problem_type or _address_heard(state)):
             return None  # nothing to identify for yet: the intake gate asks the problem
         _enter(state, rt, text)
+    elif not s.intake.anamnesis_raw:
+        _capture_anamnesis(state, rt, text)
     answer = read_answer(state, text)
     if answer["kind"] == "none":
         answer = _llm_reading(state, rt, text) or answer
@@ -263,21 +265,13 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
             notes.settle(state, "address", "confirmed")
             _apply_said(state)
         return False
-    if step == "offer":
-        cand = state.identity.phone_candidate or {}
-        if yes and kind != "value" and cand.get("street"):
-            for part, key in (
-                ("street", "street"),
-                ("house", "house"),
-                ("apartment", "apartment"),
-                ("city", "city"),
-            ):
-                if cand.get(key):
-                    getattr(p, part).propose(str(cand[key]), 1.0, SlotStatus.CONFIRMED)
-            return _commit(state, rt)
+    if step == "offer" or (_offer_pending(state) and _names_this_address(text)):
+        if yes and kind != "value" and _offer_pending(state):
+            return _accept_offer(state, rt)
         if kind in ("no", "value"):
             state.identity.phone_candidate = None
             _apply_said(state)
+        # Anything else (when it broke, a name) leaves the offer standing: it is asked again.
         return False
     if step in (
         "choose_locality",
@@ -322,6 +316,24 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
     return False
 
 
+def _accept_offer(state: Any, rt: Any) -> bool:
+    """The caller's yes to the address their number is registered at."""
+    cand = state.identity.phone_candidate or {}
+    p = state.identity.profile
+    for part in PARTS:
+        if cand.get(part):
+            getattr(p, part).propose(str(cand[part]), 1.0, SlotStatus.CONFIRMED)
+    return _commit(state, rt)
+
+
+def _names_this_address(text: str) -> bool:
+    """„Taip, dėl šito adreso": the yes points at the address offered before."""
+    from ...evidence import _fold
+
+    low = _fold(text)
+    return any(_fold(m) in low for m in vocab("offer_this_address"))
+
+
 def _read_place(state: Any, rt: Any, text: str) -> bool:
     """„Šiaulių rajonas", „Ginkūnai": a place said alone is the locality — a district without
     a village makes the registry list the district's villages."""
@@ -352,6 +364,10 @@ def _read_raw_street(state: Any, rt: Any, text: str) -> None:
     reading = state.turn.address_reading or {}
     if reading.get("street") or any(ch.isdigit() for ch in text):
         return
+    if not state.identity.profile.city.value:
+        return  # no locality to search around: „Andrius" is not a street to look up
+    if _introduces_caller(state, text):
+        return
     if len(text.split()) > limits.get("short_utterance_max_words"):
         return  # a sentence, not a street said alone — the reader (LLM) reads those
     skip = tuple(_fold(w) for w in vocab("ident_not_a_street"))
@@ -366,6 +382,19 @@ def _read_raw_street(state: Any, rt: Any, text: str) -> None:
     state.identity.street_attempts = [*state.identity.street_attempts[-3:], _fold(word)]
     state.identify.narrow_street = True
     rt.tracer.emit("identify", action="raw_street", value=word)
+
+
+def _introduces_caller(state: Any, text: str) -> bool:
+    """„Petras, nuomininkas", „Jonas, aš sutartį sudaręs": the caller says who they are."""
+    from ...contract.locale import vocab_map
+    from ...evidence import _fold
+
+    low = text.lower()
+    marks = [m for group in vocab_map("caller_relation_marks").values() for m in group]
+    if any(m in low for m in (*marks, *vocab("caller_not_holder"))):
+        return True
+    names = {_fold(n.value) for n in state.notes.items if n.kind == "name"}
+    return any(_fold(w.strip(".,!?")) in names for w in text.split())
 
 
 def _apply_said(state: Any) -> None:
@@ -554,7 +583,7 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
     from ..question import register
 
     idf = state.identify
-    if step.kind == "ask_address" and _offer_due(state):
+    if step.kind == "ask_address" and _offer_due(state, answer):
         step = _offer_step(state)
     n = idf.asks.get(step.kind, 0)
     idf.asks[step.kind] = n + 1
@@ -606,19 +635,28 @@ def _variant(step: Step, n: int) -> int:
 def _words(step: Step, n: int) -> str:
     base = f"identification.phase.{step.kind}"
     if step.kind == "offer":
-        return phrase("identification.address_offer", **step.vars)
+        key = "identification.address_offer" if n == 0 else "identification.phase.offer_2"
+        return phrase(key, **step.vars)
     variant = _variant(step, n)
     return phrase(f"{base}_{variant + 1}" if variant else base, **step.vars)
 
 
-def _offer_due(state: Any) -> bool:
-    """The address the caller's number is registered at is offered once, before asking."""
+def _offer_pending(state: Any) -> bool:
+    """The address the caller's number is registered at, not yet taken or turned down."""
     from ...identification import offer_phone_address
 
     c = state.identity.phone_candidate
-    return bool(
-        offer_phone_address() and c and c.get("street") and "offer" not in state.identify.asks
-    )
+    return bool(offer_phone_address() and c and c.get("street"))
+
+
+def _offer_due(state: Any, answer: dict) -> bool:
+    """The offer is asked before the address, and asked again when the answer was about
+    something else. A bare yes to the address question is checked against the offer, never
+    taken as one (confirm, do not guess)."""
+    if not _offer_pending(state):
+        return False
+    asked = state.identify.asks.get("offer", 0)
+    return asked < limits.get("ident_offer_asks_max") or answer["kind"] == "yes"
 
 
 def _offer_step(state: Any) -> Step:
