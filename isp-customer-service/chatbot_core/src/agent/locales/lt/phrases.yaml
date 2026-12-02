@@ -218,6 +218,7 @@ identification:
   # `_2`, `_3` — tas pats klausimas kitais žodžiais, kai pirmas nepadėjo.
   phase:
     note_confirm: "Minėjote {heard} — ar dėl šio adreso skambinate?"
+    offer_2: "Supratau. O ar skambinate dėl {address}?"
     ask_address: "Kad patikrinčiau ryšį, pasakykite adresą — gatvę ir namo numerį."
     ask_address_2: "Kokiu adresu neveikia — kokia gatvė ir namo numeris?"
     ask_address_3: "Pradėkime nuo vietovės — Šiauliuose ar Šiaulių rajone gyvenate?"

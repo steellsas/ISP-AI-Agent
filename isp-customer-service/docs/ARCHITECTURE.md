@@ -174,6 +174,10 @@ caller turn ─► answer kind (farewell · refusal · no · yes · question · 
    │           name in passing ─► notes (confirmed after the commit, by the name ladder)
    ▼
 read the reply to the phase's own question
+   offer       „Ar skambinate dėl <telefono adresas>?" yes → commit │ no / new value → dropped │
+               anything else (when it broke, a name) → kept, the offer asked again
+               (`ident_offer_asks_max`); a later bare yes is checked by the offer again,
+               „taip, dėl šito adreso" takes it
    note_confirm „Minėjote X — ar dėl šio adreso?"   yes → part confirmed │ no → dropped
    choose_*    (locality / street from 2–3 offered)   name, „antrą", or yes to the one offered
    address_confirm                                     yes → engine_resolve_from_slots → commit
@@ -185,6 +189,8 @@ resolve_address(apply=False) with every part heard ─► address card (per part
    street not_found → the locality │ not_in_city → „radau X kitur — ar ten?" or the street again
    street unclear (or narrowed: `loose_street` in the known locality) → offer 2–3
    house / flat not given or not found → ask, then digit by digit │ found → read back, yes/no
+   a word kept as the street only in a known locality and never a name or a relation
+   („Petras, nuomininkas")
    ▼
 progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
 ends the call. `ident_no_progress_max` turns with nothing new, a second refusal or a goodbye →
