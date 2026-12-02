@@ -1,6 +1,6 @@
 # T09 — Fazė su tikslu: identifikacija variklio rankose
 
-**Būsena:** peržiūra · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
+**Būsena:** retro · **Šaka:** `feat/phase-owned-identification` · **ROADMAP:** P1 (architektūra, po gyvų skambučių 2026-11-30) · **Modelis:** Opus
 
 ## Tikslas
 Agentas kiekvienoje fazėje žino savo tikslą, ką jau turi ir ko trūksta, ir neskuba: renka informaciją,
@@ -149,9 +149,18 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/phase-
 
 Patikra: `pytest` 2625 passed, 0 failed; `ruff check` ir `ruff format --check` švarūs.
 
+Sujungta: PR #158 (fazė), #161 (I10 patikra priima „dėl šio adreso“), #162 (pasiūlymo kantrumas).
+
+Eval su `PHASE_OWNED=identify` po #158: 247/307, 23 kritimai. Priežastis: po `identify.offer` bet
+koks atsakymas, kuris nebuvo „taip“ ar „ne“ (pvz. „prieš valandą dingo“), pasiūlymą numesdavo visam
+skambučiui, o vardas ar rolė („Petras, nuomininkas“) tapdavo gatve → „Tokios gatvės neradau“.
+Pataisa #162 (`dd770fb`): pasiūlymas paklausiamas dar kartą (`ident_offer_asks_max`), vėlyvas „taip“
+patikrinamas, „dėl šito adreso“ jį priima, anamnezė išsaugoma, gatvė imama tik žinomoje vietovėje.
+`pytest` 2694 passed.
+
 Kas liko:
-- Andrius paleidžia eval su `PHASE_OWNED=identify`: visas (ne blogiau nei 147/153),
-  `--only I9_ginkunai_narrowing`, `--only I10_address_in_first_sentence`.
+- Andrius paleidžia eval su `PHASE_OWNED=identify` ant `develop` po #162 (tikslas ~ senojo kelio
+  293/295); tada sprendžiama, ar vėliavą įjungti pagal nutylėjimą.
 - Follow-up: ASR prompte savininko vardas (`_expected_name`); manifesto `house` vs
   `house_number`; #110 išgalvotas greitis; numerio klausimas, kai caller ID paslėptas;
   kitos fazės (intake, analysis, solution) pagal D-23.
