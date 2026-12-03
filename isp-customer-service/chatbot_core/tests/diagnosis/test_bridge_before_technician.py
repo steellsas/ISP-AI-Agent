@@ -5,6 +5,7 @@ offered once; the technician is registered whatever the answer.
 """
 
 FUNCTION = "Tiltas prieš meistrą"
+PART_OF_AREA = ("solution",)
 
 GIEDRIUS = "+37060012353"  # CUST009 — the dead router
 

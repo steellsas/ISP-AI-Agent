@@ -11,6 +11,7 @@ Run: pytest tests/diagnosis/test_port_actions.py -v
 import pytest
 
 FUNCTION = "Nuotoliniai veiksmai"
+PART_OF_AREA = ("solution",)
 
 
 @pytest.fixture(autouse=True)

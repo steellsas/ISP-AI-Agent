@@ -13,6 +13,7 @@ from agent.modules import can_offer, plan_step, step_done
 from tests.diagnosis.test_facts import BASE
 
 FUNCTION = "Moduliai"
+PART_OF_AREA = ("solution",)
 
 
 def _call(module, **args):

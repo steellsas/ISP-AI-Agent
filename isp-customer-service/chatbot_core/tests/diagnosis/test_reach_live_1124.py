@@ -7,6 +7,7 @@ instruction follows at once; a garble is asked again, not guessed.
 import pytest
 
 FUNCTION = "Ar galite prieiti"
+PART_OF_AREA = ("solution",)
 
 PAULIUS = "+37060020112"  # CUST112 — router_hung
 

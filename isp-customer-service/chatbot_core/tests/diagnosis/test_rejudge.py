@@ -5,6 +5,7 @@ atliktų veiksmų — tai, kas jau padaryta, antrą kartą neprašoma; šaka kei
 from __future__ import annotations
 
 FUNCTION = "Kortelės persvarstymas"
+PART_OF_AREA = ("analysis",)
 
 # Phone branch, the Wi-Fi reconnect did not help.
 RECONNECT_FAILED = [

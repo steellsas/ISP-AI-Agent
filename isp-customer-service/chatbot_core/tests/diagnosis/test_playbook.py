@@ -7,6 +7,7 @@ troubleshooting doc as a monologue.
 from agent.playbook import get_step, parse_steps, step_count
 
 FUNCTION = "Žingsnių serveris"
+PART_OF_AREA = ("solution",)
 
 _DOC = """# Title
 

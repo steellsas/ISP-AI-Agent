@@ -8,6 +8,7 @@ import sqlite3
 import pytest
 
 FUNCTION = "Kliento pusė"
+PART_OF_AREA = ("solution",)
 
 # The last answer is to „ar galite dabar pasižiūrėti?" — the guided step starts with it.
 OTHERS_WORK_PHONE = ["Gerai", "Kompiuteryje veikia, telefone ne", "Telefone", "Taip, galiu"]

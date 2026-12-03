@@ -15,6 +15,7 @@ from datetime import UTC
 from agent.verdict import _flap_recent
 
 FUNCTION = "Konkretūs gedimai"
+PART_OF_AREA = ("analysis", "solution")
 
 
 def _signals(**overrides) -> dict:
