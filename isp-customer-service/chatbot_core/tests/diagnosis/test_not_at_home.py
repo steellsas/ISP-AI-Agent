@@ -9,6 +9,7 @@ the sentence; „Nesunamosiu" is not a name. N5 „neturiu TOKIŲ bėdų" is not
 import pytest
 
 FUNCTION = "Klientas ne namie"
+PART_OF_AREA = ("solution",)
 
 
 class _Tracer:

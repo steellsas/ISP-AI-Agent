@@ -14,6 +14,7 @@ import pytest
 from agent.facts import facts_from_signals
 
 FUNCTION = "Telemetrija kaip faktai"
+PART_OF_AREA = ("analysis",)
 
 # A healthy line with the router hung: the provider side is fine, the device is on the
 # line and asking nothing, and no traffic flows.

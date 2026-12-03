@@ -5,6 +5,7 @@ card, and the ticket says why honestly. (The v1 pack-walk tests went with the pa
 """
 
 FUNCTION = "Konkretūs gedimai"
+PART_OF_AREA = ("analysis", "solution")
 
 
 class TestTicketNeed:

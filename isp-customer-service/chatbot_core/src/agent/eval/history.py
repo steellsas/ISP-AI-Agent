@@ -200,6 +200,8 @@ def cmd_list(records: list[dict], n: int) -> None:
         args = f"runs={a.get('runs', 1)}" + (" voice" if a.get("voice") else "")
         if a.get("only"):
             args += f" only={a['only']}"
+        if a.get("suite"):
+            args += f" suite={a['suite']}"
         passed = f"{s.get('passed', 0)}/{s.get('results', 0)}"
         print(
             f"{i:>3}  {rec.get('ts', '')[:16].replace('T', ' '):<16}  {_label(rec)[:30]:<30} "

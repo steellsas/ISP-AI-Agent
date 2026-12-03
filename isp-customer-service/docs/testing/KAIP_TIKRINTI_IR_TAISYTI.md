@@ -56,6 +56,8 @@ $env:PYTHONIOENCODING = "utf-8"
 | Ką tikrini | Komanda | Laikas |
 |---|---|---|
 | Vieną sritį | `uv run pytest -m identification -q` | ~10 s |
+| Analitiką (kuris gedimas) | `uv run pytest -m analysis -q` | ~20 s |
+| Gedimo sprendimą (žingsniai, meistras) | `uv run pytest -m solution -q` | ~50 s |
 | Kelias sritis | `uv run pytest -m "diagnosis or ticket" -q` | ~1 min |
 | Vieną funkciją (failas = funkcija) | `uv run pytest tests/diagnosis/test_steps.py -q` | ~15 s |
 | Vieną variantą (pagal pavadinimą) | `uv run pytest tests/diagnosis/test_steps.py -q -k "patikra"` | ~10 s |
@@ -81,6 +83,7 @@ Tyrimas
 
 ```powershell
 uv run python src/agent/eval/run_eval.py --only S9_client_side_phone_wifi
+uv run python src/agent/eval/run_eval.py --suite smoke                       # 10 skambučių, po vieną kiekvienai vietai
 uv run python src/agent/eval/run_eval.py --only D8_router_hung --runs 3      # ar stabilu: 3 kartus
 uv run python src/agent/eval/run_eval.py                                     # visi 48 (~0,2 USD)
 ```

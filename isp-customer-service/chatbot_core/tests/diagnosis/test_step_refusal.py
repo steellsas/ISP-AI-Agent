@@ -13,6 +13,7 @@ import pytest
 from tests.diagnosis.test_facts import BASE
 
 FUNCTION = "Atsisakytas žingsnis"
+PART_OF_AREA = ("solution",)
 
 
 class _Tracer:

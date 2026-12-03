@@ -13,6 +13,7 @@ from tests.diagnosis.test_facts import BASE
 from tests.diagnosis.test_step_refusal import _hear, _Tracer, at_the_lights  # noqa: F401
 
 FUNCTION = "Gedimo kelias"
+PART_OF_AREA = ("analysis", "solution")
 
 
 @pytest.fixture

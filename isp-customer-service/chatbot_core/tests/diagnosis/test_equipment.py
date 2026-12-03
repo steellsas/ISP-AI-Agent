@@ -14,6 +14,7 @@ from agent.contract import equipment as catalog
 from agent.equipment import for_device, for_signals
 
 FUNCTION = "Įranga"
+PART_OF_AREA = ("solution",)
 
 
 class TestTheLadder:

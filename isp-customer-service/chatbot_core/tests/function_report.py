@@ -7,6 +7,8 @@ A test module declares what it tests:
     MARK = "identification"
     FUNCTION = "Buto paieška"
 
+PART_OF_AREA = ("analysis",) adds the markers of the part(s) of the area it tests (PART_MARKS).
+
 (AREA and MARK may sit in the package's __init__.py instead.) A parametrized variant is named
 by its `pytest.param(..., id="be miesto, butas žodžiais")`; a plain test by its docstring's
 first line, else by its name. A known gap is `pytest.mark.xfail(strict=True, reason=...)`:
@@ -62,6 +64,8 @@ def pytest_collection_modifyitems(config, items):
         mark = _attr(item, "MARK")
         if mark:
             item.add_marker(getattr(pytest.mark, mark))
+        for part in _attr(item, "PART_OF_AREA") or ():
+            item.add_marker(getattr(pytest.mark, part))
         function = _attr(item, "FUNCTION") or item.module.__name__.rsplit(".", 1)[-1]
         _ORDER.setdefault(area, tuple(_attr(item, "FUNCTIONS") or ()))
         _META[item.nodeid] = (area, function, _label(item))
@@ -85,8 +89,16 @@ MARKS = {
     "observe": "Stebėsena",
 }
 
+# Parts of one area, run apart: a module names its own in PART_OF_AREA (a module may test both).
+PART_MARKS = {
+    "analysis": "Tyrimas: which fault it is (facts, cards, candidates)",
+    "solution": "Tyrimas: the fix (steps, modules, equipment, technician)",
+}
+
 
 def pytest_configure(config):
+    for mark, text in PART_MARKS.items():
+        config.addinivalue_line("markers", f"{mark}: {text}")
     for mark, area in MARKS.items():
         config.addinivalue_line("markers", f"{mark}: {area} (ROADMAP 3.2/3.4)")
 

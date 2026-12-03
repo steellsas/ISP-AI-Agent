@@ -30,6 +30,7 @@ Usage (needs LLM API keys in .env):
     cd chatbot_core
     uv run python src/agent/eval/run_eval.py                 # all scenarios
     uv run python src/agent/eval/run_eval.py --only S1_foreign_mac_changed_router
+    uv run python src/agent/eval/run_eval.py --suite smoke    # ~10 calls, one per area
     uv run python src/agent/eval/run_eval.py --no-db          # skip DB rebuild (faster reruns)
     uv run python src/agent/eval/run_eval.py --json report.json
 
@@ -133,6 +134,16 @@ def _close_db() -> None:
             dbconn._db_connection.close()
     except Exception:
         pass
+
+
+def _load_suites() -> dict[str, list[str]]:
+    return json.loads(SCENARIOS_PATH.read_text(encoding="utf-8")).get("suites") or {}
+
+
+def _pick(scenarios: list[dict], ids: list[str]) -> list[dict]:
+    """The scenarios named, in the order named."""
+    by_id = {s["id"]: s for s in scenarios}
+    return [by_id[i] for i in ids if i in by_id]
 
 
 def _load_scenarios() -> list[dict]:
@@ -443,6 +454,7 @@ def _write_history(
         results,
         args={
             "only": args.only,
+            "suite": args.suite,
             "runs": max(1, args.runs),
             "voice": args.voice,
             "no_db": args.no_db,
@@ -474,7 +486,9 @@ def main() -> int:
     from agent.eval.history import HISTORY_PATH
 
     ap = argparse.ArgumentParser(description="Conversation eval — Golden Dataset")
-    ap.add_argument("--only", help="run a single scenario by id")
+    pick = ap.add_mutually_exclusive_group()
+    pick.add_argument("--only", help="run a single scenario by id")
+    pick.add_argument("--suite", help="run a named list of scenarios (scenarios.json `suites`)")
     ap.add_argument("--no-db", action="store_true", help="skip DB rebuild between scenarios")
     ap.add_argument("--json", help="write the raw report to this path")
     ap.add_argument(
@@ -507,6 +521,12 @@ def main() -> int:
         if not scenarios:
             print(f"No scenario with id '{args.only}'")
             return 2
+    if args.suite:
+        suites = _load_suites()
+        if args.suite not in suites:
+            print(f"No suite '{args.suite}' (there are: {', '.join(sorted(suites))})")
+            return 2
+        scenarios = _pick(scenarios, suites[args.suite])
 
     runs = max(1, args.runs)
     versions = _run_versions()  # what the scenarios start on, before any can be edited

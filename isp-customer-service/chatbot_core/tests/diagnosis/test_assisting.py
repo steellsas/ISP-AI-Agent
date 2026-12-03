@@ -16,6 +16,7 @@ from agent.ledger import record_client, record_telemetry
 from tests.diagnosis.test_facts import BASE
 
 FUNCTION = "Kantrus vedimas"
+PART_OF_AREA = ("solution",)
 
 
 @pytest.fixture

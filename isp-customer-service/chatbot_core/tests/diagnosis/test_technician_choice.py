@@ -9,6 +9,7 @@ import pytest
 from tests.understanding.test_analyst_observes import _signal, _Tracer
 
 FUNCTION = "Meistras ar kartu"
+PART_OF_AREA = ("solution",)
 
 
 @pytest.mark.parametrize(

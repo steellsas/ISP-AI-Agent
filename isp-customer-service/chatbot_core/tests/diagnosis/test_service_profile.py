@@ -3,6 +3,7 @@
 from agent.services import depends_on, subscribed
 
 FUNCTION = "Paslaugų profilis"
+PART_OF_AREA = ("analysis",)
 
 
 class TestCatalog:

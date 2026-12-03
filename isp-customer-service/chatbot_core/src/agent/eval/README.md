@@ -18,6 +18,7 @@ reply text, which is only checked for required / forbidden substrings.
 cd chatbot_core
 uv run python src/agent/eval/run_eval.py                          # all scenarios
 uv run python src/agent/eval/run_eval.py --only S8_billing_inform  # one scenario by id
+uv run python src/agent/eval/run_eval.py --suite smoke              # a named list (scenarios.json `suites`)
 uv run python src/agent/eval/run_eval.py --no-db                   # skip DB rebuild (faster reruns)
 uv run python src/agent/eval/run_eval.py --json report.json        # also write the raw report
 uv run python src/agent/eval/run_eval.py --voice                   # run calls like the voice transport
@@ -34,7 +35,7 @@ validates the knowledge files at startup (`contract.loader.startup()`), sets
 `SIMULATE_BRIDGE=on` and `SIMULATE_REBOOT=on`, and turns LangSmith tracing off. The DB is
 rebuilt from the versioned seed (`scripts/setup_db.py` + `scripts/seed_data.py`) **before
 each scenario** (bind/reset stubs mutate it — scenarios must not leak state; sub-second).
-`--only` with an unknown id exits with code `2`. `--json` writes, per scenario: `id`,
+`--only` / `--suite` with an unknown name exits with code `2`. `--json` writes, per scenario: `id`,
 `known_bug`, every check (`name`, `pass`, `detail`), `verdicts_seen`, `disposition` and the
 trace path.
 
@@ -49,7 +50,7 @@ each scenario did, so a flaky scenario can be told apart from a regression:
 - `versions` — `agent/versions.py` `call_versions()`: the git commit (`+changes` when dirty),
   the knowledge / locale / prompts / documents hashes and the models; `{"code": "unknown"}`
   for imported reports,
-- `args` — `only`, `runs`, `voice`, `no_db`,
+- `args` — `only`, `suite`, `runs`, `voice`, `no_db`,
 - `results` — per scenario × run: `id`, `run`, `known_bug`, `pass`, `checks` (`{name: bool}`;
   the check details stay in `--json` and the trace),
 - `summary` — scenarios, runs, passed results, checks passed / total, `hard_fails`, `exit_code`.
@@ -111,7 +112,7 @@ after the PC was plugged in — and the Phase 3.8 dr_intro desync fix closed it.
 
 ## Exit code
 `0` = no UNEXPECTED failures (known_bug scenarios may fail). `1` = a scenario that
-should pass failed — a real regression. `2` = `--only` named no scenario.
+should pass failed — a real regression. `2` = `--only` / `--suite` named nothing.
 
 ## Extending
 Add a scenario to `scenarios.json`. New bugs found in testing → add a `known_bug`
