@@ -1,7 +1,8 @@
 # Architecture — how the agent works
 
-> State of `develop` @ `4db2729` (2026-12-02). Every statement here was checked against the code,
-> not against older documents. Paths are relative to `chatbot_core/src/` unless they start with
+> State of `develop` @ `4db2729` (2026-12-02). Checked against the code at that commit: §2–§4,
+> §5.2–§5.3, §6 (analyst and ticket grounding), §7 (skills, guards), §8–§11, §13 and §14; the
+> rest dates from `6623c53` (2026-10-15). Paths are relative to `chatbot_core/src/` unless they start with
 > another top-level folder. The *why* behind most choices is in [DECISIONS.md](DECISIONS.md)
 > (D-01…D-28) and the live review [review/PERZIURA.md](review/PERZIURA.md) (principles P-1…P-9).
 
@@ -176,12 +177,12 @@ part (decide + execute) takes ~2–10 ms; the time is in the LLM, ASR and TTS (�
 | `case` | **the live diagnosis**: facts, active fault, solution step, asks, summary |
 | `ticket` | contact dialogue (phone, hours) and the ticket context |
 | `dialog` | active question, repeat guard, phase (shadow), turn count |
-| `closing` | closing flags (written only by `closing.py`) |
+| `closing` | closing flags (written by `closing.py`, with exceptions such as the card builder, §14) |
 | `voice` | analyst tone signals, background mode, what was said and what is still owed |
 | `tools` | per-call tool counters |
 | `notes` | what the caller said outside its turn (address part, name), with the quote and a status: heard / confirmed / rejected (D-23) |
 | `identify` | the identify phase's own state: active, address resolution, what was asked and echoed, turns without progress, gave up |
-| `resolution` | mostly legacy counters (see §13) |
+| `resolution` | mostly legacy counters (see §14) |
 | `turn` | scratch for this turn only: plan, perception, tool failure |
 
 ### 4.2 Phases
@@ -323,8 +324,12 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
   re-asks are counted.
-- **Contradiction** (`decide/hypothesis.py`): one open doubt; the engine asks once, quoting the
-  caller — “you said X, now Y — which is it?”.
+- **Contradiction** (`decide/hypothesis.py`): one open doubt at a time; for a `conflict` the engine
+  asks once, quoting the caller — “you said X, now Y — which is it?”. Two defects at `4db2729`:
+  - on a Case turn the question is **marked as asked but not spoken** (`stage.plan` discards
+    `diagnosis.*` scripts over a `case.*` plan), so the next utterance is read as its answer;
+  - a doubt of kind `flip` is **never asked**; it stays open and blocks every new doubt until
+    identification is reopened.
 
 ### 5.4 The Case — how a fault is diagnosed (`case.py`, `decide/rules/case_rule.py`)
 
@@ -408,7 +413,7 @@ writes facts and never talks to the caller; each signal passes guards before it 
 | Signal | Effect |
 |---|---|
 | `contradiction` | opens a doubt, if the fact is in the ledger and passes the filter below |
-| `already_answered` | opens a doubt of kind `flip` |
+| `already_answered` | opens a doubt of kind `flip` (never asked, §5.3) |
 | `secondary_problem` | the quote is added to the secondary problems; closing asks about it once |
 | `off_topic`, `frustration` | tone only, once, on the speaker's card |
 | `dead_end` | marks the current Case step as a dead end |
@@ -469,10 +474,11 @@ help” lead is gone.
 
 ## 8. Every LLM call
 
-All go through `services/llm/client.py` (litellm) and are traced with a role. The streamed `speak`
-call passes no role to the client, so `observe_llm_calls` never sees it; its `llm` trace event is
-written by `speak/node.py`. (Besides the table: a 1-token warm-up call, and the caller model in
-`eval/fuzz.py`.)
+The calls in the table go through `services/llm/client.py` (litellm) with a role. The streamed
+`speak` call passes no role to the client, so `observe_llm_calls` never sees it; its `llm` trace
+event is written by `speak/node.py`, and not for a reply cut by a barge-in or an error. Outside the
+table: a 1-token warm-up call straight to litellm (not traced as `llm`, not counted), and the
+caller model in `eval/fuzz.py`.
 
 | Role | Where | Prompt | When it runs | Model |
 |---|---|---|---|---|
@@ -676,7 +682,7 @@ directives, a local GPU model, streaming ASR.
 ## 13. Observability and quality
 
 - **Traces**: JSONL per call in `logs/sessions/` (~70 event types: `graph_node`, `turn_plan`,
-  `tool_call`, `verdict`, `llm_input`, `skill`, `reply_guard`, `barge_in`, `voice_latency`, …), PII
+  `tool_call`, `verdict`, `llm_input`, `skill`, `reply_guard`, `barge_in`, `pipecat_latency`, …), PII
   redacted (`adapters/tracing/jsonl_tracer.py`). Streamed live to the dashboard and replayed in the
   archive.
 - **Versions on every call** (`agent/versions.py`): `session_start` carries the git commit
@@ -720,7 +726,7 @@ State of `4db2729`.
 |---|---|
 | Two evidence stores: ledger v1 (`diagnosis.evidence`) mirrored into `case.facts` | `evidence.py`, `ledger.py` |
 | Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal behind `PHASE_OWNED=identify` (§4.2); intake, analysis and solution still to do (D-24…D-27), and the old identification ladder goes once the eval shows the new path is not worse | `phase.py`, `decide/rules/identification.py` |
-| The speaker's card builder **writes state** (ticket, voice, identity, intake, case, dialog and diagnosis fields: the heard-delivery marks, `case.finding`, `case.step_said`, `identity.result_pending`, `diagnosis.news_delivered`, …) | `speak/context_card.py` (1 856 lines) |
+| The speaker's card builder **writes state** (ticket, voice, identity, intake, case, dialog, diagnosis and closing fields: the heard-delivery marks, `case.finding`, `case.step_said`, `identity.result_pending`, `diagnosis.news_delivered`, …) | `speak/context_card.py` (1 856 lines) |
 | One very large rule file | `decide/rules/case_rule.py` (3 727 lines; D-27) |
 | Legacy state: `resolution` counters never read or only reset; `bridge_plug_reported` and `escalate_clarify_due` are read but never set to true (`bridge_bound` is alive); `HypothesisView` never built; `verdicts.yaml` (legacy, still read through `faults.verdict_flag`) | `graph_v2/state.py`, `decide/plan.py`, `faults.py` |
 | `STATE_GROUPS` does not list `case`, `tools`, `notes`, `identify` | `graph_v2/state.py` |
@@ -730,3 +736,4 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
+| The conflict question lost on Case turns; the `flip` doubt never asked | §5.3 |

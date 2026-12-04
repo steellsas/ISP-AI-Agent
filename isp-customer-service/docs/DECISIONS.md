@@ -218,6 +218,9 @@ Each system action in knowledge declares `consent: required | not_required`
 - **Status (`4db2729`).** Changed: there is no `consent` field and no consent check in the
   gate. Consent is asked in the dialogue where a card or rule offers something, and read by
   the `*_consent` detectors (`bridge_consent`, `ticket_consent`; `knowledge/detectors.yaml`).
+  Not every system action has such an offer: the `foreign_mac` card binds the new device (`bind`)
+  and flaps the port (`port_reset`) right after the caller's answers about the router and the
+  cable, without asking for consent.
 
 ### D-17 · Policies and limits in files
 
@@ -418,7 +421,7 @@ planning.*
     consent.
   - Consent belongs to the conclusion of investigate (the solution) and decides only the ticket
     type: the caller agrees to or asks for a visit → `fault_technician`; does not want one → a
-    review ticket for a support engineer.
+    review ticket for a support engineer (`fault_review`, a1 below).
   - The ticket dialogue always runs in the same order: say what is registered and why → phone
     number (read back), time only for a visit → registration (reason, description of the problem,
     what was done on the phone).

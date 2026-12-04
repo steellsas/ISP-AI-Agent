@@ -39,6 +39,11 @@ Užduočių sesijos pradeda nuo šių failų; dabar juose nėra T08/T09 pokyči�
 | §14 žymės gyvos | gyva tik `bridge_bound`; `bridge_plug_reported`, `escalate_clarify_due` niekur nenustatomos True | `decide/rules/case_rule.py:3063`, `identification.py:84,89` |
 | D-05 „viena frazė hipotezės nekeičia“ lieka | su išlyga: priimtas `rules_out` faktas kortelę numeta iškart | `decide/rules/case_rule.py` |
 
+### Peržiūra (`/code-review high`)
+10 radinių; Andrius: „taisyk visus“. 1 ir 2 radiniai atkurti laikinu testu per `stage.plan`
+(testas neįtrauktas): konflikto klausimas pažymimas užduotu, bet nuskamba Case planas; `flip`
+abejonė neužduodama ir blokuoja naujas. Dokumente aprašytas esamas elgesys; kodo pataisa – atskira užduotis.
+
 ## Rezultatas
 - Pakeista: `ARCHITECTURE.md`, `DECISIONS.md`, `STATUS.md`. Kodas ir YAML nekeisti.
 - pytest 2694 passed, 13 skipped, 31 xfailed; `ruff check` ir `ruff format --check` švarūs. Atskiro testo, tikrinančio docs, nėra. Eval neleistas.
