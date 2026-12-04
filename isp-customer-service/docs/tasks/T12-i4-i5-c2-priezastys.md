@@ -1,6 +1,6 @@
 # T12 — I4, I5 ir C2 kritimų priežastys
 
-**Būsena:** vykdoma · **Šaka:** `docs/investigate-i4-i5-c2` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `docs/investigate-i4-i5-c2` · **ROADMAP:** P1
 
 ## Tikslas
 Žinoti, kodėl su `PHASE_OWNED=identify` krenta eval scenarijai I4, I5 ir C2, ir turėti taisymo variantus su rekomendacija.
@@ -138,4 +138,6 @@ kodas ir miestas ne zonoje“ (I4 A + I5 A, T11 vietose – po T11 arba kartu), 
 po jų – M3.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- `da0711e` užduoties failas; `55260cc` radiniai ir STATUS.md.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...docs/investigate-i4-i5-c2
+- Liko: Andriaus sprendimas dėl taisymo užduočių (I4+I5 identify fazėje, C2 FAQ raktažodis), tada M3.
