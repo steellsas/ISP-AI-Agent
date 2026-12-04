@@ -71,12 +71,19 @@ class TestApply:
         apply(
             state,
             rt,
-            [_signal(type="already_answered", fact_key="scope", value="all", quote="visuose")],
+            [
+                _signal(
+                    type="already_answered",
+                    fact_key="outlet_works",
+                    value="not_working",
+                    quote="rozetė neveikia",
+                )
+            ],
         )
 
         c = state.diagnosis.contradiction
-        assert c is not None and c.kind == "flip" and c.now_value == "all"
-        assert "scope" not in state.diagnosis.evidence  # the analyst writes no facts
+        assert c is not None and c.kind == "flip" and c.now_value == "not_working"
+        assert "outlet_works" not in state.diagnosis.evidence  # the analyst writes no facts
 
     def test_a_secondary_problem_reaches_the_closing_list(self, make_state, make_runtime):
         state, rt = make_state("+37060020112"), make_runtime()

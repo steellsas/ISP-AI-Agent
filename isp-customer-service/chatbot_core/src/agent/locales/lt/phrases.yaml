@@ -103,7 +103,7 @@ identification:
   negation_clarify: "Norėjau patikslinti — išgirdau „ne“. {question}"
   done_report_clarify: "Supratau — patikrinote. {question}"
   facts_recap: "Pasitikslinu, ar teisingai supratau: {facts}. Ar taip?"
-  refute_confirm: "Norėjau įsitikinti, nes tai keičia išvadą: supratau, kad {topic} — {value}. Ar tikrai?"
+  fact_confirm: "Tik pasitikslinsiu — supratau, kad {a}. Ar teisingai?"
   # The caller already told us this — we check it back instead of asking again.
   heard_confirm: "Supratau — {value}. Ar teisingai?"
   # A telemetry recheck points at another cause — the caller confirms its symptom first.

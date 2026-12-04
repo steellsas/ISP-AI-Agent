@@ -42,6 +42,14 @@ def ask(state, rt, kind: str):
     return c
 
 
+def unask(state, rt) -> None:
+    """The confirm question lost the turn before it was spoken: it is due again."""
+    c = state.diagnosis.contradiction
+    if c is not None and c.asked:
+        c.asked = False
+        rt.tracer.emit("hypothesis", status="doubt", kind=c.kind, key=c.fact_key, unsaid=True)
+
+
 def drop(state, rt, kind: str, reason: str) -> None:
     """Write the due contradiction of `kind` off without asking. A ledger entry the reading
     layer flagged keeps the caller's newest reading, as an unreadable answer would."""

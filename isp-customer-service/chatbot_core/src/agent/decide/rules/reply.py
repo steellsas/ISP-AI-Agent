@@ -219,14 +219,14 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
             "side_topic.frame_back_to_issue",
             phrase("identification.back_to_issue", anchor=anchor_text(state, rt)),
         )
-    # Ledger conflict clarify (ONE question, engine-composed): "sakėte X,
-    # dabar Y — kaip yra iš tiesų?" — the next answer settles the fact.
+    # Contradiction question (ONE, engine-composed): "sakėte X, dabar Y — kaip yra iš
+    # tiesų?" or the check of a volunteered story-flipping fact — the next answer settles it.
     # A telemetry recheck that names another cause is no longer a "belief change": the
     # facts changed, and the Case re-judges its candidates over them (wave 3). What stays is
     # the CALLER contradicting what they said before — that is still one question.
-    conflict_words = _conflict_words(state, rt)
-    if conflict_words:
-        return _words("diagnosis.evidence_conflict_clarify", conflict_words)
+    contradiction = _contradiction_question(state, rt)
+    if contradiction:
+        return _words(*contradiction)
     # Farewell-mid-process clarify (any stage): ONE deterministic confirm question.
     if state.dialog.end_confirm_pending:
         if state.dialog.end_ticket_offer:
@@ -558,34 +558,62 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
 # identification, the debt dialogue, the contact dialogue, the safety confirms.
 _CONFLICT_YIELDS_TO = ("safety", "ident", "inform", "ticket")
 
+# Contradiction kind -> the reply rule that asks it.
+CONTRADICTION_RULES = {
+    "conflict": "diagnosis.evidence_conflict_clarify",
+    "flip": "diagnosis.fact_confirm",
+}
 
-def _conflict_words(state: Any, rt: Any) -> str | None:
-    """„Pirmiau supratau, kad …, o dabar — kad … Kaip yra iš tiesų?" — or None.
 
-    The question is asked only when both readings have the fact's own prepared words and the
+def askable_contradiction(state: Any, rt: Any) -> tuple[str, str] | None:
+    """(kind, words) of the contradiction question that is due and can be asked, or None.
+    Nothing is marked as asked here.
+
+    The question is asked only when its readings have the fact's own prepared words and the
     caller is not answering another engine question; otherwise the contradiction is written
-    off, so no internal name is spoken and no awaited answer is taken over."""
+    off, so no internal name is spoken and no awaited answer is taken over.
+    """
     from ...contract.locale import phrase
     from .. import hypothesis
     from .case_rule import fact_words
 
-    c = hypothesis.due(state, "conflict")
-    if c is None:
+    c = state.diagnosis.contradiction
+    if c is None or c.kind not in CONTRADICTION_RULES or hypothesis.due(state, c.kind) is None:
         return None
     q = state.dialog.active_question
     if (q is not None and q.owner in _CONFLICT_YIELDS_TO) or state.closing.debt_offer in (
         "facts",
         "asked",
     ):
-        hypothesis.drop(state, rt, "conflict", "other_question_open")
+        hypothesis.drop(state, rt, c.kind, "other_question_open")
         return None
-    a = fact_words(c.fact_key, c.before_value or "")
-    b = fact_words(c.fact_key, c.now_value or "")
-    if not a or not b or a == b:
-        hypothesis.drop(state, rt, "conflict", "no_words")
+    now = fact_words(c.fact_key, c.now_value or "")
+    if c.kind == "flip":
+        entry = state.diagnosis.evidence.get(c.fact_key)
+        if entry is not None and entry.get("value") != "unknown":
+            hypothesis.drop(state, rt, c.kind, "answered")
+            return None
+        if not now:
+            hypothesis.drop(state, rt, c.kind, "no_words")
+            return None
+        return c.kind, phrase("identification.fact_confirm", a=now)
+    before = fact_words(c.fact_key, c.before_value or "")
+    if not before or not now or before == now:
+        hypothesis.drop(state, rt, c.kind, "no_words")
         return None
-    hypothesis.ask(state, rt, "conflict")
-    return phrase("identification.evidence_conflict", a=a, b=b)
+    return c.kind, phrase("identification.evidence_conflict", a=before, b=now)
+
+
+def _contradiction_question(state: Any, rt: Any) -> tuple[str, str] | None:
+    """(rule, words) of the contradiction question this reply asks, marked as out."""
+    from .. import hypothesis
+
+    due = askable_contradiction(state, rt)
+    if due is None:
+        return None
+    kind, words = due
+    hypothesis.ask(state, rt, kind)
+    return CONTRADICTION_RULES[kind], words
 
 
 def _thanks(state: Any) -> str:
