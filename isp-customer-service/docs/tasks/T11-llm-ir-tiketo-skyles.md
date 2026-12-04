@@ -1,6 +1,6 @@
 # T11 — LLM ir tiketo skylės
 
-**Būsena:** peržiūra · **Šaka:** `fix/llm-holes-ticket-reason` · **ROADMAP:** P1
+**Būsena:** retro · **Šaka:** `fix/llm-holes-ticket-reason` · **ROADMAP:** P1
 
 ## Tikslas
 LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyliai neregistruojamas.
@@ -21,7 +21,7 @@ LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyli
 ## Atlikta, kai
 - [x] testai visoms 5 vietoms ir ėjimui po jų
 - [x] testai žali (`uv run pytest`), ruff švarus
-- [ ] eval su vėliava: identify ir ticket scenarijai `--runs 3` ne blogiau (leidžia Andrius – paklausk, kaip matuoti šakos kodą)
+- [ ] eval su vėliava: identify ir ticket scenarijai `--runs 3` ne blogiau — **neatlikta** (worktree be `.env`; leisti iš pagrindinio checkout'o ant `develop`)
 - [x] STATUS.md / docs atnaujinti
 
 ## Sprendimai eigoje
@@ -52,4 +52,8 @@ LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyli
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/llm-holes-ticket-reason
 - `/code-review high`: 8 radiniai – 2 svarbūs sutvarkyti; 3 ankstesni (aido patvirtinimas esant
   `kind=none`, LLM „ne“ prie `note_confirm`, `same_number_words` poeilučių atitikimas) ir 3 smulkmenos liko.
-- Liko: eval su vėliava (identify + ticket, `--runs 3`) su šakos kodu – sprendžia Andrius.
+- Liko: eval su vėliava (identify + ticket, `--runs 3`) – kodas jau `develop`, leisti iš pagrindinio checkout'o.
+- PR #167 sujungtas (`e0b7ed2`). Sujungiant `develop` į šaką (`e8a21f9`) T11 eilutė dingo iš
+  `tasks/README.md` – grąžinta retro šakoje.
+- Kandidatai naujai užduočiai (ankstesni peržiūros radiniai): aido dalys patvirtinamos esant
+  `kind=none`; LLM „ne“ atmeta užrašytas dalis; `same_number_words` („šis“/„sis“) atitinka žodžių viduje.
