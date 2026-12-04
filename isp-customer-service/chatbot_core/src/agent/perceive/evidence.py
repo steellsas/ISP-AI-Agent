@@ -8,8 +8,6 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
-from ..contract.locale import vocab
-
 
 def unasked_pending_cleared(state: Any) -> str | None:
     """The evidence key whose question is really OUT.
@@ -158,7 +156,10 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
     # "Radau." to "Radote?" (no noun -> the general extractor is blind)
     # became a give-up live 2026-08-10. Context read fills ONLY the pending
     # key, and only when the general pass found nothing for it.
-    pending = unasked_pending_cleared(state)
+    open_doubt = s.diagnosis.contradiction
+    answering = open_doubt is not None and open_doubt.asked
+    state.turn.contradiction_answer = answering
+    pending = None if answering else unasked_pending_cleared(state)
     # 2026-09-03 (eval S6 flake): the pack's FIRST question can go out from
     # the STEP HINT (the narrator, before the drive's own ask bookkeeping) —
     # then diagnosis.pending_evidence_key is still None and the deterministic answer
@@ -166,7 +167,7 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
     # is pending, the NEXT MISSING evidence key of the active pack stands in:
     # its conservative `answers` marks still have to hit, so an unrelated
     # utterance commits nothing.
-    if pending is None:
+    if pending is None and not answering:
         try:
             from ..evidence import next_missing as _next_missing
             from ..evidence import spec_for as _spec_for0
@@ -240,23 +241,25 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
             facts[pending] = value
     turn = s.dialog.turn_count
     # W1-2 importance gate — the ANSWER to a standing fact-confirm question
-    # ("Tik pasitikslinsiu — sakėte, kad rozetė neveikia?"): a yes commits the
-    # parked value; anything else drops it (a correction lands as a normal
+    # ("Tik pasitikslinsiu — supratau, kad rozetė neveikia. Ar teisingai?"): a confirmation
+    # commits the parked value; anything else drops it (a correction lands as a normal
     # fact from THIS utterance below).
     from ..decide import hypothesis
 
     fca = hypothesis.answered(state, rt, "flip") if user_input else None
     if fca:
         g_key, g_value = fca.fact_key, fca.now_value
-        from ..evidence import _fold, _mark_hit
-
-        low_c = _fold(user_input)
-        if any(_mark_hit(low_c, m) for m in vocab("fact_confirm_yes")):
+        if _confirms_flip(user_input, facts.get(g_key), g_value):
             set_fact(s.diagnosis.evidence, g_key, g_value, CLIENT, turn)
             rt.tracer.emit("evidence", action="fact_confirmed", key=g_key, value=g_value)
             facts.pop(g_key, None)
         else:
+            if facts.get(g_key) == g_value:
+                del facts[g_key]
             rt.tracer.emit("evidence", action="fact_withdrawn", key=g_key, value=g_value)
+        weighed = s.diagnosis.conflicts_settled.setdefault(g_key, [])
+        if g_value not in weighed:
+            weighed.append(g_value)
     # A clarify is out — settle that key first.
     conflict = hypothesis.answered(state, rt, "conflict")
     pending_key = conflict.fact_key if conflict else None
@@ -413,6 +416,8 @@ def _story_flip_gate(state, rt, key: str, value: str, pending: str | None) -> bo
     s = state
     if state.diagnosis.contradiction is not None:
         return False
+    if value in s.diagnosis.conflicts_settled.get(key, ()):
+        return False  # weighed already: said again, it is taken
     if key == pending:
         return False
     if s.diagnosis.evidence.get(key) is not None:
@@ -429,6 +434,18 @@ def _story_flip_gate(state, rt, key: str, value: str, pending: str | None) -> bo
     hypothesis.doubt(state, rt, "flip", key, None, value)
     rt.tracer.emit("evidence", action="fact_gate", key=key, value=value)
     return True
+
+
+def _confirms_flip(text: str, said: str | None, parked: str | None) -> bool:
+    """Did the caller confirm the parked value? A bare „ne" never does; a value read from
+    these words decides; otherwise only a stated yes."""
+    from .detectors import Outcome, detect_yes_no, is_bare_negation, statements_only
+
+    if is_bare_negation(text):
+        return False
+    if said is not None:
+        return said == parked
+    return detect_yes_no(statements_only(text)) is Outcome.YES
 
 
 def _detector_reads(key: str, text: str) -> str | None:

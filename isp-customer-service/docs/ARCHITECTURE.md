@@ -328,12 +328,21 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
   re-asks are counted.
-- **Contradiction** (`decide/hypothesis.py`): one open doubt at a time; for a `conflict` the engine
-  asks once, quoting the caller — “you said X, now Y — which is it?”. Two defects at `4db2729`:
-  - on a Case turn the question is **marked as asked but not spoken** (`stage.plan` discards
-    `diagnosis.*` scripts over a `case.*` plan), so the next utterance is read as its answer;
-  - a doubt of kind `flip` is **never asked**; it stays open and blocks every new doubt until
-    identification is reopened.
+- **Contradiction** (`decide/hypothesis.py`): one open doubt at a time, confirmed with the caller
+  before anything changes. Two kinds are asked by the reply layer (`decide/rules/reply.py`):
+  `conflict` quotes both readings (“you said X, now Y — which is it?”), `flip` checks a volunteered
+  story-flipping fact (“just to check — X. Is that right?”). It is written off, unasked, when
+  another engine question is open, there are no prepared words, or (`flip`) the ledger has the
+  fact by then.
+  - **On the fault path** the Case holds its question or instruction while a doubt is due and takes
+    back the standing step's marks, so the reply layer asks the doubt. Engine actions, escalation,
+    closing moves and a technician demand go on; if such a Case move discards the question,
+    `stage.plan` marks it due again. `asked` therefore means the question is in the reply.
+  - **The turn after**, the words answer the doubt only: neither the Case's step nor the context
+    read of another pending fact takes them.
+  - **A `flip` answer** commits the parked value on a stated yes or the same value said again; a
+    no, another value (that one lands), an unclear answer, a question or a goodbye leaves it out.
+    A weighed value is not raised again; said once more, it is taken.
 
 ### 5.4 The Case — how a fault is diagnosed (`case.py`, `decide/rules/case_rule.py`)
 
@@ -418,16 +427,16 @@ writes facts and never talks to the caller; each signal passes guards before it 
 | Signal | Effect |
 |---|---|
 | `contradiction` | opens a doubt, if the fact is in the ledger and passes the filter below |
-| `already_answered` | opens a doubt of kind `flip` (never asked, §5.3) |
+| `already_answered` | opens a doubt of kind `flip` (§5.3), if the value is one a caller can state and was not weighed before |
 | `secondary_problem` | the quote is added to the secondary problems; closing asks about it once |
 | `off_topic`, `frustration` | tone only, once, on the speaker's card |
 | `dead_end` | marks the current Case step as a dead end |
 | `wants_technician` | makes a technician offer due: the engine asks first |
 
-**Conflict filter (T07).** A `contradiction` is dropped when the fact or value is not one a caller
-can state, the value is the same, or the conflict was already settled. The question itself is
-dropped when another question is open or there are no prepared words for both values, so an
-internal key or value is never spoken.
+**Conflict filter (T07).** A `contradiction` or `already_answered` signal is dropped when the fact
+or value is not one a caller can state, the value is the same, or the conflict was already settled.
+The question itself is dropped when another question is open or there are no prepared words for its
+values, so an internal key or value is never spoken.
 
 It runs only when due (stuck or repeating, ticket or debt turns, or every
 `analyst_every_turns`-th turn). `ANALYST_MODE`: `sync` (after the reply), `async` (voice: in the
@@ -502,7 +511,7 @@ caller model in `eval/fuzz.py`.
 | `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words, `same_number` backed by the caller's words; a `refusal` only asks | the `question` type |
 | `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
 | `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored, its yes commits nothing, its refusal is not counted | the answer kind needs no quote; a value is not compared with its quote |
-| `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes; the `already_answered` value |
+| `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes |
 | `speak` | per sentence: word fixes, unbacked promise or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
 
 **Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
@@ -740,4 +749,3 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| The conflict question lost on Case turns; the `flip` doubt never asked | §5.3 |

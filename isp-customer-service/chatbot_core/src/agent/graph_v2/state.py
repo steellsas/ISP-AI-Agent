@@ -445,6 +445,9 @@ class TurnScratch(BaseModel):
     # an answer to whatever the Case was waiting for (live 2026-10-09: „Taip, kitas šeimos nario
     # vardu" was taken as „yes, I can reach the router").
     ident_answer: bool = False
+    # This utterance answered the contradiction question (D-05): the Case's step and the
+    # context reads of other pending facts do not take these words.
+    contradiction_answer: bool = False
     active_node: str | None = None  # which graph node is running (trace/debug)
     # A background telemetry read that finished between turns (folded in at turn start).
     bg_diagnosis: str | None = None

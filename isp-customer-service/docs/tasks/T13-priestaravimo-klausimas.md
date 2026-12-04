@@ -1,6 +1,6 @@
 # T13 — Prieštaravimo klausimas: nuskamba arba nepažymimas
 
-**Būsena:** planuojama · **Šaka:** `fix/contradiction-question` · **ROADMAP:** D-05 taisymai (T10 peržiūros radiniai)
+**Būsena:** vykdoma · **Šaka:** `fix/contradiction-question` · **ROADMAP:** D-05 taisymai (T10 peržiūros radiniai)
 
 ## Tikslas
 Faktų prieštaravimo klausimas (D-05) pažymimas užduotu tik tada, kai tikrai nuskamba, ir
@@ -19,7 +19,7 @@ T10 peržiūra rado du defektus; abu atkurti laikinu testu per `stage.plan` ant 
    `"conflict"` (užduodantis kodas dingo su evidence drive, `75e35a2` laikų valymas). Abejonė lieka
    atvira ir `hypothesis.doubt` atmeta visus naujus prieštaravimus.
 
-## Siūlomas sprendimas (laukia Andriaus pritarimo)
+## Sprendimas (Andrius patvirtino)
 - Case, prieš pateikdamas **klausimą ar nurodymą** (`_step_plan`, `_learn`, `solve`), patikrina,
   ar yra užduotinas prieštaravimas. Jei yra, savo ėjimo nesudaro: klausimą pasako esamas reply
   sluoksnis. Veiksmai, išvados, registracija, meistro reikalavimas ir „negaliu dabar“ eina kaip ėję.
@@ -39,13 +39,23 @@ T10 peržiūra rado du defektus; abu atkurti laikinu testu per `stage.plan` ant 
 - Nedaroma: `conflict` atsakymo skaitymo taisyklės (T07), kitos `ARCHITECTURE.md` §8 skylės.
 
 ## Atlikta, kai
-- [ ] abu keliai padengti testais per `stage.plan`, įskaitant ėjimą po klausimo
-- [ ] atsakymų rūšys: taip, ne, nauja reikšmė, klausimas, atsisakymas, atsisveikinimas, padėjimas,
+- [x] abu keliai padengti testais per `stage.plan`, įskaitant ėjimą po klausimo
+- [x] atsakymų rūšys: taip, ne, nauja reikšmė, klausimas, atsisakymas, atsisveikinimas, padėjimas,
       atsakymas į kitą klausimą ar faktas ne vietoje, vardas ar rolė vietoj reikšmės
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval: prieš paleidžiant klausti
-- [ ] `docs/ARCHITECTURE.md` §5.3, §6, §14 (eilutės iš T10, `docs/architecture-after-t09` — dar nesujungta)
+- [x] `docs/ARCHITECTURE.md` §5.3, §6, §14
 
 ## Sprendimai eigoje
+- T10 ir T11 sujungti prieš įgyvendinimą; šaka perkelta ant naujo `develop`.
+- Papildomai prie plano: `stage.plan` grąžina klausimą į „užduotiną“, jei nesulaikomas Case ėjimas
+  (`case.confirm`, `case.how_to` ir pan.) jį atmeta; `turn.contradiction_answer` neleidžia
+  atsakymo priskirti Case žingsniui (ir „Gerai“ nelaikomas „darau“).
+- Pasekmė: „padariau“, pasakytas atsakant į prieštaravimo klausimą, žingsnio neužbaigia —
+  nurodymas pakartojamas.
+- `test_analyst_signals`: `already_answered` pavyzdys pakeistas į katalogo faktą (`outlet_works`).
 
 ## Rezultatas
+- Testai: `tests/understanding/test_contradiction_on_case_turns.py`; visas `pytest`
+  2761 passed, 13 skipped, 31 xfailed; ruff švarus. Eval ir gyvas skambutis netikrinti.
+- Neapimta: balsu nutrauktas, neišgirstas prieštaravimo klausimas lieka pažymėtas užduotu.
