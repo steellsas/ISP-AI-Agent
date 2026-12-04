@@ -76,6 +76,16 @@ def test_a_garbled_from_which_i_call_is_still_the_callers_words(make_state, make
     assert state.ticket.contact_phone == CALLER and state.ticket.stage == "hours"
 
 
+def test_a_question_about_the_number_is_not_consent(make_state, make_runtime):
+    # No „?" from STT: the engine's own reader must not take it either.
+    for said in ("Iš kurio numerio jūs skambinsit", "Kada skambinsit, į tą patį"):
+        for reading in (SAME, None):  # the reader's same_number, and no reader at all
+            state, rt = _state(make_state, ""), make_runtime(tracer=_Tracer())
+            plan = _turn(state, rt, said, reading)
+            assert state.ticket.contact_phone is None and state.ticket.stage == "phone", said
+            assert plan.rule == "ticket.retry_phone", said
+
+
 def test_reader_same_number_to_a_no_is_not_taken(make_state, make_runtime):
     state, rt = _state(make_state, ""), make_runtime(tracer=_Tracer())
     _turn(state, rt, "Ne, kitu", SAME)

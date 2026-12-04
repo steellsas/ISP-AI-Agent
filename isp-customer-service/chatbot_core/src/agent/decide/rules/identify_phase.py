@@ -663,7 +663,9 @@ def _offer_due(state: Any, answer: dict) -> bool:
     if not _offer_pending(state):
         return False
     asked = state.identify.asks.get("offer", 0)
-    return asked < limits.get("ident_offer_asks_max") or answer["kind"] == "yes"
+    # A yes only the reader (LLM) heard is a yes to check too: the offer is asked again.
+    said_yes = answer["kind"] == "yes" or answer.get("llm") == "yes"
+    return asked < limits.get("ident_offer_asks_max") or said_yes
 
 
 def _offer_step(state: Any) -> Step:

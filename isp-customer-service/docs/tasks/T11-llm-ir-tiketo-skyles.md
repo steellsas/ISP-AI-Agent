@@ -36,8 +36,12 @@ LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyli
   `identification` gate (gynyba) – trace `llm_label_unknown`, kopėčios perklausia.
 - **`same_number`:** `perception.says_same_number()` (tie patys `_ticket_read` žodžiai) – LLM
   reikšmė priimama tik kai ji teisinga; kitaip trace `phone_same_not_grounded` ir perklausiama.
-  `same_number_words` praplėsta: „iš kurio skambinu“ → „iš kurio“ (ASR „iš kurios kambinu“, esamas
-  testas `test_phone_tas_pats_via_pass`).
+  `same_number_words` papildyta ASR formomis („iš kurios kambinu“, esamas testas
+  `test_phone_tas_pats_via_pass`), bet ne pliku „iš kurio“: tai būtų ir klausimas („Iš kurio
+  numerio skambinsit“). Klausimas (`is_real_question`) niekada nėra sutikimas.
+- **Peržiūra (`/code-review high`), Andrius pritarė taisyti abu svarbius:** (1) plati „iš kurio“
+  frazė – susiaurinta, pridėtas klausimo filtras; (2) LLM „taip“ po paskutinio adreso pasiūlymo
+  pasiūlymą tyliai numesdavo – dabar pasiūlymas klausiamas dar kartą (`_offer_due`).
 - **S4:** `register_ticket_from_state` be priežasties → `trace_note(level="warn")` + `mark("nebaigtas")`
   → `call_unfinished`, rezultatas `unfinished`. `warn`, ne `error`: `error` rezultatą paverstų `error`.
 - **Pastebėta, ne šios užduoties:** `_read_reply` aido dalis patvirtina ir esant `kind=none`;

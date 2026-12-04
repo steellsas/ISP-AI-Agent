@@ -70,6 +70,20 @@ def test_reader_yes_does_not_take_the_phone_offer(call, monkeypatch):
     assert c.identity.customer_id == "CUST112"
 
 
+def test_reader_yes_after_the_last_offer_asks_the_offer_again(call, monkeypatch):
+    c = call(OFFERED)
+    c.say("Laba diena, neveikia internetas")
+    _reader(monkeypatch, "none")
+    c.say(VAGUE)  # about something else: the offer is asked again (its second ask)
+    assert c.rule == "identify.offer"
+    _reader(monkeypatch, "yes")
+    c.say(VAGUE)  # past the asks limit, yet a yes to check: not the address question
+    assert c.identity.customer_id is None
+    assert c.rule == "identify.offer"
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST112"
+
+
 def test_reader_yes_does_not_confirm_a_noted_part(call, monkeypatch):
     c = call(UNKNOWN)
     c.say("Ne iki internetos Dainų gatvė.")
