@@ -126,7 +126,7 @@ speaks. Rated against that practice:
 | Telemetry over the caller's words | yes | ★★★ |
 | Knowledge as validated data | yes | ★★★ |
 | Explainability (one plan per turn, traces) | yes | ★★★ |
-| Tests without LLM + eval with LLM | 2 445 + 51 | ★★☆ no voice/noise eval |
+| Tests without LLM + eval with LLM | 2 445 + 51 | ★★☆ no audio/noise eval (`--voice` is a text eval with the analyst in the background) |
 | Latency | ~3 s | ★☆☆ industry < 1 s |
 | Turn-taking, barge-in | own code | ★★☆ works, but reinvented |
 | Production infrastructure | almost none | ☆☆☆ |
@@ -157,7 +157,7 @@ much of `app/` falls away. Ask the customer which telephony they have (add to
 | **Human handover** | a human is reached only through a ticket; production ISPs usually need a live (warm) transfer for urgent or angry callers |
 | **Knowledge governance** | cards reload live but have no versions, review, staging or rollback; the call record does not store which knowledge version served it; no multi-tenant setup |
 | **Quality loop** | no business metrics (containment, repeat call within 48 h, escalation rate, handle time, CSAT); **no feedback from technicians' ticket closure codes to measure diagnosis accuracy**; no post-call review sampling |
-| **Real callers** | narrowband phone audio, noise, elderly callers, dialects; **Russian** speakers are a real share of Lithuanian ISP customers; eval is text-only (no ASR-error or synthetic voice caller) |
+| **Real callers** | narrowband phone audio, noise, elderly callers, dialects; **Russian** speakers are a real share of Lithuanian ISP customers; eval is text-only, `--voice` included (it only runs the analyst in the background; no audio, ASR-error or synthetic voice caller) |
 | **Promises** | “we will call you back” — nothing schedules or performs the callback |
 | **Slow telemetry** | real probes may take 3–10 s; the `tool_slow` filler is untested against real delays |
 
