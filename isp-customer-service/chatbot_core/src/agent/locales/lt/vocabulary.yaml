@@ -1258,7 +1258,7 @@ not_needed: ["nereikia"]
 # 6b (2026-10-15): pabaigos padėka be jokio turinio — modelio skaityti nereikia.
 closing_ack_words: ["ačiū", "aciu", "labai", "aišku", "aisku", "gerai", "supratau", "lauksiu", "laukiu", "ok", "okey", "viso", "gero", "geros", "dienos", "jau", "tai", "nu", "na", "taip", "puiku", "super"]
 # 6b: „tas pats numeris" kontaktų klausimui.
-same_number_words: ["tiks", "tinka", "šis", "sis", "tas pats", "iš kurio skambinu", "is kurio skambinu"]
+same_number_words: ["tiks", "tinka", "šis", "sis", "tas pats", "iš kurio", "is kurio"]
 thanks_words: ["ačiū", "aciu"]
 # "iki"/"ate" are goodbyes only as the LAST word or leading a farewell phrase
 # ("iki pasimatymo") — as a preposition "iki" is content ("iki galo", "iki 17 valandos").

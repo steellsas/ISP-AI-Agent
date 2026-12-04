@@ -19,13 +19,29 @@ LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyli
 - Nedaroma: N3 (faktai iš nesusijusių žodžių), N6, intake fazė, balsas (N1/N2). Prompt'ų keitimas – tik pasiūlius ir Andriui pritarus, tada įrašas `docs/review/PROMPTAI.md`.
 
 ## Atlikta, kai
-- [ ] testai visoms 5 vietoms ir ėjimui po jų
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai visoms 5 vietoms ir ėjimui po jų
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval su vėliava: identify ir ticket scenarijai `--runs 3` ne blogiau (leidžia Andrius – paklausk, kaip matuoti šakos kodą)
-- [ ] STATUS.md / docs atnaujinti
+- [x] STATUS.md / docs atnaujinti
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- **LLM `yes` (identify):** su dalimis – dalys tik HEARD, `yes` nekeliamas; be dalių – `kind=none`,
+  tas pats žingsnis klausiamas dar kartą (trace `llm_yes_ignored`). Commit, pasiūlymas, pasirinkimas –
+  tik po taisyklių „taip“.
+- **LLM `refusal` – Andrius pasirinko variantą A:** LLM atsisakymas tik atveria tikslinimo
+  klausimą. Identify: paaiškina, kam reikia adreso, bet į `refusals` neskaičiuojamas (uždaro tik
+  `address_refused` žodžiai arba `ident_no_progress_max`). Ticket: jei patvirtinimas jau buvo
+  klaustas, LLM `refusal` klausia dar kartą, o ne atšaukia; atšaukia tik kliento žodžiai.
+- **Problemos etiketė:** `intents.is_known_problem()`; ne iš katalogo – `understand` ją numeta,
+  `identification` gate (gynyba) – trace `llm_label_unknown`, kopėčios perklausia.
+- **`same_number`:** `perception.says_same_number()` (tie patys `_ticket_read` žodžiai) – LLM
+  reikšmė priimama tik kai ji teisinga; kitaip trace `phone_same_not_grounded` ir perklausiama.
+  `same_number_words` praplėsta: „iš kurio skambinu“ → „iš kurio“ (ASR „iš kurios kambinu“, esamas
+  testas `test_phone_tas_pats_via_pass`).
+- **S4:** `register_ticket_from_state` be priežasties → `trace_note(level="warn")` + `mark("nebaigtas")`
+  → `call_unfinished`, rezultatas `unfinished`. `warn`, ne `error`: `error` rezultatą paverstų `error`.
+- **Pastebėta, ne šios užduoties:** `_read_reply` aido dalis patvirtina ir esant `kind=none`;
+  LLM `no` prie `note_confirm` atmeta užrašytas dalis be kliento žodžių.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

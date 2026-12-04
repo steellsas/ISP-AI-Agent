@@ -103,6 +103,7 @@ class TestN1NotAtHome:
 
         rt = make_runtime(fake_tools=tools)
         state.case.facts["_available_when"] = "po valandos"
+        state.ticket.reason = "klientas_negali"
         register_ticket_from_state(state, rt)
         assert "galės: po valandos" in created[0]["problem_description"]
 

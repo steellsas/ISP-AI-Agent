@@ -266,6 +266,59 @@ class TestGateL2:
         assert reply is not None or agent.state.turn.directives.ident is not None
 
 
+class TestLabelOutsideTheCatalog:
+    """T11: a label the catalog (intents.yaml) does not know is the model's own — never taken as
+    the problem; the ladder asks again, and a real problem the turn after is taken."""
+
+    def _gate(self, agent, text):
+        from agent.decide.rules.reply import scripted_words
+
+        return scripted_words(agent.state, agent.runtime, text)
+
+    def test_classifier_label_outside_the_catalog_is_asked_again(self, db_connection, monkeypatch):
+        from agent.perceive import nlu
+
+        monkeypatch.setenv("CLASSIFIER", "on")
+        monkeypatch.setattr(
+            nlu, "classify_problem_llm", lambda t, model=None: ("router_on_fire", 0.95)
+        )
+        agent = _agent()
+        reply = self._gate(agent, "Mendulija kadulija")
+        assert agent.state.intake.problem_type is None
+        assert agent.state.intake.problem_guess is None
+        assert reply is not None or agent.state.turn.directives.ident is not None
+        monkeypatch.setattr(
+            nlu, "classify_problem_llm", lambda t, model=None: ("internet_down", 0.9)
+        )
+        self._gate(agent, "Niekas man nekrauna nuo pat ryto")
+        assert agent.state.intake.problem_type == "internet_down"
+
+    def test_perception_label_outside_the_catalog_is_asked_again(self, db_connection, monkeypatch):
+        from agent.perceive import nlu
+
+        monkeypatch.setenv("CLASSIFIER", "on")
+        monkeypatch.setattr(nlu, "classify_problem_llm", lambda t, model=None: (None, 0.0))
+        agent = _agent()
+        text = "Kažkas namuose ne taip kaip turėtų"
+        agent.state.turn.perception = {
+            "utterance": text,
+            "problem": {"label": "router_on_fire", "confidence": 0.95},
+        }
+        self._gate(agent, text)
+        assert agent.state.intake.problem_type is None
+
+    def test_understand_drops_a_label_outside_the_catalog(self, monkeypatch):
+        from agent.perceive import understand
+
+        for label, kept in (("router_on_fire", None), ("internet_down", "internet_down")):
+            reply = {"type": "answer", "facts": {}, "problem": {"label": label, "confidence": 0.9}}
+            monkeypatch.setattr(
+                "src.services.llm.client.llm_json_completion", lambda *a, _r=reply, **k: _r
+            )
+            read = understand.understand("Kažkas neveikia", anchor="", needs="", ledger_summary="")
+            assert read is not None and read["problem"]["label"] == kept
+
+
 class TestAccumulatedContext:
     """Sukaupto konteksto principas (Andrius 2026-09-02: „kai informacija
     pasipildo, ateina supratimas") — VAD sukarpyta mintis klasifikuojama iš
