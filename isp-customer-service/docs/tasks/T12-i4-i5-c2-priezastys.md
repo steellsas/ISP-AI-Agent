@@ -1,6 +1,6 @@
 # T12 — I4, I5 ir C2 kritimų priežastys
 
-**Būsena:** peržiūra · **Šaka:** `docs/investigate-i4-i5-c2` · **ROADMAP:** P1
+**Būsena:** retro · **Šaka:** `docs/investigate-i4-i5-c2` · **ROADMAP:** P1
 
 ## Tikslas
 Žinoti, kodėl su `PHASE_OWNED=identify` krenta eval scenarijai I4, I5 ir C2, ir turėti taisymo variantus su rekomendacija.
@@ -138,6 +138,6 @@ kodas ir miestas ne zonoje“ (I4 A + I5 A, T11 vietose – po T11 arba kartu), 
 po jų – M3.
 
 ## Rezultatas
-- `da0711e` užduoties failas; `55260cc` radiniai ir STATUS.md.
-- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...docs/investigate-i4-i5-c2
-- Liko: Andriaus sprendimas dėl taisymo užduočių (I4+I5 identify fazėje, C2 FAQ raktažodis), tada M3.
+- PR #164 sujungtas į `develop` (`598775e`): `da0711e` užduoties failas, `55260cc` radiniai ir STATUS.md, `146acc6` būsena.
+- Visi „Atlikta, kai“ punktai įvykdyti; eval iš naujo neleistas – priežastys atsektos iš esamų logų.
+- Liko (naujos užduotys per `/plan-task`): identify fazėje abonento kodas ir „miestas ne zonoje“ su `_resolve` `"None"` taisymu (I4, I5; po T11, blokuoja M3); FAQ raktažodžiai pagal žodį, be „technik“ (C2); eval loge scenarijaus ID ir vėliavos `history.jsonl`.

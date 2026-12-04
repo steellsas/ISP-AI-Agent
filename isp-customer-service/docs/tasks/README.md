@@ -16,7 +16,7 @@
 | T07 | Faktų konflikto klausimas be vidinių reikšmių | retro | fix/evidence-conflict-wording | ISP-T07 konflikto klausimas |
 | T09 | Fazė su tikslu: identifikacija variklio rankose | retro | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
 | T08 | Balso įvesties vientisumas | retro | fix/voice-input-integrity | ISP-T08 balso įvestis |
-| T12 | I4, I5, C2 kritimų priežastys | peržiūra | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
+| T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
