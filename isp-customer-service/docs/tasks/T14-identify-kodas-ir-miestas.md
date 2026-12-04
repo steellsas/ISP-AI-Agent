@@ -18,13 +18,24 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
 - Nedaroma: C2 (FAQ raktažodžiai), S4b, intake, senų laiptų šalinimas, eval įrašo pakeitimai.
 
 ## Atlikta, kai
-- [ ] testai visiems naujiems keliams ir ėjimui po jų
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai visiems naujiems keliams ir ėjimui po jų (`tests/identification/test_phase_code_city.py`, 24)
+- [x] testai žali (2744 passed), ruff švarus
 - [ ] eval su vėliava: `I4`, `I5` `--runs 3` praeina, kiti `I*` ne blogiau (leidžia Andrius – paklausk, kaip matuoti šakos kodą)
-- [ ] STATUS.md ir ARCHITECTURE.md (identify dalis, §8 žinomos skylės) atnaujinti
+- [x] STATUS.md ir ARCHITECTURE.md (identify dalis, §8 žinomos skylės) atnaujinti
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- 2026-12-04: planas patvirtintas. Šaka remiasi `origin/develop` `e0b7ed2` – perbazuoti nereikėjo.
+- Kodo klausimas – po **3** atsakymų be naujos informacijos (`ident_code_after_stale: 3`), savaime ne daugiau
+  kaip 2 kartus (`ident_code_asks_max`). Įėjimo turn'as (dar nieko neklausta) neskaičiuojamas (Andrius).
+- LLM perskaitytas `city` lieka `llm_part_ignored`; skylė užrašyta ARCHITECTURE §8 (Andrius).
+- Eigoje (Andriui peržiūrėti): savaime kodo neklausiama, kol registras rado gatvę arba laukia telefono
+  adreso pasiūlymas – taip lieka esami testai „dalinis adresas niekada nėra priežastis baigti“ ir
+  „vėlyvas taip pasiūlymui“. I5 tipo ciklą (`house_again`) dabar nutraukia miesto patikra, ne kodas.
+- „Neturiu kodo“ = žodynas `no_account_code` arba atskiras žodis „ne“ („neprisimenu“ – ne „ne“);
+  po jo kodo savaime nebeklausiama.
+- `not_client` pabaiga – `not_client_goodbye`, be callback įrašo (D-14 nesikeičia).
+- Frazės – senųjų laiptų raktai (`account_code_ask`/`_retry`, `account_code_miss`, `city_not_served`,
+  `account_code_echo_offer`), naujų tekstų YAML nepridėta.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
