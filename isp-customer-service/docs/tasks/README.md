@@ -17,6 +17,7 @@
 | T09 | Fazė su tikslu: identifikacija variklio rankose | retro | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
 | T08 | Balso įvesties vientisumas | retro | fix/voice-input-integrity | ISP-T08 balso įvestis |
 | T10 | Architektūros ir sprendimų dokumentai po T09 | peržiūra | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
+| T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
