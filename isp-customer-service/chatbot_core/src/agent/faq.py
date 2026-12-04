@@ -8,6 +8,7 @@ matched entry's answer phrase is the whole permitted content; no match means
 from __future__ import annotations
 
 import logging
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -40,5 +41,31 @@ def match(text: str | None) -> list[dict[str, Any]]:
     return [
         e
         for e in _entries()
-        if any(str(k).lower() in low for k in vocab(e.get("keywords_vocab") or ""))
+        if any(
+            not (e.get("skip_self_description") and describes_caller(low, at))
+            for k in vocab(e.get("keywords_vocab") or "")
+            for at in _starts(low, str(k).lower())
+        )
     ]
+
+
+def _starts(low: str, keyword: str) -> list[int]:
+    """Where a word begins with the keyword; a keyword ending in a space is the whole word."""
+    end = r"(?!\w)" if keyword.endswith(" ") else ""
+    return [m.start() for m in re.finditer(r"(?<!\w)" + re.escape(keyword.rstrip()) + end, low)]
+
+
+def describes_caller(text: str, at: int) -> bool:
+    """Is the word starting at `at` what the caller calls themselves („nesu technikė",
+    „aš technikas nesu") rather than someone they ask about? Punctuation ends the reach."""
+    from .contract.locale import vocab
+    from .evidence import _fold
+
+    def any_of(words) -> str:
+        return "|".join(re.escape(_fold(w)) for w in words)
+
+    before, after = _fold(text[:at]), _fold(text[at:])
+    fillers = any_of(vocab("self_description_fillers"))
+    leads = rf"(?<!\w)(?:{any_of(vocab('self_description_before'))}) +(?:(?:{fillers}) +)*$"
+    trails = rf"\w+ +(?:{any_of(vocab('self_description_after'))}) *(?:$|[.,!?…])"
+    return bool(re.search(leads, before) or re.match(trails, after))

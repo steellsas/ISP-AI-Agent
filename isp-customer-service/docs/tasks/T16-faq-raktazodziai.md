@@ -16,10 +16,10 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius C2): `faq.match` (`chatbot
 - Nedaroma: perception prompt'as, FAQ atsakymų tekstai.
 
 ## Atlikta, kai
-- [ ] testai: „nesu technikė“ FAQ nesukelia; „ar atvažiuos technikas?“ sukelia; + kitas ėjimas
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai: „nesu technikė“ FAQ nesukelia; „ar atvažiuos technikas?“ sukelia; + kitas ėjimas
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval `C2` `--runs 3` su vėliava ir be jos praeina (leidžia Andrius)
-- [ ] STATUS.md atnaujinta
+- [x] STATUS.md atnaujinta
 
 ## Sprendimai eigoje
 - 2026-12-04: planas patvirtintas, variantas (c) susiaurintas. `faq.match` tikrina nuo žodžio
@@ -29,6 +29,9 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius C2): `faq.match` (`chatbot
 - Atmesta: (a) vien formos – nepadeda „nesu technikas“; platus (b) – dingtų „Kiek aš esu skolingas?“.
 - Nedaroma: „jau ilgai neveikia“ (duration) ir „sumokėjau“ (price) yra paminėjimas, ne klausimas –
   žodžio taisyklė to neišsprendžia (T12 variantas B, `classify_side_topic`).
+- Savęs apibūdinimo žodžiai – `vocabulary.yaml::self_description_*`; temoje įjungia
+  `faq.yaml::skip_self_description` (naujas `FaqEntry` laukas). Skyrybos ženklas nutraukia ryšį:
+  „aš nesu namie, kada atvažiuos meistras?“ lieka klausimas.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

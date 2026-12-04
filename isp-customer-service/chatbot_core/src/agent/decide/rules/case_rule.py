@@ -3212,6 +3212,7 @@ def technician_choice(heard: str | None) -> str | None:
     it — a bare „taip" answers neither). When both are said, the later one counts — the caller
     talks their way to it."""
     from ...evidence import _fold
+    from ...faq import describes_caller
     from ...perceive.detectors import detect_refuse_or_ticket
 
     low = _fold(heard or "")
@@ -3230,7 +3231,11 @@ def technician_choice(heard: str | None) -> str | None:
             negated = bare[i].startswith(negation) or (
                 i and bare[i - 1].startswith(negation) and bare[i - 1] != "ne"
             )
-            if not negated and any(_fold(m) in word for m in marks):
+            if (
+                not negated
+                and any(_fold(m) in word for m in marks)
+                and not describes_caller(low, pos)
+            ):
                 at = pos
             pos += len(word)
         return at

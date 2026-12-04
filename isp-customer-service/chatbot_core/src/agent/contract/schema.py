@@ -104,6 +104,8 @@ class FaqEntry(_Model):
     # The news whose own facts answer this question once it has been delivered. Without it
     # the agent denied a debt figure it had just read out (live 2026-09-23).
     answer_from_news: str | None = None
+    # A keyword the caller applies to themselves is not a question about the topic.
+    skip_self_description: bool = False
 
 
 class Faq(_Model):
