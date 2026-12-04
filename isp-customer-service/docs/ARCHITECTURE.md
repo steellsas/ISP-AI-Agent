@@ -2,7 +2,8 @@
 
 > State of `develop` @ `4db2729` (2026-12-02). Checked against the code at that commit: §2–§4,
 > §5.2–§5.3, §6 (analyst and ticket grounding), §7 (skills, guards), §8–§11, §13 and §14; the
-> rest dates from `6623c53` (2026-10-15). Paths are relative to `chatbot_core/src/` unless they start with
+> rest dates from `6623c53` (2026-10-15). The parts of §4.2, §5.3, §6 and §8 that T11 changed are
+> as of `e0b7ed2`. Paths are relative to `chatbot_core/src/` unless they start with
 > another top-level folder. The *why* behind most choices is in [DECISIONS.md](DECISIONS.md)
 > (D-01…D-28) and the live review [review/PERZIURA.md](review/PERZIURA.md) (principles P-1…P-9).
 
@@ -238,8 +239,10 @@ Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, and from `identify/
 `apartment_again`, `no_contract`.
 
 Progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
-ends the call. The phase gives up on a goodbye, a second refusal, or `ident_no_progress_max` turns
-with nothing new. The call then ends with one of three phrases:
+ends the call. The phase gives up on a goodbye, a second refusal in the caller's own words, or
+`ident_no_progress_max` turns with nothing new. A refusal read only by the LLM reader is explained
+but not counted; a yes read only by it commits nothing (a pending phone offer is asked again).
+The call then ends with one of three phrases:
 
 | Give-up | Phrase | Record |
 |---|---|---|
@@ -319,8 +322,9 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   reason nor consent**.
 - **Registration reason** is checked at the entry: `execute/ticket.request_ticket(reason)` →
   `contract/registration.check` refuses a reason not in `knowledge/registracija.yaml`. Paths without
-  the contact dialogue use `registration.mark`. `register_ticket_from_state` itself does not require
-  a reason. The `sutikimas` field of that file is not read at runtime: consent is obtained in the
+  the contact dialogue use `registration.mark`. A registration that reaches `register_ticket_from_state`
+  without a reason is traced as a warning, marked `nebaigtas`, and the ticket still goes out.
+  The `sutikimas` field of that file is not read at runtime: consent is obtained in the
   dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
   re-asks are counted.
@@ -402,9 +406,10 @@ ticket as an unconfirmed note (the finalizer writes it) and the contact stays. A
 either read-back is answered and the read-back repeated (the context card carries it); a yes
 counts only if the last reply said the number again, otherwise the read-back is asked once more.
 
-One exception to the grounding: when the LLM reading of the phone answer is `same_number`, the
-caller ID is taken without checking the caller's words and without a read-back
-(`decide/rules/ticket.py`; §8, known holes).
+A `same_number` reading from the LLM takes the caller ID only when the caller's own words say so
+(`perceive/perception.says_same_number`; a question never agrees); otherwise the number is asked
+again. An LLM `refusal` of the registration only asks for confirmation; cancelling takes the
+caller's own words.
 
 **Analyst** (`analyst/`) reads the whole conversation and returns typed **signals**. It never
 writes facts and never talks to the caller; each signal passes guards before it has an effect
@@ -493,22 +498,21 @@ caller model in `eval/fuzz.py`.
 
 | Role | Checked | Not checked |
 |---|---|---|
-| `perception` | turn type, fact keys and values against the allowed sets, the quote is in the utterance; hedged facts held; an uncorroborated flip of a client fact dropped; a model-only step answer capped and confirmed | the **problem label**; whether a quote supports its value |
-| `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words | `same_number`; the `question` / `refusal` type |
+| `perception` | turn type, fact keys and values against the allowed sets, the quote is in the utterance; hedged facts held; an uncorroborated flip of a client fact dropped; a model-only step answer capped and confirmed; a problem label outside `intents.yaml` dropped | whether a quote supports its value |
+| `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words, `same_number` backed by the caller's words; a `refusal` only asks | the `question` type |
 | `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
-| `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored | the answer kind needs no quote; a value is not compared with its quote |
+| `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored, its yes commits nothing, its refusal is not counted | the answer kind needs no quote; a value is not compared with its quote |
 | `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes; the `already_answered` value |
 | `speak` | per sentence: word fixes, unbacked promise or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
 
-**Known holes** (state of `4db2729`):
+**Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
 
-- an `ident_reader` answer `yes` with no address part confirms the echoed parts and can commit
-  (`decide/rules/identify_phase.py`; the commit still needs a registry resolve);
-- the merged `perception` read accepts any string as the problem label, and an unknown label gets the
-  `solve` policy (`perceive/understand.py`, `decide/rules/identification.py`);
-- `same_number` from the LLM takes the caller ID without the caller's words (§6);
-- a `refusal` can come from three LLM paths: the ticket reading, perception's step status
-  `refuses` (`case_rule.py`), and `ident_reader`.
+- parts echoed in the last question are confirmed on any turn that is not a no or a refusal,
+  including one the rules read nothing in;
+- an LLM `no` at `note_confirm` drops the noted address parts without the caller's words;
+- `same_number_words` are matched as substrings;
+- perception's step status `refuses` is still an LLM path to a refused step (`case_rule.py`:
+  explain first, then decline).
 
 **Providers** (`services/llm/endpoints.py`, chosen by the model-id prefix): `scaleway/…` (EU API),
 `local/…` (Ollama or any OpenAI-compatible server), plain ids (OpenAI), `groq/…`, `gemini…`.
