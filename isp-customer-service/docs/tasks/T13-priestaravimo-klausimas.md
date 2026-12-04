@@ -1,6 +1,6 @@
 # T13 — Prieštaravimo klausimas: nuskamba arba nepažymimas
 
-**Būsena:** vykdoma · **Šaka:** `fix/contradiction-question` · **ROADMAP:** D-05 taisymai (T10 peržiūros radiniai)
+**Būsena:** peržiūra · **Šaka:** `fix/contradiction-question` · **ROADMAP:** D-05 taisymai (T10 peržiūros radiniai)
 
 ## Tikslas
 Faktų prieštaravimo klausimas (D-05) pažymimas užduotu tik tada, kai tikrai nuskamba, ir
@@ -56,6 +56,7 @@ T10 peržiūra rado du defektus; abu atkurti laikinu testu per `stage.plan` ant 
 - `test_analyst_signals`: `already_answered` pavyzdys pakeistas į katalogo faktą (`outlet_works`).
 
 ## Rezultatas
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/contradiction-question?expand=1
 - Testai: `tests/understanding/test_contradiction_on_case_turns.py`; visas `pytest`
   2761 passed, 13 skipped, 31 xfailed; ruff švarus. Eval ir gyvas skambutis netikrinti.
 - Neapimta: balsu nutrauktas, neišgirstas prieštaravimo klausimas lieka pažymėtas užduotu.
