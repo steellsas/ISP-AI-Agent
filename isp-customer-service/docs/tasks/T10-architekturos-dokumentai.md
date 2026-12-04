@@ -16,13 +16,29 @@ Užduočių sesijos pradeda nuo šių failų; dabar juose nėra T08/T09 pokyči�
 - Nedaroma: kodas, `knowledge/registracija.yaml`, ROADMAP perplanavimas, N1–N6 (balsas aptariamas vėliau).
 
 ## Atlikta, kai
-- [ ] kiekviena (a) eilutė įrašyta arba pažymėta „kode kitaip“ (su vieta)
-- [ ] nauji D-xx su šaltiniu (diskusija 2026-12-04, Andrius)
-- [ ] testai, kurie tikrina docs, žali; ruff švarus
-- [ ] STATUS.md pataisyta
+- [x] kiekviena (a) eilutė įrašyta arba pažymėta „kode kitaip“ (su vieta)
+- [x] nauji D-xx su šaltiniu (diskusija 2026-12-04, Andrius)
+- [x] testai, kurie tikrina docs, žali; ruff švarus
+- [x] STATUS.md pataisyta
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- 2026-12-04: planas patvirtintas.
+- c1 ir D-14 (Andrius): **D-14 nekinta** – registruotas incidentas → kontaktinis įrašas su `outage_id`;
+  `append_ticket` tik kai incidentui jau yra atviras `network_fault`; incidento nėra → naujas `network_fault` (D-28).
+- Nauji sprendimai: D-24 fazės forma, D-25 bendras sluoksnis, D-26 intake, D-27 `case_rule.py` V2, D-28 registracija (J3).
+- STATUS: teiginio „balso eval jau yra“ pačiame faile nebuvo; patikslintos §8 ir §9 eilutės apie `--voice`.
+
+### „Kode kitaip“ (dokumente parašyta pagal kodą, `4db2729`)
+| (a) teiginys | Kode | Vieta |
+|---|---|---|
+| §4.2 LLM skaitytuvo praleidimas siauresnis (su vėliava) | sąlyga „po commit, ≤6 žodžiai“ nuo vėliavos nepriklauso | `perceive/perception.py` `_engine_read` |
+| §4.2 fazės langas iki commit | baigiasi ir pasidavus ar užsidarius bylai | `decide/rules/identify_phase.py` `plan`, `give_up` |
+| §5.2 eilės 4–10 | 6-os nėra, yra 7.5 | `decide/policy.py` `RULES` |
+| §6 `same_number` išimtis | yra variklio taisyklėje, ne `execute/ticket.py` | `decide/rules/ticket.py:237` |
+| M1 „du LLM refusal“ | trys LLM keliai | `decide/rules/ticket.py:218`, `decide/rules/case_rule.py` `_step_refused`, `decide/rules/identify_phase.py:202` |
+| §14 žymės gyvos | gyva tik `bridge_bound`; `bridge_plug_reported`, `escalate_clarify_due` niekur nenustatomos True | `decide/rules/case_rule.py:3063`, `identification.py:84,89` |
+| D-05 „viena frazė hipotezės nekeičia“ lieka | su išlyga: priimtas `rules_out` faktas kortelę numeta iškart | `decide/rules/case_rule.py` |
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Pakeista: `ARCHITECTURE.md`, `DECISIONS.md`, `STATUS.md`. Kodas ir YAML nekeisti.
+- pytest 2694 passed, 13 skipped, 31 xfailed; `ruff check` ir `ruff format --check` švarūs. Atskiro testo, tikrinančio docs, nėra. Eval neleistas.

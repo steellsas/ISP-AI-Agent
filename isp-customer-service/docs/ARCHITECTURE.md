@@ -1,9 +1,9 @@
 # Architecture — how the agent works
 
-> State of `develop` @ `6623c53` (2026-10-15). Every statement here was checked against the code,
+> State of `develop` @ `4db2729` (2026-12-02). Every statement here was checked against the code,
 > not against older documents. Paths are relative to `chatbot_core/src/` unless they start with
 > another top-level folder. The *why* behind most choices is in [DECISIONS.md](DECISIONS.md)
-> (D-01…D-22) and the live review [review/PERZIURA.md](review/PERZIURA.md) (principles P-1…P-9).
+> (D-01…D-28) and the live review [review/PERZIURA.md](review/PERZIURA.md) (principles P-1…P-9).
 
 ---
 
@@ -81,6 +81,22 @@ Folders:
 | `shared/` | shared helpers for the two services |
 | `scripts/` | DB setup, Piper voices, log pruning, trace analysis |
 
+Modules the sections below do not otherwise name:
+
+| Module | What |
+|---|---|
+| `app/sessions.py` | `SessionManager`: one `AgentSession` per call, a lock per session, the engine run in threads |
+| `app/events.py` | `SessionEventHub`: tracer events fanned out to live subscribers, with a per-session ring buffer |
+| `app/runtime_config.py` | the settings that may be changed at runtime, applied live and saved to `.api_config.json` |
+| `app/call_audio.py` | caller audio before VAD: the phone-line filter, the raw call recording and its timeline |
+| `agent/fact_catalog.py` | every fact a caller can state, built from modules, cards and built-ins (telemetry's facts excluded) |
+| `agent/knowledge_need.py` | builds the knowledge-base search need, or refuses it |
+| `agent/dialog_utils.py` | pure helpers: the last question, question comparison for the repeat guard, anchor text |
+| `agent/db_path.py` | the one source of the SQLite path (`DATABASE_PATH`) |
+| `agent/perceive/in_passing.py` | facts said in passing, only for needs a card marks `heard_anytime` |
+| `agent/perceive/payment_claim.py` | when, how and how much was paid, in a debt dispute |
+| `agent/decide/rules/requests.py` | D-11 `register` / `answer` intents and the debt-dispute dialogue (called from other rules, not a row in §5.2) |
+
 ---
 
 ## 3. One call
@@ -110,8 +126,19 @@ Folders:
 - **`call_record/finalizer.py`** — runs exactly once however the call ends. It registers a promised
   but missing ticket, closes a hang-up on a homework step as a callback, derives the outcome
   deterministically (`call_record/outcome.py`), writes one row to `conversations`, and for an
-  unidentified call stores the reason (`stuck`, `not_a_customer`, `caller_refused`,
-  `address_not_found`, `hung_up`), `needs_review` and an audio retention date.
+  unidentified call stores the reason, `needs_review` and an audio retention date.
+
+How the outcome of a call **without a committed customer** is derived (first match wins):
+
+| Condition | `outcome` | `unidentified_reason` | review |
+|---|---|---|---|
+| an error was traced during the call (checked first, identified or not) | `error` | `technical_error` (only without a customer) | yes |
+| the engine asked for a callback (§4.2) | `unidentified` | `callback_requested` | yes |
+| `stuck` / `not_a_customer` | `unidentified` | the same | yes |
+| closed as declined, no street or house heard | `unidentified` | `caller_refused` | no |
+| a street or house was heard | `unidentified` | `address_not_found` | yes |
+| the case was not closed (the caller left) | `abandoned` | `hung_up` | yes |
+| otherwise | `unidentified` | none | yes |
 
 ---
 
@@ -122,7 +149,7 @@ There is exactly one graph: `graph_v2/graph.py`.
 ```mermaid
 flowchart LR
   P[perceive<br/>read the caller] --> D[decide<br/>one TurnPlan] --> E[execute<br/>run the action]
-  E -- "redecide_after_action<br/>or tool failure<br/>(max plan_redecide_max)" --> D
+  E -- "redecide_after_action<br/>or tool failure<br/>(both capped by plan_redecide_max)" --> D
   E --> N[narrate<br/>phrase or LLM] --> X((end))
 ```
 
@@ -152,6 +179,8 @@ part (decide + execute) takes ~2–10 ms; the time is in the LLM, ASR and TTS (�
 | `closing` | closing flags (written only by `closing.py`) |
 | `voice` | analyst tone signals, background mode, what was said and what is still owed |
 | `tools` | per-call tool counters |
+| `notes` | what the caller said outside its turn (address part, name), with the quote and a status: heard / confirmed / rejected (D-23) |
+| `identify` | the identify phase's own state: active, address resolution, what was asked and echoed, turns without progress, gave up |
 | `resolution` | mostly legacy counters (see §13) |
 | `turn` | scratch for this turn only: plan, perception, tool failure |
 
@@ -161,13 +190,18 @@ part (decide + execute) takes ~2–10 ms; the time is in the LLM, ASR and TTS (�
 closing** — and an allowed-transition table (design: [review/STRUKTURA_V3.md](review/STRUKTURA_V3.md)).
 Today the phase is **derived** from state after each turn (`phase_of`) and traced; an unexpected
 transition is flagged. Rules still own the real transitions. The phase is already *read* for three
-things: skipping the LLM reader in identify/closing, choosing the speak prompt block, and the
-hang-up note.
+things: skipping the LLM reader (identify: only once the customer is committed and the utterance is
+at most 6 words; closing: pure thanks or goodbye — neither depends on `PHASE_OWNED`), choosing the
+speak prompt block, and the hang-up note.
 
-**A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`).** The identify phase is the
-first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). From the first
-turn with a problem or an address part until the caller says „taip" to the whole address, it
-plans every turn (policy row 3.5, ahead of the head guards and the old ladder):
+**A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`; unset = off).** The identify
+phase is the first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). It is
+policy row 3.5, ahead of the head guards and the old ladder.
+
+- **Takes over** on the first caller turn with a known problem or any address part (city, street,
+  house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
+- **Ends** with the commit (a yes to the whole address, or to the phone-address offer, and a
+  successful registry resolve), with a give-up, or when the case is closed otherwise.
 
 ```
 caller turn ─► answer kind (farewell · refusal · no · yes · question · value · none)
@@ -184,24 +218,43 @@ read the reply to the phase's own question
    echoed parts not corrected in the answer            → confirmed
    ▼
 resolve_address(apply=False) with every part heard ─► address card (per part: confirmed /
-   found / heard / choices / not found / needed) ─► next step from the `resolution` statuses:
-   city ambiguous → which village / locality │ city not_found → closest served ones
+   found / heard / choices / not found / needed) ─► next step from the `resolution` statuses (§10):
+   city ambiguous → which village / locality │ city not_found → closest served ones,
+     none close → say what is served (`locality_unserved`)
    street not_found → the locality │ not_in_city → „radau X kitur — ar ten?" or the street again
    street unclear (or narrowed: `loose_street` in the known locality) → offer 2–3
-   house / flat not given or not found → ask, then digit by digit │ found → read back, yes/no
+   house / flat not given → ask │ not found → ask digit by digit (`house_again`,
+     `apartment_again`) │ found → read back, yes/no
+   nothing else applies and no customer at the address → ask the exact numbers (`no_contract`)
    a word kept as the street only in a known locality and never a name or a relation
    („Petras, nuomininkas")
-   ▼
-progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
-ends the call. `ident_no_progress_max` turns with nothing new, a second refusal or a goodbye →
-give up: with an address heard and a caller ID the contact record asks for a callback
-(`unidentified_reason=callback_requested`, variant A; not a ticket, D-14).
 ```
+
+Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, and from `identify/card.py`
+`address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
+`locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
+`choose_street`, `ask_house`, `house_elsewhere`, `house_again`, `ask_apartment`,
+`apartment_again`, `no_contract`.
+
+Progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
+ends the call. The phase gives up on a goodbye, a second refusal, or `ident_no_progress_max` turns
+with nothing new. The call then ends with one of three phrases:
+
+| Give-up | Phrase | Record |
+|---|---|---|
+| an address part heard, not refused, caller ID known | `identification.phase.give_up` | `unidentified_reason=callback_requested`, review (variant A; not a ticket, D-14) |
+| an address part heard, not refused, no caller ID | `identification.phase.give_up_no_number` | derived as in §3 |
+| nothing heard, or the caller refused | `identification.no_location_goodbye` | derived as in §3 |
 
 The step goes out as a directive whose written words are also its `fallback`: the speaker sees
 only the address card and the goal (no case, no knowledge base — `_kb_answer` is off before
 identification), and a reply that loses the step or asks about the fault, the equipment or the
 name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check.off_goal`).
+
+**Where the old path still runs with the flag on** (including `identification.free_reply`):
+before the phase takes over (no problem and no address part yet); on the turn in which the old
+problem gate commits the problem inside the scripted reply layer; and for the rest of a turn that
+reopens identification after an address change (the phase takes the next caller turn).
 With the flag off the old ladder runs unchanged.
 
 ---
@@ -224,34 +277,54 @@ The plan is shown live in the dashboard's “brain” panel and traced as `turn_
 
 ### 5.2 The rule chain (`decide/policy.py`)
 
-First non-empty plan wins:
+Before the chain, `rules/intake.apply_readings` turns what perceive heard into decisions (the
+holder clarification; the primary problem, boundary types, a secondary problem). It plans nothing.
+Then the first rule that returns a plan wins:
+
+| Row | Rule | Owns the turn when |
+|---|---|---|
+| 1 | `dialog.greeting` | the first turn: greeting, AI disclosure, `preflight_phone` |
+| 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
+| 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
+| 3 | `ticket` | the contact dialogue (phone, hours) is open |
+| 3.5 | `identify` | `PHASE_OWNED=identify` and the phase holds the call (§4.2) |
+| 4 | `dialog.end_confirm_answer` | head guard: answer to “really end?” / “register the fault?” |
+| 5 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question |
+| 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes) |
+| 7.5 | `identification.name_confirm` | head guard: answer to “did I hear your name right?” |
+| 8 | `identification.caller_intro` | head guard: the caller's name and relation |
+| 9 | `identification` | head guard: reply to the address offer, or a dictated address |
+| 10 | `identification.address_correction` | head guard: an identified caller names another address |
+| 20 | `stage` | always plans (below) |
+
+**Head guards (rows 4–10) return no plan.** They change state and mark `turn.head_owner`; later
+guards then skip, and row 20 plans the turn.
 
 ```
-1 dialog.greeting
-2 closing                    farewell, “anything else?”, close
-3 tools.unavailable          a failed tool's manifest fallback (ask / ticket / end / skip)
-4 ticket                     the contact dialogue (phone, hours, consent)
-4.5 identify (D-23)          PHASE_OWNED=identify: every turn until the address is confirmed
-5 head guards                end/reopen confirm, farewell mid-process, name confirm,
-                             caller intro, unidentified address, address correction
-6 stage.plan                 not identified → identification reply
-                             else: ensure_diagnosed (telemetry) → side topic →
-                                   inform news → case_rule.plan → free reply
-                             then the scripted reply layer (rules/reply.py)
+stage.plan   not identified → identification.free_reply
+             identified     → ensure_diagnosed (telemetry) → side topic → inform news close →
+                              case_rule.plan → else free reply
+             then the scripted reply layer (rules/reply.py), unless the words are committed;
+             on case.* plans its diagnosis.* and procedure.* scripts are discarded
 ```
 
 Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5.4).
 
 ### 5.3 Gate, question, contradiction
 
-- **Gate** (`decide/gate.py`) drops an action that is forbidden by `policies.yaml`, is not a tool in
-  `knowledge/tools/*.yaml`, or closes with an unknown reason. The words stay; the rule id gets
-  `.gated`.
+- **Gate** (`decide/gate.py`) drops an action that is forbidden by `policies.yaml` (the list is
+  empty today), calls a tool that has no manifest (and is not `preflight_phone`), or closes with an
+  unknown reason. The words stay; the rule id gets `.gated`. It checks **neither the registration
+  reason nor consent**.
+- **Registration reason** is checked at the entry: `execute/ticket.request_ticket(reason)` →
+  `contract/registration.check` refuses a reason not in `knowledge/registracija.yaml`. Paths without
+  the contact dialogue use `registration.mark`. `register_ticket_from_state` itself does not require
+  a reason. The `sutikimas` field of that file is not read at runtime: consent is obtained in the
+  dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
   re-asks are counted.
-- **Contradiction** (`decide/hypothesis.py`): when the caller or telemetry contradicts an earlier
-  fact, the engine opens one doubt and asks once, quoting the caller — “you said X, now Y — which
-  is it?” — before changing anything.
+- **Contradiction** (`decide/hypothesis.py`): one open doubt; the engine asks once, quoting the
+  caller — “you said X, now Y — which is it?”.
 
 ### 5.4 The Case — how a fault is diagnosed (`case.py`, `decide/rules/case_rule.py`)
 
@@ -324,11 +397,31 @@ ticket as an unconfirmed note (the finalizer writes it) and the contact stays. A
 either read-back is answered and the read-back repeated (the context card carries it); a yes
 counts only if the last reply said the number again, otherwise the read-back is asked once more.
 
-**Analyst** (`analyst/`) reads the whole conversation and returns typed **signals** —
-contradiction, already answered, secondary problem, deviation, mood. It never writes facts, never
-changes the hypothesis, never talks to the caller; it can only raise a doubt that decide then
-handles. It runs only when due (stuck, repeat, ticket/debt turns, or every 3rd turn). `ANALYST_MODE`:
-`sync` (after the reply), `async` (voice: in the background between turns, applied next turn), `off`.
+One exception to the grounding: when the LLM reading of the phone answer is `same_number`, the
+caller ID is taken without checking the caller's words and without a read-back
+(`decide/rules/ticket.py`; §8, known holes).
+
+**Analyst** (`analyst/`) reads the whole conversation and returns typed **signals**. It never
+writes facts and never talks to the caller; each signal passes guards before it has an effect
+(confidence at least `analyst_confidence_floor`, not stale). No signal is checked against a quote.
+
+| Signal | Effect |
+|---|---|
+| `contradiction` | opens a doubt, if the fact is in the ledger and passes the filter below |
+| `already_answered` | opens a doubt of kind `flip` |
+| `secondary_problem` | the quote is added to the secondary problems; closing asks about it once |
+| `off_topic`, `frustration` | tone only, once, on the speaker's card |
+| `dead_end` | marks the current Case step as a dead end |
+| `wants_technician` | makes a technician offer due: the engine asks first |
+
+**Conflict filter (T07).** A `contradiction` is dropped when the fact or value is not one a caller
+can state, the value is the same, or the conflict was already settled. The question itself is
+dropped when another question is open or there are no prepared words for both values, so an
+internal key or value is never spoken.
+
+It runs only when due (stuck or repeating, ticket or debt turns, or every
+`analyst_every_turns`-th turn). `ANALYST_MODE`: `sync` (after the reply), `async` (voice: in the
+background between turns, applied next turn), `off`.
 
 ---
 
@@ -355,19 +448,31 @@ history  = last 10 messages
 card     = context card (speak/context_card.py): facts, step, goal, open question, KB passage
 ```
 
-**Skills** (by situation): `ask_fact`, `ask_identity`, `instruct_step`, `explain_finding`,
-`inform_news`, `answer_side`, `reexplain_confused`, `sum_up`, `ticket_offscript`, `goodbye`.
+**Skills** (11, by situation): `ask_identity`, `identify_step` (the identify phase's one address
+question: nothing about the fault, the equipment or the account), `ask_fact`, `instruct_step`,
+`explain_finding`, `inform_news`, `answer_side`, `reexplain_confused`, `sum_up`,
+`ticket_offscript`, `goodbye`.
 
 **Output guard** (`speak/guard.py`, `speak/postprocess.py`): releases whole sentences only, stops
 after the first question or ~200 characters, **drops a promise nothing backs** (“I'll register…”
 with no ticket decided), fixes Lithuanian words from `locales/lt/kalba.yaml`, trims to 280
-characters. Barge-in cancels the stream between tokens.
+characters. Barge-in cancels the stream between tokens. It also drops a sentence that claims a
+diagnosis (`unbacked_diagnosis`) unless the caller is identified and a network check exists.
+
+**Held replies.** When the plan carries written words as `say.fallback` (identify steps, guided
+Case steps), the reply is not streamed: `speak/step_check.lost` replaces it with the written words
+if it is empty, lost the question or a quoted name, or kept under half of the step's words;
+`off_goal` does the same for identify steps, and `lost_lead` when the plan's “the last step did not
+help” lead is gone.
 
 ---
 
 ## 8. Every LLM call
 
-All go through `services/llm/client.py` (litellm), tagged by role.
+All go through `services/llm/client.py` (litellm) and are traced with a role. The streamed `speak`
+call passes no role to the client, so `observe_llm_calls` never sees it; its `llm` trace event is
+written by `speak/node.py`. (Besides the table: a 1-token warm-up call, and the caller model in
+`eval/fuzz.py`.)
 
 | Role | Where | Prompt | When it runs | Model |
 |---|---|---|---|---|
@@ -377,6 +482,27 @@ All go through `services/llm/client.py` (litellm), tagged by role.
 | `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | `PHASE_OWNED=identify`: an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
 | `speak` | `speak/node.py` | §7 | `say.kind = directive` | `LLM_MODEL`, t=0.2, ≤150 tok, streamed |
+
+**What the engine checks on each output:**
+
+| Role | Checked | Not checked |
+|---|---|---|
+| `perception` | turn type, fact keys and values against the allowed sets, the quote is in the utterance; hedged facts held; an uncorroborated flip of a client fact dropped; a model-only step answer capped and confirmed | the **problem label**; whether a quote supports its value |
+| `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words | `same_number`; the `question` / `refusal` type |
+| `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
+| `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored | the answer kind needs no quote; a value is not compared with its quote |
+| `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes; the `already_answered` value |
+| `speak` | per sentence: word fixes, unbacked promise or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
+
+**Known holes** (state of `4db2729`):
+
+- an `ident_reader` answer `yes` with no address part confirms the echoed parts and can commit
+  (`decide/rules/identify_phase.py`; the commit still needs a registry resolve);
+- the merged `perception` read accepts any string as the problem label, and an unknown label gets the
+  `solve` policy (`perceive/understand.py`, `decide/rules/identification.py`);
+- `same_number` from the LLM takes the caller ID without the caller's words (§6);
+- a `refusal` can come from three LLM paths: the ticket reading, perception's step status
+  `refuses` (`case_rule.py`), and `ident_reader`.
 
 **Providers** (`services/llm/endpoints.py`, chosen by the model-id prefix): `scaleway/…` (EU API),
 `local/…` (Ollama or any OpenAI-compatible server), plain ids (OpenAI), `groq/…`, `gemini…`.
@@ -405,14 +531,16 @@ All under `agent/knowledge/` and `agent/locales/lt/`, validated at startup by
 
 ```
 knowledge/
-├─ v2/cards/        16 diagnoses + fallback          WHEN this is the fault, WHAT we still need, HOW to fix
-├─ v2/modules/      17 reusable steps                 ask · instruct · action · verify · escalate
-├─ v2/equipment/    router → tplink, tv_box, computer, phone    the words for “press the power button”
+├─ v2/cards/        16 cards, incl. the fallback     WHEN this is the fault, WHAT we still need, HOW to fix
+├─ v2/modules/      34 reusable steps                 ask · instruct · action · verify · escalate · inform
+├─ v2/equipment/    10 files: router → tplink; computer → windows, mac; phone → android, iphone; device; tv_box
+│                   the words for “press the power button”
+├─ v2/ladders/      5 reusable runs of steps: cable, device, isolate, router, wifi
 ├─ signals.yaml     telemetry signal → fact           what a probe can tell us
 ├─ intents.yaml     why people call                   solve / register / answer / chat / not ours
 ├─ services.yaml    internet, tv, phone + dependencies (IPTV and VoIP depend on internet)
-├─ ticket_types.yaml  8 types → department, priority
-├─ registracija.yaml  closed list of reasons a ticket may be registered
+├─ ticket_types.yaml  11 types → department, priority
+├─ registracija.yaml  closed list of reasons (15) a ticket may be registered
 ├─ inform.yaml      how to tell news (outage, debt)
 ├─ faq.yaml         side questions and their answers
 ├─ identification.yaml  identification knobs
@@ -424,6 +552,7 @@ knowledge/
 locales/lt/
 ├─ phrases.yaml     every fixed sentence
 ├─ vocabulary.yaml  keywords for every engine reader
+├─ lang.py          Lithuanian language algorithms (code, not data)
 ├─ kalba.yaml       word corrections after the LLM
 └─ examples/*.md    few-shot examples for prompts
 rag/knowledge_base/ Markdown docs (troubleshooting, equipment, procedures, FAQ) with tags
@@ -460,32 +589,69 @@ plan.action = tool ──► ToolGateway (tooling/gateway.py)
   services are also real MCP servers, but the agent does not speak MCP to them yet.
 - **Physical actions in demo**: the caller's reboot/cable/bridge are simulated (`SIMULATE_REBOOT`,
   `SIMULATE_BRIDGE`, dashboard buttons, `scripts/sim_plug_cable.py`).
-- **Tickets**: 7 that create a ticket (`fault_technician`, `equipment_replacement`,
-  `fault_unclear`, `billing_request`, `disconnection_request`, `service_transfer`,
-  `customer_wish`) + `repeat_contact` (a note on an open ticket).
+- **Tickets**: 10 types that create a ticket (`fault_technician`, `equipment_replacement`,
+  `network_fault`, `call_unfinished`, `fault_unclear`, `client_side_help`, `billing_request`,
+  `disconnection_request`, `service_transfer`, `customer_wish`) + `repeat_contact` (a note on an
+  open ticket). `by_verdict` and `by_reason` in `ticket_types.yaml` pick the type.
+
+**Address resolver** (`crm_service/src/crm_mcp/tools/address_resolver.py`) answers per part, and
+the identify phase acts on these statuses:
+
+| Part | `status` |
+|---|---|
+| city | `skipped`, `ok`, `derived` (from the street), `recovered` (from street and house), `ambiguous`, `not_found` |
+| street | `skipped`, `not_given`, `ok`, `unclear` (candidates), `not_in_city`, `not_found` |
+| house | `skipped`, `not_given`, `ok`, `not_found` |
+| apartment | `skipped`, `ok`, `required`, `not_found`, `no_contracts` |
+
+`loose_street` is a second, wider lookup in a known locality: when no street there is a normal or
+close match, the closest ones come back as `unclear`.
 
 ---
 
 ## 11. Voice
 
 ```
-browser mic ──WebRTC (POST /sessions/{id}/webrtc)──► Pipecat pipeline (app/pipecat_call.py)
-   Silero VAD → Smart Turn v3 (end of turn) → ASR (Groq Whisper)
-                                   ▼
-                     EngineProcessor ──► AgentSession.handle_turn_stream
-                                   │ sentences as they stream
-                                   ▼
-                     TTS per phrase (Piper in worker processes; scripted lines from the PCM cache)
-                                   │
-browser speaker ◄──────────────────┘   barge-in: finish the phrase, then decide (agent/barge_in.py)
+browser mic ──WebRTC (POST /sessions/{id}/webrtc)──► Pipecat pipeline (app/pipecat_call.py, build_call)
+
+  transport.input          PHONE_LINE=on: PhoneLineFilter, 8 kHz
+  CallerTap                the whole caller side, before VAD, into the call recording
+  EngineSTT                ASR per VAD segment, whole-turn re-transcription, filters, held words
+  WholeTurnUserAggregator  Silero VAD · start: finish the phrase, then decide · end: Smart Turn v3
+  EngineProcessor          AgentSession.handle_turn_stream; stale replies, check-ins, hang-up
+  EnginePiperTTS           the spoken form of each sentence (Piper; scripted lines cached)
+  PacedHoldGate            paces the audio; can finish or hold a phrase
+  transport.output ──► browser speaker
+  SpokenTracker            which sentences were really played
+  assistant aggregator
 ```
 
-The WebSocket `/ws/call/{id}` carries only the dashboard's events and typed (text) turns.
-Files: `app/pipecat_call.py` (the call: transport, turn taking, check-in, closing silence,
-hang-up, recording), `app/voice.py` (builds ASR/TTS, prewarm), `agent/voice_pipeline.py`
-(the spoken form of a reply), `agent/delivery.py` (what the caller actually heard; required
-information said again once). **There is no telephony yet** — the browser is the phone.
-The old own-WebSocket voice path was deleted (A5, 2026-10-20).
+Between turns the engine processor runs the telemetry re-check and the analyst. The WebSocket
+`/ws/call/{id}` carries only the dashboard's events and typed (text) turns.
+
+**Barge-in is off by default** (`barge_in_enabled: 0`): the agent finishes its whole reply. With
+it on, `agent/barge_in.py` decides whether to yield or go on.
+
+**Input integrity (T08):**
+
+| Mechanism | What it does |
+|---|---|
+| Whisper prompt without agent sentences | only the domain prompt, the expected name and content words of the last question (`adapters/asr/lt_text.py`) |
+| Phantom filter | drops a transcript that repeats the agent's text or has too many words for its seconds of voice; also noise and prompt echo |
+| Phone VAD thresholds | their own start time and minimum volume on a phone line |
+| Stale reply dropped | a reply not yet heard, or still being computed when the caller goes on, is dropped; the turns are merged if nothing was heard and no world-changing tool ran |
+| One answer = one turn | pieces close in time are joined and re-transcribed whole; an unfinished phrase is waited for |
+| „taip" over a yes/no question | a short clear yes or no said over the question is taken as the answer |
+| Silence after a yes/no question | the same question once more (`voice_repeat_yes_no_s`) |
+
+Other timers (hold-on, check-in, closing silence, hang-up) are in `knowledge/limits.yaml`.
+
+**`PHONE_LINE=on` is an imitation of a phone line in the browser** (G.711 μ-law, 8 kHz; the browser
+turns noise suppression and gain control off). **There is no telephony yet.**
+
+Other files: `app/voice.py` (builds ASR and TTS, prewarm, recording), `agent/voice_pipeline.py`
+(the spoken form of a reply), `agent/delivery.py` (what the caller actually heard: history trimmed
+to it, an unheard step rolled back, required information said again).
 
 ---
 
@@ -509,7 +675,7 @@ directives, a local GPU model, streaming ASR.
 
 ## 13. Observability and quality
 
-- **Traces**: JSONL per call in `logs/sessions/` (~47 event types: `graph_node`, `turn_plan`,
+- **Traces**: JSONL per call in `logs/sessions/` (~70 event types: `graph_node`, `turn_plan`,
   `tool_call`, `verdict`, `llm_input`, `skill`, `reply_guard`, `barge_in`, `voice_latency`, …), PII
   redacted (`adapters/tracing/jsonl_tracer.py`). Streamed live to the dashboard and replayed in the
   archive.
@@ -533,25 +699,34 @@ directives, a local GPU model, streaming ASR.
   numbers — outcomes, where calls break off, identification, cards, what no reader understood,
   latency and cost by day, the versions side by side, the review queue. Read from the traces
   (`logs/sessions`, or `logs/eval` for eval runs), cached per trace file.
-- **Tests**: ~1 390 unit/integration tests in `chatbot_core/tests/`, most without an LLM.
-- **Eval**: `agent/eval/run_eval.py` — 48 scripted calls with the real LLM, scored on verdict,
-  outcome, identification, tools, contact record and reply rules (`--voice`, `--runs N`);
-  `eval/perception/` — 120+ reading cases; `eval/fuzz.py` — an LLM plays the caller.
+- **Tests**: `chatbot_core/tests/`, most without an LLM; at `4db2729`: 2 694 passed, 13 skipped,
+  31 xfailed.
+- **Eval**: `agent/eval/run_eval.py` — 54 scripted calls with the real LLM, scored on verdict,
+  outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`). Two
+  scenarios need `PHASE_OWNED=identify` and are skipped otherwise. Every run is appended to
+  `logs/eval/history.jsonl` with the code and model versions (`eval/history.py`: list, flaky,
+  diff, import). `--voice` is still a **text** eval, with the analyst in the background as on a
+  voice call; it checks no audio, ASR, VAD or noise. Also `eval/perception/` (130 reading cases)
+  and `eval/fuzz.py` (an LLM plays the caller).
 - **CI** (`.github/workflows/ci.yml`): ruff, format, mypy (advisory), pytest.
 
 ---
 
 ## 14. Known technical debt in the structure
 
-Found while writing this document; none of it changes behaviour today.
+State of `4db2729`.
 
 | What | Where |
 |---|---|
 | Two evidence stores: ledger v1 (`diagnosis.evidence`) mirrored into `case.facts` | `evidence.py`, `ledger.py` |
-| Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal behind `PHASE_OWNED=identify` (§4.2); intake, analysis and solution still to do, and the old identification ladder goes once the eval shows the new path is not worse | `phase.py`, `decide/rules/identification.py` |
-| Legacy state: `resolution` counters with no readers, `HypothesisView`, `verdicts.yaml`, `resolution.Outcome` | `graph_v2/state.py`, `decide/plan.py`, `faults.py` |
-| Dead code: `playbook.py` (tests only), `executor_flow.simulate_*` (tests only), `config.solver_model`, LLM cache settings, `ports/llm.py` | as named |
+| Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal behind `PHASE_OWNED=identify` (§4.2); intake, analysis and solution still to do (D-24…D-27), and the old identification ladder goes once the eval shows the new path is not worse | `phase.py`, `decide/rules/identification.py` |
+| The speaker's card builder **writes state** (ticket, voice, identity, intake, case, dialog and diagnosis fields: the heard-delivery marks, `case.finding`, `case.step_said`, `identity.result_pending`, `diagnosis.news_delivered`, …) | `speak/context_card.py` (1 856 lines) |
+| One very large rule file | `decide/rules/case_rule.py` (3 727 lines; D-27) |
+| Legacy state: `resolution` counters never read or only reset; `bridge_plug_reported` and `escalate_clarify_due` are read but never set to true (`bridge_bound` is alive); `HypothesisView` never built; `verdicts.yaml` (legacy, still read through `faults.verdict_flag`) | `graph_v2/state.py`, `decide/plan.py`, `faults.py` |
+| `STATE_GROUPS` does not list `case`, `tools`, `notes`, `identify` | `graph_v2/state.py` |
+| Dead code: `playbook.py` (tests only), `executor_flow.simulate_*` (tests only), `config.solver_model` (no LLM call uses it; versions and the config page still show it), LLM cache settings, `ports/llm.py` | as named |
 | 9 example files with no reader | `locales/lt/examples/` (`common`, `crc_errors`, `foreign_mac`, …) |
-| Lithuanian sentences still in Python (~60) | `speak/context_card.py` (~1 580 lines), `execute/identification.py` |
+| Lithuanian strings still in Python: ~62 literals in `agent/`, ~186 in all of `chatbot_core/src` (counting string literals with Lithuanian letters, without docstrings, `locales/` and `eval/`) | mostly `adapters/asr/lt_text.py`, `speak/context_card.py`, `app/runtime_config.py`, `app/monitoring.py`, `execute/identification.py` |
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
-| Stale docstrings (“ReAct”, “LLM solver”) | `tools.py`, `decide/rules/stage.py` |
+| Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
+| Holes in what the engine checks on LLM output | §8 |

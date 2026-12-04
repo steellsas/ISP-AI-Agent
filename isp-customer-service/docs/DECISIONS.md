@@ -78,6 +78,12 @@ considered) → **Consequences** (what it forces in code).
 - **Consequences.** State keeps: active hypothesis + reason, status, the contradiction,
   what the client said before (quote), awaited answer, current procedure step. When the
   client drifts, the agent answers briefly and **returns to the point** (anchor).
+- **Status (`4db2729`).** The state machine was replaced by the Case (candidate cards as a
+  function of facts); `decide/hypothesis.py` keeps only one open contradiction. The
+  principle that one ambiguous remark does not change the hypothesis stands, but it is held
+  where a fact gets in (telemetry ownership, quote grounding, hedged and uncorroborated
+  facts, the conflict question): an accepted fact that rules the active card out drops it at
+  once.
 
 ### D-06 · Quiet context analyst = signals for `decide`
 
@@ -190,6 +196,7 @@ considered) → **Consequences** (what it forces in code).
   Outcome and reasons are derived deterministically from state, not by an LLM.
   Mass outage → contact record linked to the outage (complaint counter), **no ticket**.
   Unidentified calls → **no tickets**, only contact records for review.
+  (D-28 c1 spells out the mass-fault case.)
   Review UI: an archive filter now; a dedicated queue later.
 - **Consequences.** Audio retention for unidentified calls must be configurable (privacy).
 
@@ -207,6 +214,10 @@ as an IT engineer). The speaker node renders; it never decides.
 
 Each system action in knowledge declares `consent: required | not_required`
 (e.g. MAC bind, port reset). The gate refuses a `required` action without recorded consent.
+
+- **Status (`4db2729`).** Changed: there is no `consent` field and no consent check in the
+  gate. Consent is asked in the dialogue where a card or rule offers something, and read by
+  the `*_consent` detectors (`bridge_consent`, `ticket_consent`; `knowledge/detectors.yaml`).
 
 ### D-17 · Policies and limits in files
 
@@ -309,3 +320,120 @@ Refactor first, presentation preparation afterwards.
   progress). Behind the flag `PHASE_OWNED=identify` an `identify.plan` rule owns every turn
   until the customer is committed; the old ladder stays until the eval shows the new path is not
   worse. Only identify is built now; intake, analysis and solution are separate tasks.
+- **Status (`4db2729`).** Built, behind the flag (off by default): the identify phase, notes
+  for address parts and names, confirm-before-use, the progress limit, variant A, LLM help 1,
+  2, 4 (names) and 6. Not built: intake, analysis and solution as phases that own their goal,
+  notes for symptoms, consent before a technician, the old ladder's removal, the flag on by
+  default. Details: [ARCHITECTURE.md §4.2](ARCHITECTURE.md).
+- **Direction added 2026-12-04 (for now).** Rules common to all phases, plus per-phase rules
+  for how the agent talks, behaves and takes knowledge; the shape is proved on intake
+  (D-24, D-25).
+- **Changed 2026-12-04.** “A technician is registered only with the caller's consent” → D-28.
+
+---
+
+## Part G — Phases, continued
+
+> Agreed 2026-12-04 in a design discussion by the project owner (Andrius). **For now:** every
+> decision below is checked again when its task is planned, and may be refined there. Nothing in
+> this part is built yet. Order of work: intake → investigate → ticket and closing → voice.
+
+### D-24 · The shape of a phase: a YAML file and a phase module behind a flag
+
+*Agreed 2026-12-04 (discussion, Andrius) — for now, refined at planning.*
+
+- **Context.** Intake today is not a phase but a problem gate spread over four files
+  (`decide/rules/reply.py`, `decide/rules/identification.py`, `decide/rules/intake.py`,
+  `perceive/perception.py`). Only identify has the D-23 shape.
+- **Decision.** A phase is described in one YAML file with the fields `goal`, `done_when`, `reads`,
+  `notes`, `behaviour`, `speak`, `knowledge`, `exit`, and run by one `<name>_phase.py` behind a
+  flag, as identify is. The old path stays until the eval shows the new one is not worse. Fixed
+  mechanics stay in code; what has to be adjusted, corrected or tuned lives in files.
+  - **Intake** is built first (see D-26).
+  - **Investigate** is one phase with one YAML; it is built after intake has proved the shape and
+    the shared layer (D-25).
+  - **Ticket** is a phase in the same shape, after investigate: the YAML says which contacts each
+    ticket type needs; grounding and read-back mechanics stay in code.
+  - **Closing** is a small phase of its own with a YAML: secondary problems from the notes, “can I
+    help with anything else?”, goodbye.
+- **Rejected.** Free logic in the YAML.
+
+### D-25 · Overlapping phases and one shared layer of rules
+
+*Agreed 2026-12-04 (discussion, Andrius) — for now, refined at planning.*
+
+- **Decision.**
+  - Phases overlap: each one takes a fact said out of turn into the shared notes, and asks its own
+    question only while its goal is not reached.
+  - The rules common to all phases (goodbye, refusal, question, hang-up, a fact out of turn) and the
+    conversational behaviour (the caller doubts, cannot, refuses, is lost, is unclear) live in one
+    shared layer: the kind of answer is recognised once, and the phase YAML names the reaction
+    (phrase, limit, exit).
+  - The phase YAML declares what the speaker sees; the context card only reads state.
+- **Consequences.** The notes of D-23 become the notes of every phase, and the Case reads them. The
+  places where `speak/context_card.py` writes state have to move out.
+
+### D-26 · Intake: a label with notes, and the problem is said back
+
+*Agreed 2026-12-04 (discussion, Andrius) — for now, refined at planning.*
+
+- **Context.** Intake's only product is a problem label (`intents.yaml`); from the caller's story
+  only when it started and what triggered it are kept. An LLM label is taken silently and is not
+  checked against the catalogue on the merged reading path.
+- **Decision.**
+  - Intake collects the label **and notes** (when, what triggered it, symptoms, equipment, what was
+    tried). The Case reads them and does not ask again.
+  - The problem is **always said back** to the caller (“I understand, the internet is not working”);
+    not denied means accepted. An LLM label is checked against the catalogue.
+- **Consequences.** The old problem gate stays until the eval.
+
+### D-27 · `case_rule.py` is changed in stages (variant V2)
+
+*Agreed 2026-12-04 (discussion, Andrius) — for now, refined at planning.*
+
+- **Context.** `decide/rules/case_rule.py` mixes understanding the caller, behaviour, step
+  mechanics, the conclusion, Lithuanian texts and device handling.
+- **Decision.** Code keeps a shared understanding layer (the answer kinds, for all phases), a
+  reaction executor with a **fixed set of actions** (`say`, `reask`, `confirm`, `explain`,
+  `assume`, `offer_homework`, `callback`, `escalate(reason)`, `exit(phase)`) and the mechanics
+  (Case, steps, verify, conclusion). Files hold the phase YAML (answer kind → reaction, limits),
+  phrases, vocabulary and limits. `case.py` does not change. Stages:
+  1. split into files by responsibility (analysis, solving, conclusion, behaviour) with no change
+     of behaviour, proved by the tests;
+  2. understanding moves to the shared layer, used by intake, identify and ticket;
+  3. behaviour moves to the phase YAML one reaction at a time; Lithuanian texts to `phrases.yaml`.
+  Each stage is checked with the eval, and a moved reaction has a test from a live call. It starts
+  after intake.
+- **Rejected.** V3 (logic in YAML), V4 (an LLM leads the dialogue), V5 (move only the texts).
+
+### D-28 · An unsolved fault is always registered; a visit only with consent
+
+*Agreed 2026-12-04 (discussion, Andrius, variant J3 with a1, b1, c1) — for now, refined at
+planning.*
+
+- **Context.** D-23 says a technician is registered only with the caller's consent, while most
+  reasons in `registracija.yaml` register without asking.
+- **Decision.**
+  - A problem that stays unsolved is **always registered**. What matters is the reason, not the
+    consent.
+  - Consent belongs to the conclusion of investigate (the solution) and decides only the ticket
+    type: the caller agrees to or asks for a visit → `fault_technician`; does not want one → a
+    review ticket for a support engineer.
+  - The ticket dialogue always runs in the same order: say what is registered and why → phone
+    number (read back), time only for a visit → registration (reason, description of the problem,
+    what was done on the phone).
+  - In `registracija.yaml`, `sutikimas` becomes “offer a technician” (`pasiūlyti_meistrą`) plus
+    the ticket type when the answer is no (`tipas_jei_ne`). A reason is mandatory for every
+    registration.
+  - (a1) New ticket type `fault_review` (technical, medium).
+  - (b1) The caller is always told what is registered, also without consent.
+  - (c1) Mass fault. **D-14 does not change:** an incident the provider already knows → the contact
+    record linked by `outage_id`, no new ticket. A note is appended (`append_ticket`) only when that
+    incident already has an open `network_fault` ticket. A fault in our network with no incident →
+    a new `network_fault` ticket.
+- **Changes D-23.** “A technician is registered only with the caller's consent” now reads **“a visit
+  is arranged only with the caller's consent; an unsolved fault is always registered”**. This also
+  settles the disagreement between that sentence and `sutikimas: ne` in `registracija.yaml`
+  (architecture review, item S7).
+- **Unchanged.** D-14: unidentified calls get no ticket, only a contact record with review.
+- **Not built.** `registracija.yaml`, `ticket_types.yaml` and the code still follow the old rules.
