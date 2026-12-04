@@ -188,23 +188,29 @@ def _ticket_read(state: Any, text: str) -> dict[str, Any] | None:
     """The contact answer read by the ticket dialogue's own readers, or None."""
     import re
 
-    from .detectors import detect_ticket_consent
-
     if state.ticket.stage == "phone":
         digits = re.sub(r"\D", "", text)
         if len(digits) >= 6:
             return {"type": "answer", "value": digits}
-        if any(w.startswith("ne") for w in text.lower().split()):
-            return None  # „Ne, ne šis" / „netinka" — the model reads what they want instead
-        if detect_ticket_consent(text) == "yes" or any(
-            w in text.lower() for w in vocab("same_number_words")
-        ):
+        if says_same_number(text):
             return {"type": "answer", "value": "same_number"}
         return None
     from ..decide.rules.ticket import hours_words
 
     clean = re.sub(r"[?!]", " ", text).strip(" .,")
     return {"type": "answer", "value": clean} if hours_words(clean) else None
+
+
+def says_same_number(text: str | None) -> bool:
+    """The caller's own words take the number they call from („Taip", „tinka tas pats")."""
+    from .detectors import detect_ticket_consent, is_real_question
+
+    low = (text or "").lower()
+    if any(w.startswith("ne") for w in low.split()):
+        return False  # „Ne, ne šis" / „netinka" — the model reads what they want instead
+    if is_real_question(text):
+        return False  # „Kada skambinsit, į tą patį?" asks, it does not agree
+    return detect_ticket_consent(text) == "yes" or any(w in low for w in vocab("same_number_words"))
 
 
 def _closing_ack(text: str) -> bool:

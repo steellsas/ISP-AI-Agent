@@ -225,7 +225,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
                 # "Ne." to "ar tiks šis numeris?" may mean "kitu numeriu",
                 # not "neregistruokite" — clarify before dropping the
                 # ticket the caller was just promised.
-                _refuse_registration(state, rt, ctx)
+                _refuse_registration(state, rt, ctx, by_model=True)
                 return
             if not getattr(ctx, f"{state.ticket.stage}_asked", False):
                 return  # trigger-swallow guard (question not asked yet)
@@ -235,12 +235,19 @@ def ticket_capture(state, rt, user_input: str) -> None:
                 # the keyword/retry path below reads the answer.
                 if state.ticket.stage == "phone":
                     if value == "same_number" and caller_id(state):
-                        s.ticket.contact_phone = caller_id(state)
+                        from ...perceive.perception import says_same_number
+
+                        # Only the caller's own words take the number they call from.
+                        if says_same_number(user_input):
+                            s.ticket.contact_phone = caller_id(state)
+                            rt.tracer.emit(
+                                "decision", intent="ticket_dialogue", action="phone_captured"
+                            )
+                            state.ticket.stage = "hours"
+                            return
                         rt.tracer.emit(
-                            "decision", intent="ticket_dialogue", action="phone_captured"
+                            "decision", intent="ticket_dialogue", action="phone_same_not_grounded"
                         )
-                        state.ticket.stage = "hours"
-                        return
                     number = _grounded_phone(value, user_input)
                     if number:
                         _take_phone(state, rt, ctx, number)
@@ -525,9 +532,11 @@ def _take_phone(state: Any, rt: Any, ctx: Any, number: str) -> None:
     rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_confirm")
 
 
-def _refuse_registration(state: Any, rt: Any, ctx: Any) -> None:
-    """„Neregistruokit": one confirm round before the one-way door, then cancelled."""
-    if ctx.cancel_confirm_asked:
+def _refuse_registration(state: Any, rt: Any, ctx: Any, *, by_model: bool = False) -> None:
+    """„Neregistruokit": one confirm round before the one-way door, then cancelled.
+
+    A refusal read by the reader (LLM) only asks; the door opens on the caller's own words."""
+    if ctx.cancel_confirm_asked and not by_model:
         state.ticket.stage = "cancelled"
         from ...decide.question import clear_owner as _q_clear_owner
 

@@ -58,7 +58,9 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     committed = _read_reply(state, rt, text, answer)
     if committed:
         return None  # identified: the rest of the chain words the next step (the name)
-    if answer["kind"] == "refusal":
+    # A refusal read by the reader (LLM) is explained like any other, but only the caller's
+    # own words, read by the rules, count towards ending the call.
+    if answer["kind"] == "refusal" and not answer.get("llm"):
         idf.refusals += 1
         if idf.refusals >= 2:
             return give_up(state, rt, "refused")
@@ -197,10 +199,15 @@ def _llm_reading(state: Any, rt: Any, text: str) -> dict[str, Any] | None:
     state.turn.address_reading = reading
     if read["name"]:
         notes.add(state, "name", read["name"].capitalize(), text)
+    # The reader's yes confirms nothing: a commit, the offer or a choice takes the caller's own
+    # yes, read by the rules. Its yes alone asks the same step again.
     if took:
-        return {"kind": "value", "yes": read["answer"] == "yes"}
-    if read["answer"] in ("yes", "no", "question", "refusal"):
-        return {"kind": read["answer"]}
+        return {"kind": "value", "yes": False}
+    if read["answer"] == "yes":
+        rt.tracer.emit("identify", action="llm_yes_ignored")
+        return {"kind": "none", "llm": "yes"}
+    if read["answer"] in ("no", "question", "refusal"):
+        return {"kind": read["answer"], "llm": True}
     return None
 
 
@@ -656,7 +663,9 @@ def _offer_due(state: Any, answer: dict) -> bool:
     if not _offer_pending(state):
         return False
     asked = state.identify.asks.get("offer", 0)
-    return asked < limits.get("ident_offer_asks_max") or answer["kind"] == "yes"
+    # A yes only the reader (LLM) heard is a yes to check too: the offer is asked again.
+    said_yes = answer["kind"] == "yes" or answer.get("llm") == "yes"
+    return asked < limits.get("ident_offer_asks_max") or said_yes
 
 
 def _offer_step(state: Any) -> Step:

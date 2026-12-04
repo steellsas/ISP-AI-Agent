@@ -299,9 +299,13 @@ def understand(
             }
         problem = data.get("problem") if isinstance(data.get("problem"), dict) else None
         if problem is not None:
+            from ..intents import is_known_problem
+
             label = problem.get("label")
+            label = str(label) if label not in (None, "", "null") else None
             problem = {
-                "label": str(label) if label not in (None, "", "null") else None,
+                # A label outside the catalog is the model's own: dropped, the gate asks again.
+                "label": label if is_known_problem(label) else None,
                 "confidence": max(0.0, min(1.0, float(problem.get("confidence") or 0.0))),
             }
         # Kurio dokumento agentui reikia. Numeris verčiamas į kelią ir tikrinamas prieš TĄ PATĮ

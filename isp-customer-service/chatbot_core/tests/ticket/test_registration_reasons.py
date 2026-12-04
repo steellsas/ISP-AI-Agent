@@ -238,6 +238,54 @@ def test_the_reason_goes_onto_the_ticket(make_state, make_runtime):
     )
 
 
+def test_a_ticket_without_a_reason_is_unfinished_not_lost(make_state, make_runtime):
+    """S4: a registration that names no reason is a gap in the engine — traced, and the ticket
+    still goes out as an unfinished call a person reviews."""
+    from agent.call_record.outcome import derive
+    from agent.executor_flow import register_ticket_from_state
+
+    from tests.calls import make_runtime as runtime_with
+
+    created = []
+
+    def tools(name, args):
+        if name == "create_ticket":
+            created.append(args)
+            return {"success": True, "ticket_id": "T"}
+        return {}
+
+    tracer = _Tracer()
+    state = make_state("+37060012353")
+    rt = runtime_with(fake_tools=tools, tracer=tracer)
+    state.identity.customer_id = "CUST009"
+    state.case.fault = "no_mac_observed"
+    assert state.ticket.reason is None
+    register_ticket_from_state(state, rt)
+
+    notes = [e for e in tracer.events if e["type"] == "error"]
+    assert notes and notes[0]["where"] == "register_ticket" and notes[0]["level"] == "warn"
+    assert state.ticket.reason == "nebaigtas"
+    assert created and created[0]["ticket_type"] == "call_unfinished"
+    assert "Registruota, nes: pokalbis nebaigtas" in created[0]["problem_description"]
+    assert derive(state).outcome == "unfinished"
+
+
+def test_a_ticket_with_its_reason_keeps_it(make_state, make_runtime):
+    from agent.executor_flow import register_ticket_from_state
+
+    from tests.calls import make_runtime as runtime_with
+
+    tracer = _Tracer()
+    state = make_state("+37060012353")
+    rt = runtime_with(fake_tools=lambda n, a: {"success": True, "ticket_id": "T"}, tracer=tracer)
+    state.identity.customer_id = "CUST009"
+    state.case.fault = "no_mac_observed"
+    state.ticket.reason = "telefonu_nepataisoma"
+    register_ticket_from_state(state, rt)
+    assert state.ticket.reason == "telefonu_nepataisoma"
+    assert not [e for e in tracer.events if e["type"] == "error"]
+
+
 def test_the_card_offers_no_registration():
     """The dialogue lines used to tell the model to „offer to register the fault" — a decision
     the engine had not made."""

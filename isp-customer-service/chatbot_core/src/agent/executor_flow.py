@@ -30,6 +30,14 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     s = state
     if s.ticket.ticket_id or not s.identity.customer_id:
         return
+    if not s.ticket.reason:
+        # Every registration names its reason (knowledge/registracija.yaml). One that does not
+        # is a gap in the engine: it is traced and the ticket still goes out — as an unfinished
+        # call a person reviews, never silently dropped.
+        from .contract.registration import mark
+
+        trace_note(rt.tracer, state, "register_ticket", "no registration reason")
+        mark(s, "nebaigtas")
     if s.ticket.request_type:
         _register_request(state, rt)
         return

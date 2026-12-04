@@ -140,7 +140,12 @@ def _problem_gate_reply(state: Any, rt: Any, s: Any, user_input: str) -> str | N
     import os as _os
 
     from ...contract.locale import phrase
-    from ...intents import problem_boundary_reply, problem_confirm_question, problem_policy
+    from ...intents import (
+        is_known_problem,
+        problem_boundary_reply,
+        problem_confirm_question,
+        problem_policy,
+    )
     from ...perceive.detectors import DETECTORS, is_real_question
 
     # 1) the caller answers last turn's "Ar gerai suprantu — …?"
@@ -200,6 +205,12 @@ def _problem_gate_reply(state: Any, rt: Any, s: Any, user_input: str) -> str | N
             label, conf = str(guess["label"]), float(guess.get("confidence") or 0.0)
         else:
             label, conf = classify_problem_llm(ctx, model=rt.config.model)
+        if label and not is_known_problem(label):
+            # Not a type the catalog knows: never taken as the problem, the ladder asks again.
+            rt.tracer.emit(
+                "decision", intent="problem_gate", action="llm_label_unknown", value=label
+            )
+            label = None
         if label:
             pol = problem_policy(label)
             rt.tracer.emit(

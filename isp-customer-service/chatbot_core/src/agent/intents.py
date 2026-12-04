@@ -88,6 +88,11 @@ def problem_entry(problem: str | None) -> dict[str, Any]:
     return entry if isinstance(entry, dict) else {}
 
 
+def is_known_problem(problem: str | None) -> bool:
+    """The label names a problem type in the catalog (a model's own label does not)."""
+    return bool(problem_entry(problem))
+
+
 def intent_for_ticket_type(ticket_type: str | None) -> str | None:
     """The intent a ticket type registers (billing_request → billing), or None."""
     for name, entry in (_catalog() or {}).items():
