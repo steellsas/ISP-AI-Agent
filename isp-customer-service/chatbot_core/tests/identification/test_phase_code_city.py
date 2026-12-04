@@ -260,7 +260,8 @@ def test_i5_city_not_served_at_once_then_code_then_honest_end(call):
     c.say("Neveikia internetas")
     reply = c.say("Vilnius, Gedimino prospektas 1")
     assert c.rule == "identify.city_not_served"
-    assert reply == phrase("identification.city_not_served")
+    assert reply == phrase("identification.phase.city_not_served", city="Vilniuje")
+    assert reply.startswith("Vilniuje paslaugų neteikiame")
     p = c.identity.profile
     assert (p.city.value, p.street.value, p.house.value) == (None, None, None)
     assert "Vilniaus g." not in c.heard_everything()
@@ -269,6 +270,18 @@ def test_i5_city_not_served_at_once_then_code_then_honest_end(call):
     c.say("Kito adreso neturiu")
     assert c.rule == "identify.give_up.not_client"
     assert "registruoj" not in c.heard_everything()
+
+
+def test_unserved_city_is_named_in_any_form(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    assert c.say("Gyvenu Kaune").startswith("Kaune paslaugų neteikiame")
+
+
+def test_every_unserved_city_stem_has_its_name():
+    from agent.contract.locale import vocab, vocab_map
+
+    assert set(vocab("big_city_stems")) == set(vocab_map("big_city_names"))
 
 
 def test_vilniaus_street_is_a_street_in_siauliai(call):

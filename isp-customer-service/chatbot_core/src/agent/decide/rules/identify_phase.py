@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...contract import limits
-from ...contract.locale import phrase, phrase_or, vocab
+from ...contract.locale import lang, phrase, phrase_or, vocab
 from ...identify import card, notes, phase_owned
 from ...identify.card import PARTS, Step
 from ...slots import Slot, SlotStatus
@@ -497,7 +497,7 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
     city we do not serve („Vilnius") is never Šiauliai's Vilniaus g. Returns the step this
     turn asks, "not_client" when there is no code and nothing to find, or None for the
     address card to go on."""
-    from .identification import _extract_account_code, city_outside_zone, find_by_code
+    from .identification import _extract_account_code, find_by_code, unserved_city
 
     idf = state.identify
     asked = (idf.asked or {}).get("step")
@@ -547,13 +547,15 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
         if not place and (_names_code(text) or _says_yes(text)):
             # „Taip, palaukit" or the code talked about without its digits: how it looks.
             return _code_ask()
-    if city_outside_zone(text):
+    city = unserved_city(text)
+    if city:
         _forget_turn_address(state)
         if not state.identity.city_not_served_said:
             state.identity.city_not_served_said = True
-            rt.tracer.emit("identify", action="city_not_served")
+            rt.tracer.emit("identify", action="city_not_served", city=city)
             return Step(
                 "city_not_served",
+                vars={"city": lang().locative(city)},
                 goal="We serve only Šiauliai city and district: say so, ask for an address here.",
             )
         if idf.asks.get("ask_code", 0) < limits.get("ident_code_asks_max"):
@@ -846,7 +848,6 @@ def _variant(step: Step, n: int) -> int:
 _LADDER_WORDS = {
     "ask_code": ("identification.account_code_ask", "identification.account_code_retry"),
     "code_miss": ("identification.account_code_miss",),
-    "city_not_served": ("identification.city_not_served",),
 }
 
 

@@ -219,10 +219,11 @@ identification:
   phase:
     note_confirm: "Minėjote {heard} — ar dėl šio adreso skambinate?"
     offer_2: "Supratau. O ar skambinate dėl {address}?"
+    city_not_served: "{city} paslaugų neteikiame — dirbame tik Šiaulių mieste ir rajone. Gal jūsų adresas yra Šiauliuose ar Šiaulių rajone?"
     ask_address: "Kad patikrinčiau ryšį, pasakykite adresą — gatvę ir namo numerį."
     ask_address_2: "Kokiu adresu neveikia — kokia gatvė ir namo numeris?"
     ask_address_3: "Pradėkime nuo vietovės — Šiauliuose ar Šiaulių rajone gyvenate?"
-    ask_locality: "Tokios gatvės neradau. Kokiame mieste ar kaime gyvenate?"
+    ask_locality: "{street} neradau. Kokiame mieste ar kaime ji yra?"
     ask_locality_2: "Pasakykite vietovę — Šiauliai, ar kuris Šiaulių rajono kaimas?"
     ask_village: "Kuriame Šiaulių rajono kaime — {choices}?"
     choose_locality: "{street} yra keliose vietovėse — {choices}. Kurioje jūs?"

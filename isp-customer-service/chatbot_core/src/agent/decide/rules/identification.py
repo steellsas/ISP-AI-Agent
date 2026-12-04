@@ -417,6 +417,16 @@ def city_outside_zone(text: str | None) -> bool:
     return named and not any(c in low for c in vocab("served_city_stems"))
 
 
+def unserved_city(text: str | None) -> str | None:
+    """The city outside the service area the caller named („Vilnius"), or None."""
+    from ...contract.locale import vocab_map
+
+    if not city_outside_zone(text):
+        return None
+    low = (text or "").lower()
+    return next((name for stem, name in vocab_map("big_city_names").items() if stem in low), None)
+
+
 def _lookup_by_code(state: Any, rt: Any, s: Any, code: str):
     """find_customer(account_code) -> candidate + the aloud address offer, or
     None when the code is not in the DB."""

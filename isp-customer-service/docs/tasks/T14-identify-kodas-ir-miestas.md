@@ -42,6 +42,11 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
   „Palaukit / ieškau“ (`account_code_wait`) – kodo klausiama vėl, ne „neturiu“. Plikas „ne“ į kodo
   klausimą lieka „kodo neturiu“ (aiškus atsakymas į taip/ne klausimą). Kodas be kliento gatvės →
   adreso klausimas. Miestas ne zonoje po kodo limito / „neturiu kodo“ → `not_client` arba adreso kelias.
+- Andrius: agentas sako, ką išgirdo ir ko nerado. Fazėje miestas ne zonoje įvardijamas
+  („Vilniuje paslaugų neteikiame…“, `phase.city_not_served` + žodynas `big_city_names`, vietininkas
+  iš `lang.locative`), nerasta gatvė – taip pat („Tomo gatvės neradau…“, `lang.street_genitive`).
+  Senųjų laiptų frazė nekeista. Tikslinimo ir „adreso nėra – gal kitas“ eiga – atskira užduotis
+  (laukia Andriaus sprendimo dėl D-23 varianto A ir gyvų skambučių).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
