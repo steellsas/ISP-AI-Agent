@@ -16,7 +16,7 @@
 | T07 | Faktų konflikto klausimas be vidinių reikšmių | retro | fix/evidence-conflict-wording | ISP-T07 konflikto klausimas |
 | T09 | Fazė su tikslu: identifikacija variklio rankose | retro | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
 | T08 | Balso įvesties vientisumas | retro | fix/voice-input-integrity | ISP-T08 balso įvestis |
-| T11 | LLM ir tiketo skylės | vykdoma | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
+| T11 | LLM ir tiketo skylės | peržiūra | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

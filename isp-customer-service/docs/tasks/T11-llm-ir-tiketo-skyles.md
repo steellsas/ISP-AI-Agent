@@ -1,6 +1,6 @@
 # T11 — LLM ir tiketo skylės
 
-**Būsena:** vykdoma · **Šaka:** `fix/llm-holes-ticket-reason` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `fix/llm-holes-ticket-reason` · **ROADMAP:** P1
 
 ## Tikslas
 LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyliai neregistruojamas.
@@ -48,4 +48,8 @@ LLM signalas niekada pats nepatvirtina ir nepriima; tiketas be priežasties tyli
   LLM `no` prie `note_confirm` atmeta užrašytas dalis be kliento žodžių.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `3ecf6b0` (užduotis), `8206d92` (pataisymai ir testai), `d56c7af` (peržiūros pataisos).
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/llm-holes-ticket-reason
+- `/code-review high`: 8 radiniai – 2 svarbūs sutvarkyti; 3 ankstesni (aido patvirtinimas esant
+  `kind=none`, LLM „ne“ prie `note_confirm`, `same_number_words` poeilučių atitikimas) ir 3 smulkmenos liko.
+- Liko: eval su vėliava (identify + ticket, `--runs 3`) su šakos kodu – sprendžia Andrius.
