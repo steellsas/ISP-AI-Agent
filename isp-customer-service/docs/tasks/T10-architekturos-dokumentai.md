@@ -1,6 +1,6 @@
 # T10 — Architektūros ir sprendimų dokumentai po T09
 
-**Būsena:** vykdoma · **Šaka:** `docs/architecture-after-t09` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `docs/architecture-after-t09` · **ROADMAP:** P1
 
 ## Tikslas
 `docs/ARCHITECTURE.md` ir `docs/DECISIONS.md` atitinka `develop` (`4db2729`); fazių diskusijos sprendimai įrašyti kaip D-xx su žyma „kol kas“.
@@ -47,3 +47,5 @@ abejonė neužduodama ir blokuoja naujas. Dokumente aprašytas esamas elgesys; k
 ## Rezultatas
 - Pakeista: `ARCHITECTURE.md`, `DECISIONS.md`, `STATUS.md`. Kodas ir YAML nekeisti.
 - pytest 2694 passed, 13 skipped, 31 xfailed; `ruff check` ir `ruff format --check` švarūs. Atskiro testo, tikrinančio docs, nėra. Eval neleistas.
+- Commit'ai: `dd1967d`, `81ae8cc`, `5a7d7c8`. Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...docs/architecture-after-t09
+- Liko: Andriaus PR ir merge; kodo klaidos (konflikto klausimas, `flip` abejonė) – atskira užduotis.
