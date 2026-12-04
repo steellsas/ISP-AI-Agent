@@ -61,8 +61,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         idf.echoed = []
         if heard.kind == "code_offer":
             idf.stale_turns = 0
-        else:
+        elif heard.kind != "code_miss":  # a code not found has its own limit
             idf.stale_turns += 1
+            if idf.stale_turns >= limits.get("ident_no_progress_max"):
+                return give_up(state, rt, "no_progress")
         return _ask(state, rt, heard, answer, text, heard.kind == "code_offer")
     before = _snapshot(state)
     committed = _read_reply(state, rt, text, answer)
@@ -512,6 +514,12 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
                 vars={"code": code, "address": f"{cand['street']} {cand.get('house')}{flat}"},
                 goal="Say the account code heard and offer its address (yes / no).",
             )
+        if cand:
+            # The code is a customer's, but the registry holds no street for them: nothing to
+            # offer, so the address is asked like any other caller's.
+            state.identity.phone_candidate = None
+            rt.tracer.emit("identify", action="code_without_address", value=code)
+            return None
         idf.code_misses += 1
         if idf.code_misses > limits.get("account_code_miss_max"):
             return "not_client"
@@ -520,16 +528,23 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
             vars={"code": code},
             goal="The account code heard is not in the registry: say it and ask it again.",
         )
-    if asked in _CODE_STEPS and not _address_in_turn(state):
-        if _says_no_code(text):
+    if asked in _CODE_STEPS:
+        waits = _has_marker(text, vocab("account_code_wait"))
+        no_code = _says_no_code(text) and not waits
+        if no_code:
             # No code to give: the phase does not ask for it again.
             idf.asks["ask_code"] = max(
                 idf.asks.get("ask_code", 0), limits.get("ident_code_asks_max")
             )
+        place = _address_in_turn(state) or _has_marker(text, vocab("served_city_stems"))
+        if waits and not place:
+            # „Neturiu dabar, palaukit": the caller is looking for it — asked again.
+            return _code_ask()
+        if no_code and not place:
             if _address_heard(state):
                 return None  # no code, but an address is being built: its next part is asked
             return "not_client"
-        if _names_code(text) or _says_yes(text):
+        if not place and (_names_code(text) or _says_yes(text)):
             # „Taip, palaukit" or the code talked about without its digits: how it looks.
             return _code_ask()
     if city_outside_zone(text):
@@ -541,7 +556,11 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
                 "city_not_served",
                 goal="We serve only Šiauliai city and district: say so, ask for an address here.",
             )
-        return _code_ask()
+        if idf.asks.get("ask_code", 0) < limits.get("ident_code_asks_max"):
+            return _code_ask()
+        # The code was asked enough or the caller has none: an address being built goes on,
+        # otherwise there is nothing to find the caller by.
+        return None if _address_heard(state) else "not_client"
     return None
 
 
@@ -587,17 +606,30 @@ def _names_code(text: str) -> bool:
     from ...evidence import _fold
 
     low = _fold(text)
+    # The code's own format (the same one `_extract_account_code` reads): „AB" and digits.
     if re.search(r"\bab[\s-]*\d{4,6}", low):
         return True
-    words = [w.strip(".,!?") for w in low.split()]
-    return any(w.startswith("kod") and not w.startswith("kodel") for w in words)
+    stems = tuple(_fold(w) for w in vocab("account_code_words"))
+    not_code = tuple(_fold(w) for w in vocab("account_code_not_words"))
+    words = [w.strip(".,!?…") for w in low.split()]
+    return any(w.startswith(stems) and not w.startswith(not_code) for w in words)
 
 
 def _says_no_code(text: str) -> bool:
     """„Neturiu kodo", „ne": no code to give („neprisimenu" is not a no)."""
     low = text.lower()
     words = [w.strip(".,!?…") for w in low.split()]
-    return any(m in low for m in vocab("no_account_code")) or "ne" in words
+    return any(m in low for m in vocab("no_account_code")) or any(
+        w in words for w in vocab("no_account_code_words")
+    )
+
+
+def _has_marker(text: str, markers: tuple[str, ...]) -> bool:
+    """One of the markers in the caller's words, accents ignored."""
+    from ...evidence import _fold
+
+    low = _fold(text)
+    return any(_fold(m) in low for m in markers)
 
 
 def _address_in_turn(state: Any) -> bool:
@@ -620,13 +652,19 @@ def _forget_code_digits(state: Any, code: str) -> None:
 
 
 def _forget_turn_address(state: Any) -> None:
-    """What this turn read as an address in Šiauliai („Vilnius" → Vilniaus g.) is taken back."""
+    """What this turn read as an address in Šiauliai („Vilnius" → Vilniaus g.) is taken back.
+    A part heard before and replaced by this reading gets its earlier value again: the last
+    registry answer holds what was given for it."""
     reading = state.turn.address_reading or {}
+    res = state.identify.resolution or {}
     p = state.identity.profile
     for part in PARTS:
         slot = getattr(p, part)
         if reading.get(part) and slot.value == reading[part] and slot.status == SlotStatus.HEARD:
             setattr(p, part, Slot())
+            earlier = (res.get(part) or {}).get("given")
+            if earlier and earlier != reading[part]:
+                getattr(p, part).propose(str(earlier), 0.6, SlotStatus.HEARD)
     state.turn.address_reading = {}
 
 
@@ -642,6 +680,7 @@ def _resolve(state: Any, rt: Any) -> None:
     idf.found_customer = None
     if not any(getattr(p, part).value for part in PARTS):
         idf.resolution = {}
+        state.identity.apartment_needed = False
         return
     try:
         if p.street.value:
@@ -655,6 +694,7 @@ def _resolve(state: Any, rt: Any) -> None:
         else:
             # Only a number, no street and no locality: nothing the registry can look up.
             idf.resolution = {}
+            state.identity.apartment_needed = False
             return
     except Exception as e:  # pragma: no cover - a registry that did not answer
         rt.tracer.emit("identify", action="resolve_failed", error=str(e)[:200])
@@ -754,6 +794,8 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         step = _offer_step(state)
     n = idf.asks.get(step.kind, 0)
     idf.asks[step.kind] = n + 1
+    if step.kind == "ask_code" and n == 0:
+        idf.stale_turns = 0  # the code is a new path: the safety cap counts from here
     words = _words(step, n)
     if answer["kind"] == "refusal":
         words = phrase("identification.phase.why_address", ask=words)

@@ -75,7 +75,7 @@ def test_code_digits_are_never_a_house_number_nor_progress(call):
     c.say("AB 99999")  # a code not in the database
     assert c.rule == "identify.code_miss"
     assert c.identity.profile.house.value is None
-    assert c.state.identify.stale_turns == stale + 1
+    assert c.state.identify.stale_turns == stale  # not progress; the miss has its own limit
 
 
 def test_bare_number_is_a_code_only_when_the_code_was_asked(call):
@@ -195,6 +195,63 @@ def test_other_address_to_the_code_offer_goes_the_address_way(call):
     assert c.rule == "identify.ask_apartment"
 
 
+def test_wait_for_the_code_asks_it_again_never_ends(call):
+    c = _at_code_question(call)
+    c.say("Neturiu dabar, palaukit")
+    assert c.rule == "identify.ask_code"
+    assert c.say(CODE) == OFFER
+
+
+def test_yes_again_and_again_to_the_code_question_meets_the_safety_cap(call):
+    from agent.contract import limits
+
+    c = _at_code_question(call)
+    for _ in range(limits.get("ident_no_progress_max") + 1):
+        c.say("Taip")
+        if c.rule.startswith("identify.give_up"):
+            break
+    assert c.rule == "identify.give_up.no_progress"
+
+
+def test_code_of_a_customer_without_a_street_asks_the_address(call, monkeypatch):
+    from agent.decide.rules import identification
+
+    def no_street(state, rt, code):
+        state.identity.phone_candidate = {"customer_id": "CUST999", "street": None}
+        return state.identity.phone_candidate
+
+    monkeypatch.setattr(identification, "find_by_code", no_street)
+    c = _at_code_question(call)
+    c.say(CODE)
+    assert c.rule == "identify.ask_address"
+    assert c.identity.phone_candidate is None
+    assert c.state.identify.code_misses == 0
+
+
+def test_no_code_after_a_miss_ends(call):
+    c = _at_code_question(call)
+    c.say("AB-99999")
+    c.say("Neturiu kito kodo")
+    assert c.rule == "identify.give_up.not_client"
+
+
+def test_question_after_a_miss_asks_the_code_again(call):
+    c = _at_code_question(call)
+    c.say("AB-99999")
+    c.say("O kur jį rasti?")
+    assert c.rule == "identify.ask_code"
+
+
+def test_question_to_the_code_offer_offers_it_again(call):
+    c = _at_code_question(call)
+    c.say(CODE)
+    c.say("O kas čia per adresas?")
+    assert c.identity.customer_id is None
+    assert c.rule == "identify.offer"
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST104"
+
+
 # --- a city we do not serve --------------------------------------------------------------------
 
 
@@ -255,6 +312,48 @@ def test_question_to_city_not_served_is_answered_with_the_next_step(call):
     # „Šiauliuose" is read as the locality: the street is asked, not the code.
     assert c.rule == "identify.ask_street"
     assert c.replies[-1].startswith(phrase("identification.phase.answer_question", ask="")[:20])
+
+
+def test_unserved_city_again_after_the_code_was_asked_enough_ends(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Vilnius")
+    assert c.rule == "identify.city_not_served"
+    c.say("Vilnius")
+    assert c.rule == "identify.ask_code"
+    c.say("Vilnius")
+    assert c.rule == "identify.ask_code"
+    c.say("Vilnius")
+    assert c.rule == "identify.give_up.not_client"
+
+
+def test_unserved_city_after_no_code_is_not_asked_the_code_again(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Kaunas")
+    c.say("Ne")
+    assert c.rule == "identify.ask_code"
+    c.say("Šiauliuose, neturiu kodo")
+    assert c.rule == "identify.ask_street"
+    c.say("Kaunas")
+    assert c.rule != "identify.ask_code"
+
+
+def test_refusal_to_city_not_served_is_explained(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Kaunas")
+    c.say("Nesakysiu adreso")
+    assert c.state.identify.refusals == 1
+    assert not c.rule.startswith("identify.give_up")
+
+
+def test_farewell_to_city_not_served_ends(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Kaunas")
+    c.say("Gerai, ačiū, viso gero")
+    assert c.rule.startswith("identify.give_up.farewell")
 
 
 # --- the old ladder is unchanged with the flag off ---------------------------------------------

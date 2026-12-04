@@ -36,6 +36,12 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
 - `not_client` pabaiga – `not_client_goodbye`, be callback įrašo (D-14 nesikeičia).
 - Frazės – senųjų laiptų raktai (`account_code_ask`/`_retry`, `account_code_miss`, `city_not_served`,
   `account_code_echo_offer`), naujų tekstų YAML nepridėta.
+- Po code review (Andrius: „taisyk visus 8“): pirmas kodo klausimas pradeda saugos ribos skaičiavimą
+  iš naujo (`stale_turns=0`), `code_miss` į tuščius turn'us nesiskaičiuoja (turi savo
+  `account_code_miss_max`); priverstiniai žingsniai irgi tikrina `ident_no_progress_max`.
+  „Palaukit / ieškau“ (`account_code_wait`) – kodo klausiama vėl, ne „neturiu“. Plikas „ne“ į kodo
+  klausimą lieka „kodo neturiu“ (aiškus atsakymas į taip/ne klausimą). Kodas be kliento gatvės →
+  adreso klausimas. Miestas ne zonoje po kodo limito / „neturiu kodo“ → `not_client` arba adreso kelias.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
