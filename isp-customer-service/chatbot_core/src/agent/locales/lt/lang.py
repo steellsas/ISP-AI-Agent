@@ -151,6 +151,21 @@ def _locative(word: str) -> str:
     return word
 
 
+def locative(place: str) -> str:
+    """„Vilnius" → „Vilniuje": where something is („kur?")."""
+    return _locative(place)
+
+
+def street_genitive(street: str) -> str:
+    """The street in the genitive, spelled out for speech: „Tomo g." → „Tomo gatvės",
+    „Gedimino pr." → „Gedimino prospekto"; a name without its kind is a street („Tomo" →
+    „Tomo gatvės")."""
+    for pattern, (_, genitive) in _ADDR_ABBREV:
+        if pattern.search(street):
+            return pattern.sub(genitive, street)
+    return f"{street} gatvės"
+
+
 # First names to address someone by („Malonu, Tomai!"): ending → vocative ending, longest first.
 _VOCATIVE = (("ius", "iau"), ("as", "ai"), ("us", "au"), ("is", "i"), ("ys", "y"), ("ė", "e"))
 

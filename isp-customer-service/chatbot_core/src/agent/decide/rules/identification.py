@@ -375,9 +375,9 @@ def _street_by_prefix(state: Any, rt: Any, prefix: str) -> str | None:
     return min(matches, key=len)
 
 
-def _lookup_by_code(state: Any, rt: Any, s: Any, code: str):
-    """find_customer(account_code) -> candidate + the aloud address offer, or
-    None when the code is not in the DB."""
+def find_by_code(state: Any, rt: Any, code: str) -> dict | None:
+    """find_customer(account_code): the customer's primary address becomes the candidate
+    offered to the caller (`identity.phone_candidate`); None when the code is not in the DB."""
     try:
         res = rt.tools.run(
             state, rt, "find_customer", {"account_code": code}, reason="account_code", apply=False
@@ -387,10 +387,9 @@ def _lookup_by_code(state: Any, rt: Any, s: Any, code: str):
     if not res.get("success"):
         rt.tracer.emit("decision", intent="account_code", action="not_found", value=code)
         return None
-    state.identity.account_code_mode = False
     addresses = res.get("addresses") or []
     primary = next((a for a in addresses if a.get("is_primary")), addresses[0] if addresses else {})
-    s.identity.phone_candidate = {
+    state.identity.phone_candidate = {
         "customer_id": res.get("customer_id"),
         "name": res.get("name"),
         "address": primary.get("full_address"),
@@ -400,6 +399,40 @@ def _lookup_by_code(state: Any, rt: Any, s: Any, code: str):
         "apartment": primary.get("apartment_number"),
     }
     rt.tracer.emit("decision", intent="account_code", action="found", value=code)
+    return state.identity.phone_candidate
+
+
+def city_outside_zone(text: str | None) -> bool:
+    """A city outside the service area named as a city (Vilnius, Kaunas…), not Šiauliai.
+    „Vilniaus gatvė" is a street in Šiauliai: a city word followed by a street marker is a
+    street name."""
+    import re
+
+    low = (text or "").lower()
+    named = any(
+        re.search(c + r"\w*", low) and not re.search(c + r"\w*\s+(g\.|g\b|gatv)", low)
+        for c in vocab("big_city_stems")
+        if c in low
+    )
+    return named and not any(c in low for c in vocab("served_city_stems"))
+
+
+def unserved_city(text: str | None) -> str | None:
+    """The city outside the service area the caller named („Vilnius"), or None."""
+    from ...contract.locale import vocab_map
+
+    if not city_outside_zone(text):
+        return None
+    low = (text or "").lower()
+    return next((name for stem, name in vocab_map("big_city_names").items() if stem in low), None)
+
+
+def _lookup_by_code(state: Any, rt: Any, s: Any, code: str):
+    """find_customer(account_code) -> candidate + the aloud address offer, or
+    None when the code is not in the DB."""
+    if find_by_code(state, rt, code) is None:
+        return None
+    state.identity.account_code_mode = False
     # A-3 transparency (Andrius 2026-09-07): the agent SAYS which code it
     # heard — the caller hears our action and catches a mistake before we
     # move on. The code path is always scripted (never the narrator's whim);
@@ -574,19 +607,7 @@ def _account_code_rung(state: Any, rt: Any, s: Any, user_input: str | None):
     # 1) City outside the service area — AT ONCE, only once. IMPORTANT:
     # „Vilniaus GATVĖ" is a street in Šiauliai, not a city — a city word followed
     # by a street marker is a STREET name (a live test break).
-    import re as _re
-
-    low = user_input.lower()
-    _city_mention = any(
-        _re.search(c + r"\w*", low) and not _re.search(c + r"\w*\s+(g\.|g\b|gatv)", low)
-        for c in vocab("big_city_stems")
-        if c in low
-    )
-    if (
-        _city_mention
-        and not any(c in low for c in vocab("served_city_stems"))
-        and not state.identity.city_not_served_said
-    ):
+    if city_outside_zone(user_input) and not state.identity.city_not_served_said:
         state.identity.city_not_served_said = True
         from ...decide.question import register as _q_register
 

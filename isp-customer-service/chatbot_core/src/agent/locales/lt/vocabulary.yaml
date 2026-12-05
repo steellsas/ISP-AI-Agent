@@ -1185,6 +1185,16 @@ big_city_stems:
   - "panevez"
   - "alyt"
   - "marijampol"
+# The city each stem above names, for saying it back („Vilniuje paslaugų neteikiame").
+big_city_names:
+  vilni: "Vilnius"
+  kaun: "Kaunas"
+  klaipėd: "Klaipėda"
+  klaiped: "Klaipėda"
+  panevėž: "Panevėžys"
+  panevez: "Panevėžys"
+  alyt: "Alytus"
+  marijampol: "Marijampolė"
 
 # --- agent/perceive/side_topic.py ------------------------------------------------
 
@@ -1296,6 +1306,12 @@ street_question_words: ["gatv"]
 # Account-code mode: the caller has no code / is not a customer.
 no_account_code: ["neturiu", "nėra jokio", "nera jokio", "nežinau kodo", "nezinau kodo", "nesu klientas", "nesu abonent"]
 account_code_words: ["kod"]
+# Words that start like the code word but are not about it („kodėl").
+account_code_not_words: ["kodėl", "kodel"]
+# A bare no to the code question: the caller cannot give it.
+no_account_code_words: ["ne"]
+# The caller is looking for the code: it is asked again, never taken as no code.
+account_code_wait: ["palauk", "ieškau", "ieskau", "tuoj", "sekund", "minut", "pažiūrės", "paziures"]
 # Clarifying phase: the last question asked for a surname.
 surname_words: ["pavard"]
 # A question echoing a concrete address: a digit plus one of these.
