@@ -1326,7 +1326,6 @@ offer_more_markers: ["ar dar", "kitų klausim", "kitu klausim", "kokių nors kla
 # --- agent/perceive/evidence.py, decide/rules/ticket.py, decide/rules/head.py ---
 
 # Confirming a volunteered, conclusion-changing fact ("taip, tikrai").
-fact_confirm_yes: ["taip", "tikrai", "jo", "aha", "sakiau"]
 # The ticket cancel is confirmed ("Registruoti, ar tikrai nereikia?" -> "nereikia").
 ticket_cancel_confirmed: ["neregistruok", "nereikia", "atšauk", "atsauk", "nenoriu"]
 # "Gerai, aš paskambinsiu vėliau" mid ticket dialogue — a callback wish, not a contact answer.

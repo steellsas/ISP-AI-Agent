@@ -123,6 +123,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             return _escalate(state, rt, state.case.fault, why=why)
         step = _current(state)
         if step is not None:
+            if _asks_the_caller(step) and _held_for_contradiction(state, rt):
+                return None
             # The facts this turn's words established belong to THIS turn's decision. Live
             # 2026-09-30: the caller said „Nenoriu" to the temporary line, `bridge_agreed=no`
             # was written by `_absorb` — and the step was still chosen against the snapshot
@@ -133,6 +135,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         # the turn, and escalating here hijacked it (full eval: four inform scenarios).
         return None
     move = next_move(facts, unavailable=ledger.unavailable(state))
+    if _poses_a_question(state, move) and _held_for_contradiction(state, rt):
+        return None
     # A question the caller has been asked twice (the second time in other words) and still
     # not answered is not a question to ask a third time. What happens instead is the CARD's
     # to say: `assume` carries the call forward with the value it names — a hung router is
@@ -176,6 +180,35 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             else _escalate(state, rt, move.fault, why="telefonu_nepataisoma")
         )
     return _escalate(state, rt, move.fault)
+
+
+def _asks_the_caller(call: Any) -> bool:
+    """Is this step a question or an instruction to the caller (not an engine action)?"""
+    spec = catalog.module(call.module)
+    return spec is not None and spec.kind in ("ask", "instruct")
+
+
+def _poses_a_question(state: Any, move: Any) -> bool:
+    """Would this move ask the caller something, or start a fix that does?"""
+    if move.kind == "learn":
+        return move.source.kind != "probe"
+    return move.kind == "solve" and move.fault not in state.case.spent
+
+
+def _held_for_contradiction(state: Any, rt: Any) -> bool:
+    """A contradiction waits for its confirm question (D-05): the Case asks and instructs
+    nothing this turn, the reply layer asks it. The standing question's marks are taken back,
+    so the answer is not read as an answer to the step."""
+    from .reply import askable_contradiction
+
+    if askable_contradiction(state, rt) is None:
+        return False
+    state.case.step_said, state.case.guide_said = -1, -1
+    state.case.awaiting = None
+    state.diagnosis.pending_evidence_key = None
+    state.dialog.awaiting = None
+    rt.tracer.emit("case", move="hold", why="contradiction")
+    return True
 
 
 # Facts that mean someone else owns the turn: there is nothing to diagnose, only news to
@@ -747,6 +780,8 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
     caller's word replaces the assumption. Read with the card's own answer words."""
     if not state.case.assumed or state.case.fault is None or not state.dialog.last_heard:
         return
+    if state.turn.contradiction_answer:
+        return
     from ...evidence import read_pending_answer, spec_for
 
     client = (spec_for(state.case.fault) or {}).get("client") or {}
@@ -961,6 +996,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             "case", move="guide_wait", at=state.case.guide_step, said=state.case.guide_said
         )
         return "waiting"
+    if state.turn.contradiction_answer:
+        return "waiting"  # these words answered the contradiction question, not the step
     if state.turn.ident_answer:
         # This utterance answered an IDENTIFICATION question („Taip, kitas šeimos nario
         # vardu"): it is not the answer to the Case's step (N2, live 2026-10-09: read as
@@ -1890,7 +1927,7 @@ def _bare_acknowledgement(state: Any) -> bool:
 
 def _just_acknowledged(state: Any) -> bool:
     """Was the caller's turn a plain acknowledgement of an instruction we already gave?"""
-    if state.case.delivered != state.case.step:
+    if state.case.delivered != state.case.step or state.turn.contradiction_answer:
         return False
     from ...perceive.detectors import detect_turn_intent
 

@@ -19,6 +19,7 @@
 | T10 | Architektūros ir sprendimų dokumentai po T09 | retro | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
 | T11 | LLM ir tiketo skylės | retro | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
+| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
 | T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | vykdoma | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
