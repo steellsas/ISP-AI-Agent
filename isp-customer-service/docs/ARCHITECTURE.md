@@ -225,13 +225,26 @@ read the reply to the phase's own question
 read before the answer kind: an account code („AB-10104"; bare digits only after the code
    question) → find_customer → „Išgirdau kodą A B 1 0 1 0 4. Radau adresą — ar skambinate dėl …?"
    (`code_offer`; its digits are never a house number) │ not in the database → said back
-   (`code_miss`), after `account_code_miss_max` → `not_client` │ a city we do not serve
+   (`code_miss`), after `account_code_miss_max` → `not_client`, or `nothing_found` when the
+   address path is spent (`identify.address_spent`) │ a city we do not serve
    (`big_city_stems` without a street marker) → `city_not_served` at once, this turn's address
    reading dropped („Vilnius" is never Vilniaus g.)
 the account code is asked (`ask_code`) after `ident_code_after_stale` answers with nothing new
    while no registry street and no phone offer is left, or when the caller stays with the city
-   we do not serve; „neturiu kodo" → the address card's step if a part is held, else `not_client`
-   │ „taip" or the code talked about → asked again in other words │ an address → the address way
+   we do not serve; „neturiu kodo" → the address card's step if a part is held (when the
+   address path is spent: `nothing_found`), else `not_client` │ „taip" or the code
+   talked about → asked again in other words │ an address → the address way
+the whole address is asked again (`address_again`, once a call) after `ident_retry_after_stale`
+   turns in a row in which the caller gave address parts and nothing new came of them („99",
+   „99"; „nežinau" does not count). Compared with what was held when it was asked: the same
+   address (a city added to the street held is the same), or „tas pats" said as words, never
+   „ne tas pats" (`ident_same_address`) → `ask_code` led by `address_same`
+   („Išgirdau tą patį — tokio adreso neradau. …") │ another address → the registry again │
+   „ne" → `ask_code` │ a question / refusal → explained, asked again │ a bare yes, a name, a fact
+   out of turn → asked in other words, at most `ident_address_again_asks_max` times, then the
+   code │ a code, a city we do not serve, a goodbye → their own paths. After it, parts that lead
+   nowhere again, or „nežinau" to the code, → the code once more, then `nothing_found`. The code
+   asked this way marks the address path spent until something new is heard
    ▼
 resolve_address(apply=False) with every part heard (no street and no locality: not asked) ─► address card (per part: confirmed /
    found / heard / choices / not found / needed) ─► next step from the `resolution` statuses (§10):
@@ -247,7 +260,7 @@ resolve_address(apply=False) with every part heard (no street and no locality: n
 ```
 
 Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_offer`, `code_miss`,
-`city_not_served`, and from `identify/card.py`
+`city_not_served`, `address_again`, and from `identify/card.py`
 `address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
 `locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
 `choose_street`, `ask_house`, `house_elsewhere`, `house_again`, `ask_apartment`,
@@ -257,12 +270,13 @@ Progress (a part added, changed or surer) resets `identify.stale_turns`; a parti
 ends the call. The phase gives up on a goodbye, a second refusal in the caller's own words, or
 `ident_no_progress_max` turns with nothing new. A refusal read only by the LLM reader is explained
 but not counted; a yes read only by it commits nothing (a pending phone offer is asked again).
-The call then ends with one of three phrases:
+The call then ends with one of these phrases:
 
 | Give-up | Phrase | Record |
 |---|---|---|
 | an address part heard, not refused, caller ID known | `identification.phase.give_up` | `unidentified_reason=callback_requested`, review (variant A; not a ticket, D-14) |
 | an address part heard, not refused, no caller ID | `identification.phase.give_up_no_number` | derived as in §3 |
+| the address asked again and not found, and no code (none, not found, or asked enough) — `nothing_found` | `identification.phase.give_up_nothing_found` („Nei adreso, nei abonento kodo rasti negaliu…"); no caller ID: `…_no_number` | `callback_requested` as above; no caller ID: derived as in §3 |
 | nothing heard, or the caller refused | `identification.no_location_goodbye` | derived as in §3 |
 | no account code and nothing to find, or the code not found `account_code_miss_max` times | `identification.not_client_goodbye` | derived as in §3 (no callback) |
 

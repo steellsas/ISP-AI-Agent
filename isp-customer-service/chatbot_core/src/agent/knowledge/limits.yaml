@@ -29,6 +29,8 @@ ident_repeat_heard_min_words: 3     # D-23: an unread answer this long is said b
 ident_choices_max: 3                # D-23: closest served localities offered when the locality was not understood
 ident_code_after_stale: 3           # D-23: turns in a row with nothing new before the identify phase asks for the account code
 ident_code_asks_max: 2              # D-23: asks of the account code the phase starts on its own (a turn with nothing new, a city we do not serve)
+ident_retry_after_stale: 2          # D-23: turns in a row the caller gave address parts that led nowhere before the whole address is asked again (once)
+ident_address_again_asks_max: 2     # D-23: asks of the whole-address-again question when the answer is no address (a yes, a name, „nežinau")
 account_code_grace_turns: 2         # non-code turns before code mode quietly switches off
 reopen_confirm_max_asks: 2          # unclear answers to the address-change confirm before dropping it
 address_confirm_max_asks: 3         # unclear answers to „Ar teisingai supratau — <adresas>?" before the account code is offered

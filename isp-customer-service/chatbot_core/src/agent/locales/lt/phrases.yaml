@@ -252,6 +252,11 @@ identification:
     answer_question: "Adreso reikia, kad rasčiau jūsų sutartį ir patikrinčiau ryšį. {ask}"
     give_up: "Jūsų sutarties kol kas neradau. Užsirašiau jūsų numerį, adresą, kaip jį išgirdau, ir problemą — kolega jums paskambins ir padės. Geros dienos!"
     give_up_no_number: "Jūsų sutarties kol kas neradau, o jūsų numeris man nerodomas, todėl paskambinti negalėsime. Paskambinkite, prašau, dar kartą — padėsiu. Geros dienos!"
+    address_again: "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį."
+    address_again_2: "Pabandykime dar kartą nuo pradžių — koks visas adresas: vietovė, gatvė ir namo numeris?"
+    address_same: "Išgirdau tą patį — tokio adreso neradau. {ask}"
+    give_up_nothing_found: "Nei adreso, nei abonento kodo rasti negaliu. Užrašiau jūsų numerį ir ką išgirdau — kolega jums perskambins. Geros dienos!"
+    give_up_nothing_found_no_number: "Nei adreso, nei abonento kodo rasti negaliu, o jūsų numeris man nerodomas, todėl perskambinti negalėsime. Paskambinkite, prašau, dar kartą, kai turėsite sąskaitą su abonento kodu. Geros dienos!"
 
 pack:
   crc_errors:
