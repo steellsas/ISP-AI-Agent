@@ -51,6 +51,9 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 - **A marker that ends the call or acts is tested against its opposite.** A vocabulary marker
   („neturiu“, „iš kurio“) is tested with a sentence that contains it and means otherwise
   („neturiu dabar, palaukit“).
+- **A vocabulary or matching change is checked both ways.** List what the old and the new matcher
+  catch on prefixed and inflected forms and on questions starting with the same words; every lost
+  or new hit is intended and tested.
 - **Code = mechanics, files = behaviour.** Cards, modules, equipment and phrases are YAML.
 - **Prompt changes** are proposed with what and why, agreed with the owner, then logged in
   `docs/review/PROMPTAI.md`.
