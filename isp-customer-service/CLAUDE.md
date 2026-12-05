@@ -47,13 +47,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 - **A new engine question lists its answers.** Before building it, list every answer kind the
   dialogue already handles (yes, no, new value, question, refusal, farewell, hang-up, an answer
   to another question or a fact given out of turn, a name or role where a value is expected) and
-  test each one plus the turn after it.
-- **A marker that ends the call or acts is tested against its opposite.** A vocabulary marker
-  („neturiu“, „iš kurio“) is tested with a sentence that contains it and means otherwise
-  („neturiu dabar, palaukit“).
-- **A vocabulary or matching change is checked both ways.** List what the old and the new matcher
-  catch on prefixed and inflected forms and on questions starting with the same words; every lost
-  or new hit is intended and tested.
+  test each one plus the turn after it. Tests go through `stage.plan`; every open state the
+  question creates has a named asker and closer.
 - **Code = mechanics, files = behaviour.** Cards, modules, equipment and phrases are YAML.
 - **Prompt changes** are proposed with what and why, agreed with the owner, then logged in
   `docs/review/PROMPTAI.md`.
