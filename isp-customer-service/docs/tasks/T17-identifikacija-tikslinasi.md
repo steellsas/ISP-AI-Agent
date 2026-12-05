@@ -33,6 +33,10 @@ Andriaus norima identifikacijos eiga (T14 sesijoje, 2026-12-04): klientas diktuo
 - „Tas pats“ lyginama su tuo, kas laikyta klausimo metu (`asked.held`): pakartota gatvė percepcijoje
   tampa „heard“, todėl ėjimo progresas ją laikytų nauja.
 - Po pakartotinio klausimo „nežinau“ į kodo klausimą – kodo klausiama dar kartą, tada D pabaiga.
+- Po `/code-review high` (Andrius: „taisyk visus 7“): „tas pats“ – tik kaip atskiri žodžiai ir ne po „ne“;
+  miestas, pridėtas prie tos pačios gatvės, – tas pats adresas (be gatvės – nauja informacija); D pabaiga
+  (kodo nėra / nerastas) – tik kai adreso kelias išsemtas (`address_spent`: kodo klausta dėl to ir nieko naujo
+  neatsirado), kitaip kaip T14 (`not_client` arba kita adreso dalis). Du testai pataisyti, 5 nauji.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

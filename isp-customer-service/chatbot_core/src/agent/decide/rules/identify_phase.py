@@ -81,6 +81,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     idf.stale_turns = 0 if progressed else idf.stale_turns + 1
     if progressed:
         idf.fruitless_values = 0
+        idf.address_spent = False
     elif answer["kind"] == "value" or answer.get("value"):
         idf.fruitless_values += 1
     rt.tracer.emit(
@@ -530,7 +531,7 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
         idf.code_misses += 1
         if idf.code_misses > limits.get("account_code_miss_max"):
             # An address was heard and not found either: say so and leave a callback request.
-            return "nothing_found" if _address_heard(state) else "not_client"
+            return "nothing_found" if idf.address_spent else "not_client"
         return Step(
             "code_miss",
             vars={"code": code},
@@ -549,7 +550,7 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
             # „Neturiu dabar, palaukit": the caller is looking for it — asked again.
             return _code_ask()
         if no_code and not place:
-            if _address_heard(state) and idf.address_again_done:
+            if idf.address_spent:
                 return "nothing_found"  # the address was asked again and is not found either
             if _address_heard(state):
                 return None  # no code, but an address is being built: its next part is asked
@@ -618,11 +619,11 @@ def _again_step(state: Any, answer: dict, text: str, progressed: bool) -> Step |
         # Compared with what was held when the question was asked: a street said again is
         # read as heard, so the turn's own progress would call the same street new.
         held = (idf.asked or {}).get("held")
-        if _gained(held, _snapshot(state)) if held else progressed:
+        if _another_address(held, _snapshot(state)) if held else progressed:
             return None  # another address: the registry's answer leads on
         if kind in ("question", "refusal"):
             return _again_ask()
-        if _has_marker(text, vocab("ident_same_address")) or kind == "value" or answer.get("value"):
+        if _says_same(text) or kind == "value" or answer.get("value"):
             return _code_or_end(state, same=True)
         if kind == "no":
             return _code_or_end(state)
@@ -632,11 +633,39 @@ def _again_step(state: Any, answer: dict, text: str, progressed: bool) -> Step |
         return _code_or_end(state)
     if progressed or not _address_heard(state):
         return None
-    if idf.address_again_done and asked in _CODE_STEPS and kind == "none":
+    if idf.address_spent and asked in _CODE_STEPS and kind == "none":
         return _code_or_end(state)  # after the retry the code is the last path left
     if idf.fruitless_values < limits.get("ident_retry_after_stale"):
         return None
     return _code_or_end(state) if idf.address_again_done else _again_ask()
+
+
+def _another_address(held: list, now: tuple) -> bool:
+    """The answer names another address than the one held when it was asked: a part held
+    then has another value, a street, house or flat is added, or the registry found the
+    customer. A city added to the street held then is the same address; a city where no
+    street was held is news (the registry can look in it)."""
+    street_held = bool(held[PARTS.index("street")][0])
+    for part, (v0, _), (v1, _) in zip(PARTS, held[:-1], now[:-1], strict=True):
+        if v1 and v1 != v0 and (v0 or part != "city" or not street_held):
+            return True
+    return bool(now[-1] and now[-1] != held[-1])
+
+
+def _says_same(text: str) -> bool:
+    """„Tas pats", „jau sakiau" said as words — never „ne tas pats" nor inside other words."""
+    from ...evidence import _fold
+
+    tokens = [t.strip(".,!?…—-") for t in _fold(text).split()]
+    for marker in vocab("ident_same_address"):
+        words = _fold(marker).split()
+        for i in range(len(tokens) - len(words) + 1):
+            if tokens[i : i + len(words)] == words and (i == 0 or tokens[i - 1] not in _NOT):
+                return True
+    return False
+
+
+_NOT = ("ne", "nebe")
 
 
 def _again_ask() -> Step:
@@ -652,7 +681,7 @@ def _code_or_end(state: Any, same: bool = False) -> Step | str:
         return "nothing_found"
     return Step(
         "ask_code",
-        vars={"lead": "same"} if same else {},
+        vars={"lead": "same", "spent": True} if same else {"spent": True},
         goal=(
             "The same address again, not found: say so and ask the account code."
             if same
@@ -866,6 +895,8 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         idf.fruitless_values = 0
     if step.kind == "address_again":
         idf.address_again_done = True
+    if step.vars.get("spent"):
+        idf.address_spent = True
     words = _words(step, n)
     if answer["kind"] == "refusal":
         words = phrase("identification.phase.why_address", ask=words)
@@ -938,6 +969,7 @@ def _words(step: Step, n: int) -> str:
         keys = _LADDER_WORDS[step.kind]
         vars_ = dict(step.vars)
         lead = vars_.pop("lead", None)
+        vars_.pop("spent", None)
         if "code" in vars_:
             from .identification import _speak_code
 

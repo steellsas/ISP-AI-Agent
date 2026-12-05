@@ -7,6 +7,8 @@ the contact record asks for a callback (variant A). Every answer kind to `addres
 the turn after it.
 """
 
+import json
+
 import pytest
 from agent.contract.locale import phrase
 
@@ -75,7 +77,7 @@ def test_not_knowing_the_street_is_no_reason_to_ask_it_again(call):
     for _ in range(3):
         c.say("Nežinau")
     assert c.rule == "identify.ask_code"
-    assert "address_again" not in c.rules
+    assert "identify.address_again" not in c.rules
 
 
 # --- the same address: said back, then the code, then the honest end ---------------------------
@@ -90,6 +92,29 @@ def test_same_address_is_said_back_and_the_code_asked(call):
 def test_same_in_words_is_the_same_address(call):
     c = _at_again(call)
     assert c.say("Tas pats, jau sakiau") == SAME
+
+
+def test_not_the_same_is_never_the_same_address(call):
+    c = _at_again(call)
+    assert c.say("Ne, ne tas pats") == phrase("identification.account_code_ask")
+    assert "tokio adreso neradau" not in c.replies[-1]
+
+
+def test_same_inside_other_words_is_not_the_same_address(call):
+    c = _at_again(call)
+    assert c.say("Kita patikra buvo vakar") == AGAIN_2
+
+
+def test_city_added_to_the_same_street_is_the_same_address():
+    from agent.decide.rules.identify_phase import _another_address
+
+    held = [[None, 0], ["Saulės g.", 1], ["5", 1], [None, 0], None]
+    same_with_city = (("Šiauliai", 2), ("Saulės g.", 1), ("5", 1), (None, 0), None)
+    assert not _another_address(held, same_with_city)
+    other_house = (("Šiauliai", 2), ("Saulės g.", 1), ("7", 1), (None, 0), None)
+    assert _another_address(held, other_house)
+    no_street = [[None, 0], [None, 0], ["5", 1], [None, 0], None]
+    assert _another_address(no_street, (("Šiauliai", 2), (None, 0), ("5", 1), (None, 0), None))
 
 
 def test_yes_it_is_the_same_is_the_same_address(call):
@@ -137,6 +162,33 @@ def test_not_knowing_the_code_after_the_retry_asks_it_once_more_then_ends(call):
     assert c.rule == "identify.ask_code"
     c.say("Nežinau")
     _ends_with_callback(c)
+
+
+def test_code_misses_without_the_retry_end_as_before(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Dainų gatvė")
+    assert c.rule == "identify.ask_house"
+    for code in ("AB-99999", "AB-99998"):
+        c.say(code)
+        assert c.rule == "identify.code_miss"
+    c.say("AB-99997")
+    assert c.rule == "identify.give_up.not_client"
+
+
+def test_no_code_while_a_new_address_is_built_after_the_retry_asks_its_next_part(call):
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Saulės gatvė 5")
+    c.say("Saulės gatvė 5")
+    assert c.say("Saulės gatvė 5") == AGAIN
+    c.say("Šiauliai")  # a locality where none was held: the registry looks in it
+    assert c.rule == "identify.ask_street"
+    for _ in range(3):
+        c.say("Nežinau")
+    assert c.rule == "identify.ask_code"
+    c.say("Neturiu kodo")
+    assert c.rule == "identify.ask_street"
 
 
 def test_without_a_number_the_end_says_no_callback_is_possible(call):
@@ -218,6 +270,8 @@ def test_hang_up_leaves_the_heard_address_on_the_record(call):
     record = c.record()
     assert record["customer_id"] is None
     assert record["outcome"] == "unidentified"
+    heard = json.loads(record["summary"])["identifikacija_nepavyko"]
+    assert (heard["gatve"], heard["namas"]) == ("Dainų g.", "99")
 
 
 def test_fact_out_of_turn_asks_the_address_again_then_the_code(call):

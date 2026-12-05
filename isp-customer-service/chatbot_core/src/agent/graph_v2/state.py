@@ -759,6 +759,9 @@ class IdentifyState(BaseModel):
     fruitless_values: int = 0
     # The whole address was asked again (once per call).
     address_again_done: bool = False
+    # The address path is spent: the code was asked because the address led nowhere, and
+    # nothing new came of it since. Only then does a missing code end the call.
+    address_spent: bool = False
 
 
 class GraphState(BaseModel):
