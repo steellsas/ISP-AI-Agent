@@ -1,5 +1,5 @@
-"""A FAQ answer is for a question about the topic, not for a word that was only said: „Nežinau,
-aš nesu technikė" got the technician answer."""
+"""A FAQ answer is for a question about the topic, not for a word that was only said, such as
+what the caller calls themselves („Nežinau, aš nesu technikė")."""
 
 import pytest
 
@@ -26,6 +26,16 @@ def _topics(said):
         "Aš technikas nesu",
         "Aš nesu meistras",
         "Nesu aš meistrė, nežinau",
+        "Aš ne technikė",
+        "Aš tai ne technikas",
+        "Aš gi ne meistras",
+        "Aš juk ne technikas",
+        "Aš pats ne technikas",
+        "Nesu koks nors technikas",
+        "Aš nesu kompiuterių meistras",
+        "Technikas aš nesu",
+        "Aš meistras tai nesu",
+        "Aš esu technikas",
         "Buitinė technika veikia",
         "Sumaišiau laidus",
         "Paskolinau routerį kaimynui",
@@ -46,6 +56,17 @@ def test_a_mention_is_not_a_question(said):
         ("Nesu technikė, ar atvažiuos meistras?", "technician"),
         ("Kodėl neatvažiuoja?", "technician"),
         ("Ar atvažiuos meistras, esu namie", "technician"),
+        ("Kai namie esu meistras gali ateiti", "technician"),
+        ("Ar aš nesu vizito sąraše?", "technician"),
+        ("Kada atvyks technikė?", "technician"),
+        ("Ar skambinsit technikams?", "technician"),
+        ("Kiek sukainuos?", "price"),
+        ("Ar nieko nekainuos?", "price"),
+        ("Ar reikės užmokėti?", "price"),
+        ("Ar galiu nemokėti?", "price"),
+        ("Ar aš neskolingas?", "debt_amount"),
+        ("Kiek užsiskolinau?", "debt_amount"),
+        ("Ar neilgai?", "duration"),
         ("Kiek aš esu skolingas?", "debt_amount"),
         ("Kokia suma?", "debt_amount"),
         ("Koks įsiskolinimas?", "debt_amount"),
@@ -85,6 +106,13 @@ def test_the_self_description_is_no_side_topic_and_the_next_question_is(make_sta
         ("Gerai, pabandom, nors aš ne technikas", "try"),
         ("Buitinė technika veikia", None),
         ("Noriu techniko", "technician"),
+        ("Geriau techniką", "technician"),
+        ("Tegul ateina technikė", "technician"),
+        ("Kai namie esu meistras gali ateiti", "technician"),
+        ("Aš tai ne technikas", None),
+        ("Aš nesu kompiuterių meistras", None),
+        ("Technikas aš nesu", None),
+        ("Aš ne technikė", None),
         ("Aš ne technikas, registruokite meistrą", "technician"),
     ],
 )

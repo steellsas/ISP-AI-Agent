@@ -65,7 +65,13 @@ def describes_caller(text: str, at: int) -> bool:
         return "|".join(re.escape(_fold(w)) for w in words)
 
     before, after = _fold(text[:at]), _fold(text[at:])
-    fillers = any_of(vocab("self_description_fillers"))
-    leads = rf"(?<!\w)(?:{any_of(vocab('self_description_before'))}) +(?:(?:{fillers}) +)*$"
-    trails = rf"\w+ +(?:{any_of(vocab('self_description_after'))}) *(?:$|[.,!?…])"
+    if not re.match(rf"\W*(?:{any_of(vocab('self_description_nouns'))})", after):
+        return False
+    gap = rf" +(?:(?:{any_of(vocab('self_description_fillers'))}) +)*"
+    marks = "|".join(
+        gap.join(re.escape(w) for w in _fold(mark).split())
+        for mark in vocab("self_description_before")
+    )
+    leads = rf"(?<!\w)(?:{marks}){gap}$"
+    trails = rf"\W*\w+{gap}(?:{any_of(vocab('self_description_after'))}) *(?:$|[.,!?…])"
     return bool(re.search(leads, before) or re.match(trails, after))

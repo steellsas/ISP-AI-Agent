@@ -32,6 +32,13 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius C2): `faq.match` (`chatbot
 - Savęs apibūdinimo žodžiai – `vocabulary.yaml::self_description_*`; temoje įjungia
   `faq.yaml::skip_self_description` (naujas `FaqEntry` laukas). Skyrybos ženklas nutraukia ryšį:
   „aš nesu namie, kada atvažiuos meistras?“ lieka klausimas.
+- 2026-12-05, po `/code-review high` (patvirtinta taisyti 1–5): pridėtos priešdėlinės klausimų
+  formos („sukainuos“, „užmokėti“, „neskolingas“, „užsiskolinau“, „neilgai“); „technikė“,
+  „technikams“ grąžintos, „techniką“ pasirinkime tikrinama tik su diakritiku
+  (`technician_choice_tech_exact`); savęs apibūdinimas – tik asmens žodžiui
+  (`self_description_nouns`), tarp žodžių leidžiami įterpiniai; vietoj „esu“ – „aš esu“
+  (sąmoningai: „Esu technikas“ be „aš“ nebėra savęs apibūdinimas, kad „namie esu meistras gali
+  ateiti“ liktų paminėjimas apie meistrą).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
