@@ -375,6 +375,47 @@ class TestConfigPage:
         runtime_config.load_persisted()
         assert os.environ["SIMULATE_BRIDGE"] == "on"
 
+    def test_phase_flag_on_the_page_applies_at_once(self, client, monkeypatch):
+        """D-23: the flag is on the page; a change reaches the engine's next turn."""
+        import os
+
+        from agent.identify import phase_owned
+        from app import runtime_config
+
+        monkeypatch.setattr(runtime_config, "_source", {})
+        # setenv first: delenv of an absent name records nothing to restore, and the page's
+        # change would leak into the next tests.
+        monkeypatch.setenv("PHASE_OWNED", "off")
+        monkeypatch.delenv("PHASE_OWNED")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["PHASE_OWNED"]["value"] == "off"
+        assert items["PHASE_OWNED"]["source"] == "default"
+        client.put("/admin/config", json={"PHASE_OWNED": "identify"})
+        assert phase_owned("identify")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["PHASE_OWNED"]["source"] == "config"
+        assert os.environ["PHASE_OWNED"] == "identify"
+
+    def test_phase_flag_from_the_environment_wins_at_start(self, client, monkeypatch):
+        """Env > saved page value > off: the saved override is not applied over the env."""
+        import os
+
+        from app import runtime_config
+
+        self.persist.write_text('{"PHASE_OWNED": "identify"}', encoding="utf-8")
+        monkeypatch.setattr(runtime_config, "_source", {})
+        monkeypatch.setenv("PHASE_OWNED", "off")
+        runtime_config.load_persisted()
+        assert os.environ["PHASE_OWNED"] == "off"
+        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
+        assert item["source"] == "env"
+
+        monkeypatch.delenv("PHASE_OWNED")
+        runtime_config.load_persisted()
+        assert os.environ["PHASE_OWNED"] == "identify"
+        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
+        assert item["source"] == "config"
+
 
 class TestSimulatePlug:
     """DEMO plug button (2026-08-12): the tester plays the caller's hands —

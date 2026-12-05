@@ -13,10 +13,14 @@ Run numbers are the `#` column of `list` (1 = oldest); negative numbers count fr
 Every command takes `--file PATH` (default: `logs/eval/history.jsonl`). Standard library only,
 no LLM, no agent imports — safe to run anywhere.
 
+The path a run took (D-23: `PHASE_OWNED`, `off` or `identify`) is `versions.flags.phase_owned`;
+`list` shows it and `diff` warns when the two runs took different paths. Older lines have no
+path (`-`).
+
 Line format (`schema` 1):
     {"schema": 1, "ts": ISO-8601, "source": "run" | "import:<file name>",
      "versions": call_versions() | {"code": "unknown"},
-     "args": {"only", "runs", "voice", "no_db"},
+     "args": {"only", "runs", "voice", "no_db", "phase_owned"},
      "summary": {"scenarios", "runs", "results", "passed", "checks_pass", "checks_total",
                  "hard_fails", "exit_code"},
      "results": [{"id", "run", "known_bug", "pass", "checks": {name: bool}}]}
@@ -188,12 +192,19 @@ def _short(value: Any) -> str:
     return "-" if value in (None, "") else str(value)
 
 
+def path_of(rec: dict) -> str | None:
+    """The path the run took (`off` / `identify`); None for lines written before it was
+    recorded."""
+    flags = (rec.get("versions") or {}).get("flags") or {}
+    return flags.get("phase_owned")
+
+
 # --- Commands ------------------------------------------------------------------------
 def cmd_list(records: list[dict], n: int) -> None:
     shown = list(enumerate(records, 1))[-n:] if n > 0 else list(enumerate(records, 1))
     print(
         f"{'#':>3}  {'when':<16}  {'source':<30} {'code':<14} {'knowledge':<10} "
-        f"{'prompts':<10} {'args':<22} {'passed':>9}  hard"
+        f"{'prompts':<10} {'path':<9} {'args':<22} {'passed':>9}  hard"
     )
     for i, rec in shown:
         v, a, s = rec.get("versions", {}), rec.get("args", {}), rec.get("summary", {})
@@ -204,7 +215,8 @@ def cmd_list(records: list[dict], n: int) -> None:
         print(
             f"{i:>3}  {rec.get('ts', '')[:16].replace('T', ' '):<16}  {_label(rec)[:30]:<30} "
             f"{_short(v.get('code')):<14} {_short(v.get('knowledge')):<10} "
-            f"{_short(v.get('prompts')):<10} {args[:22]:<22} {passed:>9}  {s.get('hard_fails', 0)}"
+            f"{_short(v.get('prompts')):<10} {_short(path_of(rec))[:9]:<9} {args[:22]:<22} "
+            f"{passed:>9}  {s.get('hard_fails', 0)}"
         )
     if not records:
         print("(no runs recorded)")
@@ -258,8 +270,14 @@ def _flatten(versions: dict, prefix: str = "") -> dict[str, Any]:
 def cmd_diff(records: list[dict], a: int, b: int) -> None:
     ia, ra = _pick(records, a)
     ib, rb = _pick(records, b)
-    print(f"A = #{ia} {ra.get('ts', '')[:16]} {_label(ra)}")
-    print(f"B = #{ib} {rb.get('ts', '')[:16]} {_label(rb)}")
+    pa, pb = path_of(ra), path_of(rb)
+    print(f"A = #{ia} {ra.get('ts', '')[:16]} {_label(ra)}  path={_short(pa)}")
+    print(f"B = #{ib} {rb.get('ts', '')[:16]} {_label(rb)}  path={_short(pb)}")
+    if pa != pb:
+        print(
+            f"WARNING: different paths (PHASE_OWNED {_short(pa)} -> {_short(pb)}): "
+            "a change below may be the path, not the code"
+        )
 
     va, vb = _flatten(ra.get("versions", {})), _flatten(rb.get("versions", {}))
     changed = [k for k in sorted(set(va) | set(vb)) if va.get(k) != vb.get(k)]

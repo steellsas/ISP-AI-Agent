@@ -10,10 +10,23 @@ from __future__ import annotations
 import os
 
 
-def phase_owned(phase: str) -> bool:
-    """`PHASE_OWNED` names the phases that own their goal (comma-separated, read per call)."""
+def _owned() -> list[str]:
+    """`PHASE_OWNED` names the phases that own their goal (comma-separated, read per call;
+    unset, empty or `off` = none). The config page sets it; a value in the process
+    environment at start wins over the page's saved one (`app/runtime_config.py`)."""
     raw = os.getenv("PHASE_OWNED", "")
-    return phase in {p.strip().lower() for p in raw.split(",") if p.strip()}
+    phases = [p.strip().lower() for p in raw.split(",") if p.strip()]
+    return [p for p in dict.fromkeys(phases) if p != "off"]
+
+
+def phase_owned(phase: str) -> bool:
+    return phase in _owned()
+
+
+def phase_owned_value() -> str:
+    """The path a call runs on, as traces and the eval history record it: `off` or the
+    owned phases (`identify`)."""
+    return ",".join(_owned()) or "off"
 
 
 def identify_owned(state) -> bool:

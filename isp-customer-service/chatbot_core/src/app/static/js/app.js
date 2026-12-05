@@ -225,7 +225,8 @@ async function loadConfig(){
   window._cfgLoaded = Object.fromEntries(items.map(it => [it.key, String(it.value)]));
   $("cfgServer").innerHTML = items.map(it =>
     `<div class="cfgRow"><label>${it.label}</label>`+
-    `<span class="scope">${it.scope==="immediate"?"iškart":"naujiems skambučiams"}</span>`+
+    `<span class="scope">${it.scope==="immediate"?"iškart":"naujiems skambučiams"}`+
+    `${it.source==="env"?" · iš aplinkos (env)":""}</span>`+
     `<select data-key="${it.key}">`+
     it.options.map(o=>`<option ${o===it.value?"selected":""}>${o}</option>`).join("")+
     `</select></div>`).join("");
