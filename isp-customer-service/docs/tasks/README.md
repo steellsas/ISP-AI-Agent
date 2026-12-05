@@ -21,6 +21,7 @@
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
 | T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
 | T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | peržiūra | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
+| T17 | Identifikacija tikslinasi: pakartoja adresą ir sąžiningai pasako, ko nerado | vykdoma | feat/identify-retry-and-honest-end | ISP-T17 identifikacija tikslinasi |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
