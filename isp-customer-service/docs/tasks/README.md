@@ -21,8 +21,8 @@
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
 | T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
 | T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | peržiūra | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
-| T15 | Vėliava config'e, eval įrašas ir identify ribos | retro | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
-| T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | peržiūra | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
+| T15 | Vėliava config'e, eval įrašas ir identify ribos | peržiūra | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
+| T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | retro | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
