@@ -3249,6 +3249,7 @@ def technician_choice(heard: str | None) -> str | None:
     it — a bare „taip" answers neither). When both are said, the later one counts — the caller
     talks their way to it."""
     from ...evidence import _fold
+    from ...faq import describes_caller
     from ...perceive.detectors import detect_refuse_or_ticket
 
     low = _fold(heard or "")
@@ -3256,9 +3257,10 @@ def technician_choice(heard: str | None) -> str | None:
         return None
     negation = tuple(_fold(n) for n in vocab("negation_prefixes"))
 
-    def last(marks: list[str]) -> int:
+    def last(marks: list[str], exact: tuple[str, ...] = ()) -> int:
         at = -1
         words = low.split()
+        written = (heard or "").lower().split()  # folding keeps the words aligned
         bare = [w.strip(".,!?…") for w in words]
         pos = 0
         for i, word in enumerate(words):
@@ -3267,12 +3269,13 @@ def technician_choice(heard: str | None) -> str | None:
             negated = bare[i].startswith(negation) or (
                 i and bare[i - 1].startswith(negation) and bare[i - 1] != "ne"
             )
-            if not negated and any(_fold(m) in word for m in marks):
+            hit = any(_fold(m) in word for m in marks) or any(m in written[i] for m in exact)
+            if hit and not negated and not describes_caller(low, pos):
                 at = pos
             pos += len(word)
         return at
 
-    tech = last(vocab("technician_choice_tech"))
+    tech = last(vocab("technician_choice_tech"), vocab("technician_choice_tech_exact"))
     if detect_refuse_or_ticket(heard) == "demand":
         tech = max(tech, 0)
     tries = max(last(vocab("technician_choice_try")), low.rfind("prie router"))
