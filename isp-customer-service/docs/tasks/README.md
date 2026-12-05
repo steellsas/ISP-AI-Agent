@@ -20,6 +20,7 @@
 | T11 | LLM ir tiketo skylės | retro | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
 | T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
+| T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | peržiūra | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
 | T15 | Vėliava config'e, eval įrašas ir identify ribos | vykdoma | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).

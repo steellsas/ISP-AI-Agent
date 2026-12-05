@@ -751,6 +751,10 @@ class IdentifyState(BaseModel):
     derived_city: str | None = None
     # The phase gave up: the contact record asks for a callback (variant A).
     gave_up: bool = False
+    # The address on offer came from the caller's account code, not from their number.
+    code_offer: bool = False
+    # Account codes heard that are not in the database.
+    code_misses: int = 0
 
 
 class GraphState(BaseModel):
