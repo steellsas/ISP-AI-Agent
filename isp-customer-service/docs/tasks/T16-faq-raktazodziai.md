@@ -39,6 +39,10 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius C2): `faq.match` (`chatbot
   (`self_description_nouns`), tarp žodžių leidžiami įterpiniai; vietoj „esu“ – „aš esu“
   (sąmoningai: „Esu technikas“ be „aš“ nebėra savęs apibūdinimas, kad „namie esu meistras gali
   ateiti“ liktų paminėjimas apie meistrą).
+- 2026-12-05: Andrius – eval `C2` šioje sesijoje neleisti (nepaleistas nė karto).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `0138e7a` užduoties failas, `c08b212` taisymas, `a75e657` peržiūros radiniai,
+  `9f5698e` įlietas `develop` (T13). Po įliejimo: 2826 testai žali, ruff švarus.
+- Liko: eval `C2` `--runs 3` su vėliava ir be jos nepaleistas – C2 žalumas nepatvirtintas
+  (patikrinti prieš M3 eval arba kartu su juo); push ir PR.
