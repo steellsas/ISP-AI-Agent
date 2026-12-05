@@ -198,7 +198,10 @@ speak prompt block, and the hang-up note.
 
 **A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`; unset = off).** The identify
 phase is the first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). It is
-policy row 3.5, ahead of the head guards and the old ladder.
+policy row 3.5, ahead of the head guards and the old ladder. The flag is on the config page
+(`app/runtime_config.py`, applies at once); a value in the process environment at start wins
+over the page's saved one (env > page > off). Every call's `versions.flags.phase_owned` says
+which path it took. The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
 
 - **Takes over** on the first caller turn with a known problem or any address part (city, street,
   house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
@@ -219,7 +222,31 @@ read the reply to the phase's own question
    address_confirm                                     yes → engine_resolve_from_slots → commit
    echoed parts not corrected in the answer            → confirmed
    ▼
-resolve_address(apply=False) with every part heard ─► address card (per part: confirmed /
+read before the answer kind: an account code („AB-10104"; bare digits only after the code
+   question) → find_customer → „Išgirdau kodą A B 1 0 1 0 4. Radau adresą — ar skambinate dėl …?"
+   (`code_offer`; its digits are never a house number) │ not in the database → said back
+   (`code_miss`), after `account_code_miss_max` → `not_client`, or `nothing_found` when the
+   address path is spent (`identify.address_spent`) │ a city we do not serve
+   (`big_city_stems` without a street marker) → `city_not_served` at once, this turn's address
+   reading dropped („Vilnius" is never Vilniaus g.)
+the account code is asked (`ask_code`) after `ident_code_after_stale` answers with nothing new
+   while no registry street and no phone offer is left, or when the caller stays with the city
+   we do not serve; „neturiu kodo" → the address card's step if a part is held (when the
+   address path is spent: `nothing_found`), else `not_client` │ „taip" or the code
+   talked about → asked again in other words │ an address → the address way
+the whole address is asked again (`address_again`, once a call) after `ident_retry_after_stale`
+   turns in a row in which the caller gave address parts and nothing new came of them („99",
+   „99"; „nežinau" does not count). Compared with what was held when it was asked: the same
+   address (a city added to the street held is the same), or „tas pats" said as words, never
+   „ne tas pats" (`ident_same_address`) → `ask_code` led by `address_same`
+   („Išgirdau tą patį — tokio adreso neradau. …") │ another address → the registry again │
+   „ne" → `ask_code` │ a question / refusal → explained, asked again │ a bare yes, a name, a fact
+   out of turn → asked in other words, at most `ident_address_again_asks_max` times, then the
+   code │ a code, a city we do not serve, a goodbye → their own paths. After it, parts that lead
+   nowhere again, or „nežinau" to the code, → the code once more, then `nothing_found`. The code
+   asked this way marks the address path spent until something new is heard
+   ▼
+resolve_address(apply=False) with every part heard (no street and no locality: not asked) ─► address card (per part: confirmed /
    found / heard / choices / not found / needed) ─► next step from the `resolution` statuses (§10):
    city ambiguous → which village / locality │ city not_found → closest served ones,
      none close → say what is served (`locality_unserved`)
@@ -232,7 +259,8 @@ resolve_address(apply=False) with every part heard ─► address card (per part
    („Petras, nuomininkas")
 ```
 
-Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, and from `identify/card.py`
+Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_offer`, `code_miss`,
+`city_not_served`, `address_again`, and from `identify/card.py`
 `address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
 `locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
 `choose_street`, `ask_house`, `house_elsewhere`, `house_again`, `ask_apartment`,
@@ -242,13 +270,15 @@ Progress (a part added, changed or surer) resets `identify.stale_turns`; a parti
 ends the call. The phase gives up on a goodbye, a second refusal in the caller's own words, or
 `ident_no_progress_max` turns with nothing new. A refusal read only by the LLM reader is explained
 but not counted; a yes read only by it commits nothing (a pending phone offer is asked again).
-The call then ends with one of three phrases:
+The call then ends with one of these phrases:
 
 | Give-up | Phrase | Record |
 |---|---|---|
 | an address part heard, not refused, caller ID known | `identification.phase.give_up` | `unidentified_reason=callback_requested`, review (variant A; not a ticket, D-14) |
 | an address part heard, not refused, no caller ID | `identification.phase.give_up_no_number` | derived as in §3 |
+| the address asked again and not found, and no code (none, not found, or asked enough) — `nothing_found` | `identification.phase.give_up_nothing_found` („Nei adreso, nei abonento kodo rasti negaliu…"); no caller ID: `…_no_number` | `callback_requested` as above; no caller ID: derived as in §3 |
 | nothing heard, or the caller refused | `identification.no_location_goodbye` | derived as in §3 |
+| no account code and nothing to find, or the code not found `account_code_miss_max` times | `identification.not_client_goodbye` | derived as in §3 (no callback) |
 
 The step goes out as a directive whose written words are also its `fallback`: the speaker sees
 only the address card and the goal (no case, no knowledge base — `_kb_answer` is off before
@@ -516,6 +546,9 @@ caller model in `eval/fuzz.py`.
 
 **Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
 
+- a `city` read by `ident_reader` is ignored when the slot already holds a value the registry
+  found (`llm_part_ignored`); the served-area check reads only the caller's words (rules), so a
+  city only the model heard is not checked (T14: left for M3 / intake);
 - parts echoed in the last question are confirmed on any turn that is not a no or a refusal,
   including one the rules read nothing in;
 - an LLM `no` at `note_confirm` drops the noted address parts without the caller's words;
@@ -700,7 +733,7 @@ directives, a local GPU model, streaming ASR.
   archive.
 - **Versions on every call** (`agent/versions.py`): `session_start` carries the git commit
   (`+changes` when edited), hashes of the knowledge, locale, prompts and documents, and the
-  models — so a call after a change can be compared with one before it.
+  models, and the flags (`flags.phase_owned`: the path, D-23) — so a call after a change can be compared with one before it.
 - **What the LLM saw**: `DEBUG_LLM=full` (the development default; config page) writes every
   call's messages and answer into its `llm` event and the speaker's context card and messages
   into `llm_input`; `card` keeps the card only, `off` numbers only (production).
@@ -721,10 +754,13 @@ directives, a local GPU model, streaming ASR.
 - **Tests**: `chatbot_core/tests/`, most without an LLM; at `4db2729`: 2 694 passed, 13 skipped,
   31 xfailed.
 - **Eval**: `agent/eval/run_eval.py` — 54 scripted calls with the real LLM, scored on verdict,
-  outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`). Two
-  scenarios need `PHASE_OWNED=identify` and are skipped otherwise. Every run is appended to
-  `logs/eval/history.jsonl` with the code and model versions (`eval/history.py`: list, flaky,
-  diff, import). `--voice` is still a **text** eval, with the analyst in the background as on a
+  outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`).
+  `--phase-owned off|identify` picks the path (default: the environment); two scenarios say
+  `"phase_owned": "identify"` and are skipped on the other path. Each scenario's trace ends
+  with its id (`logs/eval/<time>-<seq>-<id>.jsonl`). Every run is appended to
+  `logs/eval/history.jsonl` with the code and model versions and the path
+  (`versions.flags.phase_owned`; `eval/history.py`: list and diff show the path, diff warns
+  when two runs took different paths; flaky, import). `--voice` is still a **text** eval, with the analyst in the background as on a
   voice call; it checks no audio, ASR, VAD or noise. Also `eval/perception/` (130 reading cases)
   and `eval/fuzz.py` (an LLM plays the caller).
 - **CI** (`.github/workflows/ci.yml`): ruff, format, mypy (advisory), pytest.

@@ -50,6 +50,7 @@ class AgentSession:
         tracer=None,
         checkpointer=None,
         thread_id: str | None = None,
+        session_tag: str | None = None,
     ):
         """
         Start a session.
@@ -63,10 +64,14 @@ class AgentSession:
                 SqliteSaver); None keeps the call state in memory.
             thread_id: Continue an existing call from the checkpointer (defaults
                 to this session's own id — a new call).
+            session_tag: Appended to the session id and the trace file name (the eval
+                scenario id).
         """
         # The initial state seeds the first invoke; afterwards the checkpoint
         # holds the call and _state is the last committed snapshot.
-        self._state, self._runtime = new_call(caller_phone, language, config, tracer)
+        self._state, self._runtime = new_call(
+            caller_phone, language, config, tracer, session_tag=session_tag
+        )
         self._graph = build_graph(checkpointer)
         self._graph_config = {"configurable": {"thread_id": thread_id or self._runtime.session_id}}
         if thread_id:

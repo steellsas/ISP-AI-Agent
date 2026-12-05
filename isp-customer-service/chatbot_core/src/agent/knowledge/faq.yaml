@@ -1,7 +1,9 @@
 # KNOWN ANSWERS to side-topic questions (side_topic node, 2026-08-07).
 # A new topic = a new entry HERE (plus its locale words and answer), not code.
-# `keywords_vocab` names a vocabulary list matched as lower-case substrings of the
-# caller's phrase; on a match the `answer_key` phrase is the ONLY content the LLM
+# `keywords_vocab` names a vocabulary list matched, lower-case, against the start of a word
+# of the caller's phrase (a keyword ending in a space must be the whole word). With
+# `skip_self_description` a word the caller calls themselves („nesu meistras") does not
+# count. On a match the `answer_key` phrase is the ONLY content the LLM
 # may give on that question. No match — the agent politely says it is not its
 # area and returns to the fault.
 
@@ -20,6 +22,7 @@ faq:
     answer_key: "faq.duration"
   - topic: technician
     keywords_vocab: faq_keywords_technician
+    skip_self_description: true
     answer_key: "faq.technician"
   - topic: working_hours
     keywords_vocab: faq_keywords_working_hours

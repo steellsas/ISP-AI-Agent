@@ -19,7 +19,10 @@
 | T10 | Architektūros ir sprendimų dokumentai po T09 | retro | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
 | T11 | LLM ir tiketo skylės | retro | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
-| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | retro | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
+| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
+| T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | retro | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
+| T15 | Vėliava config'e, eval įrašas ir identify ribos | peržiūra | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
+| T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | retro | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
@@ -46,6 +49,7 @@ Kokią problemą sprendžia ir ką duoda. Nuoroda į STATUS/ROADMAP/radinį.
 - [ ] …
 - [ ] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval: <kurie scenarijai> (jei liečia elgseną)
+- [ ] eval su vėliava prieš `peržiūra` (jei užduotis už vėliavos; kaip leisti šakos kodą – sutarta planuojant)
 - [ ] STATUS.md / docs atnaujinti
 - [ ] ARCHITECTURE.md vietos apie pakeistą elgesį (taip pat aprašytas skyles ir skolą) atnaujintos tame pačiame PR
 

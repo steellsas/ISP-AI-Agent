@@ -751,6 +751,17 @@ class IdentifyState(BaseModel):
     derived_city: str | None = None
     # The phase gave up: the contact record asks for a callback (variant A).
     gave_up: bool = False
+    # The address on offer came from the caller's account code, not from their number.
+    code_offer: bool = False
+    # Account codes heard that are not in the database.
+    code_misses: int = 0
+    # Turns in a row the caller gave address parts and nothing new came of them.
+    fruitless_values: int = 0
+    # The whole address was asked again (once per call).
+    address_again_done: bool = False
+    # The address path is spent: the code was asked because the address led nowhere, and
+    # nothing new came of it since. Only then does a missing code end the call.
+    address_spent: bool = False
 
 
 class GraphState(BaseModel):

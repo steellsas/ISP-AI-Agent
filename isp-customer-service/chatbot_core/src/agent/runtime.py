@@ -103,15 +103,17 @@ def new_call(
     config: AgentConfig | None = None,
     tracer: Any = None,
     tools: Any = None,
+    session_tag: str | None = None,
 ) -> tuple[Any, AgentRuntime]:
-    """The initial state and the runtime for one new call (opens its trace)."""
+    """The initial state and the runtime for one new call (opens its trace). `session_tag`
+    ends the session id and so the trace file name (the eval puts the scenario id there)."""
     from src.adapters.tracing import get_tracer, new_session_id
 
     from .graph_v2.state import DialogState, GraphState, IdentityState
     from .tooling import LocalToolProvider, ToolGateway
 
     config = config or create_config(language=language)
-    session_id = new_session_id()
+    session_id = new_session_id() + (f"-{session_tag}" if session_tag else "")
     tracer = tracer if tracer is not None else get_tracer(session_id)
     from .versions import call_versions
 
