@@ -9,6 +9,10 @@ keeps its settings across restarts, while `.env` stays the secrets file.
 Scopes are honest about when a change takes effect:
 - immediate      — the engine reads the env per call (flags),
 - new_calls      — picked up by the next session (models, voice adapters).
+
+An item with `env_wins` keeps the value the process environment had at start: the saved
+override is not re-applied over it (`source: env`). A change made on the page still applies
+at once, until the next restart.
 """
 
 from __future__ import annotations
@@ -34,6 +38,15 @@ def _persist_path() -> Path:
 #   env+voice   — os.environ + rebuild the cached ASR/TTS adapters
 #   agent_model — agent config (new sessions pick it up)
 SCHEMA: list[dict[str, Any]] = [
+    {
+        # D-23: the phases that own their goal. Env (.env, shell, eval) wins at start.
+        "key": "PHASE_OWNED",
+        "label": "Fazė su tikslu (identify) — vėliava",
+        "options": ["off", "identify"],
+        "scope": "immediate",
+        "kind": "env",
+        "env_wins": True,
+    },
     {
         "key": "agent_model",
         "label": "Agento LLM modelis",
@@ -288,6 +301,14 @@ SCHEMA: list[dict[str, Any]] = [
 
 _BY_KEY = {item["key"]: item for item in SCHEMA}
 
+# Who set an `env_wins` item in this process: "env" (present at start, kept) or "config"
+# (the saved override or a change on the page).
+_source: dict[str, str] = {}
+
+# The environment at start, before any saved override was applied: a second
+# `load_persisted` in the same process must not take the first one's value for env.
+_ENV_AT_START = {item["key"]: os.getenv(item["key"]) for item in SCHEMA if item.get("env_wins")}
+
 
 def _get_value(item: dict[str, Any]) -> str:
     if item["kind"] == "agent_model":
@@ -298,15 +319,32 @@ def _get_value(item: dict[str, Any]) -> str:
         from agent.config import get_config
 
         return get_config().solver_model or "(kaip agento)"
+    if item["key"] == "PHASE_OWNED":
+        from agent.identify import phase_owned_value
+
+        return phase_owned_value()  # the value the engine reads (`Identify` -> identify)
     default = item["options"][0]
     if item["key"] == "CLASSIFIER":
         default = os.getenv("CLASSIFIER", "on")
     return os.getenv(item["key"], default)
 
 
+def _get_source(item: dict[str, Any]) -> str:
+    key = item["key"]
+    return _source.get(key) or ("env" if _ENV_AT_START.get(key) else "default")
+
+
 def current() -> list[dict[str, Any]]:
-    """The whole editable surface with live values — the page renders this."""
-    return [{**item, "value": _get_value(item)} for item in SCHEMA]
+    """The whole editable surface with live values — the page renders this. An `env_wins`
+    item also says who set it (`source`: env, config or default)."""
+    return [
+        {
+            **item,
+            "value": _get_value(item),
+            **({"source": _get_source(item)} if item.get("env_wins") else {}),
+        }
+        for item in SCHEMA
+    ]
 
 
 def apply(changes: dict[str, str]) -> list[dict[str, Any]]:
@@ -332,6 +370,8 @@ def apply(changes: dict[str, str]) -> list[dict[str, Any]]:
             update_config(solver_model=None if value == "(kaip agento)" else value)
         else:
             os.environ[key] = value
+            if item.get("env_wins"):
+                _source[key] = "config"
             if item["kind"] == "env+voice":
                 voice_touched = True
         logger.info(f"config: {key} = {value}")
@@ -369,6 +409,10 @@ def load_persisted() -> None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         valid = {k: v for k, v in data.items() if k in _BY_KEY and str(v) in _BY_KEY[k]["options"]}
+        for key in [k for k in valid if _BY_KEY[k].get("env_wins") and _ENV_AT_START.get(k)]:
+            del valid[key]  # the environment the process started with wins over the page
+            _source[key] = "env"
+            logger.info(f"config: {key} kept from the environment ({_ENV_AT_START[key]})")
         if valid:
             apply(valid)
             logger.info(f"config: restored {list(valid)}")

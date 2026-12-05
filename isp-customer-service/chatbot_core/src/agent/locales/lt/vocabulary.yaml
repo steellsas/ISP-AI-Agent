@@ -445,7 +445,10 @@ step_wont: ["nenoriu", "nebandysiu", "nebandysim", "nenorėčiau", "nenoreciau",
 step_cant: ["negaliu", "nepasiekiu", "neturiu kaip", "nėra kaip", "nera kaip", "neįmanoma", "neimanoma", "nepavyks man", "neišeina pasiekti", "neiseina pasiekti"]
 # „Gal pabandome?" (darbas telefonu prieš meistrą) — sutikimas pabandyti.
 # #79: „meistrą ar pabandome kartu?" — which of the two the caller chose.
-technician_choice_tech: ["meistr", "registruok", "atvažiuok", "atvaziuok", "atsiųsk", "atsiusk", "technik"]
+# „technika" (buitinė) is not a technician, hence whole forms. Matched with diacritics folded;
+# `_exact` forms only as written, because folded they would read as „technika".
+technician_choice_tech: ["meistr", "registruok", "atvažiuok", "atvaziuok", "atsiųsk", "atsiusk", "technikas", "technikų", "technikus", "technikui", "technikai", "technikais", "technikams", "techniko", "technikė"]
+technician_choice_tech_exact: ["techniką"]
 # „Nežinau, galiu pabandyti" (live 2026-11-24) — the infinitive and the future too.
 technician_choice_try: ["pabandom", "pabandykim", "pabandyt", "pabandys", "bandyt", "bandys", "bandom", "bandykim", "kartu", "galiu priei", "galiu ate", "prieisiu", "esu prie", "darom", "darykim"]
 phone_work_try: ["pabandom", "pabandykim", "bandom", "bandykim", "gerai", "galim", "darom", "darykim"]
@@ -1552,11 +1555,20 @@ problem_triggers_ticket_status: ["kada atvažiuos meistras", "kada atvyks meistr
 
 # --- knowledge/faq.yaml: side-topic keywords -----------------------------------
 
-faq_keywords_price: ["kainuo", "kaina", "mokam", "mokėti", "moketi", "sumokė", "apmokestin"]
-faq_keywords_debt_amount: ["skol", "sąskait", "saskait", "suma", "nemokėj", "nemokej", "ne mokėj", "ne mokej", "kiek mokė", "kiek moke"]
-faq_keywords_duration: ["užtruks", "uztruks", "ilgai", "greitai sutvarky"]
-faq_keywords_technician: ["meistr", "technik", "atvažiuo", "atvaziuo", "vizit"]
+# Matched at the start of a word, so prefixed forms are listed; a trailing space = whole word.
+faq_keywords_price: ["kainuo", "pakainuo", "kaina", "mokam", "nemokam", "sumokam", "primokam", "mokėti", "moketi", "apmokė", "apmoke", "užmokė", "uzmoke", "nemokėti", "nemoketi", "sukainuo", "nekainuo", "nesukainuo", "primokė", "primoke", "permokė", "permoke", "sumokė", "nesumokė", "nesumoke", "apmokestin"]
+faq_keywords_debt_amount: ["skol", "įsiskolin", "isiskolin", "prasiskolin", "užsiskol", "uzsiskol", "neskol", "sąskait", "saskait", "suma ", "sumą ", "sumos ", "nemokėj", "nemokej", "ne mokėj", "ne mokej", "kiek mokė", "kiek moke"]
+faq_keywords_duration: ["užtruks", "uztruks", "neužtruks", "neuztruks", "neilgai", "ilgai", "greitai sutvarky"]
+faq_keywords_technician: ["meistr", "technikas", "techniką", "technikų", "technikus", "technikui", "technikai", "technikais", "technikams", "techniko", "technikė", "technikę", "technike", "atvažiuo", "atvaziuo", "neatvažiuo", "neatvaziuo", "vizit"]
 faq_keywords_working_hours: ["darbo laik", "kada dirbat", "iki keliu", "iki kelių"]
+
+# --- a word the caller applies to themselves („nesu technikė") ------------------
+# Only a word for a person can be what the caller calls themselves. Fillers may stand between
+# the words of a mark and between the mark and the noun.
+self_description_nouns: ["meistr", "technik"]
+self_description_before: ["nesu", "aš esu", "aš ne", "aš joks", "aš jokia"]
+self_description_fillers: ["aš", "ne", "joks", "jokia", "gi", "tai", "juk", "pats", "pati", "koks", "kokia", "nors", "labai", "tikrai", "kompiuterių", "ryšio"]
+self_description_after: ["nesu", "esu"]
 
 # --- evidence answer markers (named by the v2 cards' `needs.*.answers`) --------
 

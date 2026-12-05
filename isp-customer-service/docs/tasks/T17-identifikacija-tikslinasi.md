@@ -1,6 +1,6 @@
 # T17 — Identifikacija tikslinasi: pakartoja adresą ir sąžiningai pasako, ko nerado
 
-**Būsena:** vykdoma · **Šaka:** `feat/identify-retry-and-honest-end` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `feat/identify-retry-and-honest-end` · **ROADMAP:** P1
 
 ## Tikslas
 Neradus adreso, agentas paprašo viso adreso dar kartą ir palygina su girdėtu; neradus nei adreso, nei kodo – sąžiningai pasako, ko nerado, ir palieka perskambinimo įrašą.
@@ -39,4 +39,10 @@ Andriaus norima identifikacijos eiga (T14 sesijoje, 2026-12-04): klientas diktuo
   neatsirado), kitaip kaip T14 (`not_client` arba kita adreso dalis). Du testai pataisyti, 5 nauji.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `46e917f` (užduotis), `975c3d9` (kodas, testai, docs), `7c72867` (7 review radiniai), merge su
+  `develop` (T15, T16; konfliktai tik `STATUS.md` D5 ir `tasks/README.md`).
+- Testai: 29 fazės testai `test_phase_address_again.py`; visas rinkinys žalias (2911 passed), ruff švarus.
+  `/code-review high`: 7 radiniai (4 svarbūs), visi pataisyti.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/identify-retry-and-honest-end
+- Liko: eval su vėliava `I*` `--runs 3` (Andrius, iš pagrindinio checkout'o); galimas naujas scenarijus
+  „tas pats adresas du kartus“.

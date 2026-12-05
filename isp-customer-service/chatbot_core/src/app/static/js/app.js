@@ -222,13 +222,17 @@ async function loadConfig(){
   const r = await fetch("/admin/config").catch(()=>null);
   if(!r || !r.ok){ $("cfgStatus").textContent="nepavyko užkrauti"; return; }
   const items = (await r.json()).settings;
-  window._cfgLoaded = Object.fromEntries(items.map(it => [it.key, String(it.value)]));
   $("cfgServer").innerHTML = items.map(it =>
     `<div class="cfgRow"><label>${it.label}</label>`+
-    `<span class="scope">${it.scope==="immediate"?"iškart":"naujiems skambučiams"}</span>`+
+    `<span class="scope">${it.scope==="immediate"?"iškart":"naujiems skambučiams"}`+
+    `${it.source==="env"?" · iš aplinkos (env)":""}</span>`+
     `<select data-key="${it.key}">`+
     it.options.map(o=>`<option ${o===it.value?"selected":""}>${o}</option>`).join("")+
     `</select></div>`).join("");
+  // What each select SHOWS: a value outside the options shows the first one, and saving
+  // another setting must not send that as a change.
+  window._cfgShown = Object.fromEntries(
+    [...$("cfgServer").querySelectorAll("select[data-key]")].map(s => [s.dataset.key, s.value]));
 }
 $("cfgToggle").onclick = () => { $("cfgOverlay").classList.add("open"); loadConfig(); };
 $("cfgClose").onclick = () => $("cfgOverlay").classList.remove("open");
@@ -238,7 +242,7 @@ $("cfgSave").onclick = async () => {
   // (observed: CLASSIFIER=on leaked into the deterministic test suite).
   const changes = {};
   for(const sel of $("cfgServer").querySelectorAll("select[data-key]"))
-    if(!window._cfgLoaded || window._cfgLoaded[sel.dataset.key] !== sel.value)
+    if(!window._cfgShown || window._cfgShown[sel.dataset.key] !== sel.value)
       changes[sel.dataset.key] = sel.value;
   const r = await fetch("/admin/config", {method:"PUT",
     headers:{"Content-Type":"application/json"}, body:JSON.stringify(changes)}).catch(()=>null);

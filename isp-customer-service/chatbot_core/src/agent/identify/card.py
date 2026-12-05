@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..contract import limits
 from ..contract.locale import lang
 from ..slots import SlotStatus
 
@@ -148,8 +149,8 @@ def next_step(state: Any) -> Step:
             return Step(
                 "locality_unclear",
                 part="city",
-                vars={"choices": _choices(cands[:3])},
-                choices=cands[:3],
+                vars={"choices": _choices(cands[: limits.get("ident_choices_max")])},
+                choices=cands[: limits.get("ident_choices_max")],
                 goal="The locality was not understood: offer the closest served ones.",
             )
         return Step("locality_unserved", part="city", goal="Ask the locality (we serve Šiauliai).")
