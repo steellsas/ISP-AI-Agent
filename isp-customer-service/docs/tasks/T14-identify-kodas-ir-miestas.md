@@ -1,6 +1,6 @@
 # T14 — Abonento kodas ir neaptarnaujamas miestas identify fazėje
 
-**Būsena:** peržiūra · **Šaka:** `fix/identify-code-and-city` · **ROADMAP:** P1
+**Būsena:** retro · **Šaka:** `fix/identify-code-and-city` · **ROADMAP:** P1
 
 ## Tikslas
 Su `PHASE_OWNED=identify` fazė priima abonento kodą ir neaptarnaujamą miestą atpažįsta iš karto, be ciklo.
@@ -20,7 +20,7 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
 ## Atlikta, kai
 - [x] testai visiems naujiems keliams ir ėjimui po jų (`tests/identification/test_phase_code_city.py`, 24)
 - [x] testai žali (2744 passed), ruff švarus
-- [ ] eval su vėliava: `I4`, `I5` `--runs 3` praeina, kiti `I*` ne blogiau (leidžia Andrius – paklausk, kaip matuoti šakos kodą)
+- [ ] eval su vėliava: `I4`, `I5` `--runs 3` praeina, kiti `I*` ne blogiau – **neįvykdyta** (worktree be `.env`); leisti iš `develop` su `--phase-owned identify` (T15)
 - [x] STATUS.md ir ARCHITECTURE.md (identify dalis, §8 žinomos skylės) atnaujinti
 
 ## Sprendimai eigoje
@@ -54,6 +54,9 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
   `ARCHITECTURE.md` §8 ir `tasks/README.md`).
 - Testai: 34 fazės kodo/miesto testai + kortelė; visas rinkinys žalias. `/code-review high`: 8 radiniai
   (4 svarbūs), visi pataisyti.
-- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/identify-code-and-city
-- Liko: eval su vėliava (worktree be `.env`); tikslinimo eiga „adreso nėra – gal kitas“ – nauja užduotis
-  (D-23 variantas A, gyvi skambučiai).
+- Sujungta: PR #171 (`024c36a`).
+- Liko: eval `I4`, `I5` `--runs 3` ir kiti `I*` su vėliava – iš `develop` (`--phase-owned identify`,
+  T15); tikslinimo eiga „išgirdau tą patį, tokio adreso nėra – gal kitas“ – T17 (D-23 variantas A,
+  gyvi skambučiai); nestabilus `test_qdrant_index::test_a_model_mismatch_turns_the_semantic_half_off`
+  (krito tik pilname paleidime, atskirai žalias).
+- Retro: pamokos `docs/lessons.md` (2026-12-05, T14).
