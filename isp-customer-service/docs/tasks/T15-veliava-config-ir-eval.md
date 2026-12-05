@@ -1,6 +1,6 @@
 # T15 — Vėliava config'e, eval įrašas ir identify ribos
 
-**Būsena:** peržiūra · **Šaka:** `feat/phase-flag-config-eval` · **ROADMAP:** P1
+**Būsena:** retro · **Šaka:** `feat/phase-flag-config-eval` · **ROADMAP:** P1
 
 ## Tikslas
 Iš config ir eval istorijos matyti, kuriuo keliu (su vėliava ar be) vyko skambutis ar eval; identify kodo konstantos – `limits.yaml`.
@@ -41,6 +41,8 @@ Architektūros M4 + M5 ir T12 radinys „eval įrašas“. Vėliava dabar tik `o
 ## Rezultatas
 - Commit'ai: `05d9fa6` (užduotis), `578951b` (įgyvendinimas), `e095fc0` (peržiūros pataisos),
   `e100d32` (merge `develop`). Testai: 2817 passed, ruff švarus.
-- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/phase-flag-config-eval
+- Sujungta: PR #173 (`d66c088`).
 - Liko: vienas `--only` paleidimas abiem keliais (`--phase-owned off` ir `identify`, scenarijus be
   vėliavos, pvz. `S8_billing_inform`) – leidžia Andrius; config puslapis naršyklėje netikrintas.
+- Retro (2026-12-05): dvi pamokos į `lessons.md` (env nutekėjimas testuose; config laukas su
+  reikšme už pasirinkimų ribų). Siūloma užduotis: `tests/conftest.py` fixture, atstatanti env.
