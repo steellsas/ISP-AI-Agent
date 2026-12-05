@@ -198,7 +198,10 @@ speak prompt block, and the hang-up note.
 
 **A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`; unset = off).** The identify
 phase is the first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). It is
-policy row 3.5, ahead of the head guards and the old ladder.
+policy row 3.5, ahead of the head guards and the old ladder. The flag is on the config page
+(`app/runtime_config.py`, applies at once); a value in the process environment at start wins
+over the page's saved one (env > page > off). Every call's `versions.flags.phase_owned` says
+which path it took. The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
 
 - **Takes over** on the first caller turn with a known problem or any address part (city, street,
   house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
@@ -716,7 +719,7 @@ directives, a local GPU model, streaming ASR.
   archive.
 - **Versions on every call** (`agent/versions.py`): `session_start` carries the git commit
   (`+changes` when edited), hashes of the knowledge, locale, prompts and documents, and the
-  models — so a call after a change can be compared with one before it.
+  models, and the flags (`flags.phase_owned`: the path, D-23) — so a call after a change can be compared with one before it.
 - **What the LLM saw**: `DEBUG_LLM=full` (the development default; config page) writes every
   call's messages and answer into its `llm` event and the speaker's context card and messages
   into `llm_input`; `card` keeps the card only, `off` numbers only (production).
@@ -737,10 +740,13 @@ directives, a local GPU model, streaming ASR.
 - **Tests**: `chatbot_core/tests/`, most without an LLM; at `4db2729`: 2 694 passed, 13 skipped,
   31 xfailed.
 - **Eval**: `agent/eval/run_eval.py` — 54 scripted calls with the real LLM, scored on verdict,
-  outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`). Two
-  scenarios need `PHASE_OWNED=identify` and are skipped otherwise. Every run is appended to
-  `logs/eval/history.jsonl` with the code and model versions (`eval/history.py`: list, flaky,
-  diff, import). `--voice` is still a **text** eval, with the analyst in the background as on a
+  outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`).
+  `--phase-owned off|identify` picks the path (default: the environment); two scenarios say
+  `"phase_owned": "identify"` and are skipped on the other path. Each scenario's trace ends
+  with its id (`logs/eval/<time>-<seq>-<id>.jsonl`). Every run is appended to
+  `logs/eval/history.jsonl` with the code and model versions and the path
+  (`versions.flags.phase_owned`; `eval/history.py`: list and diff show the path, diff warns
+  when two runs took different paths; flaky, import). `--voice` is still a **text** eval, with the analyst in the background as on a
   voice call; it checks no audio, ASR, VAD or noise. Also `eval/perception/` (130 reading cases)
   and `eval/fuzz.py` (an LLM plays the caller).
 - **CI** (`.github/workflows/ci.yml`): ruff, format, mypy (advisory), pytest.

@@ -22,6 +22,11 @@ address_resolve_failures_max: 3     # failed street/house lookups before the acc
 ident_reader_min_confidence: 0.6   # D-23: an address part from the identification reader (LLM) below this is not taken
 ident_offer_asks_max: 2              # D-23: asks of the phone address offer when the answers are about something else
 ident_no_progress_max: {value: 6, env: IDENT_NO_PROGRESS_MAX}  # D-23: turns in a row with no new or confirmed address part before the callback request
+ident_refusals_max: 2               # D-23: the caller's own refusals to give the address before the call ends
+ident_reader_min_words: 2           # D-23: a shorter identify turn is not given to the identification reader (LLM)
+ident_choice_match_min: 0.6         # D-23: registry match score at which a named locality / street choice is taken
+ident_repeat_heard_min_words: 3     # D-23: an unread answer this long is said back („Išgirdau: …") when the address is asked again
+ident_choices_max: 3                # D-23: closest served localities offered when the locality was not understood
 ident_code_after_stale: 3           # D-23: turns in a row with nothing new before the identify phase asks for the account code
 ident_code_asks_max: 2              # D-23: asks of the account code the phase starts on its own (a turn with nothing new, a city we do not serve)
 account_code_grace_turns: 2         # non-code turns before code mode quietly switches off

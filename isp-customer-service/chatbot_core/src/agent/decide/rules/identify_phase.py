@@ -74,7 +74,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     # own words, read by the rules, count towards ending the call.
     if answer["kind"] == "refusal" and not answer.get("llm"):
         idf.refusals += 1
-        if idf.refusals >= 2:
+        if idf.refusals >= limits.get("ident_refusals_max"):
             return give_up(state, rt, "refused")
     _resolve(state, rt)
     progressed = _snapshot(state) != before and _gained(before, _snapshot(state))
@@ -181,7 +181,9 @@ def _llm_reading(state: Any, rt: Any, text: str) -> dict[str, Any] | None:
     rules own the end of a call)."""
     import os
 
-    if os.getenv("IDENT_READER", "on").lower() == "off" or len(text.split()) < 2:
+    if os.getenv("IDENT_READER", "on").lower() == "off":
+        return None
+    if len(text.split()) < limits.get("ident_reader_min_words"):
         return None
     from ...dialog_utils import last_agent_question
     from ...perceive.understand import understand_identity
@@ -464,7 +466,7 @@ def _pick(
         )
         scored.append((best, choice))
     scored.sort(key=lambda x: x[0], reverse=True)
-    if scored and scored[0][0] >= 0.6:
+    if scored and scored[0][0] >= limits.get("ident_choice_match_min"):
         return scored[0][1]
     if yes and (value or len(choices) == 1):
         return value or choices[0]
@@ -807,7 +809,7 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         not progressed
         and answer["kind"] == "none"
         and n >= 1
-        and len(text.split()) >= 3
+        and len(text.split()) >= limits.get("ident_repeat_heard_min_words")
         and step.kind in ("ask_address", "ask_street")
     ):
         words = phrase("identification.phase.repeat_heard", heard=text.strip()[:60])
