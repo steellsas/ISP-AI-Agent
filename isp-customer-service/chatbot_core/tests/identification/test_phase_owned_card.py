@@ -236,3 +236,27 @@ def test_street_narrowed_in_its_locality(resolver):
     assert narrowed["status"] == "unclear"
     assert narrowed["fuzzy_candidates"] == ["Žeimių g."]
     assert narrowed["loose"] is True
+
+
+def test_street_not_found_is_named_in_the_locality_question():
+    from agent.contract.locale import phrase
+
+    s = _state(
+        {"city": "Šiauliai", "street": "Tomo g."},
+        _r(city={"status": "ok", "matched": "Šiauliai"}, street={"status": "not_found"}),
+    )
+    step = card.next_step(s)
+    assert step.vars["street"] == "Tomo gatvės"
+    assert phrase("identification.phase.ask_locality", **step.vars).startswith(
+        "Tomo gatvės neradau."
+    )
+
+
+@pytest.mark.parametrize(
+    ("street", "said"),
+    [("Tomo g.", "Tomo gatvės"), ("Gedimino pr.", "Gedimino prospekto"), ("Tomo", "Tomo gatvės")],
+)
+def test_street_genitive(street, said):
+    from agent.contract.locale import lang
+
+    assert lang().street_genitive(street) == said

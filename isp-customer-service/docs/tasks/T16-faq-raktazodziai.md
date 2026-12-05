@@ -1,6 +1,6 @@
 # T16 — FAQ raktažodžiai neatpažįsta „nesu technikė“
 
-**Būsena:** vykdoma · **Šaka:** `fix/faq-keyword-match` · **ROADMAP:** P2
+**Būsena:** peržiūra · **Šaka:** `fix/faq-keyword-match` · **ROADMAP:** P2
 
 ## Tikslas
 FAQ atsakymas suveikia tik kai klientas klausia apie temą, ne kai tik pamini žodį.
@@ -43,6 +43,6 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius C2): `faq.match` (`chatbot
 
 ## Rezultatas
 - Commit'ai: `0138e7a` užduoties failas, `c08b212` taisymas, `a75e657` peržiūros radiniai,
-  `9f5698e` įlietas `develop` (T13). Po įliejimo: 2826 testai žali, ruff švarus.
+  `9f5698e` įlietas `develop` (T13), vėliau – ir su T14: 2866 testai žali, ruff švarus.
 - Liko: eval `C2` `--runs 3` su vėliava ir be jos nepaleistas – C2 žalumas nepatvirtintas
-  (patikrinti prieš M3 eval arba kartu su juo); push ir PR.
+  (patikrinti prieš M3 eval arba kartu su juo); PR.

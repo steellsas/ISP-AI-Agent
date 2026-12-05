@@ -219,7 +219,18 @@ read the reply to the phase's own question
    address_confirm                                     yes → engine_resolve_from_slots → commit
    echoed parts not corrected in the answer            → confirmed
    ▼
-resolve_address(apply=False) with every part heard ─► address card (per part: confirmed /
+read before the answer kind: an account code („AB-10104"; bare digits only after the code
+   question) → find_customer → „Išgirdau kodą A B 1 0 1 0 4. Radau adresą — ar skambinate dėl …?"
+   (`code_offer`; its digits are never a house number) │ not in the database → said back
+   (`code_miss`), after `account_code_miss_max` → `not_client` │ a city we do not serve
+   (`big_city_stems` without a street marker) → `city_not_served` at once, this turn's address
+   reading dropped („Vilnius" is never Vilniaus g.)
+the account code is asked (`ask_code`) after `ident_code_after_stale` answers with nothing new
+   while no registry street and no phone offer is left, or when the caller stays with the city
+   we do not serve; „neturiu kodo" → the address card's step if a part is held, else `not_client`
+   │ „taip" or the code talked about → asked again in other words │ an address → the address way
+   ▼
+resolve_address(apply=False) with every part heard (no street and no locality: not asked) ─► address card (per part: confirmed /
    found / heard / choices / not found / needed) ─► next step from the `resolution` statuses (§10):
    city ambiguous → which village / locality │ city not_found → closest served ones,
      none close → say what is served (`locality_unserved`)
@@ -232,7 +243,8 @@ resolve_address(apply=False) with every part heard ─► address card (per part
    („Petras, nuomininkas")
 ```
 
-Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, and from `identify/card.py`
+Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_offer`, `code_miss`,
+`city_not_served`, and from `identify/card.py`
 `address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
 `locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
 `choose_street`, `ask_house`, `house_elsewhere`, `house_again`, `ask_apartment`,
@@ -249,6 +261,7 @@ The call then ends with one of three phrases:
 | an address part heard, not refused, caller ID known | `identification.phase.give_up` | `unidentified_reason=callback_requested`, review (variant A; not a ticket, D-14) |
 | an address part heard, not refused, no caller ID | `identification.phase.give_up_no_number` | derived as in §3 |
 | nothing heard, or the caller refused | `identification.no_location_goodbye` | derived as in §3 |
+| no account code and nothing to find, or the code not found `account_code_miss_max` times | `identification.not_client_goodbye` | derived as in §3 (no callback) |
 
 The step goes out as a directive whose written words are also its `fallback`: the speaker sees
 only the address card and the goal (no case, no knowledge base — `_kb_answer` is off before
@@ -516,6 +529,9 @@ caller model in `eval/fuzz.py`.
 
 **Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
 
+- a `city` read by `ident_reader` is ignored when the slot already holds a value the registry
+  found (`llm_part_ignored`); the served-area check reads only the caller's words (rules), so a
+  city only the model heard is not checked (T14: left for M3 / intake);
 - parts echoed in the last question are confirmed on any turn that is not a no or a refusal,
   including one the rules read nothing in;
 - an LLM `no` at `note_confirm` drops the noted address parts without the caller's words;
