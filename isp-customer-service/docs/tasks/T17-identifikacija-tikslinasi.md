@@ -17,16 +17,22 @@ Andriaus norima identifikacijos eiga (T14 sesijoje, 2026-12-04): klientas diktuo
 - Nedaroma: senų laiptų keitimas, intake, LLM prompt'ai (tik pasiūlius ir Andriui pritarus, tada `docs/review/PROMPTAI.md`).
 
 ## Atlikta, kai
-- [ ] testai visoms C atsakymų rūšims ir D pabaigai + kitas ėjimas
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai visoms C atsakymų rūšims ir D pabaigai + kitas ėjimas
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval su vėliava: `I*` `--runs 3` ne blogiau; jei reikia – naujas scenarijus „tas pats adresas du kartus“ (eval leidžia Andrius iš pagrindinio checkout'o po sujungimo; worktree `.env` neturi – jo neliesk)
-- [ ] STATUS.md ir `docs/ARCHITECTURE.md` §4.2 (identify žingsniai) atnaujinti
+- [x] STATUS.md ir `docs/ARCHITECTURE.md` §4.2 (identify žingsniai) atnaujinti
 
 ## Sprendimai eigoje
 - 2026-12-05: D pabaiga – „abu kartu“ (pasakoma, ko nerasta + perskambinimo įrašas pagal D-23), Andrius.
 - 2026-12-05: planas patvirtintas. Šaka remiasi `origin/develop` `024c36a` – perbazuoti nereikėjo.
   Retry – tik kai registras kažko nerado; D – tik kai adresas girdėtas Šiaulių zonoje (be adreso / ne
   zonoje lieka `not_client_goodbye`); „taip“ be adreso į pakartotinį klausimą – ne „tas pats“.
+- Eigoje (Andriui peržiūrėti): „dalių kelias išsemtas“ = `ident_retry_after_stale` (2) ėjimai iš eilės, kai
+  klientas sakė adreso dalis, o naujo neatsirado. Ne „registro not_found“, kaip plane: registro neatpažinta
+  gatvė („Saulės gatvė 5“) kortelėje net nepasirodo, o „nežinau“ vis tiek neskaičiuojamas.
+- „Tas pats“ lyginama su tuo, kas laikyta klausimo metu (`asked.held`): pakartota gatvė percepcijoje
+  tampa „heard“, todėl ėjimo progresas ją laikytų nauja.
+- Po pakartotinio klausimo „nežinau“ į kodo klausimą – kodo klausiama dar kartą, tada D pabaiga.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

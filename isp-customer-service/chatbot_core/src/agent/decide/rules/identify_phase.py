@@ -55,8 +55,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     rt.tracer.emit("identify", action="answer", kind=answer["kind"], asked=idf.asked.get("step"))
     if answer["kind"] == "farewell":
         return give_up(state, rt, "farewell")
-    if heard == "not_client":
-        return give_up(state, rt, "not_client")
+    if heard in ("not_client", "nothing_found"):
+        return give_up(state, rt, heard)
     if isinstance(heard, Step):
         idf.echoed = []
         if heard.kind == "code_offer":
@@ -79,6 +79,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     _resolve(state, rt)
     progressed = _snapshot(state) != before and _gained(before, _snapshot(state))
     idf.stale_turns = 0 if progressed else idf.stale_turns + 1
+    if progressed:
+        idf.fruitless_values = 0
+    elif answer["kind"] == "value" or answer.get("value"):
+        idf.fruitless_values += 1
     rt.tracer.emit(
         "identify",
         action="progress" if progressed else "no_progress",
@@ -87,7 +91,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     )
     if idf.stale_turns >= limits.get("ident_no_progress_max"):
         return give_up(state, rt, "no_progress")
-    step = _note_step(state) or _code_step(state, answer, progressed) or card.next_step(state)
+    again = _note_step(state) or _again_step(state, answer, text, progressed)
+    if again == "nothing_found":
+        return give_up(state, rt, "nothing_found")
+    step = again or _code_step(state, answer, progressed) or card.next_step(state)
     return _ask(state, rt, step, answer, text, progressed)
 
 
@@ -522,7 +529,8 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
             return None
         idf.code_misses += 1
         if idf.code_misses > limits.get("account_code_miss_max"):
-            return "not_client"
+            # An address was heard and not found either: say so and leave a callback request.
+            return "nothing_found" if _address_heard(state) else "not_client"
         return Step(
             "code_miss",
             vars={"code": code},
@@ -541,6 +549,8 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
             # „Neturiu dabar, palaukit": the caller is looking for it — asked again.
             return _code_ask()
         if no_code and not place:
+            if _address_heard(state) and idf.address_again_done:
+                return "nothing_found"  # the address was asked again and is not found either
             if _address_heard(state):
                 return None  # no code, but an address is being built: its next part is asked
             return "not_client"
@@ -595,6 +605,60 @@ def _code_step(state: Any, answer: dict, progressed: bool) -> Step | None:
     if stays or answered:
         return _code_ask()
     return None
+
+
+def _again_step(state: Any, answer: dict, text: str, progressed: bool) -> Step | str | None:
+    """The address parts lead nowhere: the whole address is asked again, once. The same
+    address again („tas pats", or nothing new in the registry) is said back and the account
+    code is asked; when the code is not there either, "nothing_found" ends the call."""
+    idf = state.identify
+    asked = (idf.asked or {}).get("step")
+    kind = answer["kind"]
+    if asked == "address_again":
+        # Compared with what was held when the question was asked: a street said again is
+        # read as heard, so the turn's own progress would call the same street new.
+        held = (idf.asked or {}).get("held")
+        if _gained(held, _snapshot(state)) if held else progressed:
+            return None  # another address: the registry's answer leads on
+        if kind in ("question", "refusal"):
+            return _again_ask()
+        if _has_marker(text, vocab("ident_same_address")) or kind == "value" or answer.get("value"):
+            return _code_or_end(state, same=True)
+        if kind == "no":
+            return _code_or_end(state)
+        # A bare yes, a name, „nežinau": no address in it — asked again in other words.
+        if idf.asks.get("address_again", 0) < limits.get("ident_address_again_asks_max"):
+            return _again_ask()
+        return _code_or_end(state)
+    if progressed or not _address_heard(state):
+        return None
+    if idf.address_again_done and asked in _CODE_STEPS and kind == "none":
+        return _code_or_end(state)  # after the retry the code is the last path left
+    if idf.fruitless_values < limits.get("ident_retry_after_stale"):
+        return None
+    return _code_or_end(state) if idf.address_again_done else _again_ask()
+
+
+def _again_ask() -> Step:
+    return Step(
+        "address_again",
+        goal="The address parts led nowhere: ask the whole address once more, from the start.",
+    )
+
+
+def _code_or_end(state: Any, same: bool = False) -> Step | str:
+    """The account code after the address — or the end, when it was asked enough."""
+    if state.identify.asks.get("ask_code", 0) >= limits.get("ident_code_asks_max"):
+        return "nothing_found"
+    return Step(
+        "ask_code",
+        vars={"lead": "same"} if same else {},
+        goal=(
+            "The same address again, not found: say so and ask the account code."
+            if same
+            else "The address does not lead anywhere: ask the account code."
+        ),
+    )
 
 
 def _code_ask() -> Step:
@@ -796,8 +860,12 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         step = _offer_step(state)
     n = idf.asks.get(step.kind, 0)
     idf.asks[step.kind] = n + 1
-    if step.kind == "ask_code" and n == 0:
-        idf.stale_turns = 0  # the code is a new path: the safety cap counts from here
+    if step.kind in ("ask_code", "address_again") and n == 0:
+        idf.stale_turns = 0  # a new path: the safety cap counts from here
+    if step.kind in ("ask_code", "address_again"):
+        idf.fruitless_values = 0
+    if step.kind == "address_again":
+        idf.address_again_done = True
     words = _words(step, n)
     if answer["kind"] == "refusal":
         words = phrase("identification.phase.why_address", ask=words)
@@ -819,6 +887,7 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         "parts": step.choices if step.kind == "note_confirm" else [],
         # The third street ask is the spelling one: „Ž kaip Žemaitija" is read as letters.
         "spell": step.kind == "ask_street" and _variant(step, n) == 2,
+        "held": list(_snapshot(state)) if step.kind == "address_again" else None,
     }
     p = state.identity.profile
     idf.echoed = [part for part in step.echo if getattr(p, part).value]
@@ -868,11 +937,13 @@ def _words(step: Step, n: int) -> str:
     if step.kind in _LADDER_WORDS:
         keys = _LADDER_WORDS[step.kind]
         vars_ = dict(step.vars)
+        lead = vars_.pop("lead", None)
         if "code" in vars_:
             from .identification import _speak_code
 
             vars_["code"] = _speak_code(vars_["code"])
-        return phrase(keys[n % len(keys)], **vars_)
+        words = phrase(keys[n % len(keys)], **vars_)
+        return phrase("identification.phase.address_same", ask=words) if lead else words
     variant = _variant(step, n)
     return phrase(f"{base}_{variant + 1}" if variant else base, **step.vars)
 
@@ -921,6 +992,13 @@ def give_up(state: Any, rt: Any, why: str) -> TurnPlan:
     if why == "not_client":
         # No code and no address we serve: only our subscribers are helped (U8).
         key = "identification.not_client_goodbye"
+    elif why == "nothing_found" and caller_id(state):
+        # The address and the code were both tried: say what was not found, call back (D-23 A).
+        s.closing.unidentified_reason = "callback_requested"
+        s.identify.gave_up = True
+        key = "identification.phase.give_up_nothing_found"
+    elif why == "nothing_found":
+        key = "identification.phase.give_up_nothing_found_no_number"
     elif heard and caller_id(state):
         s.closing.unidentified_reason = "callback_requested"
         s.identify.gave_up = True

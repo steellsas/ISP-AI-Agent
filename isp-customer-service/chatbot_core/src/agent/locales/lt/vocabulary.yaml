@@ -1779,3 +1779,6 @@ ident_yes_words: ["taip", "jo", "aha", "mhm", "mhmm", "tvirtinu", "teisingai", "
 ident_yes_phrases: ["dėl šio", "del sio", "dėl šito", "del sito", "to adreso"]
 # „Taip, dėl šito adreso": a later yes that points at the phone address offered before.
 offer_this_address: ["šito adreso", "sito adreso", "šio adreso", "sio adreso", "to adreso", "tas pats adresas", "tuo adresu", "šituo adresu", "situo adresu"]
+# „Tas pats", „jau sakiau": to the whole-address-again question, the caller says the same address.
+ident_same_address: ["tas pats", "tą patį", "ta pati", "tą pačią", "ta pacia", "jau sakiau", "kaip sakiau",
+  "jau minėjau", "jau minejau", "tą patį sakau", "ta pati sakau"]

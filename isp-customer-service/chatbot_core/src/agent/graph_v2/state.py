@@ -755,6 +755,10 @@ class IdentifyState(BaseModel):
     code_offer: bool = False
     # Account codes heard that are not in the database.
     code_misses: int = 0
+    # Turns in a row the caller gave address parts and nothing new came of them.
+    fruitless_values: int = 0
+    # The whole address was asked again (once per call).
+    address_again_done: bool = False
 
 
 class GraphState(BaseModel):
