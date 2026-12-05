@@ -1,6 +1,6 @@
 # T15 — Vėliava config'e, eval įrašas ir identify ribos
 
-**Būsena:** vykdoma · **Šaka:** `feat/phase-flag-config-eval` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `feat/phase-flag-config-eval` · **ROADMAP:** P1
 
 ## Tikslas
 Iš config ir eval istorijos matyti, kuriuo keliu (su vėliava ar be) vyko skambutis ar eval; identify kodo konstantos – `limits.yaml`.
@@ -16,10 +16,10 @@ Architektūros M4 + M5 ir T12 radinys „eval įrašas“. Vėliava dabar tik `o
 - Nedaroma: vėliava pagal nutylėjimą (M3 sprendimas), senų laiptų šalinimas, eval leidimas be Andriaus.
 
 ## Atlikta, kai
-- [ ] testai: vėliava iš config ir env; įrašas istorijoje; ribos iš `limits.yaml`
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai: vėliava iš config ir env; įrašas istorijoje; ribos iš `limits.yaml`
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] vienas `--only` paleidimas abiem keliais rodo skirtingą vėliavą `history.jsonl` (leidžia Andrius)
-- [ ] `docs/ARCHITECTURE.md` §13 ir STATUS.md atnaujinti
+- [x] `docs/ARCHITECTURE.md` §13 ir STATUS.md atnaujinti
 
 ## Sprendimai eigoje
 - 2026-12-05: planas patvirtintas.
@@ -34,5 +34,13 @@ Architektūros M4 + M5 ir T12 radinys „eval įrašas“. Vėliava dabar tik `o
     `ident_choice_match_min`, `ident_repeat_heard_min_words`, `ident_choices_max`); slot pasitikėjimai,
     žodžių ilgiai ir apkarpymai lieka kode (mechanika).
 
+- 2026-12-05: `/code-review high` – 6 radiniai (2 svarbūs: config puslapis galėjo išjungti vėliavą
+  saugant kitą nustatymą; scenarijaus kelias tikrintas tiksliu sutapimu). Andrius: taisyti visus – `e095fc0`.
+- 2026-12-05: įlietas `develop` su T14; `limits.yaml` liko abiejų užduočių ribos.
+
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `05d9fa6` (užduotis), `578951b` (įgyvendinimas), `e095fc0` (peržiūros pataisos),
+  `e100d32` (merge `develop`). Testai: 2817 passed, ruff švarus.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...feat/phase-flag-config-eval
+- Liko: vienas `--only` paleidimas abiem keliais (`--phase-owned off` ir `identify`, scenarijus be
+  vėliavos, pvz. `S8_billing_inform`) – leidžia Andrius; config puslapis naršyklėje netikrintas.
