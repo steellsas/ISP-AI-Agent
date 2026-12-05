@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .. import hypothesis
 from ..plan import Say, TurnPlan
 
 
@@ -25,7 +26,7 @@ def plan(state: Any, rt: Any) -> TurnPlan:
 
     Wave 1: the layer used to run inside the NARRATOR (execute/say.scripted_exit),
     which left the narrator planning, closing calls and registering tickets."""
-    from .reply import scripted_layer
+    from .reply import CONTRADICTION_RULES, scripted_layer
 
     stage_plan = _stage_plan(state, rt)
     if stage_plan.say.committed:
@@ -39,8 +40,12 @@ def plan(state: Any, rt: Any) -> TurnPlan:
     # replaced a bind announcement and the engine walked on as if it had been said (full
     # eval, S1).
     if str(stage_plan.rule).startswith("case.") and _is_fault_script(scripted.rule):
+        if scripted.rule in CONTRADICTION_RULES.values():
+            hypothesis.unask(state, rt)  # not spoken: the Case move was no question to hold
         return stage_plan
     if stage_plan.rule in _CASE_ANSWERS_ITSELF:
+        if scripted.rule in CONTRADICTION_RULES.values():
+            hypothesis.unask(state, rt)
         # „Kur man eiti?" during a device step is answered by the Case from the equipment
         # catalogue, not passed to the narrator as a side question (live 2026-11-03).
         return stage_plan

@@ -1,6 +1,6 @@
 # T14 — Abonento kodas ir neaptarnaujamas miestas identify fazėje
 
-**Būsena:** vykdoma · **Šaka:** `fix/identify-code-and-city` · **ROADMAP:** P1
+**Būsena:** peržiūra · **Šaka:** `fix/identify-code-and-city` · **ROADMAP:** P1
 
 ## Tikslas
 Su `PHASE_OWNED=identify` fazė priima abonento kodą ir neaptarnaujamą miestą atpažįsta iš karto, be ciklo.
@@ -49,4 +49,11 @@ T12 (`docs/tasks/T12-i4-i5-c2-priezastys.md`, skyrius „Radiniai“) rado: I4 i
   (laukia Andriaus sprendimo dėl D-23 varianto A ir gyvų skambučių).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `089a87c` (užduotis), `6adf6c0` (kodas, testai), `858509d` (docs), `8b875f0` (8 review
+  radiniai), `a5993a9` (miestas ir gatvė įvardijami), merge su `develop` (T13: konfliktai tik
+  `ARCHITECTURE.md` §8 ir `tasks/README.md`).
+- Testai: 34 fazės kodo/miesto testai + kortelė; visas rinkinys žalias. `/code-review high`: 8 radiniai
+  (4 svarbūs), visi pataisyti.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/identify-code-and-city
+- Liko: eval su vėliava (worktree be `.env`); tikslinimo eiga „adreso nėra – gal kitas“ – nauja užduotis
+  (D-23 variantas A, gyvi skambučiai).

@@ -208,6 +208,10 @@ def _already_answered(state: Any, rt: Any, signal: Signal) -> None:
         return
     if state.diagnosis.pending_evidence_key and state.diagnosis.pending_evidence_key != key:
         return
+    reason = _contradiction_unfit(state, key, {}, value)
+    if reason:
+        rt.tracer.emit("analyst_dropped", signal="already_answered", key=key, reason=reason)
+        return
     if hypothesis.doubt(state, rt, "flip", key, None, value, source="analyst"):
         rt.tracer.emit("analyst_applied", signal="already_answered", key=key)
 

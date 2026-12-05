@@ -16,9 +16,11 @@
 | T07 | Faktų konflikto klausimas be vidinių reikšmių | retro | fix/evidence-conflict-wording | ISP-T07 konflikto klausimas |
 | T09 | Fazė su tikslu: identifikacija variklio rankose | retro | feat/phase-owned-identification | ISP-T09 identifikacijos fazė |
 | T08 | Balso įvesties vientisumas | retro | fix/voice-input-integrity | ISP-T08 balso įvestis |
-| T10 | Architektūros ir sprendimų dokumentai po T09 | peržiūra | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
+| T10 | Architektūros ir sprendimų dokumentai po T09 | retro | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
+| T11 | LLM ir tiketo skylės | retro | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
-| T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | vykdoma | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
+| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
+| T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | peržiūra | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
@@ -46,6 +48,7 @@ Kokią problemą sprendžia ir ką duoda. Nuoroda į STATUS/ROADMAP/radinį.
 - [ ] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval: <kurie scenarijai> (jei liečia elgseną)
 - [ ] STATUS.md / docs atnaujinti
+- [ ] ARCHITECTURE.md vietos apie pakeistą elgesį (taip pat aprašytas skyles ir skolą) atnaujintos tame pačiame PR
 
 ## Sprendimai eigoje
 (sesija čia užrašo, ką aptarėme ir nusprendėme)
