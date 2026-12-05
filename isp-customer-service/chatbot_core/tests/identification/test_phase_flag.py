@@ -59,6 +59,8 @@ def test_eval_scenario_runs_only_on_its_path(monkeypatch):
     monkeypatch.setenv("PHASE_OWNED", "identify")
     assert _path_matches(scn)
     assert _path_matches({"id": "S1"})
+    monkeypatch.setenv("PHASE_OWNED", "identify,intake")
+    assert _path_matches(scn)
 
 
 def test_scenarios_name_their_path_not_an_env():

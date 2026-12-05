@@ -5,7 +5,7 @@ Eval run history — one JSONL line per `run_eval.py` run, tagged with what it r
 the file back so a flaky scenario can be told apart from a regression:
 
     python chatbot_core/src/agent/eval/history.py list [-n 10]
-    python chatbot_core/src/agent/eval/history.py flaky [--last N] [--all]
+    python chatbot_core/src/agent/eval/history.py flaky [--last N] [--all] [--path P]
     python chatbot_core/src/agent/eval/history.py diff [A] [B]        # default: -2 -1
     python chatbot_core/src/agent/eval/history.py import logs/eval_*.json
 
@@ -14,8 +14,8 @@ Every command takes `--file PATH` (default: `logs/eval/history.jsonl`). Standard
 no LLM, no agent imports — safe to run anywhere.
 
 The path a run took (D-23: `PHASE_OWNED`, `off` or `identify`) is `versions.flags.phase_owned`;
-`list` shows it and `diff` warns when the two runs took different paths. Older lines have no
-path (`-`).
+`list` shows it, `diff` warns when the two runs took different paths and `flaky --path P`
+counts one path only (without it, a mix of paths is flagged). Older lines have no path (`-`).
 
 Line format (`schema` 1):
     {"schema": 1, "ts": ISO-8601, "source": "run" | "import:<file name>",
@@ -240,11 +240,19 @@ def scenario_stats(records: list[dict]) -> dict[str, dict]:
     return stats
 
 
-def cmd_flaky(records: list[dict], show_all: bool) -> None:
+def cmd_flaky(records: list[dict], show_all: bool, path: str | None = None) -> None:
+    if path:
+        records = [r for r in records if path_of(r) == path]
     stats = scenario_stats(records)
     rows = [(sid, st) for sid, st in stats.items() if show_all or st["passed"] < st["runs"]]
     rows.sort(key=lambda x: (x[1]["passed"] / x[1]["runs"], x[0]))
-    print(f"scenario stability over {len(records)} runs")
+    print(f"scenario stability over {len(records)} runs" + (f" on path {path}" if path else ""))
+    paths = sorted({_short(path_of(r)) for r in records})
+    if len(paths) > 1:
+        print(
+            f"WARNING: these runs took different paths ({', '.join(paths)}): "
+            "a failure on one path reads as FLAKY — use --path"
+        )
     print(f"{'status':<7} {'scenario':<50} {'passed':>8}  {'rate':>5}  failing checks")
     for sid, st in rows:
         p, n = st["passed"], st["runs"]
@@ -273,11 +281,13 @@ def cmd_diff(records: list[dict], a: int, b: int) -> None:
     pa, pb = path_of(ra), path_of(rb)
     print(f"A = #{ia} {ra.get('ts', '')[:16]} {_label(ra)}  path={_short(pa)}")
     print(f"B = #{ib} {rb.get('ts', '')[:16]} {_label(rb)}  path={_short(pb)}")
-    if pa != pb:
+    if pa and pb and pa != pb:
         print(
             f"WARNING: different paths (PHASE_OWNED {_short(pa)} -> {_short(pb)}): "
             "a change below may be the path, not the code"
         )
+    elif pa != pb:
+        print(f"note: the path of {'A' if not pa else 'B'} is not recorded (an older line)")
 
     va, vb = _flatten(ra.get("versions", {})), _flatten(rb.get("versions", {}))
     changed = [k for k in sorted(set(va) | set(vb)) if va.get(k) != vb.get(k)]
@@ -359,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     p_flaky = sub.add_parser("flaky", help="per-scenario pass rate over the runs")
     p_flaky.add_argument("--last", type=int, default=0, help="only the last N runs (0 = all)")
     p_flaky.add_argument("--all", action="store_true", help="also list stable scenarios")
+    p_flaky.add_argument("--path", help="only runs on this path (off / identify)")
     p_diff = sub.add_parser("diff", help="what broke / got fixed between two runs")
     p_diff.add_argument("a", type=int, nargs="?", default=-2)
     p_diff.add_argument("b", type=int, nargs="?", default=-1)
@@ -373,7 +384,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "list":
         cmd_list(records, args.n)
     elif args.cmd == "flaky":
-        cmd_flaky(records[-args.last :] if args.last > 0 else records, args.all)
+        cmd_flaky(records[-args.last :] if args.last > 0 else records, args.all, args.path)
     elif args.cmd == "diff":
         if len(records) < 2:
             print("need at least two runs to compare")

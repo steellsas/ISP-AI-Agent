@@ -65,6 +65,7 @@ Read it back with `history.py` (standard library only, no LLM):
 uv run python chatbot_core/src/agent/eval/history.py list -n 10      # the last 10 runs
 uv run python chatbot_core/src/agent/eval/history.py flaky            # passed / ran per scenario
 uv run python chatbot_core/src/agent/eval/history.py flaky --last 5 --all
+uv run python chatbot_core/src/agent/eval/history.py flaky --path identify  # one path only (M3: compare the paths)
 uv run python chatbot_core/src/agent/eval/history.py diff             # last two runs: broke / fixed
 uv run python chatbot_core/src/agent/eval/history.py diff 3 -1        # run #3 against the latest
 uv run python chatbot_core/src/agent/eval/history.py import logs/eval_*.json

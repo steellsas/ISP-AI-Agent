@@ -305,6 +305,10 @@ _BY_KEY = {item["key"]: item for item in SCHEMA}
 # (the saved override or a change on the page).
 _source: dict[str, str] = {}
 
+# The environment at start, before any saved override was applied: a second
+# `load_persisted` in the same process must not take the first one's value for env.
+_ENV_AT_START = {item["key"]: os.getenv(item["key"]) for item in SCHEMA if item.get("env_wins")}
+
 
 def _get_value(item: dict[str, Any]) -> str:
     if item["kind"] == "agent_model":
@@ -315,6 +319,10 @@ def _get_value(item: dict[str, Any]) -> str:
         from agent.config import get_config
 
         return get_config().solver_model or "(kaip agento)"
+    if item["key"] == "PHASE_OWNED":
+        from agent.identify import phase_owned_value
+
+        return phase_owned_value()  # the value the engine reads (`Identify` -> identify)
     default = item["options"][0]
     if item["key"] == "CLASSIFIER":
         default = os.getenv("CLASSIFIER", "on")
@@ -323,7 +331,7 @@ def _get_value(item: dict[str, Any]) -> str:
 
 def _get_source(item: dict[str, Any]) -> str:
     key = item["key"]
-    return _source.get(key) or ("env" if os.getenv(key) else "default")
+    return _source.get(key) or ("env" if _ENV_AT_START.get(key) else "default")
 
 
 def current() -> list[dict[str, Any]]:
@@ -401,10 +409,10 @@ def load_persisted() -> None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         valid = {k: v for k, v in data.items() if k in _BY_KEY and str(v) in _BY_KEY[k]["options"]}
-        for key in [k for k in valid if _BY_KEY[k].get("env_wins") and os.getenv(k)]:
+        for key in [k for k in valid if _BY_KEY[k].get("env_wins") and _ENV_AT_START.get(k)]:
             del valid[key]  # the environment the process started with wins over the page
             _source[key] = "env"
-            logger.info(f"config: {key} kept from the environment ({os.getenv(key)})")
+            logger.info(f"config: {key} kept from the environment ({_ENV_AT_START[key]})")
         if valid:
             apply(valid)
             logger.info(f"config: restored {list(valid)}")

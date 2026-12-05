@@ -465,12 +465,11 @@ def _path_matches(scn: dict) -> bool:
     """A scenario for a behaviour behind the flag (`"phase_owned": "identify"`) runs only on
     that path — on the other one it is skipped, not counted, so the two paths' totals stay
     comparable (D-23)."""
-    from agent.identify import phase_owned_value
+    from agent.identify import phase_owned, phase_owned_value
 
     want = scn.get("phase_owned")
-    have = phase_owned_value()
-    if want and want != have:
-        print(f"skip {scn['id']}: needs PHASE_OWNED={want} (this run: {have})")
+    if want and not phase_owned(want):
+        print(f"skip {scn['id']}: needs PHASE_OWNED={want} (this run: {phase_owned_value()})")
         return False
     return True
 
@@ -518,11 +517,19 @@ def main() -> int:
     from agent.contract import loader
 
     loader.startup()
-    scenarios = [s for s in _load_scenarios() if _path_matches(s)]
+    every = _load_scenarios()
+    scenarios = [s for s in every if _path_matches(s)]
     if args.only:
         scenarios = [s for s in scenarios if s["id"] == args.only]
         if not scenarios:
-            print(f"No scenario with id '{args.only}'")
+            other = next((s for s in every if s["id"] == args.only), None)
+            if other:
+                print(
+                    f"'{args.only}' runs only with PHASE_OWNED={other['phase_owned']} "
+                    f"(this run: {args.phase_owned}); nothing ran, no history line"
+                )
+            else:
+                print(f"No scenario with id '{args.only}'")
             return 2
 
     runs = max(1, args.runs)

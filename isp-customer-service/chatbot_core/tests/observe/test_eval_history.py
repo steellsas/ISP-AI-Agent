@@ -219,6 +219,10 @@ def test_list_and_diff_show_the_path(tmp_path, capsys):
     assert " path " in rows[0]
     assert " - " in rows[1] and " off " in rows[2] and " identify " in rows[3]
 
+    assert history.main(["--file", str(path), "diff", "1", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "WARNING" not in out and "the path of A is not recorded" in out
+
     assert history.main(["--file", str(path), "diff"]) == 0
     out = capsys.readouterr().out
     assert "path=off" in out and "path=identify" in out
@@ -227,3 +231,23 @@ def test_list_and_diff_show_the_path(tmp_path, capsys):
 
     assert history.main(["--file", str(path), "diff", "2", "2"]) == 0
     assert "WARNING" not in capsys.readouterr().out
+
+
+def test_flaky_by_path(tmp_path, capsys):
+    """A scenario green on one path and red on the other is not FLAKY on either."""
+    path = tmp_path / "history.jsonl"
+    green = [_result("I4", 1, [("identified", True)])]
+    red = [_result("I4", 1, [("identified", False)])]
+    history.append(_on_path(green, "2026-11-25T10:00:00+02:00", "off"), path)
+    history.append(_on_path(red, "2026-11-26T10:00:00+02:00", "identify"), path)
+
+    assert history.main(["--file", str(path), "flaky"]) == 0
+    out = capsys.readouterr().out
+    assert "WARNING: these runs took different paths (identify, off)" in out
+
+    assert history.main(["--file", str(path), "flaky", "--path", "identify"]) == 0
+    out = capsys.readouterr().out
+    assert "over 1 runs on path identify" in out and "FAIL" in out and "WARNING" not in out
+
+    assert history.main(["--file", str(path), "flaky", "--path", "off"]) == 0
+    assert "every scenario passed" in capsys.readouterr().out

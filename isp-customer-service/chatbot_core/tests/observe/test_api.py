@@ -383,6 +383,7 @@ class TestConfigPage:
         from app import runtime_config
 
         monkeypatch.setattr(runtime_config, "_source", {})
+        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": None})
         # setenv first: delenv of an absent name records nothing to restore, and the page's
         # change would leak into the next tests.
         monkeypatch.setenv("PHASE_OWNED", "off")
@@ -404,17 +405,29 @@ class TestConfigPage:
 
         self.persist.write_text('{"PHASE_OWNED": "identify"}', encoding="utf-8")
         monkeypatch.setattr(runtime_config, "_source", {})
+        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": "off"})
         monkeypatch.setenv("PHASE_OWNED", "off")
         runtime_config.load_persisted()
         assert os.environ["PHASE_OWNED"] == "off"
         item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
         assert item["source"] == "env"
 
+        monkeypatch.setattr(runtime_config, "_source", {})
+        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": None})
         monkeypatch.delenv("PHASE_OWNED")
         runtime_config.load_persisted()
         assert os.environ["PHASE_OWNED"] == "identify"
         item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
         assert item["source"] == "config"
+        runtime_config.load_persisted()  # again in the same process: still the page's value
+        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
+        assert item["source"] == "config"
+
+    def test_phase_flag_shows_the_value_the_engine_reads(self, client, monkeypatch):
+        """`Identify` from a shell is shown as `identify`, one of the page's options."""
+        monkeypatch.setenv("PHASE_OWNED", " Identify ")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["PHASE_OWNED"]["value"] == "identify"
 
 
 class TestSimulatePlug:
