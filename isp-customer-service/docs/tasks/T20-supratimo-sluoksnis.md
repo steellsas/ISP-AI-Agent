@@ -92,6 +92,12 @@ Kalbos supratimas iškeliamas iš variklio į `agent/understanding/`. Variklis g
   `known_gap`). Vienas paleidimas lūžo „Windows fatal exception: access violation“ langgraph sqlite
   checkpointer'yje (`session.end_session` gija, `tests/observe/test_api.py`); `tests/observe` atskirai
   2× žalia, pakartotas pilnas – žalias. Flaky, ne šios užduoties kodas.
+- 2026-12-07 · `/code-review high` – 7 radiniai, visi pataisyti atskirais commit'ais (Andrius
+  pritarė): ėjimas, atidaręs kontaktų dialogą, neskaitomas ir nevykdomas; citata tikrinama
+  žodžiais; „ne“ su sprendimo turiniu skaitomas prieš klausimo žodžius, o šie – tik žodžio
+  pradžioje („ar“ ne „dar“ viduje; legacy nekeista); trūkstamas `confidence` = 0; atsarginiam
+  modeliui – JSON mode; datuoti komentarai perkeltame kode išvalyti; eval randa „nenurodytas“
+  bilieto eilutėje. Pilnas suite: 3257 passed, 13 skipped, 33 xfailed; ruff švarus.
 
 ## Rezultatas
 —
