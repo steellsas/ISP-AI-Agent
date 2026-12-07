@@ -741,6 +741,7 @@ def llm_json_completion(
         if fallback is None:
             raise
         ops_log.event("llm", "fallback: invalid JSON", model=model, to=fallback, role=role, error=e)
+        # The fallback gets plain JSON mode: a json_schema was checked for the first model only.
         return _json_completion(
             messages,
             fallback,
@@ -749,7 +750,6 @@ def llm_json_completion(
             validate_schema,
             retry_on_invalid,
             role,
-            response_format,
         )
 
 

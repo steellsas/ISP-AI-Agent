@@ -105,3 +105,24 @@ def test_a_model_reading_without_confidence_is_not_taken():
     ):
         out = reader.read(exp, "kažkas neaiškaus")
     assert out.kind == AnswerKind.UNCLEAR and "low_confidence" in out.notes
+
+
+def test_the_fallback_model_gets_plain_json_mode():
+    """A json_schema was checked for the first model only: the fallback reads in JSON mode."""
+    from src.services.llm import client
+
+    seen = []
+
+    def _one(messages, model, *args):
+        seen.append((model, args[-1] if len(args) == 6 else None))
+        if len(seen) == 1:
+            raise ValueError("not json")
+        return {"kind": "unclear"}
+
+    rf = {"type": "json_schema", "json_schema": {"name": "r", "schema": {}}}
+    with (
+        patch.object(client, "_json_completion", side_effect=_one),
+        patch.object(client, "_fallback_for", return_value="backup"),
+    ):
+        client.llm_json_completion([], model="first", response_format=rf, role="reader")
+    assert seen == [("first", rf), ("backup", None)]
