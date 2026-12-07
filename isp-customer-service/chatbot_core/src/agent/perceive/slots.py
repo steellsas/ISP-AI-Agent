@@ -121,13 +121,11 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
             denied_street = _fd(str(s.identity.profile.street.value))
             s.identity.profile.street = _Slot()
             s.identity.profile.house = _Slot()
-            state.identity.address_resolve_failures = state.identity.address_resolve_failures + 1
             state.turn.address_lookup_note = None
             rt.tracer.emit(
                 "decision",
                 intent="street_denied",
                 action="slot_dropped",
-                fails=state.identity.address_resolve_failures,
             )
             # NO return: the sentence may also carry a CORRECTION ("nesakiau Žeimių,
             # sakiau TILŽĖS gatvė 60") — reading continues, we just no longer

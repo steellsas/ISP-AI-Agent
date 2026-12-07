@@ -1317,8 +1317,6 @@ account_code_not_words: ["kodėl", "kodel"]
 no_account_code_words: ["ne"]
 # The caller is looking for the code: it is asked again, never taken as no code.
 account_code_wait: ["palauk", "ieškau", "ieskau", "tuoj", "sekund", "minut", "pažiūrės", "paziures"]
-# Clarifying phase: the last question asked for a surname.
-surname_words: ["pavard"]
 # #76: a street named by its kind — then the turn is not a place-only answer.
 street_kind_words: ["gatv", " g.", "prospekt", "alėj", "aikšt", "plent", "skersgatv"]
 # #76: the district the agent asks about, and its city.

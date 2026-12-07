@@ -62,7 +62,6 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     # return to a clean slate.
     s.identity.phone_candidate = None
     s.identity.held_outage = None  # it belonged to the dropped candidate
-    state.identity.address_resolve_failures = 0
     state.identity.suggested_city = None
     state.diagnosis.evidence_ask_counts.clear()
     state.diagnosis.pending_evidence_key = None

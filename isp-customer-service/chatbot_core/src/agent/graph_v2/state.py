@@ -67,7 +67,6 @@ class IdentityState(BaseModel):
 
     # --- identification ----------------------------------------------------------
     address_encouraged: bool = False
-    address_resolve_failures: int = 0
     # A city the lookup found the street in, offered back to the caller.
     suggested_city: str | None = None
     # Failed street readings across turns — the SAME transcript repeating means

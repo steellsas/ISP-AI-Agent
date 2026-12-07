@@ -200,7 +200,6 @@ def test_denied_street_dropped_and_not_reread(db_connection):
     agent.state.identity.profile.house.propose("60", 1.0, SlotStatus.HEARD)
     prefill_slots_from_text(agent.state, agent.runtime, "Aš apie Žeimių gatvę nieko nesakiau")
     assert agent.state.identity.profile.street.value is None
-    assert agent.state.identity.address_resolve_failures >= 1  # žingsnis link paraidžiui
 
 
 def test_denial_with_correction_keeps_new_street(db_connection):
