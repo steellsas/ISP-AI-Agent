@@ -487,3 +487,18 @@ kaip kliento žodžiai (pateko į tiketą), o žymė „Klausimas:“ — atskir
 
 **Matavimas:** testai `tests/voice/test_voice_input_integrity.py`, `test_asr_biasing.py`; eval `D8d`, `D8e`, `R4`
 `--voice --runs 3`; gyvai S2 ir S4.
+
+### T19 Vienas identifikacijos kelias: kortelė be senojo kelio dalių (2026-12-07, Andrius pritarė planui)
+
+**Kodėl:** identifikaciją visada veda fazė (D-23); senasis kelias ir vėliava `PHASE_OWNED` ištrinti.
+Kortelės dalys, kurias pildė tik senasis kelias, nebepasiekiamos; tai, kas buvo tik su vėliava, tampa visada.
+
+**Kas pakeista** (`speak/context_card.py`; promptų failai nekeisti):
+
+| | Prieš | Po |
+|---|---|---|
+| `_kb_answer` iki identifikacijos | tuščias tik su `PHASE_OWNED=identify` | tuščias visada |
+| `_identification_notes` | `address_confirm_note` (senojo kelio „adresas nepatvirtintas / atsakymas neaiškus“) | nėra (lauko nebėra) |
+| `_goal_identification` | `address_offer` ir adreso klausimo direktyvos, „klientas jau pasakė, kada dingo“ pastaba | tik problemos vartų direktyva; fazės žingsniai turi savo direktyvas |
+
+**Matavimas:** testai (pilnas suite); eval `I*` ir `S*` `--runs 3` šakos kodu (paleidžia Andrius), lyginama su M3 identify.
