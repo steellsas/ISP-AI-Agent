@@ -245,11 +245,14 @@ def _ticket_details(ticket_id: str | None) -> str | None:
 
 
 def phone_on_ticket(phone: str, details: str | None) -> bool:
-    """The number is written in the ticket row (its last 8 digits, however it is grouped)."""
+    """The number is written in the ticket row (its last 8 digits, however it is grouped); a
+    contact without digits („nenurodytas") is written as it is."""
     import re
 
     want = re.sub(r"\D", "", phone or "")[-8:]
-    return bool(want) and want in re.sub(r"\D", "", details or "")
+    if not want:
+        return bool(phone) and phone.lower() in (details or "").lower()
+    return want in re.sub(r"\D", "", details or "")
 
 
 def _contact_records(session_id: str) -> list[dict]:

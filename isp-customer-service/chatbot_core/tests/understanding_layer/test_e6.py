@@ -106,3 +106,12 @@ def test_e6_3_the_eval_reads_the_number_from_the_ticket_row():
     assert phone_on_ticket("+37060012353", "Kontaktas: Tomas, tel. +370 600 12353")
     assert not phone_on_ticket("868321007", "Kontaktas: Tomas, tel. +370 600 12353")
     assert not phone_on_ticket("868321007", None)
+
+
+def test_e6_3_a_contact_without_a_number_is_found_too():
+    from agent.eval.run_eval import phone_on_ticket
+    from agent.execute.ticket import NO_NUMBER
+
+    assert phone_on_ticket(NO_NUMBER, f"… Kontaktas: klientas, tel. {NO_NUMBER}, bet kada.")
+    assert not phone_on_ticket(NO_NUMBER, "… Kontaktas: klientas, tel. 868321007.")
+    assert not phone_on_ticket("", "… tel. 868321007.")
