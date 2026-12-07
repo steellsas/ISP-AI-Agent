@@ -137,8 +137,6 @@ class IntakeState(BaseModel):
     # land here — asked about at the end, listed on the ticket.
     secondary_problems: list[dict[str, Any]] = Field(default_factory=list)
     problem_description: str | None = None
-    # The ONE history question ("kada pastebėjote, po ko dingo?"), asked once.
-    anamnesis_asked: bool = False
     anamnesis_raw: str | None = None
     anamnesis_when: str | None = None
     anamnesis_trigger: str | None = None

@@ -130,7 +130,6 @@ def _enter(state: Any, rt: Any, text: str) -> None:
         if value:
             notes.add(state, "address", str(value), text, part=part)
     idf.active = True
-    state.intake.anamnesis_asked = True  # the old ladder's "address phase is live" marker
     _capture_anamnesis(state, rt, text)
     rt.tracer.emit("identify", action="enter", notes=len(notes.heard(state, "address")))
 

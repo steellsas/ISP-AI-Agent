@@ -100,9 +100,9 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
     if s.identity.customer_id:
         return
 
-    # NLU wave block 4: the spelling turn carries LETTERS ("K kaip Kaunas"),
-    # not an address — the fuzzy reader would turn the anchor words into a
-    # city/street; the rung's spell reader owns this turn.
+    # A spelling turn carries LETTERS ("K kaip Kaunas"), not an address — the fuzzy
+    # reader would turn the anchor words into a city/street. Nothing sets `spell_mode`
+    # today, so the phase's spelling answer is read here too (ROADMAP E5a).
     if state.identity.spell_mode:
         return
     # NLU wave D1 (live 2026-09-10: STT invented "Žeimių g.", the slot locked

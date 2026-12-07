@@ -253,9 +253,9 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         user_input
         and is_real_question(user_input)
         and (s.intake.problem_type or s.identity.customer_id)
-        # NLU wave block 4: "V KAIP Vilnius" is the spelling answer, not a
-        # question — the rung's spell reader owns the armed turn; two "kaip"
-        # pairs are spelling-shaped even without the mode (client-initiated).
+        # "V KAIP Vilnius" is a spelling answer, not a question: a spelling turn
+        # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through,
+        # and two "kaip" pairs are spelling-shaped even without it.
         and not state.identity.spell_mode
         and user_input.lower().count(" kaip ") < 2
         # „Tai koks gedimas?" after the news: the wrap-up repeats the news.
