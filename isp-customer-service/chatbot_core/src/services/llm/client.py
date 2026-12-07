@@ -700,6 +700,7 @@ def llm_json_completion(
     validate_schema: type[BaseModel] = None,
     retry_on_invalid: bool = True,
     role: str | None = None,
+    response_format: dict | None = None,
 ) -> dict:
     """
     Call LLM with JSON mode and return parsed dict.
@@ -711,6 +712,8 @@ def llm_json_completion(
         max_tokens: Max response length
         validate_schema: Optional Pydantic model for validation
         retry_on_invalid: Retry with hint if JSON invalid
+        response_format: Overrides JSON mode (e.g. a json_schema); None = json_object when
+            the model supports it
 
     Returns:
         Parsed JSON as dict
@@ -724,7 +727,14 @@ def llm_json_completion(
     model = model or get_settings().model
     try:
         return _json_completion(
-            messages, model, temperature, max_tokens, validate_schema, retry_on_invalid, role
+            messages,
+            model,
+            temperature,
+            max_tokens,
+            validate_schema,
+            retry_on_invalid,
+            role,
+            response_format,
         )
     except ValueError as e:
         fallback = _fallback_for(model)
@@ -732,7 +742,14 @@ def llm_json_completion(
             raise
         ops_log.event("llm", "fallback: invalid JSON", model=model, to=fallback, role=role, error=e)
         return _json_completion(
-            messages, fallback, temperature, max_tokens, validate_schema, retry_on_invalid, role
+            messages,
+            fallback,
+            temperature,
+            max_tokens,
+            validate_schema,
+            retry_on_invalid,
+            role,
+            response_format,
         )
 
 
@@ -744,12 +761,14 @@ def _json_completion(
     validate_schema: type[BaseModel] | None,
     retry_on_invalid: bool,
     role: str | None,
+    response_format: dict | None = None,
 ) -> dict:
     """One model's JSON attempt (with its own invalid-JSON retry)."""
     model_info = get_model_info(model)
 
-    # Use JSON mode if supported
-    response_format = {"type": "json_object"} if model_info["supports_json_mode"] else None
+    # Use JSON mode if supported, unless the caller gave its own format (a json_schema)
+    if response_format is None and model_info["supports_json_mode"]:
+        response_format = {"type": "json_object"}
 
     for attempt in range(2 if retry_on_invalid else 1):
         try:

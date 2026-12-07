@@ -1,0 +1,1 @@
+The ticket is registered. We read back a new contact number the caller gave („Užrašiau … — ar teisingai?"). yes = it is right (a fact said with the yes goes to side_facts). no = it is wrong (no new number). value = a number they said now, digits only. refusal "no_ticket" = they do not want that number on the ticket after all.
