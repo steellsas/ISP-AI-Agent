@@ -29,7 +29,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     returns None so the LLM answers it; the ladder resumes next turn. Solving and
     free dialogue never come here."""
     from ...dialog_utils import anchor_text
-    from .identification import _account_code_rung, _address_move, _problem_gate_reply
+    from .identification import _problem_gate_reply
     from .ticket import ticket_question_turn
 
     s = state
@@ -78,11 +78,6 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     _turn_type = str((getattr(state.turn, "understanding", None) or {}).get("type") or "")
     if state.identity.name_confirm_open and not state.identity.name_confirm_asked:
         return _name_confirm_plan(state, rt)
-    if state.turn.address_offer_declined and not s.identity.customer_id:
-        return _words(
-            "identification.address_declined",
-            phrase("identification.address_offer_declined"),
-        )
     if (
         state.identity.holder_clarify_open
         and not state.identity.holder_clarify_asked
@@ -136,18 +131,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
                 phrase("identification.current_address_info", address=s.identity.customer_address),
             )
         if not s.identity.customer_id:
-            # A-2R-b follow-up (live 2026-09-07): the question arrived MID
-            # identification (after reopen) — say WHAT we are clarifying:
-            # the heard address (with the "dėl šio adreso" confirm core the
-            # guard keys off), or that we have no address yet.
-            p = s.identity.profile
-            if p.street.value:
-                adr = f"{p.street.value} {p.house.value or ''}".strip()
-                rt.tracer.emit("decision", intent="address_info", action="progress")
-                return _words(
-                    "identification.address_heard",
-                    phrase("identification.ident_address_heard", address=adr),
-                )
+            # Before the identify phase takes the call no address part is known yet (a part
+            # heard starts the phase, which answers such a question itself).
             rt.tracer.emit("decision", intent="address_info", action="none_yet")
             return _words(
                 "identification.address_none", phrase("identification.ident_address_none")
@@ -264,28 +249,10 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         offer = debt_offer_turn(state, rt, user_input)
         if offer:
             return _debt_words(state, rt, offer)
-    # „Ar teisingai supratau — <adresas>?" and its follow-ups: the engine's own words, built
-    # from the address it holds (a model-worded confirm drifted from the slots — live
-    # 2026-10-28, ~30 turns).
-    if not s.identity.customer_id and state.identity.heard_confirm_due:
-        due, state.identity.heard_confirm_due = state.identity.heard_confirm_due, None
-        key = {
-            "ask": "address_heard_confirm",
-            "reask": "address_heard_reask",
-            "again": "address_heard_again",
-            "give_up": "address_unconfirmed_code",
-        }[due]
-        return _words(
-            f"identification.{key}",
-            phrase(f"identification.{key}", address=state.identity.heard_address or ""),
-        )
     if (
         user_input
         and is_real_question(user_input)
         and (s.intake.problem_type or s.identity.customer_id)
-        # A code-phase question („o kur jį rasti?") goes to the rung — the retry
-        # phrase with a HINT where to look IS the answer (reference dialogue №2).
-        and not state.identity.account_code_mode
         # NLU wave block 4: "V KAIP Vilnius" is the spelling answer, not a
         # question — the rung's spell reader owns the armed turn; two "kaip"
         # pairs are spelling-shaped even without the mode (client-initiated).
@@ -304,74 +271,28 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
             "dialog.question_passthrough", None, directive=True
         )  # off-script — the LLM answers; guards kept the ladder state
         # (pre-problem questions fall through to the problem GATE below)
-    # INTAKE (not yet identified): the anamnesis question and the address
-    # offer/ask are mechanical too — the LLM repeated the anamnesis and slid the
-    # whole ladder by a turn (observed in eval).
+    # INTAKE (not yet identified): before the identify phase holds the call (no problem and
+    # no address part yet) the problem gate asks; once a problem is known the phase plans
+    # every turn (policy row 3.5).
     if not s.identity.customer_id:
         # Small talk BEFORE any problem is stated gets a scripted greeting-back
         # — never the LLM (which jumped to the address offer on "Labadiena!",
-        # duplicating the ladder's own later offer; live 2026-08-06).
+        # live 2026-08-06).
         if not s.intake.problem_type and user_input:
             from ...perceive.detectors import is_greeting
 
             if is_greeting(user_input):
                 return _words("identification.ask_problem", phrase("identification.ask_problem"))
-            # Live 2026-08-21: a garbled opener ("Atsikai, daro") fell to the
-            # LLM, which offered the address before any problem was stated.
-            # 2026-09-02: the gate grew the L2 classification ladder — see
-            # _problem_gate_reply. A commit there (LLM guess accepted) falls
-            # THROUGH to the intake ladder the same turn: reaching a problem
-            # never ends the call, only never reaching one does.
-            _has_addr0 = bool(s.identity.profile.street.value or s.identity.profile.house.value)
-            if not _has_addr0:
-                reply = _problem_gate_reply(state, rt, s, user_input)
-                if s.intake.problem_type is None:
-                    return _words("identification.problem_gate", reply)
-                # The gate committed the problem: the identify phase asks its first step in
-                # this very turn (the phone-address offer or the address).
-                from .identify_phase import plan as identify_plan
+            # A garbled opener („Atsikai, daro") goes to the gate, never to the LLM. Reaching a
+            # problem never ends the call, only never reaching one does.
+            reply = _problem_gate_reply(state, rt, s, user_input)
+            if s.intake.problem_type is None:
+                return _words("identification.problem_gate", reply)
+            # The gate committed the problem: the identify phase asks its first step in this
+            # very turn (the phone-address offer or the address).
+            from .identify_phase import plan as identify_plan
 
-                phase_plan = identify_plan(state, rt)
-                if phase_plan is not None:
-                    return phase_plan
-        p = s.identity.profile
-        has_addr = bool(p.street.value or p.house.value)
-        # №2/№5 (reference dialogue 2026-09-03): the subscriber-code rung — when
-        # the address does not clear up, the method changes; the code-waiting phase
-        # reads the answer. The phone-candidate offer flow is not counted (it has
-        # its own confirmation mechanics).
-        if state.identity.account_code_mode or not s.identity.phone_candidate:
-            handled, reply = _account_code_rung(state, rt, s, user_input)
-            if handled:
-                return _words("identification.account_code", reply)
-        if s.intake.problem_type and not s.intake.anamnesis_asked and not has_addr:
-            # DIALOGO_ETALONAS #2 (Andrius 2026-09-01/03): the OPENING
-            # anamnesis QUESTION is gone — capture-first keeps whatever the
-            # caller already said ("vakar dingo, po audros"), and the targeted
-            # anamnesis lives in the PACKS, asked with telemetry context only
-            # when the verdict needs it. A blind "kada dingo? gal po audros?"
-            # wasted a turn on every fast-path call (live 2026-09-03: the
-            # answer "kaimynai remontą darys" fed nothing — the verdict was a
-            # billing block). anamnesis_asked stays as the ladder-live marker
-            # (the deterministic address-resolve gate keys off it).
-            s.intake.anamnesis_asked = True
-            if user_input:
-                from ...perceive.nlu import extract_anamnesis
-
-                read = extract_anamnesis(user_input)
-                if read.get("when") not in (None, "unknown") or read.get("trigger"):
-                    s.intake.anamnesis_raw = user_input.strip()[:200]
-                    s.intake.anamnesis_when = read.get("when")
-                    s.intake.anamnesis_trigger = read.get("trigger")
-                    rt.tracer.emit(
-                        "anamnesis",
-                        text=s.intake.anamnesis_raw,
-                        when=s.intake.anamnesis_when,
-                        trigger=s.intake.anamnesis_trigger,
-                        from_opening=True,
-                    )
-                    state.intake.opening_heard_note = True
-            return _words("identification.address_move", _address_move(state, rt, s))
+            return identify_plan(state, rt)
         return None
     # WRAP-UP after the news (inform mode): the business is DONE — any further
     # turn that is not a question/wants-more wraps up DETERMINISTICALLY. Garbled

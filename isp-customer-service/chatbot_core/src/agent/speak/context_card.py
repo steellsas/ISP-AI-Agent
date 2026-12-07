@@ -822,8 +822,6 @@ def _identification_notes(state, rt) -> list[str]:
     proactive outage and the deterministically heard address parts."""
     s = state
     out: list[str] = []
-    if state.turn.address_confirm_note:
-        out.append(state.turn.address_confirm_note)
     # The failed lookup's per-level diagnosis: tell the caller what WAS found and ask to
     # correct only the missing part.
     if state.turn.address_lookup_note and not s.identity.customer_id:
@@ -1496,45 +1494,14 @@ def _goal_caller_intro(state, rt) -> list[str]:
 
 
 def _goal_identification(state, rt) -> list[str]:
-    """The identification moment: the address offer, the problem gate, the address ask."""
+    """The problem gate before the identify phase takes the call (its steps carry their own
+    directives)."""
     s = state
     idd = state.turn.directives.ident
     if not idd:
         return []
     out: list[str] = []
-    # The opening already said WHEN it broke — the caller must HEAR they were heard, one
-    # short acknowledgement before the address ask, never a repeated „kada dingo?“.
-    if state.intake.opening_heard_note:
-        state.intake.opening_heard_note = False
-        when = (
-            phrase_or(f"anamnesis.when.{s.intake.anamnesis_when}", s.intake.anamnesis_when)
-            if s.intake.anamnesis_when
-            else phrase_or(
-                f"anamnesis.trigger.{s.intake.anamnesis_trigger}", s.intake.anamnesis_trigger
-            )
-            if s.intake.anamnesis_trigger
-            else ""
-        )
-        out.append(
-            "THE CALLER ALREADY SAID when it broke"
-            + (f" („{when}“)" if when else "")
-            + " — show in a couple of words that you heard it (e.g. „Aišku — nuo vakar.“), and "
-            "do NOT ask when it broke."
-        )
-    if idd["kind"] == "address_offer":
-        # No jump: first a short reaction to what the caller JUST said, then the bridge into
-        # the address. The question's core stays word for word — the deterministic confirm
-        # guard keys off it.
-        problem = phrase_or(f"problem_label.{s.intake.problem_type or ''}", "")
-        heard = f" („Suprantu — {problem}.“)" if problem else ""
-        out.append(
-            "PLAN GOAL — IDENTIFICATION STEP: with the first SHORT sentence show that you "
-            f"heard what the caller said{heard}, then bridge — the check needs the address — "
-            f"and the question's core WORD FOR WORD: „Ar skambinate dėl {idd['adresas']}?“ Do "
-            "not change the address. Whole reply example: „Suprantu — dingo internetas. "
-            f"Patikrinsiu liniją — ar skambinate dėl {idd['adresas']}?“"
-        )
-    elif idd["kind"] == "problem_gate":
+    if idd["kind"] == "problem_gate":
         out.append(
             "PLAN GOAL — PROBLEM GATE: the caller has not named a clear problem in OUR area. "
             "YOUR COMPETENCE: you solve ONLY internet and TV technical faults — invoices, "
@@ -1544,11 +1511,6 @@ def _goal_identification(state, rt) -> list[str]:
             "a connection or TV problem. If the caller ASKS something — answer in one sentence "
             "and ask about the problem again. Do NOT ask for the address and check nothing. "
             f"(Backup: „{idd['fallback']}“)"
-        )
-    else:
-        out.append(
-            "PLAN GOAL — IDENTIFICATION STEP: explain that a check down to the flat needs the "
-            f"address, and ask ONLY for the address. (Backup: „{idd['fallback']}“)"
         )
     return out
 

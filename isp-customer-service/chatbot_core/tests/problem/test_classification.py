@@ -189,17 +189,6 @@ class TestGateGuessConfirm:
     """Patvirtinimo laiptai: „Ar gerai suprantu — …?" → „taip" komituoja ir
     pokalbis TĘSIASI tą patį turn'ą (vartai nebaigia pokalbio, kuris juda)."""
 
-    def test_yes_commits_and_falls_through(self, db_connection):
-        from agent.decide.rules.reply import scripted_words
-
-        agent = _agent()
-        agent.state.intake.problem_guess = "internet_down"
-        reply = scripted_words(agent.state, agent.runtime, "Taip, būtent")
-        assert agent.state.intake.problem_type == "internet_down"
-        assert not agent.state.closing.case_closed
-        # fall-through reached the intake ladder (anamnesis asked this turn)
-        assert agent.state.intake.anamnesis_asked or reply is not None
-
     def test_no_keeps_gate_open(self, db_connection):
         from agent.decide.rules.reply import scripted_words
 

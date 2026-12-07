@@ -66,33 +66,13 @@ class TestAnamnesisDirectives:
     GONE — the ladder goes straight to the address; capture-first keeps what
     the opener already said; the targeted anamnesis lives in the packs."""
 
-    def test_no_opening_question_straight_to_address(self, db_connection, monkeypatch):
-        from agent.decide.rules.reply import scripted_words
-        from agent.speak.context_card import context_card
-
-        from tests.calls import make_agent
-
-        monkeypatch.setenv("NARRATOR_QUESTIONS", "on")
-        agent = make_agent("unknown")
-        agent.state.intake.problem_type = "internet_down"
-        assert scripted_words(agent.state, agent.runtime, "Neveikia internetas") is None
-        assert agent.state.intake.anamnesis_asked is True  # ladder-live marker stays
-        assert agent.state.turn.directives.ident["kind"] in ("address_offer", "address_ask")
-        block = context_card(agent.state, agent.runtime)
-        assert "ANAMNEZĖS ŽINGSNIS" not in block
-        assert "IDENTIFICATION STEP" in block
-
-    def test_opening_capture_still_lands(self, db_connection, monkeypatch):
-        from agent.decide.rules.reply import scripted_words
-
-        from tests.calls import make_agent
-
-        monkeypatch.setenv("NARRATOR_QUESTIONS", "on")
-        agent = make_agent("unknown")
-        agent.state.intake.problem_type = "internet_down"
-        scripted_words(agent.state, agent.runtime, "Neveikia internetas nuo vakar, po audros")
-        assert agent.state.intake.anamnesis_when  # capture-first read the opener
-        assert agent.state.intake.opening_heard_note is True
+    def test_opening_capture_still_lands(self, call):
+        """The opener's when and trigger are kept while the identify phase asks the address."""
+        c = call("unknown")
+        c.say("Neveikia internetas nuo vakar, po audros")
+        assert c.rule == "identify.ask_address"
+        assert c.state.intake.anamnesis_when == "yesterday"
+        assert c.state.intake.anamnesis_trigger == "storm"
 
     def test_the_card_carries_the_contextual_anamnesis(self, db_connection):
         """Only the caller knows whether the power went out or a storm passed — and that is

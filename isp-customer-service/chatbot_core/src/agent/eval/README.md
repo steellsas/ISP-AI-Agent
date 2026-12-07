@@ -22,12 +22,8 @@ uv run python src/agent/eval/run_eval.py --no-db                   # skip DB reb
 uv run python src/agent/eval/run_eval.py --json report.json        # also write the raw report
 uv run python src/agent/eval/run_eval.py --voice                   # run calls like the voice transport
 uv run python src/agent/eval/run_eval.py --runs 3                  # stability: every scenario 3 times
-uv run python src/agent/eval/run_eval.py --phase-owned identify    # the path (D-23): off | identify
 ```
-`--phase-owned` picks the path the run takes (`PHASE_OWNED`, D-23); without it the
-environment decides (unset = `off`; the config page's saved value is not read here). A
-scenario for the new path says `"phase_owned": "identify"` and is skipped — not counted — on
-the other path, so the two paths' totals stay comparable. Each scenario's trace is
+Each scenario's trace is
 `logs/eval/<time>-<seq>-<scenario id>.jsonl`.
 `--voice` drives each call the way the voice transport does: the analyst reads in async
 mode and, with the telemetry refresh, runs in the "background" between turns — their
@@ -53,9 +49,10 @@ Every run — with or without `--json` — appends **one line** to `logs/eval/hi
 each scenario did, so a flaky scenario can be told apart from a regression:
 - `ts`, `source` (`run`, or `import:<file>` for an old report),
 - `versions` — `agent/versions.py` `call_versions()`: the git commit (`+changes` when dirty),
-  the knowledge / locale / prompts / documents hashes, the models and `flags.phase_owned`
-  (the path: `off` / `identify`); `{"code": "unknown"}` for imported reports,
-- `args` — `only`, `runs`, `voice`, `no_db`, `phase_owned`,
+  the knowledge / locale / prompts / documents hashes, the models and `flags` (none today;
+  lines from before T19 carry the identification path there); `{"code": "unknown"}` for
+  imported reports,
+- `args` — `only`, `runs`, `voice`, `no_db`,
 - `results` — per scenario × run: `id`, `run`, `known_bug`, `pass`, `checks` (`{name: bool}`;
   the check details stay in `--json` and the trace),
 - `summary` — scenarios, runs, passed results, checks passed / total, `hard_fails`, `exit_code`.

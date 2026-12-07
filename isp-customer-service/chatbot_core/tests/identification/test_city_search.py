@@ -107,14 +107,3 @@ class TestCitySuggestionWiring:
         hear(agent, "Palaukite, pasižiūrėsiu dokumentuose")
         assert agent.state.identity.profile.city.value is None
         assert agent.state.identity.suggested_city == "Ginkūnai"
-
-
-def test_city_not_served_is_instant(db_connection):
-    from agent.decide.rules.reply import scripted_words
-
-    agent = _agent()
-    agent.state.intake.problem_type = "internet_down"
-    r = scripted_words(agent.state, agent.runtime, "Vilnius, Gedimino prospektas 1")
-    assert r and "Šiaulių mieste ir rajone" in r
-    assert not agent.state.closing.case_closed
-    assert agent.state.identity.address_empty_turns == 0  # ne bandymas

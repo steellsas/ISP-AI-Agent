@@ -17,11 +17,6 @@ OFFERED = "+37060020112"  # this number is registered at an address: it is offer
 VAGUE = "Kažkas tokio būtų"  # nothing the rules read
 
 
-@pytest.fixture(autouse=True)
-def _phase_owned(monkeypatch):
-    monkeypatch.setenv("PHASE_OWNED", "identify")
-
-
 def _reader(monkeypatch, answer="none", parts=None, name=None):
     monkeypatch.setenv("IDENT_READER", "on")
     calls = []

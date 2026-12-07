@@ -39,15 +39,6 @@ def _persist_path() -> Path:
 #   agent_model — agent config (new sessions pick it up)
 SCHEMA: list[dict[str, Any]] = [
     {
-        # D-23: the phases that own their goal. Env (.env, shell, eval) wins at start.
-        "key": "PHASE_OWNED",
-        "label": "Fazė su tikslu (identify) — vėliava",
-        "options": ["off", "identify"],
-        "scope": "immediate",
-        "kind": "env",
-        "env_wins": True,
-    },
-    {
         "key": "agent_model",
         "label": "Agento LLM modelis",
         "options": ["scaleway/gemma-4-26b-a4b-it", "gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
@@ -319,10 +310,6 @@ def _get_value(item: dict[str, Any]) -> str:
         from agent.config import get_config
 
         return get_config().solver_model or "(kaip agento)"
-    if item["key"] == "PHASE_OWNED":
-        from agent.identify import phase_owned_value
-
-        return phase_owned_value()  # the value the engine reads (`Identify` -> identify)
     default = item["options"][0]
     if item["key"] == "CLASSIFIER":
         default = os.getenv("CLASSIFIER", "on")

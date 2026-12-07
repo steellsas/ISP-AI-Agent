@@ -1,4 +1,4 @@
-"""The identify phase that owns its goal (D-23, `PHASE_OWNED=identify`).
+"""The identify phase that owns its goal (D-23).
 
 Until the customer is found and confirmed, every caller turn is this phase's: it reads the
 answer to its own question, writes what was heard into the notes, asks the registry with

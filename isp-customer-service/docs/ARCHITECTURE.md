@@ -193,15 +193,13 @@ closing** — and an allowed-transition table (design: [review/STRUKTURA_V3.md](
 Today the phase is **derived** from state after each turn (`phase_of`) and traced; an unexpected
 transition is flagged. Rules still own the real transitions. The phase is already *read* for three
 things: skipping the LLM reader (identify: only once the customer is committed and the utterance is
-at most 6 words; closing: pure thanks or goodbye — neither depends on `PHASE_OWNED`), choosing the
+at most 6 words; closing: pure thanks or goodbye), choosing the
 speak prompt block, and the hang-up note.
 
-**A phase that owns its goal (D-23, behind `PHASE_OWNED=identify`; unset = off).** The identify
-phase is the first one built this way (`decide/rules/identify_phase.py`, `agent/identify/`). It is
-policy row 3.5, ahead of the head guards and the old ladder. The flag is on the config page
-(`app/runtime_config.py`, applies at once); a value in the process environment at start wins
-over the page's saved one (env > page > off). Every call's `versions.flags.phase_owned` says
-which path it took. The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
+**A phase that owns its goal (D-23).** The identify phase is the first one built this way
+(`decide/rules/identify_phase.py`, `agent/identify/`) and the only identification path (T19: the
+old ladder and its `PHASE_OWNED` flag are gone). It is policy row 3.5, ahead of the head guards.
+The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
 
 - **Takes over** on the first caller turn with a known problem or any address part (city, street,
   house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
@@ -299,11 +297,14 @@ only the address card and the goal (no case, no knowledge base — `_kb_answer` 
 identification), and a reply that loses the step or asks about the fault, the equipment or the
 name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check.off_goal`).
 
-**Where the old path still runs with the flag on** (including `identification.free_reply`):
-before the phase takes over (no problem and no address part yet); on the turn in which the old
-problem gate commits the problem inside the scripted reply layer; and for the rest of a turn that
-reopens identification after an address change (the phase takes the next caller turn).
-With the flag off the old ladder runs unchanged.
+**Who leads the turns around the phase.** Before it takes over (no problem and no address part
+yet) the problem gate leads (`identification.free_reply` → `ask_problem` / `problem_gate`, intake,
+D-26): it asks only for the problem; a name said meanwhile goes to the notes. The turn in which
+the gate commits the problem (the classifier's label, or a yes to its guess) is planned by the
+phase at once: its first step (`identify.offer` or `identify.ask_*`) goes out in that turn. A yes
+to „another address?" (row 3.4) reopens identification and leaves the turn to the phase, which
+asks its first step (one `identify.address_confirm` when the new address was named) in the same
+turn.
 
 ---
 
@@ -335,17 +336,16 @@ Then the first rule that returns a plan wins:
 | 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
 | 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
 | 3 | `ticket` | the contact dialogue (phone, hours) is open |
-| 3.5 | `identify` | `PHASE_OWNED=identify` and the phase holds the call (§4.2) |
+| 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
+| 3.5 | `identify` | the phase holds the call (§4.2) |
 | 4 | `dialog.end_confirm_answer` | head guard: answer to “really end?” / “register the fault?” |
-| 5 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question |
 | 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes) |
 | 7.5 | `identification.name_confirm` | head guard: answer to “did I hear your name right?” |
 | 8 | `identification.caller_intro` | head guard: the caller's name and relation |
-| 9 | `identification` | head guard: reply to the address offer, or a dictated address |
 | 10 | `identification.address_correction` | head guard: an identified caller names another address |
 | 20 | `stage` | always plans (below) |
 
-**Head guards (rows 4–10) return no plan.** They change state and mark `turn.head_owner`; later
+**Head guards (rows 3.4 and 4–10) return no plan.** They change state and mark `turn.head_owner`; later
 guards then skip, and row 20 plans the turn.
 
 ```
@@ -543,7 +543,7 @@ caller model in `eval/fuzz.py`.
 | `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
 | `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | called by decide (`decide/rules/ticket.py` capture) only on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
-| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | `PHASE_OWNED=identify`: an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
+| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
 | `speak` | `speak/node.py` | §7 | `say.kind = directive` | `LLM_MODEL`, t=0.2, ≤150 tok, streamed |
 
@@ -747,7 +747,7 @@ directives, a local GPU model, streaming ASR.
   archive.
 - **Versions on every call** (`agent/versions.py`): `session_start` carries the git commit
   (`+changes` when edited), hashes of the knowledge, locale, prompts and documents, and the
-  models, and the flags (`flags.phase_owned`: the path, D-23) — so a call after a change can be compared with one before it.
+  models, and the flags (`flags`, empty today) — so a call after a change can be compared with one before it.
 - **What the LLM saw**: `DEBUG_LLM=full` (the development default; config page) writes every
   call's messages and answer into its `llm` event and the speaker's context card and messages
   into `llm_input`; `card` keeps the card only, `off` numbers only (production).
@@ -769,12 +769,9 @@ directives, a local GPU model, streaming ASR.
   31 xfailed.
 - **Eval**: `agent/eval/run_eval.py` — 54 scripted calls with the real LLM, scored on verdict,
   outcome, identification, tools, contact record and reply rules (`--runs N`, `--only`).
-  `--phase-owned off|identify` picks the path (default: the environment); two scenarios say
-  `"phase_owned": "identify"` and are skipped on the other path. Each scenario's trace ends
-  with its id (`logs/eval/<time>-<seq>-<id>.jsonl`). Every run is appended to
-  `logs/eval/history.jsonl` with the code and model versions and the path
-  (`versions.flags.phase_owned`; `eval/history.py`: list and diff show the path, diff warns
-  when two runs took different paths; flaky, import). `--voice` is still a **text** eval, with the analyst in the background as on a
+  Each scenario's trace ends with its id (`logs/eval/<time>-<seq>-<id>.jsonl`). Every run is
+  appended to `logs/eval/history.jsonl` with the code and model versions (`eval/history.py`:
+  list, diff, flaky, import). `--voice` is still a **text** eval, with the analyst in the background as on a
   voice call; it checks no audio, ASR, VAD or noise. Also `eval/perception/` (130 reading cases)
   and `eval/fuzz.py` (an LLM plays the caller).
 - **CI** (`.github/workflows/ci.yml`): ruff, format, mypy (advisory), pytest.
@@ -788,7 +785,7 @@ State of `4db2729`.
 | What | Where |
 |---|---|
 | Two evidence stores: ledger v1 (`diagnosis.evidence`) mirrored into `case.facts` | `evidence.py`, `ledger.py` |
-| Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal behind `PHASE_OWNED=identify` (§4.2); intake, analysis and solution still to do (D-24…D-27), and the old identification ladder goes once the eval shows the new path is not worse | `phase.py`, `decide/rules/identification.py` |
+| Phase is derived and shadowed, not owned — rules still move phases. D-23: identify owns its goal (§4.2; one path since T19); intake, analysis and solution still to do (D-24…D-27) | `phase.py`, `decide/rules/identification.py` |
 | The speaker's card builder **writes state** (ticket, voice, identity, intake, case, dialog, diagnosis and closing fields: the heard-delivery marks, `case.finding`, `case.step_said`, `identity.result_pending`, `diagnosis.news_delivered`, …) | `speak/context_card.py` (1 856 lines) |
 | One very large rule file | `decide/rules/case_rule.py` (3 727 lines; D-27) |
 | Legacy state: `resolution` counters never read or only reset; `bridge_plug_reported` and `escalate_clarify_due` are read but never set to true (`bridge_bound` is alive); `HypothesisView` never built; `verdicts.yaml` (legacy, still read through `faults.verdict_flag`) | `graph_v2/state.py`, `decide/plan.py`, `faults.py` |

@@ -1,4 +1,4 @@
-"""Identifikacijos fazė: visas adresas dar kartą ir sąžininga pabaiga (D-23, `PHASE_OWNED=identify`).
+"""Identifikacijos fazė: visas adresas dar kartą ir sąžininga pabaiga (D-23).
 
 When the address parts the caller gives lead nowhere, the phase asks the whole address once
 more. The same address again is said back („Išgirdau tą patį — tokio adreso neradau") and the
@@ -25,11 +25,6 @@ AGAIN = phrase("identification.phase.address_again")
 AGAIN_2 = phrase("identification.phase.address_again_2")
 SAME = phrase("identification.phase.address_same", ask=phrase("identification.account_code_ask"))
 NOTHING = phrase("identification.phase.give_up_nothing_found")
-
-
-@pytest.fixture(autouse=True)
-def _phase_owned(monkeypatch):
-    monkeypatch.setenv("PHASE_OWNED", "identify")
 
 
 def _no_house(house, ask):

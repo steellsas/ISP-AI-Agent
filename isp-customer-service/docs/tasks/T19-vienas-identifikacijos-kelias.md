@@ -58,6 +58,46 @@ Identifikaciją visada veda fazė (D-23, `identify_phase.plan`). Senasis kelias 
   o skambutį baigia saugiklis `ident_no_progress_max` (D-23 „progress, not counts“). Paliekama fazės
   elgsena, senasis testas ištrintas.
 - **„nutraukti sutartį“** (`problem/test_phase.py`, xfail strict) per fazę praeina – xfail nuimtas.
+- **U4 – trinta (Grep: 0 naudotojų `src/` + `tests/` + `eval/`):** senojo kelio frazės
+  (`address_ask`, `spell_result`, `street_*`, `address_need_warning*`, `address_heard_*`,
+  `address_offer_declined`, `ident_address_heard`, `address_not_found_code` ir kt.); žodynai
+  `address_offer_question`, `street_question_words`, `street_mark_words`, `street_asked_words`; ribos
+  `ident_max_empty_turns` (env `IDENT_MAX_TURNS`), `ident_warn_min_empty_turns`,
+  `address_unrecognized_turns_max`, `address_resolve_failures_max`, `account_code_grace_turns`,
+  `address_confirm_max_asks`; `context_card` `address_offer` / adreso klausimo direktyvų šakos (jų niekas
+  nebenustato); niekada nenustatomas `intake.opening_heard_note`. Lieka `stuck_backstop` (jis veikia ir
+  problemos vartų ėjimuose, ne tik kopėčiose).
+- **Fazė visada – dar dvi fazės spragos (Andrius: A, xfail ir vėliau):**
+  3. Paprašyto paraidžiavimo „V kaip Vilnius, I kaip Ieva…“ fazė neskaito kaip gatvės – perceive jį
+     paima kaip miestą Vilnius → `identify.city_not_served`.
+  4. Kliento paties pradėtas paraidžiavimas („Taip kaip Tomas ir kaip Ieva…“) neskaitomas – fazė jį
+     skaito tik paprašiusi.
+  Abu – `test_street_unclear.py` grafo testai su `xfail(strict=True)`; darbas – ROADMAP E5a.
+- **Radinys, netaisytas:** fazės `address_again` žingsnyje „Neturiu jokio kodo“ gauna `identify.code_go`
+  („Gerai — diktuokite abonento kodą“) – neiginys neskaitomas. Paklausus kodo (`ask_code`), tas pats
+  sakinys teisingai baigia skambutį. Atidėta kartu su „LLM ne“ (T21 / vėliau).
+- **Ištrinti testai (tik senoji mechanika; elgsena patikrinta per grafą, kad fazė ją dengia):**
+  - `test_account_code.py`: `test_extract_account_code_forms`, `test_code_heard_anytime_without_mode`,
+    `test_code_mode_passes_content_through`, `TestCodeHoles` 4 (be `test_tool_normalizes…`),
+    `TestU8AccountCodeMisses` (dengia `test_phase_entry` kodas, `test_phase_code_city` not_client);
+  - `test_address_ladder.py` visas (7; dengia fazės `ask_street` / `ask_village` / `address_again` /
+    `ask_code`);
+  - `test_address_change.py`: `test_address_echo_question_freezes_counters`,
+    `test_address_question_mid_ident_names_heard_address`, `test_yes_to_heard_address_commits_from_slots`
+    (dengia `test_phase_entry` (c));
+  - `test_address_memory.py` `TestCodeModeDictation` (kodo režimo nebėra);
+  - `test_city_search.py` `test_city_not_served_is_instant` (dengia `test_phase` t11);
+  - `test_confirmation.py` `test_pre_turn_guard_vetoes_commit` (neaiškus „taip“ – fazė perklausia);
+  - `test_contracts.py` `test_clarifying_turns_never_count` (fazė pavardės neklausia);
+  - `test_dialogue.py` `test_short_ladder_phrases`, `TestIdentDirectives` 3;
+  - `test_no_address.py` 3 (dengia fazės `give_up.no_progress` / `refused` / `not_client`);
+  - `test_street_unclear.py` 6 senojo rung'o testai;
+  - `problem/test_anamnesis.py` `test_no_opening_question_straight_to_address`;
+  - `problem/test_classification.py` `test_yes_commits_and_falls_through` (dengia `test_phase_entry`);
+  - `observe/test_eval_history.py` `test_flaky_by_path`.
+- **Perrašyti per grafą:** `test_the_code_is_heard` (→ `_read_account_code`; taip pat
+  `test_phase_code_house_loop` `test_the_code_is_read`), `test_opening_capture_still_lands`,
+  `test_the_address_offer_runs_even_with_a_held_outage`.
 
 ## Rezultatas
 —

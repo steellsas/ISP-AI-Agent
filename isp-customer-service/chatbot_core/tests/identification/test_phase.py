@@ -240,7 +240,7 @@ def test_t11_a_city_we_do_not_serve_is_said_at_once(call):
     c.say("Neveikia internetas")
     reply = c.say("Kaunas, Laisvės alėja 5")
     assert "Šiaulių mieste ir rajone" in reply
-    assert c.identity.customer_id is None and c.identity.address_empty_turns == 0
+    assert c.identity.customer_id is None
 
 
 def test_t12_the_holders_name_is_never_said(call):

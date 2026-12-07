@@ -328,6 +328,12 @@ Refactor first, presentation preparation afterwards.
   2, 4 (names) and 6. Not built: intake, analysis and solution as phases that own their goal,
   notes for symptoms, consent before a technician, the old ladder's removal, the flag on by
   default. Details: [ARCHITECTURE.md §4.2](ARCHITECTURE.md).
+- **Status (T19, 2026-12-07).** One path: the identify phase leads every identification turn.
+  The old ladder (policy row 9, the account-code and address rungs, the heard-address confirm),
+  the `PHASE_OWNED` flag and its eval parts are deleted. Before the phase takes over the problem
+  gate (intake) leads; the gate's commit and a reopened identification hand the same turn to
+  the phase. Still not built: intake, analysis and solution as phases, notes for symptoms,
+  consent before a technician.
 - **Direction added 2026-12-04 (for now).** Rules common to all phases, plus per-phase rules
   for how the agent talks, behaves and takes knowledge; the shape is proved on intake
   (D-24, D-25).
