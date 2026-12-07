@@ -74,6 +74,31 @@ def test_a_finding_during_the_registration_goes_back_to_the_fix(layer, diagnosin
     assert c.rule == "case.resolved" and not c.state.ticket.ticket_id
 
 
+def test_the_turn_that_opens_the_dialogue_is_not_read(layer, make_state, make_runtime):
+    """A dead tool opens the contact dialogue mid-turn and the ticket rule plans the same turn:
+    the utterance answered something else — no reader call, no handler, the number goes out."""
+    from unittest.mock import patch
+
+    from agent.decide.rules import ticket, tools
+    from agent.understanding import reader as reader_mod
+
+    state, rt = make_state("+37060020112"), make_runtime()
+    state.identity.customer_id = "CUST009"
+    state.turn.user_input = "Ne, aš jau eisiu"
+    state.turn.tool_failure = {
+        "tool": "reset_port",
+        "capability": "action",
+        "fallback": "ticket",
+        "say_key": None,
+        "error": "tool_timeout",
+    }
+    assert tools.plan(state, rt) is None and state.ticket.stage == "phone"
+    with patch.object(reader_mod, "read", side_effect=AssertionError("read")) as spy:
+        plan = ticket.plan(state, rt)
+    assert not spy.called and state.ticket.stage == "phone"
+    assert plan is not None and plan.rule.startswith("ticket.phone")
+
+
 def test_e6_3_the_eval_reads_the_number_from_the_ticket_row():
     from agent.eval.run_eval import phone_on_ticket
 

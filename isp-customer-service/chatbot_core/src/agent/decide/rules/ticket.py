@@ -44,9 +44,13 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     from ..dispatch import dispatch, read_turn, reading_for
 
     state.turn.ticket_offscript_question = False
+    question = open_question_id(state)
+    if question in ("ticket_phone", "ticket_hours") and not _asked(state):
+        # The dialogue opened on this very turn: the utterance answered something else, so it
+        # is neither read (no model call) nor acted on — the asker sends the question out.
+        return route_after_capture(state, rt)
     if state.turn.reading is None:  # perceive did not read this turn
         read_turn(state, rt, state.turn.user_input)
-    question = open_question_id(state)
     ctx = _ctx(state)
     # A question is answered once: the asker sends it out again when it is still needed.
     ctx.cancel_confirm_out = False
