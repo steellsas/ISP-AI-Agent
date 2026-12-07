@@ -22,9 +22,9 @@ def test_the_problem_leads_to_the_address(call):
     """Problema → adreso klausimas"""
     c = call()
     c.say("Laba diena")
-    reply = c.say("Neveikia internetas")
+    c.say("Neveikia internetas")
     assert c.state.intake.problem_type == "internet_down"
-    assert "Koks adresas?" in reply
+    assert c.rule == "identify.ask_address"
 
 
 def test_a_known_number_gets_the_address_offered(call):
@@ -93,7 +93,6 @@ def test_a_request_is_not_promised_a_line_check(call):
     assert "patikrinsiu ryšį" not in reply
 
 
-@pytest.mark.xfail(strict=True, reason="„nutraukti sutartį“ skaitoma kaip „baigti pokalbį“")
 def test_ending_the_contract_is_a_request_not_a_goodbye(call):
     """„Nutraukti sutartį“ — prašymas, ne atsisveikinimas"""
     c = call("+37060020112")

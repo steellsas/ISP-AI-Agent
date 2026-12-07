@@ -71,6 +71,7 @@ def _fake_state(heard: str, fault: str | None = None):
         dialog=SimpleNamespace(last_heard=heard),
         case=SimpleNamespace(fault=fault),
         diagnosis=SimpleNamespace(verdicts={}),
+        identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
         # Ėjimo supratimas: čia gyvena AGENTO pasirinktas dokumentas (E4).
         turn=SimpleNamespace(understanding={}),
     )

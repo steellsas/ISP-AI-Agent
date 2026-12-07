@@ -82,6 +82,10 @@ def _diag_input():
 _CFG = {"configurable": {"thread_id": "t-subgraph"}}
 
 
+# The identify phase's step for „Vilniaus gatvėje 29" (a note to confirm), in other words.
+WORDED = "Supratau. Minėjote Vilniaus g. 29, Šiauliai — ar dėl šio adreso skambinate?"
+
+
 class TestSessionThroughGraph:
     def test_greeting_is_the_configured_opening(self, tmp_path):
         session = _v2_session(tmp_path)
@@ -94,14 +98,14 @@ class TestSessionThroughGraph:
         with (
             patch(
                 "agent.speak.node.stream_tool_completion",
-                side_effect=_fake_stream(content="Pasakykite adresą."),
+                side_effect=_fake_stream(content=WORDED),
             ),
             patch("agent.speak.node.get_last_call_stats", return_value={}),
         ):
             reply = session.handle_turn("neveikia internetas Vilniaus gatvėje 29")
 
-        assert reply == "Pasakykite adresą."
-        assert session.state.messages[-1]["content"] == "Pasakykite adresą."
+        assert reply == WORDED  # the speaker's own words for the identify step
+        assert session.state.messages[-1]["content"] == WORDED
 
     def test_unidentified_turn_has_no_tools(self, db_connection, tmp_path):
         """M5: the engine runs every identification lookup — the narrator only talks."""

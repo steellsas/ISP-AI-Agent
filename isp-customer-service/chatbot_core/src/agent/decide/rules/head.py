@@ -136,7 +136,8 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
 
 
 def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
-    """The answer to the address-change confirm question (§5 row 5). True when it owns the rest of the turn head."""
+    """The answer to the address-change confirm question (§5 row 3.4). True when it owns the
+    rest of the turn head; a yes reopens identification and leaves the turn to the phase."""
     s = state
     # A-2 (live 2026-09-07: "Taip taip dėl KITO adreso" was consumed by the
     # walker, and a later side-topic turn burned the question): the SAFETY
@@ -157,26 +158,15 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
             _q_clear(state, rt, "reopen_confirm")
             rt.tracer.emit("decision", intent="reopen_confirm", action="confirmed")
             reopen_identification(state, rt, pending)
-            # P1 (live 2026-09-07): the pending phrase often already yielded a
-            # good address (conf 1.0) — the answer's STT garble ("Tildziai
-            # 660-3") must not stomp it; the answer is read only when the
-            # address is still missing.
+            # The pending phrase often already yielded a good address — the answer's STT
+            # garble ("Tildziai 660-3") must not stomp it; the answer is read only when
+            # the address is still missing.
             p = s.identity.profile
             if _looks_like_address(user_input) and not (p.street.value and p.house.value):
                 prefill_slots_from_text(state, rt, user_input)  # the answer names it
-            # A-2R (live 2026-09-07): the new address was usually ALREADY
-            # heard (in the pending phrase "mano adresas Tilžės 60") —
-            # identification continues RIGHT NOW: the engine tries resolve;
-            # success = new customer, failure leaves the diagnosis note
-            # (e.g. "which apartment?"), and the next question belongs to
-            # identification, not the old analysis.
-            if p.street.value and p.house.value:
-                # The new address was already heard: it is checked back before it
-                # identifies anyone (F-6).
-                from .identification import ask_heard_address
-
-                ask_heard_address(state, rt)
-            return True
+            # The identify phase (next policy row) takes this very turn: it checks the new
+            # address with the registry and asks its one confirmation or the missing part.
+            return False
         state.dialog.resume_hold_due = True  # the answer belongs to THIS question, not the walker
         if verdict == "no":
             state.identity.reopen_confirm_utterance = None

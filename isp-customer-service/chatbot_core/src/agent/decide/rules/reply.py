@@ -327,7 +327,13 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
                 reply = _problem_gate_reply(state, rt, s, user_input)
                 if s.intake.problem_type is None:
                     return _words("identification.problem_gate", reply)
-                # gate commit — continue to anamnesis/address this turn
+                # The gate committed the problem: the identify phase asks its first step in
+                # this very turn (the phone-address offer or the address).
+                from .identify_phase import plan as identify_plan
+
+                phase_plan = identify_plan(state, rt)
+                if phase_plan is not None:
+                    return phase_plan
         p = s.identity.profile
         has_addr = bool(p.street.value or p.house.value)
         # №2/№5 (reference dialogue 2026-09-03): the subscriber-code rung — when

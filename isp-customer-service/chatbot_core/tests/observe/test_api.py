@@ -128,12 +128,12 @@ class TestTurns:
         assert turn["engine"] in ("scripted", "llm")
 
     def test_scripted_turn_marked_engine(self, client):
-        # The anamnesis question is engine-composed — no LLM call at all.
+        # The problem question after a greeting is engine-composed — no LLM call at all.
         sid = _create(client)["session_id"]
-        resp = client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
+        resp = client.post(f"/sessions/{sid}/turns", json={"text": "Laba diena"})
         assert resp.status_code == 200
         data = resp.json()
-        assert "skambinate dėl" in data["reply"]  # etalonas #2: address, no anamnesis
+        assert "kokia problema" in data["reply"]
         assert data["turn"]["engine"] == "scripted"
         assert data["turn"]["llm_calls"] == 0
 
@@ -258,11 +258,22 @@ class TestArchive:
     @pytest.fixture()
     def archived_call(self, client, monkeypatch, tmp_path):
         # A full lifecycle with the trace + recordings under tmp: create ->
-        # scripted turn -> delete (writes the conversations row + jsonl).
+        # one turn (the identify step, worded by the faked speaker) -> delete (writes the
+        # conversations row + jsonl).
         monkeypatch.setenv("TRACE_DIR", str(tmp_path))
         monkeypatch.setenv("API_RECORD_DIR", str(tmp_path))
         sid = _create(client)["session_id"]
-        client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
+        with (
+            patch(
+                "agent.speak.node.stream_tool_completion",
+                side_effect=_fake_stream(content="Ar skambinate dėl Vilniaus g. 29?"),
+            ),
+            patch(
+                "agent.speak.node.get_last_call_stats",
+                return_value={"model": "gpt-4o-mini", "input_tokens": 100, "output_tokens": 20},
+            ),
+        ):
+            client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
         (tmp_path / sid).mkdir()
         (tmp_path / sid / "turn_01_user.wav").write_bytes(b"RIFFwav")
         client.delete(f"/sessions/{sid}")
@@ -289,15 +300,13 @@ class TestArchive:
         assert resp.status_code == 200
         d = resp.json()
         assert any("skambinate dėl" in (m["text"] or "") for m in d["transcript"])
-        # Caller lines from SCRIPTED turns come from the trace — the message
-        # history misses them (engine appends user turns only on the LLM path).
         assert any(
             m["role"] == "user" and "neveikia internetas" in m["text"] for m in d["transcript"]
         )
         assert any(e.get("type") == "session_end" for e in d["events"])
         assert d["audio"] == ["turn_01_user.wav"]
-        assert d["stats"]["llm_calls"] == 0  # scripted call — and cost 0
-        assert d["stats"]["cost_usd"] == 0
+        assert d["stats"]["llm_calls"] == 1  # the speaker words the identify step
+        assert d["stats"]["cost_usd"] > 0  # that one call is priced
 
     def test_audio_served_and_path_safe(self, archived_call, client):
         ok = client.get(f"/calls/{archived_call}/audio/turn_01_user.wav")

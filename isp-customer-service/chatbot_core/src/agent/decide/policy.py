@@ -27,15 +27,16 @@ RULES: list[tuple[float, str, Rule]] = [
     # before the stage families plan around a check that never ran (wave 2c-4).
     (2.5, "tools.unavailable", tools.plan),
     (3, "ticket", ticket.plan),
-    # D-23: behind PHASE_OWNED=identify the identify phase owns every turn until the caller
-    # is identified; the head guards and the old ladder below do not run for it.
+    # A yes to „another address?" reopens identification and leaves the turn to the phase
+    # below, which asks its first step at once; any other answer owns the turn head.
+    (3.4, "identification.reopen_confirm_answer", head.head_rule(head.reopen_confirm_answer)),
+    # D-23: the identify phase owns every turn from the first known problem or address part
+    # until the caller is identified; the head guards below do not run for it.
     (3.5, "identify", identify_phase.plan),
     (4, "dialog.end_confirm_answer", head.head_rule(head.end_confirm_answer)),
-    (5, "identification.reopen_confirm_answer", head.head_rule(head.reopen_confirm_answer)),
     (7, "dialog.farewell_mid_process", head.head_rule(head.farewell_mid_process)),
     (7.5, "identification.name_confirm", head.head_rule(head.name_confirm_answer)),
     (8, "identification.caller_intro", head.head_rule(head.caller_intro)),
-    (9, "identification", head.head_rule(head.unidentified_address)),
     (10, "identification.address_correction", head.head_rule(head.address_correction)),
     # Rows 11-20: the stage families (side topic, the inform close, the Case) plan the
     # rest; the dialogue scripts (rows 11-15, 18-19) come from the reply layer.

@@ -133,6 +133,6 @@ def test_the_offer_answer_is_read(said, reading):
 def test_no_to_the_offered_address_asks_which(call):
     c = call(OFFERED)
     c.say("Neveikia internetas")
-    said = c.say("Ne.")
-    assert said == "Supratau. Dėl kokio adreso skambinate?"
-    assert c.identity.customer_id is None
+    c.say("Ne.")
+    assert c.rule == "identify.ask_address"  # the address is asked, the same offer is not
+    assert c.identity.customer_id is None and c.identity.phone_candidate is None

@@ -207,11 +207,10 @@ def _kb_answer(state, rt) -> str:
         žinių bazės net nepasiekia. Atsisakymas įrašomas į žurnalą, kad ribą vėliau būtų galima
         peržiūrėti faktais, o ne nuomone.
     """
-    from ..identify import phase_owned
     from ..knowledge_base import find
     from ..knowledge_need import Refusal, device_markers, from_caller
 
-    if phase_owned("identify") and not state.identity.customer_id:
+    if not state.identity.customer_id:
         # D-23: no troubleshooting text before the caller is identified.
         return ""
     # Which family of device this caller actually has: the catalogue already answers that

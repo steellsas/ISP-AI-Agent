@@ -47,6 +47,17 @@ Identifikaciją visada veda fazė (D-23, `identify_phase.plan`). Senasis kelias 
   - `runtime_config` `env_wins` mechanizmas lieka (jį naudos T20 `UNDERSTANDING`); trinamas tik `PHASE_OWNED` laukas. `versions.flags()` lieka ir grąžina `{}`.
   - `eval/history.py` kelio (`path`) stulpelis ir `--path` trinami; senos `history.jsonl` eilutės skaitomos kaip anksčiau.
   - Šaka pervadinta į `refactor/identify-one-path` (bazė `origin/develop` `d2187cb`).
+- **Fazė visada – dvi fazės spragos (Andrius: variantas B, xfail ir vėliau).** Įjungus fazę visada krito
+  23 testai. Du iš jų – tikros fazės spragos, kurias senasis kelias tvarkė (gyvas skambutis 2026-10-28):
+  1. „Dainų gatvė 5 5“ fazė skaito kaip namą 55 (jo nėra) → `house_again` → `address_again`; senasis
+     kelias, neradęs 55, bandė „namas 5, butas 5“.
+  2. Plikas „5“ po `apartment_again` („Buto 55 šiame name neradau…“) nepriimamas kaip butas – fazė vėl
+     klausia apie 55; priimamas tik „butas 5“.
+  Abu `test_phase.py` srautai pažymėti `xfail(strict=True)` su priežastimi; darbas – ROADMAP E5a.
+- **„Ką?“ į adreso patvirtinimą** kelis kartus: senasis kelias po 2 kartų siūlė kodą, fazė perklausia,
+  o skambutį baigia saugiklis `ident_no_progress_max` (D-23 „progress, not counts“). Paliekama fazės
+  elgsena, senasis testas ištrintas.
+- **„nutraukti sutartį“** (`problem/test_phase.py`, xfail strict) per fazę praeina – xfail nuimtas.
 
 ## Rezultatas
 —

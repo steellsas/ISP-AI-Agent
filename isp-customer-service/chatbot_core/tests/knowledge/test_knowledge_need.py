@@ -135,6 +135,7 @@ def _state_with_need(need_text: str | None):
         ),
         case=SimpleNamespace(fault="link_down_local"),
         diagnosis=SimpleNamespace(verdicts={}),
+        identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
     )
 
 
@@ -240,6 +241,7 @@ def test_the_honest_line_is_in_the_reply_context():
         dialog=SimpleNamespace(last_heard="kaip android telefone prisijungti prie wifi"),
         case=SimpleNamespace(fault=None),
         diagnosis=SimpleNamespace(verdicts={}),
+        identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
         turn=SimpleNamespace(understanding={}),
     )
     said = _kb_answer(state, None)
@@ -299,6 +301,7 @@ def test_the_routed_document_changes_the_answer():
             dialog=SimpleNamespace(last_heard=heard),
             case=SimpleNamespace(fault=None),
             diagnosis=SimpleNamespace(verdicts={}),
+            identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
             turn=SimpleNamespace(understanding={"knowledge": routed} if routed else {}),
         )
 
@@ -319,6 +322,7 @@ def test_the_boundary_still_wins_over_the_route():
         dialog=SimpleNamespace(last_heard="koks šiandien oras Šiauliuose"),
         case=SimpleNamespace(fault=None),
         diagnosis=SimpleNamespace(verdicts={}),
+        identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
         turn=SimpleNamespace(understanding={"knowledge": "equipment/router_tplink.md"}),
     )
     assert _kb_answer(state, None) == ""
@@ -334,6 +338,7 @@ def test_the_rescue_path_still_answers_when_the_route_is_empty():
         dialog=SimpleNamespace(last_heard="kaip sukonfigūruoti routerį po gamyklinio atstatymo"),
         case=SimpleNamespace(fault=None),
         diagnosis=SimpleNamespace(verdicts={}),
+        identity=SimpleNamespace(customer_id="CUST101"),  # identified: the KB answers
         turn=SimpleNamespace(understanding={"knowledge": None}),
     )
     assert "howto:" in _kb_answer(state, None)

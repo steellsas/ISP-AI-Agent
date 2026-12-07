@@ -304,15 +304,6 @@ def test_card_holds_only_the_address_before_identification(call):
 # --- the flag off: the old ladder is unchanged ---------------------------------------------
 
 
-def test_flag_off_keeps_the_old_path(call, monkeypatch):
-    monkeypatch.delenv("PHASE_OWNED", raising=False)
-    c = call("+37060020112")
-    c.say("Laba diena, neveikia internetas")
-    assert c.rule == "identification.address_move"
-    assert not any(r.startswith("identify.") for r in c.rules)
-    assert c.state.identify.active is False and not c.state.notes.items
-
-
 def test_phone_candidate_is_offered_first(call):
     c = call("+37060020112")
     c.say("Laba diena, neveikia internetas")

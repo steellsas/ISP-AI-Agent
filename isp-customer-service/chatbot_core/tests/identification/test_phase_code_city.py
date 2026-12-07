@@ -370,12 +370,3 @@ def test_farewell_to_city_not_served_ends(call):
 
 
 # --- the old ladder is unchanged with the flag off ---------------------------------------------
-
-
-def test_flag_off_city_not_served_still_from_the_old_ladder(call, monkeypatch):
-    monkeypatch.delenv("PHASE_OWNED")
-    c = call(UNKNOWN)
-    c.say("Neveikia internetas")
-    reply = c.say("Vilnius, Gedimino prospektas 1")
-    assert reply == phrase("identification.city_not_served")
-    assert not c.rule.startswith("identify.")
