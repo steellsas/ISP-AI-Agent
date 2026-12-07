@@ -29,12 +29,12 @@ _APIE_RE = re.compile(r"(apie)\s+(?:\w+\s+){0,2}?" + _HOUR)
 def hours_words(text: str) -> str:
     """Kada skambinti — perskaitoma eilutė, arba "" jei atsakyme laiko nėra.
 
-    Gyvai 2026-10-05 į tiketą pakliuvo „na dvylikos, iki trilykos, valandos", anksčiau —
-    „6 00 123 0"; abu atrodė „patikimi", nes turėjo skaitmenį ar žodį „val". Meistrui tai
-    neperskaitoma, tad laikas dabar SURENKAMAS: valandų žodžiai paverčiami skaičiais (ASR juos
-    darko, tad lyginama žodžio pradžia), o iš jų statoma „nuo 12 iki 13 val.", „po 17 val."
-    arba dienos dalis („bet kada", „vakarais"). Neperskaitomas atsakymas grąžina "" — tada
-    suveikia esamas vienas perklausimas, o po jo „bet kada".
+    „na dvylikos, iki trilykos, valandos" ar „6 00 123 0" atrodo „patikimi", nes turi
+    skaitmenį ar žodį „val", bet meistrui neperskaitomi, tad laikas SURENKAMAS: valandų
+    žodžiai paverčiami skaičiais (ASR juos darko, tad lyginama žodžio pradžia), o iš jų
+    statoma „nuo 12 iki 13 val.", „po 17 val." arba dienos dalis („bet kada", „vakarais").
+    Neperskaitomas atsakymas grąžina "" — tada suveikia esamas vienas perklausimas, o po jo
+    „bet kada".
     """
     low = _CLEAN_RE.sub(" ", (text or "").lower())
     low = _SPACE_RE.sub(" ", low).strip()
@@ -48,9 +48,9 @@ def hours_words(text: str) -> str:
     low = " ".join(spelled)
     anytime = any(w in low for w in vocab("hours_anytime_words"))
     when = [w for w in vocab("hours_when_words") if w in low]
-    # Live 2026-10-12: „Nuo 5 iki 6 vakare" went on the ticket as „nuo 5 iki 6 val." (a
-    # technician would call at five in the morning), „Rytoj, nuo 8 iki 10" lost „rytoj", and
-    # „darbo laiku" became „bet kada". The day and the part of the day are part of WHEN.
+    # The day and the part of the day are part of WHEN: „Nuo 5 iki 6 vakare" is not „nuo 5
+    # iki 6 val." (a technician would call at five in the morning), „Rytoj, nuo 8 iki 10"
+    # keeps „rytoj", and „darbo laiku" is not „bet kada".
     day = next((d for stem, d in vocab_map("hours_day_words").items() if stem in low), "")
     pm = any(w in low for w in vocab("hours_pm_words"))
     prefix = f"{day} " if day else ""
@@ -87,9 +87,8 @@ def _hours_only(text: str) -> str:
     """Keep the part of the answer that says WHEN.
 
     A caller answers a whole thought — "Galit meistrą registruoti. Nuo 12 iki 1" — and all of
-    it landed on the ticket and was read back to them ("Skambinsime ***0106, galit meistrą
-    registruoti. Nuo 12 iki 1", live 2026-09-23). Sentences with a time stay, the rest goes;
-    when nothing looks like a time, the answer is kept whole.
+    it would land on the ticket and be read back to them. Sentences with a time stay, the rest
+    goes; when nothing looks like a time, the answer is kept whole.
     """
     parts = [p.strip(" .,") for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,")]
     if len(parts) < 2:

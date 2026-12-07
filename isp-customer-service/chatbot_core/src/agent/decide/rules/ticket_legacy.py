@@ -72,17 +72,16 @@ def ticket_capture(state, rt, user_input: str) -> None:
     from ...graph_v2.state import TicketContext
 
     ctx = state.ticket.context or TicketContext()
-    # Cancel-confirm answer (2026-08-11): the previous reply asked
-    # "registruoti, ar tikrai nereikia?" — read THIS turn against that
-    # question only. Live, a bare "Ne." (a barge-in crumb) cancelled the
-    # ticket AND closed the call in one breath; cancelling is a one-way
-    # door, so it now takes a confirmed refusal.
+    # Cancel-confirm answer: the previous reply asked "registruoti, ar tikrai
+    # nereikia?" — read THIS turn against that question only. A bare "Ne." (a
+    # barge-in crumb) must not cancel the ticket and close the call in one
+    # breath; cancelling is a one-way door, so it takes a confirmed refusal.
     cancel_confirm_out, ctx.cancel_confirm_out = ctx.cancel_confirm_out, False
     from .case_rule import reopen_on_finding
 
     if reopen_on_finding(state, rt, user_input):
         # „Aš dabar patikrinau, Wi-Fi išjungtas" while the contacts are taken: a finding the fix
-        # can act on — back to it, not „nesupratau numerio" (live 2026-11-05).
+        # can act on — back to it, not „nesupratau numerio".
         _t().abort_ticket_to_solving(state, rt)
         return
     if cancel_confirm_out:
@@ -107,7 +106,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
         ctx.ask_phone_confirm = bool(state.ticket.stage == "phone" and ctx.phone_pending)
         rt.tracer.emit("decision", intent="ticket_dialogue", action="cancel_confirm_resumed")
         return
-    # #79 (live 2026-11-20): the caller chose the technician, then — while we asked for the
+    # The caller chose the technician, then — while we asked for the
     # number — „Aš prie routerio, darom". Their own choice, so their own change of mind: back
     # to the fix (the Case keeps its place).
     if (
@@ -123,10 +122,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
             state.case.summarised = False
             state.case.facts.pop("_escalate_why", None)
             return
-    # Understanding pass first (2026-08-10, Andrius): caller phrasing
-    # cannot be predicted — "Bet kada galima per pietus iš ryto" IS an
-    # P5 (closing wave, live 2026-09-07: "Gerai, aš paskambinsiu vėliau"
-    # mid-ticket-dialogue got "ar tiks numeris?"): a first-person "I will
+    # „Gerai, aš paskambinsiu vėliau" mid-ticket-dialogue: a first-person "I will
     # call back" IS a callback wish, not a contact answer — the caller
     # does not want the registration now. Same warm close as the
     # cannot-now ladder: no ticket, callback goodbye.
@@ -173,7 +169,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
                 value=ut.get("value"),
             )
             if ut["type"] == "question":
-                # Echo of our own offer (D, live 2026-08-20): "Ar tiks tas,
+                # Echo of our own offer: "Ar tiks tas,
                 # iš kurio skambinu?" repeated back with rising intonation
                 # is CONSENT — answering it and re-asking doubled the
                 # question. Fuzzy overlap with what we just asked decides.
@@ -198,7 +194,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
                 if wants_to_keep_solving(state, rt, user_input):
                     _t().abort_ticket_to_solving(state, rt)
                     return
-                # One confirm round before the one-way door (2026-08-11):
+                # One confirm round before the one-way door:
                 # "Ne." to "ar tiks šis numeris?" may mean "kitu numeriu",
                 # not "neregistruokite" — clarify before dropping the
                 # ticket the caller was just promised.
@@ -253,9 +249,8 @@ def ticket_capture(state, rt, user_input: str) -> None:
                         "decision", intent="ticket_dialogue", action="hours_not_grounded"
                     )
             # No value — fall through to the keyword/retry machinery.
-    # W0-C (live 2026-08-25): STT turned "patogiausia" into "KODĖL
-    # tokiausia skambinti nuo 17-18 val." — the question keyword diverted
-    # a perfectly good answer to the LLM and the capture never saw it.
+    # STT can turn "patogiausia" into "KODĖL tokiausia skambinti nuo 17-18
+    # val." — a question keyword must not divert a good answer to the LLM.
     # CONTENT BEATS FORM: an utterance carrying a plausible answer for the
     # CURRENT stage is read by the capture machinery, question-shaped or not.
     # Digits only — "Bet kada galima skambinti?" is the caller ASKING and
@@ -288,8 +283,8 @@ def ticket_capture(state, rt, user_input: str) -> None:
         return
     # An answer counts ONLY after its question was actually ASKED. The
     # dialogue can begin mid-turn (escalate fires while processing the
-    # caller's utterance) — live 2026-08-05 the TRIGGER phrase "Neturi
-    # kompiutera" was swallowed as the phone number.
+    # caller's utterance) — the TRIGGER phrase ("Neturi kompiutera") is not
+    # the phone number.
     if not getattr(ctx, f"{state.ticket.stage}_asked", False):
         return
     if state.ticket.stage == "phone":
@@ -314,7 +309,7 @@ def ticket_capture(state, rt, user_input: str) -> None:
         else:
             # Not a number, not a yes — the agent SAYS what it needs and
             # re-asks ONCE ("understand the answer, re-ask when it is not
-            # one" — 2026-08-05); garbage never lands on the ticket.
+            # one"); garbage never lands on the ticket.
             ctx.phone_retry = True
             ctx.phone_retries += 1
             ctx.ask_retry = "phone"
@@ -449,24 +444,23 @@ def _read_phone_confirm(state: Any, rt: Any, ctx: Any, user_input: str) -> None:
 def wants_to_keep_solving(state: Any, rt: Any, user_input: str | None) -> bool:
     """A ticket refusal that CARRIES solving content ("Ne, tai mes pajunkim
     tą kompiuterį…") — the caller is refusing the REGISTRATION, not the
-    help. Live 2026-08-11: this was read as plain refusal, the dialogue
-    resumed the phone question and the call closed registered while the
-    caller was still asking for the bridge."""
+    help: read as a plain refusal, the dialogue would resume the phone question
+    and close registered while the caller still asks for the fix."""
     from ...evidence import extract_client_facts
     from ...perceive.detectors import detect_refuse_or_ticket
 
     # An explicit registration DEMAND is never a keep-solving signal, no matter
-    # what other words ride along ("nenoriu tikrinti toliau, UŽREGISTRUOKIT" —
-    # live 2026-08-13: 'tikrin'/'toliau' marks cancelled the demanded dialogue).
+    # what other words ride along ("nenoriu tikrinti toliau, UŽREGISTRUOKIT":
+    # the 'tikrin'/'toliau' marks must not cancel the demanded dialogue).
     if detect_refuse_or_ticket(user_input) == "demand":
         return False
 
     low = (user_input or "").lower()
     if bool(extract_client_facts(user_input)):
         return True
-    # Polarity guard (live 2026-08-13): "nebeSPRENDžiam" matched the 'sprend'
-    # mark and cancelled the ticket dialogue the caller had just DEMANDED. A
-    # mark only counts when the word carrying it is not itself negated.
+    # Polarity guard: "nebeSPRENDžiam" carries the 'sprend' mark but must not
+    # cancel the ticket dialogue the caller DEMANDED. A mark only counts when the
+    # word carrying it is not itself negated.
     for token in low.split():
         word = token.strip(".,!?…")
         if any(m in word for m in vocab("continue_solving_marks")) and not word.startswith(
