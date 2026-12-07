@@ -26,17 +26,22 @@ Pirmas iš keturių žingsnių iki vieno identifikacijos kelio (U1 kodas ir namo
 - Nedaroma: U2 (adreso patvirtinimas, pasitaisymai), senojo kelio keitimas ar trynimas, vardo žingsnis, balso transportas, LLM prompt'ai (tik pasiūlius ir Andriui pritarus → `docs/review/PROMPTAI.md`).
 
 ## Atlikta, kai
-- [ ] testai: kodas su skyrybos ženklais (abi kryptys), kodas vietoj namo, namo ratas, skundas su skaičiumi, `nothing_found` pabaiga – ir ėjimas po kiekvieno
-- [ ] testai žali (`uv run pytest`), ruff švarus
+- [x] testai: kodas su skyrybos ženklais (abi kryptys), kodas vietoj namo, namo ratas, skundas su skaičiumi, `nothing_found` pabaiga – ir ėjimas po kiekvieno
+- [x] testai žali (`uv run pytest`), ruff švarus
 - [ ] eval su vėliava: `I*` `--runs 3` ne blogiau (leidžia Andrius iš pagrindinio checkout'o po sujungimo)
 - [ ] gyvai: ID-6 ir ID-7 pakartoti (Andrius)
-- [ ] `docs/ARCHITECTURE.md` §4.2 ir STATUS.md atnaujinti
+- [x] `docs/ARCHITECTURE.md` §4.2 ir STATUS.md atnaujinti
 
 ## Sprendimai eigoje
 - **Esami namai nevardijami** (Andrius, planuojant): neradus namo sakoma tik „tokio namo nėra“. Fazės kortelės taisyklė – neištarti to, ko klientas nesakė; registro namai yra sutarčių adresai.
 - **R2b – maža apsauga intake'e** (Andrius, planuojant): vieta `decide/rules/intake.py` `_apply_problem` (kol klientas nerastas, nauja problema pakeičia esamą). Kol fazė laukia kodo atsakymo, problemos skaitymas jos nekeičia (trace `problem kept`).
 - **Kodo pasiūlymas – atskiras žingsnis `code_go`**: kai klientas pats siūlo diktuoti kodą, jis neišeikvoja `ident_code_asks_max` (ši riba skirta fazės pačios inicijuotiems kodo klausimams).
 - **Tas pats nerastas namas antrą kartą** → `house_none` įžanga + kitas kelias. Todėl esami `test_phase_address_again.py` testai, kur „99“ kartojamas tris kartus, keičiasi: `address_again` ateina antru kartu (sutarta elgsena).
+- **`ident_house_again_asks_max: 2`** (kaip plane). Su 3 anksčiau suveiktų „kodas po 3 tuščių ėjimų“ (`ident_code_after_stale`), ir riba niekada nepasiekiama.
+- **Įžanga „namo nėra“ – kiekvienam perėjimui nuo namo klausimo**, kai namas vis dar nerastas (ne tik tam pačiam numeriui): ir „40 → 38 → 36“ atveju (`ident_retry_after_stale`), ir kai kodo klausimas ateina po tuščių ėjimų. Agentas visada pasako, ko nerado.
+- **Kodas skaitomas pirma iš teksto, kaip parašytas, tada su skaičių žodžiais** (`normalize_numbers`). Kitaip „Kodas dešimt šimtas keturi, 10104“ (senojo kelio testas) skyla į dvi grupes. Žinoma riba: „A B dešimt šimtas trys“ normalizatorius paverčia „113“. Tai neatpažįstama ir šioje užduotyje nekeičiama.
+- **NLU pakeitimai galioja ir senajam keliui** (bendra `extract_address`): skaičius prieš `kart*` ir namas „0“ neimami. Abiejų krypčių testai – `test_phase_code_house_loop.py`, visas rinkinys žalias.
+- Raidžių žodynas `account_code_letter_a/_b` (`a, ą, aa` / `b, bė, be, bi`): „be“ skaitomas kaip B tik po A ir prieš skaitmenis.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

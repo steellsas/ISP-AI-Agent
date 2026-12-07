@@ -1309,6 +1309,9 @@ street_question_words: ["gatv"]
 # Account-code mode: the caller has no code / is not a customer.
 no_account_code: ["neturiu", "nėra jokio", "nera jokio", "nežinau kodo", "nezinau kodo", "nesu klientas", "nesu abonent"]
 account_code_words: ["kod"]
+# The code's letters as speech writes them („A, B", „ą bė"); a then b, then the digits.
+account_code_letter_a: ["a", "ą", "aa"]
+account_code_letter_b: ["b", "bė", "be", "bi"]
 # Words that start like the code word but are not about it („kodėl").
 account_code_not_words: ["kodėl", "kodel"]
 # A bare no to the code question: the caller cannot give it.
@@ -1794,3 +1797,8 @@ offer_this_address: ["šito adreso", "sito adreso", "šio adreso", "sio adreso",
 # „Tas pats", „jau sakiau": to the whole-address-again question, the caller says the same address.
 ident_same_address: ["tas pats", "tą patį", "ta pati", "tą pačią", "ta pacia", "jau sakiau", "kaip sakiau",
   "jau minėjau", "jau minejau", "tą patį sakau", "ta pati sakau"]
+# „3 kartą jau sakau", „nebesakysiu": to the house question, the caller already gave the number.
+ident_said_before: ["kartą jau", "karta jau", "jau kartą", "jau karta", "kiek kartų", "kiek kartu",
+  "nebesakysiu", "jau sakiau", "kaip sakiau", "jau sakau"]
+# „3 kartą", „du kartus": a number counting times is no house or flat.
+count_words: ["kart"]

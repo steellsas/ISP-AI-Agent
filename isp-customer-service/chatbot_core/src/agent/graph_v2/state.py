@@ -762,6 +762,8 @@ class IdentifyState(BaseModel):
     # The address path is spent: the code was asked because the address led nowhere, and
     # nothing new came of it since. Only then does a missing code end the call.
     address_spent: bool = False
+    # House numbers the registry did not have on the street, as they were asked again.
+    houses_missed: list[str] = Field(default_factory=list)
 
 
 class GraphState(BaseModel):
