@@ -1800,5 +1800,6 @@ ident_same_address: ["tas pats", "tą patį", "ta pati", "tą pačią", "ta paci
 # „3 kartą jau sakau", „nebesakysiu": to the house question, the caller already gave the number.
 ident_said_before: ["kartą jau", "karta jau", "jau kartą", "jau karta", "kiek kartų", "kiek kartu",
   "nebesakysiu", "jau sakiau", "kaip sakiau", "jau sakau"]
-# „3 kartą", „du kartus": a number counting times is no house or flat.
-count_words: ["kart"]
+# „3 kartą", „du kartus": a number counting times is no house or flat. Whole words only:
+# „kartu" (together) is not one of them.
+count_words: ["kartą", "karta", "kartus", "kartų", "karto", "kartai"]

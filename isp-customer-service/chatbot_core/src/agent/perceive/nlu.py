@@ -186,13 +186,13 @@ def extract_address(
     )
 
     # A number counting times („3 kartą jau sakiau") or a zero („A 0") is no house or flat.
-    counts = tuple(vocab("count_words"))
+    counts = set(vocab("count_words"))
     nums = [
         (i, v)
         for i, (k, v) in enumerate(seq)
         if k == "num"
         and v.strip("0")
-        and not (i + 1 < len(seq) and _deaccent(seq[i + 1][1].lower()).startswith(counts))
+        and not (i + 1 < len(seq) and seq[i + 1][1].lower() in counts)
     ]
 
     # NLU wave block 1 (live P2, 2026-09-08): word ANCHORS decide the slot.

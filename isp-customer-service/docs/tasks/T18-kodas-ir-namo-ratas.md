@@ -42,7 +42,12 @@ Pirmas iš keturių žingsnių iki vieno identifikacijos kelio (U1 kodas ir namo
 - **Kodas skaitomas pirma iš teksto, kaip parašytas, tada su skaičių žodžiais** (`normalize_numbers`). Kitaip „Kodas dešimt šimtas keturi, 10104“ (senojo kelio testas) skyla į dvi grupes. Žinoma riba: „A B dešimt šimtas trys“ normalizatorius paverčia „113“. Tai neatpažįstama ir šioje užduotyje nekeičiama.
 - **NLU pakeitimai galioja ir senajam keliui** (bendra `extract_address`): skaičius prieš `kart*` ir namas „0“ neimami. Abiejų krypčių testai – `test_phase_code_house_loop.py`, visas rinkinys žalias.
 - Raidžių žodynas `account_code_letter_a/_b` (`a, ą, aa` / `b, bė, be, bi`): „be“ skaitomas kaip B tik po A ir prieš skaitmenis.
-- **Peržiūra (`/code-review high`), Andrius pritarė taisyti 1–4:** (1) `code_go` tik per adreso dalies klausimą, ne per taip/ne klausimą (patvirtinimas, pasiūlymas); (2) nerasti namai ir `house_again` skaičius – atskirai kiekvienai gatvei; (3) pliki kodo skaitmenys jungiami tik per tarpą arba po vieną („25-45“, „25, 45“ – namas ir butas); (4) kiti kodo skaitmenų skaitymai (`address_readings`) išvalomi. Nepataisyti (smulkūs): tikras namas, kurio skaičius yra kodo dalis („Žemaitės 10, AB 10103“); `kart*` priešdėlis platus („kartu“); laukiant kodo ignoruojama ir tikra nauja problema.
+- **Peržiūra (`/code-review high`), Andrius pritarė taisyti 1–4 ir 6:** (1) `code_go` tik per adreso dalies klausimą, ne per taip/ne klausimą (patvirtinimas, pasiūlymas); (2) nerasti namai ir `house_again` skaičius – atskirai kiekvienai gatvei; (3) pliki kodo skaitmenys jungiami tik per tarpą arba po vieną („25-45“, „25, 45“ – namas ir butas); (4) kiti kodo skaitmenų skaitymai (`address_readings`) išvalomi; (6) skaičiavimo žodžiai – tik visos formos (`kartą`, `kartus`, `kartų`…), „kartu“ nebe. 5 ir 7 – skiltyje „Liko“.
+
+## Liko
+- **Peržiūros 5:** tikras namas, kurio skaičius yra kodo dalis („Žemaitės 10, kodas AB 10103“), atmetamas kartu su kodo skaitmenimis (`_forget_code_digits` lygina pagal poeilutę). Svarbu tik tada, kai kodas nerastas.
+- **Peržiūros 7 (U2/U3):** kol fazė laukia kodo, ignoruojamas bet koks problemos pakeitimas, taip pat ir tikra nauja problema („ne internetas, televizija neveikia“). Tai priklauso U2/U3 (problemos pataisymai per identifikaciją).
+- „A B dešimt šimtas trys“ normalizatorius paverčia „113“ – toks kodas neatpažįstamas.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

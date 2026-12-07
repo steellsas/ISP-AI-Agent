@@ -442,6 +442,8 @@ HOUSES = [
     pytest.param("Ne, nebesakysiu, 3 kartą jau sakiau", (None, None), id="skundas su skaičiumi"),
     pytest.param("Du kartus sakiau, Žemaitės 40", ("40", None), id="skundas ir namas"),
     pytest.param("A 0.", (None, None), id="nulis"),
+    pytest.param("Tilžės 60 kartu su mama", ("60", None), id="kartu nėra skaičiavimas"),
+    pytest.param("Žemaitės 40, kiek kartų sakiau", ("40", None), id="kiek kartų be skaičiaus"),
 ]
 
 
