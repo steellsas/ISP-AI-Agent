@@ -294,6 +294,13 @@ def _prefix(exp: Expectation, text: str) -> Reading | None:
     return None
 
 
+def _asks(low: str) -> bool:
+    """A question word that starts a word: „ar " is not the end of „dar "."""
+    return any(
+        re.search(r"(?<!\w)" + re.escape(m), low) for m in vocab("ticket_offscript_question")
+    )
+
+
 def _refusal(exp: Expectation, text: str) -> Reading:
     return _reading(
         exp, text, AnswerKind.REFUSAL, "keep_solving" if keep_solving(text) else "no_ticket"
@@ -319,7 +326,13 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if says_same_number(text):
         return _reading(exp, text, AnswerKind.YES), short
     low = text.lower()
-    if any(m in low for m in vocab("ticket_offscript_question")) or is_real_question(text):
+    bare = is_bare_negation(text)
+    said_no = detect_ticket_consent(text) == "no" or bare
+    # „Ne, dar pats pabandysiu": a no with solving content refuses the ticket, whatever
+    # question word sits in it — the model reads it, this is the reading if it cannot.
+    if said_no and not bare and keep_solving(text):
+        return _reading(exp, text, AnswerKind.REFUSAL, "keep_solving"), False
+    if _asks(low) or is_real_question(text):
         return _reading(exp, text, AnswerKind.QUESTION), False
     if any(m in low for m in vocab("ticket_cancel")):
         return _refusal(exp, text), False
@@ -327,12 +340,9 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         return _reading(exp, text, AnswerKind.FAREWELL), False
     if detect_ticket_consent(text) == "yes" or is_backchannel(text):
         return _reading(exp, text, AnswerKind.YES), False
-    bare = is_bare_negation(text)
-    if detect_ticket_consent(text) == "no" or bare:
+    if said_no:
         # Only a bare „Ne" is final; „Nereikia jokios registracijos" may be a refusal of the
-        # ticket, „Ne, dar pats pabandysiu" one that keeps the fix going — the model reads them.
-        if not bare and keep_solving(text):
-            return _reading(exp, text, AnswerKind.REFUSAL, "keep_solving"), False
+        # ticket — the model reads it.
         return _reading(exp, text, AnswerKind.NO), bare and short
     return None
 
@@ -348,9 +358,7 @@ def read_ticket_hours(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if when and (has_digit or (_short(text) and "?" not in text)):
         return _reading(exp, text, AnswerKind.VALUE, when[:80]), True
     low = text.lower()
-    if not has_digit and (
-        any(m in low for m in vocab("ticket_offscript_question")) or is_real_question(text)
-    ):
+    if not has_digit and (_asks(low) or is_real_question(text)):
         return _reading(exp, text, AnswerKind.QUESTION), False
     if any(m in low for m in vocab("ticket_cancel")):
         return _refusal(exp, text), False

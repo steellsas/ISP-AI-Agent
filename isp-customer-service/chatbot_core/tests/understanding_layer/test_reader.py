@@ -72,3 +72,25 @@ def test_the_model_reading_is_validated():
 
 def test_an_empty_turn_is_unclear():
     assert reader.read(_exp(), "  ").kind == AnswerKind.UNCLEAR
+
+
+@pytest.mark.parametrize("said", ["Ne, dar pats pabandysiu", "Ne, pabandysiu perkrauti dar kartą"])
+def test_a_no_with_solving_content_is_not_a_question_when_the_model_fails(said):
+    """„dar " holds the question word „ar ": without the model the rule reading stands, and it
+    must be the refusal that keeps the fix going."""
+    exp = _exp(
+        question_id="ticket_phone",
+        value_type="phone",
+        refusals=["no_ticket", "keep_solving", "call_back"],
+    )
+    with (
+        patch.object(reader, "llm_enabled", return_value=True),
+        patch("src.services.llm.client.llm_json_completion", side_effect=RuntimeError("down")),
+    ):
+        out = reader.read(exp, said)
+    assert (out.kind, out.value) == (AnswerKind.REFUSAL, "keep_solving")
+
+
+def test_a_question_word_counts_at_the_start_of_a_word():
+    exp = _exp(question_id="ticket_hours", value_type="hours", expects="value")
+    assert reader.read(exp, "Ar galite vakare?").kind == AnswerKind.QUESTION
