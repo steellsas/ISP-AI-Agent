@@ -1,6 +1,6 @@
 # T19 — Vienas identifikacijos kelias (U3+U4)
 
-**Būsena:** vykdoma · **Šaka:** `refactor/identify-one-path` · **ROADMAP:** Stage 2 (E5a: U3, U4)
+**Būsena:** peržiūra · **Šaka:** `refactor/identify-one-path` · **ROADMAP:** Stage 2 (E5a: U3, U4)
 **Priklauso nuo:** T18 (sujungta #180) · lygiagrečiai su T20
 
 ## Tikslas
@@ -25,13 +25,13 @@ Identifikaciją visada veda fazė (D-23, `identify_phase.plan`). Senasis kelias 
 **Nedaroma:** naujas elgesys ar atidėti balso radiniai (R5, „nes“ kaip neiginys, LLM „ne“, pabaigos sakinys, T18 radiniai 5 ir 7 – jie T21 / vėliau); supratimo sluoksnis (T20, T21); vardo kopėčių keitimas.
 
 ## Atlikta, kai
-- [ ] `grep -ri phase_owned` kode, testuose ir eval – 0 (docs istorijoje gali likti)
-- [ ] senųjų kopėčių eilučių policy nėra; ištrintos funkcijos neturi kvietėjų
-- [ ] U3 vietos turi testus per `stage.plan` kiekvienai atsakymo rūšiai + sekantis ėjimas
-- [ ] pilnas test suite žalias; ištrinti / perrašyti testai išvardyti „Sprendimai eigoje“
-- [ ] ruff švarus
-- [ ] eval `I*` ir `S*` `--runs 3` šakos kodu ne blogiau nei M3 identify (#45); kaip paleisti šakos kodą – susitarti su Andriumi (worktree neturi `.env`)
-- [ ] ARCHITECTURE, DECISIONS (D-23 Status), STATUS, ROADMAP atnaujinti
+- [x] `grep -ri phase_owned` kode, testuose ir eval – 0 (docs istorijoje gali likti)
+- [x] senųjų kopėčių eilučių policy nėra; ištrintos funkcijos neturi kvietėjų
+- [x] U3 vietos turi testus per `stage.plan` kiekvienai atsakymo rūšiai + sekantis ėjimas
+- [x] pilnas test suite žalias; ištrinti / perrašyti testai išvardyti „Sprendimai eigoje“
+- [x] ruff švarus
+- [ ] eval `I*` ir `S*` `--runs 3` šakos kodu ne blogiau nei M3 identify (#45) – Andrius (2026-12-07): leidžiamas kartu su T20 ir T21
+- [x] ARCHITECTURE, DECISIONS (D-23 Status), STATUS, ROADMAP atnaujinti
 
 ## Pastabos sesijai
 - Lygiagrečiai dirba T20 (`feat/understanding-layer-core`): ji liečia `ticket.py`, `closing.py` read-back, `perceive/`, `services/llm/`, `versions.flags` (prideda `UNDERSTANDING`). Neliesk bilieto failų; galimi smulkūs konfliktai `policy.py`, `versions.flags` ir docs – kuri šaka sujungiama antra, ta juos ir sprendžia.
@@ -73,6 +73,17 @@ Identifikaciją visada veda fazė (D-23, `identify_phase.plan`). Senasis kelias 
   4. Kliento paties pradėtas paraidžiavimas („Taip kaip Tomas ir kaip Ieva…“) neskaitomas – fazė jį
      skaito tik paprašiusi.
   Abu – `test_street_unclear.py` grafo testai su `xfail(strict=True)`; darbas – ROADMAP E5a.
+  Priežastis (3): `identity.spell_mode` nustatydavo tik senasis rung'as – dabar jo niekas nenustato,
+  todėl perceive raides skaito kaip adresą.
+- **Code review (high), 8 radiniai.** Taisyta (Andrius: 1–4), kiekvienas atskiru commit'u:
+  1. kortelės pakeitimai įrašyti `docs/review/PROMPTAI.md` (`93ec359`);
+  2. neskaitomas `intake.anamnesis_asked` ir pasenę spell komentarai (`9fddc94`);
+  3. neskaitomas `identity.address_resolve_failures` ir žodynas `surname_words` (`6ee28b1`);
+  4. `history.py flaky` skaičiuoja tik paleidimus su paskutinio paleidimo `versions.flags` (`e98e4d9`);
+     iš `eval/README.md` išimtas likęs `flaky --path`.
+  Netaisyta (jau buvę, ne šios šakos): „Neturiu jokio kodo“ → `code_go`; paraidžiavimo spragos (xfail);
+  `stuck_backstop` problemos vartų ėjimuose siūlo abonento kodą; klausimas į `address_confirm` po
+  adreso keitimo gauna „Atsiprašau, nesupratau…“ vietoj adreso.
 - **Radinys, netaisytas:** fazės `address_again` žingsnyje „Neturiu jokio kodo“ gauna `identify.code_go`
   („Gerai — diktuokite abonento kodą“) – neiginys neskaitomas. Paklausus kodo (`ask_code`), tas pats
   sakinys teisingai baigia skambutį. Atidėta kartu su „LLM ne“ (T21 / vėliau).
@@ -100,4 +111,8 @@ Identifikaciją visada veda fazė (D-23, `identify_phase.plan`). Senasis kelias 
   `test_the_address_offer_runs_even_with_a_held_outage`.
 
 ## Rezultatas
-—
+Identifikaciją visada veda fazė; senosios kopėčios (policy eilutė 9, kodo ir adreso rung'ai, išgirsto
+adreso patvirtinimas) ir vėliava `PHASE_OWNED` ištrinti (apie −2 100 eilučių). U3: problemos vartai
+veda ėjimus iki fazės, vartų patvirtinimas ir adreso keitimas tą patį ėjimą atiduoda fazei (vienas
+patvirtinimas). Suite žalias, ruff švarus. Keturios fazės spragos – strict xfail (ROADMAP E5a).
+Eval dar neleistas – kartu su T20 ir T21.
