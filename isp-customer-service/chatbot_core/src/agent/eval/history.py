@@ -14,8 +14,8 @@ Every command takes `--file PATH` (default: `logs/eval/history.jsonl`). Standard
 no LLM, no agent imports — safe to run anywhere.
 
 Lines written while identification had two paths also carry that path flag in
-`versions.flags` and `args`; they are read like any other line, and `diff` lists the flag
-among the changed versions.
+`versions.flags` and `args`. `flaky` counts only the runs whose `versions.flags` equal the
+latest run's; `diff` lists a changed flag among the changed versions.
 
 Line format (`schema` 1):
     {"schema": 1, "ts": ISO-8601, "source": "run" | "import:<file name>",
@@ -233,7 +233,19 @@ def scenario_stats(records: list[dict]) -> dict[str, dict]:
     return stats
 
 
+def _flags(record: dict) -> str:
+    return json.dumps((record.get("versions") or {}).get("flags") or {}, sort_keys=True)
+
+
 def cmd_flaky(records: list[dict], show_all: bool) -> None:
+    """Pass rates over the runs that had the latest run's flags: a run on another code path
+    (another `versions.flags`) would make a scenario look flaky."""
+    if records:
+        latest = _flags(records[-1])
+        other = [r for r in records if _flags(r) != latest]
+        if other:
+            print(f"skipped {len(other)} runs with other flags than the latest ({latest})")
+            records = [r for r in records if _flags(r) == latest]
     stats = scenario_stats(records)
     rows = [(sid, st) for sid, st in stats.items() if show_all or st["passed"] < st["runs"]]
     rows.sort(key=lambda x: (x[1]["passed"] / x[1]["runs"], x[0]))

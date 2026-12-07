@@ -195,3 +195,23 @@ def test_bad_line_is_skipped(tmp_path, capsys):
         f.write("{not json\n")
     assert len(history.load(path)) == 1
     assert "not valid JSON" in capsys.readouterr().err
+
+
+def test_flaky_counts_only_runs_with_the_latest_flags(tmp_path, capsys):
+    """A run on another code path (other `versions.flags`) does not make a scenario flaky."""
+    path = tmp_path / "history.jsonl"
+    red = [_result("I4", 1, [("identified", False)])]
+    green = [_result("I4", 1, [("identified", True)])]
+    old = history.record_from_results(
+        red,
+        args=ARGS,
+        versions={**VERSIONS, "flags": {"path": "old"}},
+        exit_code=1,
+        ts="2026-12-01T10:00:00+02:00",
+    )
+    history.append(old, path)
+    history.append(_record(green, "2026-12-07T10:00:00+02:00"), path)
+    assert history.main(["--file", str(path), "flaky", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "skipped 1 runs with other flags" in out
+    assert "STABLE" in out and "FLAKY" not in out

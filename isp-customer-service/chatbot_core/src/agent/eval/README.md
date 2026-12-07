@@ -62,13 +62,13 @@ Read it back with `history.py` (standard library only, no LLM):
 uv run python chatbot_core/src/agent/eval/history.py list -n 10      # the last 10 runs
 uv run python chatbot_core/src/agent/eval/history.py flaky            # passed / ran per scenario
 uv run python chatbot_core/src/agent/eval/history.py flaky --last 5 --all
-uv run python chatbot_core/src/agent/eval/history.py flaky --path identify  # one path only (M3: compare the paths)
 uv run python chatbot_core/src/agent/eval/history.py diff             # last two runs: broke / fixed
 uv run python chatbot_core/src/agent/eval/history.py diff 3 -1        # run #3 against the latest
 uv run python chatbot_core/src/agent/eval/history.py import logs/eval_*.json
 ```
 Run numbers are `list`'s `#` column (1 = oldest; negative counts from the end). `flaky` lists
-only scenarios that failed at least once, unless `--all`. `diff` shows which version tags
+only scenarios that failed at least once, unless `--all`; it counts only the runs whose
+`versions.flags` equal the latest run's (others are skipped and counted). `diff` shows which version tags
 changed, then the scenarios that **broke** (all runs green in A, not in B), got **fixed**, or
 are **still failing**, with the checks that changed. `import` adds old `--json` reports (dated
 by file modification time) and skips a file already imported.
