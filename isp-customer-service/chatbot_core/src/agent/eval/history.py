@@ -13,14 +13,15 @@ Run numbers are the `#` column of `list` (1 = oldest); negative numbers count fr
 Every command takes `--file PATH` (default: `logs/eval/history.jsonl`). Standard library only,
 no LLM, no agent imports — safe to run anywhere.
 
-The path a run took (D-23: `PHASE_OWNED`, `off` or `identify`) is `versions.flags.phase_owned`;
-`list` shows it, `diff` warns when the two runs took different paths and `flaky --path P`
+The path a run took (D-23: `PHASE_OWNED`, `off` or `identify`) is `versions.flags.phase_owned`,
+with `+layer` when the run read the ticket contacts through the understanding layer (D-29:
+`versions.flags.understanding`); `list` shows it, `diff` warns when the two runs took different paths and `flaky --path P`
 counts one path only (without it, a mix of paths is flagged). Older lines have no path (`-`).
 
 Line format (`schema` 1):
     {"schema": 1, "ts": ISO-8601, "source": "run" | "import:<file name>",
      "versions": call_versions() | {"code": "unknown"},
-     "args": {"only", "runs", "voice", "no_db", "phase_owned"},
+     "args": {"only", "runs", "voice", "no_db", "phase_owned", "understanding"},
      "summary": {"scenarios", "runs", "results", "passed", "checks_pass", "checks_total",
                  "hard_fails", "exit_code"},
      "results": [{"id", "run", "known_bug", "pass", "checks": {name: bool}}]}
@@ -193,10 +194,13 @@ def _short(value: Any) -> str:
 
 
 def path_of(rec: dict) -> str | None:
-    """The path the run took (`off` / `identify`); None for lines written before it was
-    recorded."""
+    """The path the run took (`off` / `identify`, `+layer` with the understanding layer); None
+    for lines written before it was recorded."""
     flags = (rec.get("versions") or {}).get("flags") or {}
-    return flags.get("phase_owned")
+    path = flags.get("phase_owned")
+    if path and flags.get("understanding") == "layer":
+        path = f"{path}+layer"
+    return path
 
 
 # --- Commands ------------------------------------------------------------------------
@@ -283,7 +287,7 @@ def cmd_diff(records: list[dict], a: int, b: int) -> None:
     print(f"B = #{ib} {rb.get('ts', '')[:16]} {_label(rb)}  path={_short(pb)}")
     if pa and pb and pa != pb:
         print(
-            f"WARNING: different paths (PHASE_OWNED {_short(pa)} -> {_short(pb)}): "
+            f"WARNING: different paths ({_short(pa)} -> {_short(pb)}): "
             "a change below may be the path, not the code"
         )
     elif pa != pb:

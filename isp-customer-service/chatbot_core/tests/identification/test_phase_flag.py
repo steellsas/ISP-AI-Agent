@@ -35,9 +35,9 @@ def test_versions_carry_the_path(monkeypatch):
     from agent.versions import call_versions
 
     monkeypatch.setenv("PHASE_OWNED", "identify")
-    assert call_versions(get_config())["flags"] == {"phase_owned": "identify"}
+    assert call_versions(get_config())["flags"]["phase_owned"] == "identify"
     monkeypatch.delenv("PHASE_OWNED")
-    assert call_versions(get_config())["flags"] == {"phase_owned": "off"}
+    assert call_versions(get_config())["flags"]["phase_owned"] == "off"
 
 
 def test_session_tag_ends_the_session_id_and_the_trace_name(monkeypatch, tmp_path):

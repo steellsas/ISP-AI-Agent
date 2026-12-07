@@ -226,7 +226,7 @@ def test_list_and_diff_show_the_path(tmp_path, capsys):
     assert history.main(["--file", str(path), "diff"]) == 0
     out = capsys.readouterr().out
     assert "path=off" in out and "path=identify" in out
-    assert "WARNING: different paths (PHASE_OWNED off -> identify)" in out
+    assert "WARNING: different paths (off -> identify)" in out
     assert "flags.phase_owned" in out
 
     assert history.main(["--file", str(path), "diff", "2", "2"]) == 0
@@ -251,3 +251,23 @@ def test_flaky_by_path(tmp_path, capsys):
 
     assert history.main(["--file", str(path), "flaky", "--path", "off"]) == 0
     assert "every scenario passed" in capsys.readouterr().out
+
+
+def test_the_understanding_layer_is_part_of_the_path(tmp_path, capsys):
+    """D-29: a run with UNDERSTANDING=layer is another path; older lines read as legacy."""
+    layered = history.record_from_results(
+        _fake_run(),
+        args={**ARGS, "phase_owned": "off", "understanding": "layer"},
+        versions={**VERSIONS, "flags": {"phase_owned": "off", "understanding": "layer"}},
+        exit_code=0,
+        ts="2026-12-07T10:00:00+02:00",
+    )
+    assert history.path_of(layered) == "off+layer"
+    plain = _on_path(_fake_run(), "2026-12-06T10:00:00+02:00", "off")
+    assert history.path_of(plain) == "off"
+
+    path = tmp_path / "history.jsonl"
+    history.append(plain, path)
+    history.append(layered, path)
+    assert history.main(["--file", str(path), "diff"]) == 0
+    assert "WARNING: different paths (off -> off+layer)" in capsys.readouterr().out

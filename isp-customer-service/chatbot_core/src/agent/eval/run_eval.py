@@ -209,6 +209,7 @@ def _run_scenario(scn: dict, voice: bool = False) -> dict:
     session.end_session(transport_end="eval")
     st = session.state  # after end_session: the hang-up net may close the case
     records = _contact_records(session.session_id)
+    ticket_details = _ticket_details(st.ticket.ticket_id)
     _close_db()  # free the file handle before the next scenario's DB rebuild
 
     tools = _tools_in_trace(trace_path)
@@ -219,12 +220,36 @@ def _run_scenario(scn: dict, voice: bool = False) -> dict:
         "closed_reason": st.closing.closed_reason,
         "customer_id": st.identity.customer_id,
         "ticket_phone": st.ticket.contact_phone,
+        "ticket_details": ticket_details,
         "outage_reported": getattr(st.diagnosis, "outage_reported", False),
         "ticket_created": "create_ticket" in tools,
         "tools_used": tools,
         "trace": str(trace_path) if trace_path else None,
         "records": records,
     }
+
+
+def _ticket_details(ticket_id: str | None) -> str | None:
+    """The registered ticket's details as the CRM row holds them — what the technician reads."""
+    if not ticket_id:
+        return None
+    try:
+        from agent.tools import get_db
+
+        with get_db().cursor() as cur:
+            cur.execute("SELECT details FROM tickets WHERE ticket_id = ?", (ticket_id,))
+            row = cur.fetchone()
+        return (row[0] if row else None) or ""
+    except Exception as e:  # the check then fails with the reason, the run goes on
+        return f"<<DB: {e}>>"
+
+
+def phone_on_ticket(phone: str, details: str | None) -> bool:
+    """The number is written in the ticket row (its last 8 digits, however it is grouped)."""
+    import re
+
+    want = re.sub(r"\D", "", phone or "")[-8:]
+    return bool(want) and want in re.sub(r"\D", "", details or "")
 
 
 def _contact_records(session_id: str) -> list[dict]:
@@ -307,10 +332,18 @@ def _score(scn: dict, ev: dict) -> list[tuple[str, bool, str]]:
         )
 
     # ticket_phone = the ticket's contact at the end of the call: the number the caller
-    # confirmed at its read-back, never one they only said.
+    # confirmed at its read-back, never one they only said — in the state AND in the ticket
+    # row the technician reads (E6 (3)).
     if "ticket_phone" in exp:
         want, got = exp["ticket_phone"], ev.get("ticket_phone")
-        checks.append(("ticket_phone", got == want, f"want={want} got={got or '-'}"))
+        in_row = phone_on_ticket(want, ev.get("ticket_details"))
+        checks.append(
+            (
+                "ticket_phone",
+                got == want and in_row,
+                f"want={want} got={got or '-'} in_ticket_row={in_row}",
+            )
+        )
 
     # reply_any = at least ONE of the listed substrings appears (an OR-group / synonyms).
     any_list = exp.get("reply_any", [])
@@ -448,6 +481,7 @@ def _write_history(
             "voice": args.voice,
             "no_db": args.no_db,
             "phase_owned": args.phase_owned,
+            "understanding": args.understanding,
         },
         versions=versions,
         exit_code=code,
@@ -500,6 +534,12 @@ def main() -> int:
         default=None,
         help="the path this run takes (D-23); default: PHASE_OWNED from the environment",
     )
+    ap.add_argument(
+        "--understanding",
+        choices=["legacy", "layer"],
+        default=None,
+        help="how the ticket contacts are read (D-29); default: UNDERSTANDING from the environment",
+    )
     args = ap.parse_args()
     # Lithuanian scenario text must print on a Windows console / pipe (cp1252).
     with contextlib.suppress(AttributeError, ValueError):
@@ -513,7 +553,12 @@ def main() -> int:
     from agent.identify import phase_owned_value
 
     args.phase_owned = phase_owned_value()
-    print(f"path: PHASE_OWNED={args.phase_owned}")
+    if args.understanding:
+        os.environ["UNDERSTANDING"] = args.understanding
+    from agent.understanding import mode as understanding_mode
+
+    args.understanding = understanding_mode()
+    print(f"path: PHASE_OWNED={args.phase_owned} UNDERSTANDING={args.understanding}")
     from agent.contract import loader
 
     loader.startup()
