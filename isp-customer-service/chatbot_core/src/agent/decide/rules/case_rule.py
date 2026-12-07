@@ -2453,25 +2453,67 @@ def reopen_on_finding(state: Any, rt: Any, text: str | None) -> bool:
         fact, value = read
         if state.case.facts.get(fact) == value:
             continue
-        # A finding opens a FIX — an instruction waiting for exactly this value („Taip, tinka"
-        # to the contact question opened the paid-help step before this check).
-        opens = any(
-            f"{fact}={value}" in (later.run_when or [])
-            and (catalog.module(later.module) or spec).kind == "instruct"
-            for later in steps[index + 1 :]
-        )
-        if not opens:
+        if not _opens_fix(steps, index, spec, fact, value):
             continue
-        ledger.record_client(state, rt, fact, value)
-        state.case.step, state.case.step_said, state.case.awaiting = index + 1, -1, None
-        state.case.summarised, state.case.summary = False, None
-        for mark in ("_escalate_why", "_ticket_note"):
-            state.case.facts.pop(mark, None)
-        state.ticket.reason = None
-        state.case.facts["_reopened"] = "1"
-        rt.tracer.emit("case", move="reopened_by_finding", fact=fact, value=value)
+        _reopen_at(state, rt, index, fact, value)
         return True
     return False
+
+
+def finding_listen(state: Any) -> list[dict[str, Any]]:
+    """The ask steps already walked whose answer could be a finding during the registration,
+    as plain {"module", "args"} — what the understanding layer reads the turn against (D-29).
+    Empty when a finding cannot reopen the fix (no guided card, or the ticket exists)."""
+    if state.ticket.ticket_id or not _guided(state):
+        return []
+    out = []
+    for call in _solution_steps(state)[: state.case.step]:
+        spec = catalog.module(call.module)
+        if spec is not None and spec.kind == "ask":
+            out.append({"module": call.module, "args": dict(call.args or {})})
+    return out
+
+
+def reopen_on_facts(state: Any, rt: Any, facts: dict[str, str]) -> bool:
+    """`reopen_on_finding` for a finding the understanding layer already read: the facts the
+    caller said, matched to the walked ask steps that state them (`answers: label -> fact=value`).
+    """
+    if not facts or state.ticket.ticket_id or not _guided(state):
+        return False
+    steps = _solution_steps(state)
+    for index, call in enumerate(steps[: state.case.step]):
+        spec = catalog.module(call.module)
+        if spec is None or spec.kind != "ask":
+            continue
+        stated = set((spec.answers or {}).values())
+        for fact, value in facts.items():
+            if f"{fact}={value}" not in stated or state.case.facts.get(fact) == value:
+                continue
+            if _opens_fix(steps, index, spec, fact, value):
+                _reopen_at(state, rt, index, fact, value)
+                return True
+    return False
+
+
+def _opens_fix(steps: list, index: int, spec: Any, fact: str, value: str) -> bool:
+    """A finding opens a FIX — an instruction waiting for exactly this value („Taip, tinka" to
+    the contact question opened the paid-help step before this check)."""
+    return any(
+        f"{fact}={value}" in (later.run_when or [])
+        and (catalog.module(later.module) or spec).kind == "instruct"
+        for later in steps[index + 1 :]
+    )
+
+
+def _reopen_at(state: Any, rt: Any, index: int, fact: str, value: str) -> None:
+    ledger.record_client(state, rt, fact, value)
+    state.case.step, state.case.step_said, state.case.awaiting = index + 1, -1, None
+    state.case.summarised, state.case.summary = False, None
+    for mark in ("_escalate_why", "_ticket_note"):
+        state.case.facts.pop(mark, None)
+    state.ticket.reason = None
+    state.case.facts["_reopened"] = "1"
+    rt.tracer.emit("case", move="reopened_by_finding", fact=fact, value=value)
 
 
 def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
