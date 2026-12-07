@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import re
+
 from ..contract import limits
 from .contracts import AnswerKind, Expectation, Reading
 
@@ -17,10 +19,18 @@ from .contracts import AnswerKind, Expectation, Reading
 QUOTED = (AnswerKind.YES, AnswerKind.NO, AnswerKind.VALUE, AnswerKind.REFUSAL, AnswerKind.FAREWELL)
 
 
-def _fold(text: str) -> str:
+def _words(text: str) -> list[str]:
     from ..evidence import _fold as fold
 
-    return " ".join(fold(text or "").split())
+    return re.findall(r"\w+", fold(text or ""))
+
+
+def quoted(quote: str, text: str) -> bool:
+    """The quote is the caller's own words: whole words, in order, in the text — „ne" is not
+    in „Nežinau"."""
+    q, said = _words(quote), _words(text)
+    n = len(q)
+    return bool(n) and any(said[i : i + n] == q for i in range(len(said) - n + 1))
 
 
 def unclear(reading: Reading, note: str) -> Reading:
@@ -32,14 +42,13 @@ def validate(exp: Expectation, text: str, reading: Reading) -> Reading:
     from ..fact_catalog import allowed_map
     from .rules.ticket import check_value
 
-    said = _fold(text)
     kept = []
     allowed = allowed_map()
     for fact in reading.side_facts:
-        if fact.value in allowed.get(fact.key, set()) and fact.quote and _fold(fact.quote) in said:
+        if fact.value in allowed.get(fact.key, set()) and quoted(fact.quote, text):
             kept.append(fact)
     reading = reading.model_copy(update={"side_facts": kept})
-    if reading.kind in QUOTED and not (reading.quote and _fold(reading.quote) in said):
+    if reading.kind in QUOTED and not quoted(reading.quote, text):
         return unclear(reading, "quote_not_in_text")
     if reading.kind == AnswerKind.VALUE:
         if exp.choices is not None and reading.value not in exp.choices:

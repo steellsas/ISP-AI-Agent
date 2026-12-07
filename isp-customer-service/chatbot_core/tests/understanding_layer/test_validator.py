@@ -35,6 +35,18 @@ def test_a_quote_in_the_text_stands():
     assert validate(_exp(), "Taip, tinka", _llm(AnswerKind.YES, quote="taip")).kind == "yes"
 
 
+def test_a_quote_is_whole_words_not_a_piece_of_one():
+    """„ne" is not in „Nežinau": the model's quote must be the caller's own word."""
+    out = validate(_exp(), "Nežinau", _llm(AnswerKind.NO, quote="ne"))
+    assert out.kind == AnswerKind.UNCLEAR and "quote_not_in_text" in out.notes
+    assert validate(_exp(), "Ne, nežinau", _llm(AnswerKind.NO, quote="Ne")).kind == "no"
+
+
+def test_a_quote_stands_over_punctuation_and_diacritics():
+    out = validate(_exp(), "Taip, tiks šis.", _llm(AnswerKind.YES, quote="taip tiks sis"))
+    assert out.kind == "yes"
+
+
 def test_a_question_needs_no_quote():
     out = validate(_exp(), "O kiek tai kainuos?", _llm(AnswerKind.QUESTION))
     assert out.kind == AnswerKind.QUESTION
