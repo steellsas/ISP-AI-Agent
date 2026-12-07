@@ -94,3 +94,14 @@ def test_a_no_with_solving_content_is_not_a_question_when_the_model_fails(said):
 def test_a_question_word_counts_at_the_start_of_a_word():
     exp = _exp(question_id="ticket_hours", value_type="hours", expects="value")
     assert reader.read(exp, "Ar galite vakare?").kind == AnswerKind.QUESTION
+
+
+def test_a_model_reading_without_confidence_is_not_taken():
+    exp = _exp(question_id="ticket_hours", value_type="hours", expects="value")
+    said = {"kind": "question", "quote": "kažkas"}
+    with (
+        patch.object(reader, "llm_enabled", return_value=True),
+        patch("src.services.llm.client.llm_json_completion", return_value=said),
+    ):
+        out = reader.read(exp, "kažkas neaiškaus")
+    assert out.kind == AnswerKind.UNCLEAR and "low_confidence" in out.notes

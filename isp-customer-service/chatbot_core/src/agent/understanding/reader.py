@@ -83,7 +83,7 @@ class _ModelReading(BaseModel):
     kind: AnswerKind
     value: Any = None
     quote: Any = ""
-    confidence: float = 0.5
+    confidence: float = 0.0  # no confidence given: below any threshold, asked again
     side_facts: list[_ModelSideFact] = Field(default_factory=list)
 
 
