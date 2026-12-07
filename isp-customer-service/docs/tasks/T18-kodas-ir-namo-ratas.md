@@ -1,6 +1,6 @@
 # T18 — Abonento kodas balsu ir namo klausimo ratas (U1)
 
-**Būsena:** vykdoma · **Šaka:** `fix/identify-code-and-house-loop` · **ROADMAP:** Stage 2, „One identification path“
+**Būsena:** peržiūra · **Šaka:** `fix/identify-code-and-house-loop` · **ROADMAP:** Stage 2, „One identification path“
 
 ## Tikslas
 Su `PHASE_OWNED=identify` balsu padiktuotas abonento kodas atpažįstamas, o neradus namo agentas nesisuka ratu: pasako, kad tokio namo nėra, ir pereina prie viso adreso → kodo → sąžiningos pabaigos.
@@ -50,4 +50,6 @@ Pirmas iš keturių žingsnių iki vieno identifikacijos kelio (U1 kodas ir namo
 - „A B dešimt šimtas trys“ normalizatorius paverčia „113“ – toks kodas neatpažįstamas.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `0275c90` (užduotis), `3ddf176` (įgyvendinimas), `ed083ed` (peržiūros 1–4), `4f13f1e` (peržiūros 6).
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...fix/identify-code-and-house-loop
+- Testai 2980 žali, ruff švarus. Liko: peržiūros 5 ir 7 (skiltis „Liko“), eval `I*` `--runs 3` su vėliava ir gyvi ID-6/ID-7 po sujungimo (Andrius).
