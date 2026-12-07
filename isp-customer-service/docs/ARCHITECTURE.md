@@ -222,13 +222,18 @@ read the reply to the phase's own question
    address_confirm                                     yes → engine_resolve_from_slots → commit
    echoed parts not corrected in the answer            → confirmed
    ▼
-read before the answer kind: an account code („AB-10104"; bare digits only after the code
-   question) → find_customer → „Išgirdau kodą A B 1 0 1 0 4. Radau adresą — ar skambinate dėl …?"
+read before the answer kind: an account code („AB-10104", „A, B, 1, 0, 1, 0, 4", „ą bė vienas
+   nulis…"; after the letters anything but a word separates the digits; bare digits only after
+   a code question, with no street in the turn, and split only by spaces or said one by one —
+   „25-45" and „25, 45" are a house and a flat) → find_customer → „Išgirdau kodą A B 1 0 1 0 4. Radau adresą — ar skambinate dėl …?"
    (`code_offer`; its digits are never a house number) │ not in the database → said back
-   (`code_miss`), after `account_code_miss_max` → `not_client`, or `nothing_found` when the
+   (`code_miss`; any number of the turn made of the code's digits, and the other readings of
+   them, are taken back and the house held before returns), after `account_code_miss_max` → `not_client`, or `nothing_found` when the
    address path is spent (`identify.address_spent`) │ a city we do not serve
    (`big_city_stems` without a street marker) → `city_not_served` at once, this turn's address
-   reading dropped („Vilnius" is never Vilniaus g.)
+   reading dropped („Vilnius" is never Vilniaus g.) │ the code talked about without digits while
+   a part of the address is asked (never to a yes / no question such as the read-back) („Aš diktuoju abonento kodą") → `code_go` („Gerai — diktuokite…"), a
+   code step of its own that does not use up `ident_code_asks_max`
 the account code is asked (`ask_code`) after `ident_code_after_stale` answers with nothing new
    while no registry street and no phone offer is left, or when the caller stays with the city
    we do not serve; „neturiu kodo" → the address card's step if a part is held (when the
@@ -254,12 +259,20 @@ resolve_address(apply=False) with every part heard (no street and no locality: n
    street unclear (or narrowed: `loose_street` in the known locality) → offer 2–3
    house / flat not given → ask │ not found → ask digit by digit (`house_again`,
      `apartment_again`) │ found → read back, yes/no
+   house not found again: the same number on the same street (`identify.houses_missed`, per
+     street; „4040" to the house question is 40), „jau sakiau" (`ident_said_before`), or
+     `ident_house_again_asks_max` asks on that street (`identify.house_again_asks`)
+     → the next path, led by `house_none` („Namo 40 gatvėje Žemaitės g. nėra — tokio namo
+     neradau."): `address_again` → `ask_code` → `nothing_found`. Any move from the house
+     question to another path while the house is not found has the same lead. A flat added to
+     that house („Žemaitės 40, butas 2") is the same address. The street's other houses are
+     never listed (the caller did not say them)
    nothing else applies and no customer at the address → ask the exact numbers (`no_contract`)
    a word kept as the street only in a known locality and never a name or a relation
    („Petras, nuomininkas")
 ```
 
-Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_offer`, `code_miss`,
+Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_go`, `code_offer`, `code_miss`,
 `city_not_served`, `address_again`, and from `identify/card.py`
 `address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
 `locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
@@ -268,7 +281,8 @@ Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_o
 
 Progress (a part added, changed or surer) resets `identify.stale_turns`; a partial address never
 ends the call. The phase gives up on a goodbye, a second refusal in the caller's own words, or
-`ident_no_progress_max` turns with nothing new. A refusal read only by the LLM reader is explained
+`ident_no_progress_max` turns with nothing new (`nothing_found` when the address and the code were
+both tried, `identify.address_spent`; else `no_progress`). A refusal read only by the LLM reader is explained
 but not counted; a yes read only by it commits nothing (a pending phone offer is asked again).
 The call then ends with one of these phrases:
 

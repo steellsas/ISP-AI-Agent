@@ -96,6 +96,11 @@ def _apply_problem(state: Any, rt: Any) -> None:
         )
         rt.tracer.emit("decision", intent="problem", action="secondary", value=problem)
         return
+    code_asked = (s.identify.asked or {}).get("step") in ("ask_code", "code_miss", "code_go")
+    if s.identify.active and code_asked:
+        # „Ieškau sąskaitos" while looking for the account code is no billing question.
+        rt.tracer.emit("decision", intent="problem", action="kept", value=problem)
+        return
     if not s.identity.customer_id:
         # Early self-correction, before anything was checked, is fine.
         s.intake.problem_type = problem

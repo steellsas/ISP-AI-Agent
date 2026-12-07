@@ -49,6 +49,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     elif not s.intake.anamnesis_raw:
         _capture_anamnesis(state, rt, text)
     heard = _read_code_or_city(state, rt, text)
+    _undouble_house(state, rt)
     answer = read_answer(state, text)
     if answer["kind"] == "none" and heard is None:
         answer = _llm_reading(state, rt, text) or answer
@@ -64,7 +65,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         elif heard.kind != "code_miss":  # a code not found has its own limit
             idf.stale_turns += 1
             if idf.stale_turns >= limits.get("ident_no_progress_max"):
-                return give_up(state, rt, "no_progress")
+                return give_up(state, rt, _stale_end(state))
         return _ask(state, rt, heard, answer, text, heard.kind == "code_offer")
     before = _snapshot(state)
     committed = _read_reply(state, rt, text, answer)
@@ -91,12 +92,24 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         card=card.render(state, None)[1:],
     )
     if idf.stale_turns >= limits.get("ident_no_progress_max"):
-        return give_up(state, rt, "no_progress")
+        return give_up(state, rt, _stale_end(state))
     again = _note_step(state) or _again_step(state, answer, text, progressed)
     if again == "nothing_found":
         return give_up(state, rt, "nothing_found")
     step = again or _code_step(state, answer, progressed) or card.next_step(state)
+    if step.kind == "house_again":
+        step = _house_step(state, step, text)
+        if step == "nothing_found":
+            return give_up(state, rt, "nothing_found")
+    else:
+        _say_house_none(state, step)
     return _ask(state, rt, step, answer, text, progressed)
+
+
+def _stale_end(state: Any) -> str:
+    """The safety cap: when the address and the code were both tried, the honest end says
+    what was not found; otherwise nothing new came for too long."""
+    return "nothing_found" if state.identify.address_spent else "no_progress"
 
 
 # --- entering the phase -------------------------------------------------------------------
@@ -499,7 +512,22 @@ def _read_spelling(state: Any, rt: Any, text: str) -> None:
 
 # --- the account code and the service area ------------------------------------------------
 
-_CODE_STEPS = ("ask_code", "code_miss")
+_CODE_STEPS = ("ask_code", "code_miss", "code_go")
+# Questions that ask for a part of the address (None: nothing asked yet). A yes / no question
+# (the address read back, an offer, a choice) is read by its own reader, never as a code offer.
+_PART_STEPS = (
+    None,
+    "ask_address",
+    "ask_locality",
+    "locality_unserved",
+    "ask_street",
+    "ask_house",
+    "house_again",
+    "ask_apartment",
+    "apartment_again",
+    "no_contract",
+    "address_again",
+)
 
 
 def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
@@ -507,12 +535,15 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
     city we do not serve („Vilnius") is never Šiauliai's Vilniaus g. Returns the step this
     turn asks, "not_client" when there is no code and nothing to find, or None for the
     address card to go on."""
-    from .identification import _extract_account_code, find_by_code, unserved_city
+    from .identification import _read_account_code, find_by_code, unserved_city
 
     idf = state.identify
     asked = (idf.asked or {}).get("step")
-    code = _extract_account_code(text)
-    if code and (asked in _CODE_STEPS or _names_code(text)):
+    code, lettered = _read_account_code(text)
+    # Bare digits are the code only when it was asked and no street came with them: „Žemaitės
+    # 10103" is an address.
+    bare = asked in _CODE_STEPS and not (state.turn.address_reading or {}).get("street")
+    if code and (lettered or bare or _names_code(text)):
         _forget_code_digits(state, code)
         rt.tracer.emit("identify", action="code", value=code)
         cand = find_by_code(state, rt, code)
@@ -550,7 +581,7 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
         place = _address_in_turn(state) or _has_marker(text, vocab("served_city_stems"))
         if waits and not place:
             # „Neturiu dabar, palaukit": the caller is looking for it — asked again.
-            return _code_ask()
+            return _code_ask(asked)
         if no_code and not place:
             if idf.address_spent:
                 return "nothing_found"  # the address was asked again and is not found either
@@ -559,7 +590,15 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
             return "not_client"
         if not place and (_names_code(text) or _says_yes(text)):
             # „Taip, palaukit" or the code talked about without its digits: how it looks.
-            return _code_ask()
+            return _code_ask(asked)
+    elif asked in _PART_STEPS and _names_code(text) and not _address_in_turn(state):
+        # „Aš diktuoju abonento kodą" while a part of the address is asked: the code is asked
+        # for, not the house again. The caller offers it, so the phase's own code asks stay.
+        rt.tracer.emit("identify", action="code_offered", asked=asked)
+        return Step(
+            "code_go",
+            goal="The caller wants to give the account code: ask them to say it.",
+        )
     city = unserved_city(text)
     if city:
         _forget_turn_address(state)
@@ -588,7 +627,7 @@ def _code_step(state: Any, answer: dict, progressed: bool) -> Step | None:
     idf = state.identify
     asked = (idf.asked or {}).get("step")
     if asked in _CODE_STEPS and answer["kind"] in ("question", "refusal"):
-        return _code_ask()
+        return _code_ask(asked)
     if idf.asks.get("ask_code", 0) >= limits.get("ident_code_asks_max"):
         return None
     # Turns with nothing new that answered a question of the phase (the turn it entered on
@@ -621,7 +660,8 @@ def _again_step(state: Any, answer: dict, text: str, progressed: bool) -> Step |
         # Compared with what was held when the question was asked: a street said again is
         # read as heard, so the turn's own progress would call the same street new.
         held = (idf.asked or {}).get("held")
-        if _another_address(held, _snapshot(state)) if held else progressed:
+        missing = ((idf.resolution or {}).get("house") or {}).get("status") == "not_found"
+        if _another_address(held, _snapshot(state), missing) if held else progressed:
             return None  # another address: the registry's answer leads on
         if kind in ("question", "refusal"):
             return _again_ask()
@@ -642,13 +682,19 @@ def _again_step(state: Any, answer: dict, text: str, progressed: bool) -> Step |
     return _code_or_end(state) if idf.address_again_done else _again_ask()
 
 
-def _another_address(held: list, now: tuple) -> bool:
+def _another_address(held: list, now: tuple, house_missing: bool = False) -> bool:
     """The answer names another address than the one held when it was asked: a part held
     then has another value, a street, house or flat is added, or the registry found the
     customer. A city added to the street held then is the same address; a city where no
-    street was held is news (the registry can look in it)."""
+    street was held is news (the registry can look in it). A flat added to the same house
+    that the registry does not have („Žemaitės 40, butas 2") is the same address too."""
     street_held = bool(held[PARTS.index("street")][0])
+    same_house = all(
+        held[PARTS.index(part)][0] == now[PARTS.index(part)][0] for part in ("street", "house")
+    )
     for part, (v0, _), (v1, _) in zip(PARTS, held[:-1], now[:-1], strict=True):
+        if part == "apartment" and house_missing and same_house:
+            continue
         if v1 and v1 != v0 and (v0 or part != "city" or not street_held):
             return True
     return bool(now[-1] and now[-1] != held[-1])
@@ -692,19 +738,22 @@ def _code_or_end(state: Any, same: bool = False) -> Step | str:
     )
 
 
-def _code_ask() -> Step:
+def _code_ask(asked: str | None = None) -> Step:
+    """The code asked again — the caller's own offer to give it is answered in its words."""
+    if asked == "code_go":
+        return Step(
+            "code_go", goal="The caller wants to give the account code: ask them to say it."
+        )
     return Step("ask_code", goal="The address does not lead anywhere: ask the account code.")
 
 
 def _names_code(text: str) -> bool:
     """The caller speaks of the code („abonento kodas", „AB 10104"), not of „kodėl"."""
-    import re
-
     from ...evidence import _fold
+    from .identification import has_code_prefix
 
     low = _fold(text)
-    # The code's own format (the same one `_extract_account_code` reads): „AB" and digits.
-    if re.search(r"\bab[\s-]*\d{4,6}", low):
+    if has_code_prefix(text):  # the code's own format: „AB" and digits
         return True
     stems = tuple(_fold(w) for w in vocab("account_code_words"))
     not_code = tuple(_fold(w) for w in vocab("account_code_not_words"))
@@ -735,17 +784,27 @@ def _address_in_turn(state: Any) -> bool:
 
 
 def _forget_code_digits(state: Any, code: str) -> None:
-    """The code's digits read as a house or flat number this turn are taken back."""
+    """The code's digits read as a house or flat number this turn are taken back („A, B, 1, 0,
+    1, 0, 3" read as house 10): the slot gets the value held before, as the last registry
+    answer gave it."""
     digits = "".join(ch for ch in code if ch.isdigit())
     reading = dict(state.turn.address_reading or {})
+    res = state.identify.resolution or {}
     p = state.identity.profile
     for part in ("house", "apartment"):
-        if str(reading.get(part) or "") == digits:
-            reading[part] = None
+        said = str(reading.get(part) or "")
+        if not said or said not in digits:
+            continue
+        reading[part] = None
         slot = getattr(p, part)
-        if str(slot.value or "") == digits and slot.status == SlotStatus.HEARD:
+        if str(slot.value or "") == said and slot.status == SlotStatus.HEARD:
             setattr(p, part, Slot())
+            earlier = (res.get(part) or {}).get("given")
+            if earlier and str(earlier) != said:
+                getattr(p, part).propose(str(earlier), 0.6, SlotStatus.HEARD)
     state.turn.address_reading = reading
+    # Other readings of this turn's digits (house 10, flat 10) are the code's too.
+    state.identity.address_readings = []
 
 
 def _forget_turn_address(state: Any) -> None:
@@ -858,6 +917,78 @@ def _gained(before: tuple, after: tuple) -> bool:
     return bool(after[-1] and after[-1] != before[-1])
 
 
+# --- the house the registry does not have -------------------------------------------------
+
+
+def _house_step(state: Any, step: Step, text: str) -> Step | str:
+    """The house is not found: asked again digit by digit — but the same number said again, or
+    „jau sakiau", means the house is not on this street. That is said, and the next path is
+    asked: the whole address (once), then the account code, then the honest end. The house is
+    asked again at most `ident_house_again_asks_max` times on one street; another street
+    starts afresh."""
+    idf = state.identify
+    house = str(step.vars.get("house") or "")
+    street = str(step.vars.get("street") or "")
+    asked = (idf.asked or {}).get("step")
+    said = str((state.turn.address_reading or {}).get("house") or "")
+    missed = idf.houses_missed.setdefault(street, [])
+    repeated = house in missed and (
+        said == house or (asked in ("house_again", "ask_house") and _says_said_before(text))
+    )
+    asks = idf.house_again_asks.get(street, 0)
+    if not repeated and asks < limits.get("ident_house_again_asks_max"):
+        if house not in missed:
+            missed.append(house)
+        idf.house_again_asks[street] = asks + 1
+        return step
+    nxt = _code_or_end(state) if idf.address_again_done else _again_ask()
+    if isinstance(nxt, str):
+        return nxt
+    _say_house_none(state, nxt)
+    return nxt
+
+
+def _say_house_none(state: Any, step: Step) -> None:
+    """The house question is left for another path (the whole address, the code) while the
+    registry still does not have the house: the next question first says it is not there."""
+    idf = state.identify
+    house = (idf.resolution or {}).get("house") or {}
+    if (
+        (idf.asked or {}).get("step") not in ("house_again", "ask_house")
+        or step.kind not in ("address_again", "ask_code")
+        or house.get("status") != "not_found"
+    ):
+        return
+    street = ((idf.resolution or {}).get("street") or {}).get("matched")
+    step.vars["no_house"] = {
+        "house": house.get("given") or state.identity.profile.house.value,
+        "street": street or state.identity.profile.street.value,
+    }
+    step.goal = f"The house is not on this street: say so. {step.goal}"
+
+
+def _says_said_before(text: str) -> bool:
+    """„Jau sakiau", „3 kartą jau sakau", „nebesakysiu": the caller already gave it."""
+    return _says_same(text) or _has_marker(text, vocab("ident_said_before"))
+
+
+def _undouble_house(state: Any, rt: Any) -> None:
+    """„4040" to the house question is the number said twice: house 40."""
+    if (state.identify.asked or {}).get("step") not in ("house_again", "ask_house"):
+        return
+    reading = state.turn.address_reading or {}
+    said = str(reading.get("house") or "")
+    half = len(said) // 2
+    if len(said) < 4 or len(said) % 2 or not said.isdigit() or said[:half] != said[half:]:
+        return
+    state.turn.address_reading = {**reading, "house": said[:half]}
+    slot = state.identity.profile.house
+    if str(slot.value or "") == said and slot.status == SlotStatus.HEARD:
+        state.identity.profile.house = Slot()
+        state.identity.profile.house.propose(said[:half], 0.9, SlotStatus.HEARD)
+    rt.tracer.emit("identify", action="house_undoubled", heard=said, value=said[:half])
+
+
 # --- asking -------------------------------------------------------------------------------
 
 
@@ -899,7 +1030,10 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         idf.address_again_done = True
     if step.vars.get("spent"):
         idf.address_spent = True
+    no_house = step.vars.pop("no_house", None)
     words = _words(step, n)
+    if no_house:
+        words = phrase("identification.phase.house_none", ask=words, **no_house)
     if answer["kind"] == "refusal":
         words = phrase("identification.phase.why_address", ask=words)
     elif answer["kind"] == "question":

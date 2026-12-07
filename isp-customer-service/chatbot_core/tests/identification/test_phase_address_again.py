@@ -32,15 +32,18 @@ def _phase_owned(monkeypatch):
     monkeypatch.setenv("PHASE_OWNED", "identify")
 
 
+def _no_house(house, ask):
+    return phrase("identification.phase.house_none", house=house, street="Dainų g.", ask=ask)
+
+
 def _at_again(call, phone=UNKNOWN):
-    """A house the registry does not have, said three times: the whole address is asked."""
+    """A house the registry does not have, said twice: it is not there, the whole address is
+    asked."""
     c = call(phone)
     c.say("Neveikia internetas")
     c.say("Dainų gatvė 99")
     assert c.rule == "identify.house_again"
-    c.say("99")
-    assert c.rule == "identify.house_again"
-    assert c.say("99") == AGAIN
+    assert c.say("99") == _no_house("99", AGAIN)
     assert c.rule == "identify.address_again"
     return c
 
@@ -217,8 +220,7 @@ def test_whole_address_is_asked_again_only_once(call):
     c = _at_again(call)
     c.say("Dainų gatvė 98")  # another house, not found either
     assert c.rule == "identify.house_again"
-    c.say("98")
-    c.say("98")
+    assert c.say("98") == _no_house("98", phrase("identification.account_code_ask"))
     assert c.rule == "identify.ask_code"
     assert c.state.identify.asks["address_again"] == 1
     c.say("Neturiu kodo")

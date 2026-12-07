@@ -185,7 +185,15 @@ def extract_address(
         exclude=street_span,
     )
 
-    nums = [(i, v) for i, (k, v) in enumerate(seq) if k == "num"]
+    # A number counting times („3 kartą jau sakiau") or a zero („A 0") is no house or flat.
+    counts = set(vocab("count_words"))
+    nums = [
+        (i, v)
+        for i, (k, v) in enumerate(seq)
+        if k == "num"
+        and v.strip("0")
+        and not (i + 1 < len(seq) and seq[i + 1][1].lower() in counts)
+    ]
 
     # NLU wave block 1 (live P2, 2026-09-08): word ANCHORS decide the slot.
     # "Tai but... but NAMO numeris yra 60" put 60 into the APARTMENT (the
@@ -236,7 +244,9 @@ def extract_address(
     pair = _PAIR_RE.search(norm)
     if pair and apt is None and house_anchor is None:
         house, apt = (pair.group(1), pair.group(2)) if pair.group(1) else pair.group(3, 4)
-    glued = sum(1 for m in _TOKEN_RE.finditer(norm) if m.group("num")) > len(nums)
+    glued = sum(1 for m in _TOKEN_RE.finditer(norm) if m.group("num")) > sum(
+        1 for k, _ in seq if k == "num"
+    )
     return AddressReading(
         city=city,
         street=street,

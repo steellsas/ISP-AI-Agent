@@ -5,6 +5,7 @@ street spelling round. The caller's words reach the slots through agent/perceive
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from ...closing import close_call
@@ -256,19 +257,69 @@ def _looks_like_address(text: str | None) -> bool:
 
 
 def _extract_account_code(text: str | None) -> str | None:
-    """The subscriber code from a spoken reply: 'AB-10104', 'ab 10104', or —
-    while the code question is pending — bare 4-6 digits ('vienas nulis…' the
-    STT already writes as digits). Conservative: nothing else matches."""
-    import re as _re
+    """The subscriber code from a spoken reply: 'AB-10104', 'ab 10104', 'A, B, 1, 0, 1, 0, 4',
+    'ą bė vienas nulis…', or bare 4-6 digits said as one group ('10104', '1, 0, 1, 0, 4').
+    Punctuation and dashes between the letters and digits are separators; digits with a word
+    between them („Tilžės 60, butas 3") are never joined. Conservative: nothing else matches."""
+    code, _ = _read_account_code(text)
+    return code
 
-    low = (text or "").lower().replace(" ", "").replace("-", "").replace("–", "")
-    m = _re.search(r"ab(\d{4,6})", low)
-    if m:
-        return f"AB-{m.group(1)}"
-    m = _re.search(r"^\D*(\d{4,6})\D*$", (text or "").replace(" ", ""))
-    if m:
-        return f"AB-{m.group(1)}"
-    return None
+
+def has_code_prefix(text: str | None) -> bool:
+    """The code said with its letters („AB 10104", „A, B, 1, 0…"): a code whatever was asked."""
+    return _read_account_code(text)[1]
+
+
+_CODE_TOKEN_RE = re.compile(r"\d+|[^\W\d_]+")
+
+
+def _read_account_code(text: str | None) -> tuple[str | None, bool]:
+    """(code, said with its letters). The words as written first, then with number words
+    read as digits („vienas nulis…")."""
+    from ...contract.locale import lang
+
+    raw = text or ""
+    found = _code_in_text(raw.lower())
+    if found[0]:
+        return found
+    return _code_in_text(lang().normalize_numbers(raw).lower())
+
+
+def _code_in_text(low: str) -> tuple[str | None, bool]:
+    """After its letters the digits may be split by anything but a word. Bare digits are one
+    group only when said apart by spaces („10 104") or one by one („1, 0, 1, 0, 4"): „25-45"
+    and „25, 45" are a house and a flat."""
+    found = list(_CODE_TOKEN_RE.finditer(low))
+    tokens = [m.group() for m in found]
+    letter_a, letter_b = vocab("account_code_letter_a"), vocab("account_code_letter_b")
+
+    def digits_from(start: int) -> str:
+        run = ""
+        for tok in tokens[start:]:
+            if not tok.isdigit():
+                break
+            run += tok
+        return run
+
+    for i, tok in enumerate(tokens):
+        if tok == "ab":
+            start = i + 1
+        elif tok in letter_a and i + 1 < len(tokens) and tokens[i + 1] in letter_b:
+            start = i + 2
+        else:
+            continue
+        run = digits_from(start)
+        if 4 <= len(run) <= 6:
+            return f"AB-{run}", True
+    nums = [i for i, tok in enumerate(tokens) if tok.isdigit()]
+    if not nums or nums != list(range(nums[0], nums[0] + len(nums))):
+        return None, False
+    spaced = all(not low[found[i].end() : found[i + 1].start()].strip() for i in nums[:-1])
+    one_by_one = all(len(tokens[i]) == 1 for i in nums)
+    run = "".join(tokens[i] for i in nums)
+    if (spaced or one_by_one) and 4 <= len(run) <= 6:
+        return f"AB-{run}", False
+    return None, False
 
 
 def _has_address_content(text: str | None) -> bool:
