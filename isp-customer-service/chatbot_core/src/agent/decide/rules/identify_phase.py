@@ -513,6 +513,21 @@ def _read_spelling(state: Any, rt: Any, text: str) -> None:
 # --- the account code and the service area ------------------------------------------------
 
 _CODE_STEPS = ("ask_code", "code_miss", "code_go")
+# Questions that ask for a part of the address (None: nothing asked yet). A yes / no question
+# (the address read back, an offer, a choice) is read by its own reader, never as a code offer.
+_PART_STEPS = (
+    None,
+    "ask_address",
+    "ask_locality",
+    "locality_unserved",
+    "ask_street",
+    "ask_house",
+    "house_again",
+    "ask_apartment",
+    "apartment_again",
+    "no_contract",
+    "address_again",
+)
 
 
 def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
@@ -576,7 +591,7 @@ def _read_code_or_city(state: Any, rt: Any, text: str) -> Step | str | None:
         if not place and (_names_code(text) or _says_yes(text)):
             # „Taip, palaukit" or the code talked about without its digits: how it looks.
             return _code_ask(asked)
-    elif _names_code(text) and not _address_in_turn(state):
+    elif asked in _PART_STEPS and _names_code(text) and not _address_in_turn(state):
         # „Aš diktuoju abonento kodą" while a part of the address is asked: the code is asked
         # for, not the house again. The caller offers it, so the phase's own code asks stay.
         rt.tracer.emit("identify", action="code_offered", asked=asked)
@@ -788,6 +803,8 @@ def _forget_code_digits(state: Any, code: str) -> None:
             if earlier and str(earlier) != said:
                 getattr(p, part).propose(str(earlier), 0.6, SlotStatus.HEARD)
     state.turn.address_reading = reading
+    # Other readings of this turn's digits (house 10, flat 10) are the code's too.
+    state.identity.address_readings = []
 
 
 def _forget_turn_address(state: Any) -> None:
@@ -907,17 +924,22 @@ def _house_step(state: Any, step: Step, text: str) -> Step | str:
     """The house is not found: asked again digit by digit — but the same number said again, or
     „jau sakiau", means the house is not on this street. That is said, and the next path is
     asked: the whole address (once), then the account code, then the honest end. The house is
-    asked again at most `ident_house_again_asks_max` times."""
+    asked again at most `ident_house_again_asks_max` times on one street; another street
+    starts afresh."""
     idf = state.identify
     house = str(step.vars.get("house") or "")
+    street = str(step.vars.get("street") or "")
     asked = (idf.asked or {}).get("step")
     said = str((state.turn.address_reading or {}).get("house") or "")
-    repeated = house in idf.houses_missed and (
+    missed = idf.houses_missed.setdefault(street, [])
+    repeated = house in missed and (
         said == house or (asked in ("house_again", "ask_house") and _says_said_before(text))
     )
-    if not repeated and idf.asks.get("house_again", 0) < limits.get("ident_house_again_asks_max"):
-        if house not in idf.houses_missed:
-            idf.houses_missed.append(house)
+    asks = idf.house_again_asks.get(street, 0)
+    if not repeated and asks < limits.get("ident_house_again_asks_max"):
+        if house not in missed:
+            missed.append(house)
+        idf.house_again_asks[street] = asks + 1
         return step
     nxt = _code_or_end(state) if idf.address_again_done else _again_ask()
     if isinstance(nxt, str):

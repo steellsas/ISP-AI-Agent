@@ -312,6 +312,43 @@ def test_code_with_letters_at_the_start_offers_its_address(call):
     assert c.say(f"Neveikia internetas, mano kodas {CODE_103}") == OFFER_103
 
 
+def test_code_digits_leave_no_other_reading(call):
+    c = _at_house(call)
+    c.say("A, B, 9, 9, 1, 0, 1")
+    assert c.rule == "identify.code_miss"
+    assert c.state.identity.address_readings == []
+
+
+def test_house_and_flat_with_a_dash_to_the_code_question_is_no_code(call):
+    c = _at_house(call)
+    c.say("40")
+    c.say("40")
+    assert c.rule == "identify.ask_code"
+    c.say("25-45")
+    assert c.rule != "identify.code_miss"
+    assert "identify.code_miss" not in c.rules
+
+
+def test_yes_to_the_read_back_that_mentions_the_code_commits(call):
+    c = call("unknown")
+    c.say("Neveikia internetas")
+    c.say("Žemaitės gatvė 14, butas 2")
+    assert c.rule == "identify.address_confirm"
+    c.say("Taip, galiu ir abonento kodą pasakyti")
+    assert c.identity.customer_id == "CUST103"
+
+
+def test_another_street_asks_its_own_house_again(call):
+    c = _at_house(call)
+    c.say("40")
+    assert c.rule == "identify.address_again"
+    c.say("Tilžės gatvė 40")
+    assert c.rule == "identify.house_again"
+    assert c.replies[-1] == phrase(
+        "identification.phase.house_again", house="40", street="Tilžės g."
+    )
+
+
 def test_code_digits_never_become_the_house(call):
     c = _at_house(call)
     c.say("Ieškau kodo... A, B, 9, 9, 9, 9, 9")
@@ -376,7 +413,10 @@ CODES = [
     pytest.param("ą bė vienas nulis vienas nulis trys", "AB-10103", id="raidės žodžiais"),
     pytest.param("1, 0, 1, 0, 3", "AB-10103", id="skaitmenys su kableliais"),
     # never a code
+    pytest.param("25 45", "AB-2545", id="dvi grupės per tarpą (kaip anksčiau)"),
     pytest.param("Tilžės 60, butas 3", None, id="adresas su kableliu"),
+    pytest.param("Dariaus ir Girėno 25-45", None, id="namas ir butas per brūkšnelį"),
+    pytest.param("25, 45", None, id="namas ir butas per kablelį"),
     pytest.param("Dariaus ir Girėno 25, butas 45", None, id="ilgas adresas"),
     pytest.param("Žemaitės gatvė, 40, būtas 2.", None, id="adresas su butu (ID-7)"),
     pytest.param("AB 1234567", None, id="per daug skaitmenų"),

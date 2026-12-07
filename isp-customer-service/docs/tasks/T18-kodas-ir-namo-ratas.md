@@ -42,6 +42,7 @@ Pirmas iš keturių žingsnių iki vieno identifikacijos kelio (U1 kodas ir namo
 - **Kodas skaitomas pirma iš teksto, kaip parašytas, tada su skaičių žodžiais** (`normalize_numbers`). Kitaip „Kodas dešimt šimtas keturi, 10104“ (senojo kelio testas) skyla į dvi grupes. Žinoma riba: „A B dešimt šimtas trys“ normalizatorius paverčia „113“. Tai neatpažįstama ir šioje užduotyje nekeičiama.
 - **NLU pakeitimai galioja ir senajam keliui** (bendra `extract_address`): skaičius prieš `kart*` ir namas „0“ neimami. Abiejų krypčių testai – `test_phase_code_house_loop.py`, visas rinkinys žalias.
 - Raidžių žodynas `account_code_letter_a/_b` (`a, ą, aa` / `b, bė, be, bi`): „be“ skaitomas kaip B tik po A ir prieš skaitmenis.
+- **Peržiūra (`/code-review high`), Andrius pritarė taisyti 1–4:** (1) `code_go` tik per adreso dalies klausimą, ne per taip/ne klausimą (patvirtinimas, pasiūlymas); (2) nerasti namai ir `house_again` skaičius – atskirai kiekvienai gatvei; (3) pliki kodo skaitmenys jungiami tik per tarpą arba po vieną („25-45“, „25, 45“ – namas ir butas); (4) kiti kodo skaitmenų skaitymai (`address_readings`) išvalomi. Nepataisyti (smulkūs): tikras namas, kurio skaičius yra kodo dalis („Žemaitės 10, AB 10103“); `kart*` priešdėlis platus („kartu“); laukiant kodo ignoruojama ir tikra nauja problema.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

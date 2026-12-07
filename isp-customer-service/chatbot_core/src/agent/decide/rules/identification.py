@@ -279,13 +279,18 @@ def _read_account_code(text: str | None) -> tuple[str | None, bool]:
     from ...contract.locale import lang
 
     raw = text or ""
-    found = _code_in_tokens(_CODE_TOKEN_RE.findall(raw.lower()))
+    found = _code_in_text(raw.lower())
     if found[0]:
         return found
-    return _code_in_tokens(_CODE_TOKEN_RE.findall(lang().normalize_numbers(raw).lower()))
+    return _code_in_text(lang().normalize_numbers(raw).lower())
 
 
-def _code_in_tokens(tokens: list[str]) -> tuple[str | None, bool]:
+def _code_in_text(low: str) -> tuple[str | None, bool]:
+    """After its letters the digits may be split by anything but a word. Bare digits are one
+    group only when said apart by spaces („10 104") or one by one („1, 0, 1, 0, 4"): „25-45"
+    and „25, 45" are a house and a flat."""
+    found = list(_CODE_TOKEN_RE.finditer(low))
+    tokens = [m.group() for m in found]
     letter_a, letter_b = vocab("account_code_letter_a"), vocab("account_code_letter_b")
 
     def digits_from(start: int) -> str:
@@ -306,12 +311,14 @@ def _code_in_tokens(tokens: list[str]) -> tuple[str | None, bool]:
         run = digits_from(start)
         if 4 <= len(run) <= 6:
             return f"AB-{run}", True
-    # Bare digits: every number in the reply is one group with no word between its parts.
     nums = [i for i, tok in enumerate(tokens) if tok.isdigit()]
-    if nums and nums == list(range(nums[0], nums[0] + len(nums))):
-        run = digits_from(nums[0])
-        if 4 <= len(run) <= 6:
-            return f"AB-{run}", False
+    if not nums or nums != list(range(nums[0], nums[0] + len(nums))):
+        return None, False
+    spaced = all(not low[found[i].end() : found[i + 1].start()].strip() for i in nums[:-1])
+    one_by_one = all(len(tokens[i]) == 1 for i in nums)
+    run = "".join(tokens[i] for i in nums)
+    if (spaced or one_by_one) and 4 <= len(run) <= 6:
+        return f"AB-{run}", False
     return None, False
 
 
