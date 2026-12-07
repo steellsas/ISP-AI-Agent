@@ -54,6 +54,44 @@ Kalbos supratimas iškeliamas iš variklio į `agent/understanding/`. Variklis g
   - LLM: numatyta json_object + Pydantic; `json_schema` – jei `scripts/reader_probe.py` parodys, kad
     Scaleway jį palaiko;
   - šaka pervadinta į `feat/understanding-layer-core`.
+- 2026-12-07 · įgyvendinant (layer elgsena, kur ji skiriasi nuo legacy ar nuo patvirtintos lentelės):
+  - **šeši klausimai, ne penki:** po registracijos – du: `post_registration_readback` („Užrašiau … –
+    ar teisingai?“) ir `post_registration_phone` (atviras klausytojas: numeris uždarymo ėjime, tik
+    taisyklės, be LLM);
+  - klausimas nustatomas iš būsenos (`Question.is_open`), ne asker'io registracija; jei perceive
+    ėjimo neperskaitė, decide perskaito pats (`dispatch.read_turn`) prieš nuimdamas klausimo vėliavas;
+  - **plikas „Ne“ telefono klausimui** – tvirtas NO → „pasakykite numerį“ (legacy jį siuntė LLM, kuris
+    skaitydavo atsisakymą ir klausdavo atšaukimo). Kitas „ne“ („Nereikia jokios registracijos“,
+    „Na žinot, kažkaip ne visai“) – silpnas, skaito modelis; „ne“ su sprendimo turiniu – silpnas
+    `keep_solving` atsisakymas;
+  - **YES laiko klausimui** – perklausiama (ne „bet kada“; nukrypimas nuo lentelės: „taip“ į „Kada
+    patogu?“ laiko nepasako);
+  - **`ticket_cancel_confirm` palieka legacy taisyklę:** viskas, kas ne atsisakymas ar „ne“, tęsia
+    registraciją – ir klausimas, ir atsisveikinimas (lentelėje: klausimui atsakyti, atsisveikinimui
+    registruoti). Tik taisyklės, be LLM; LLM NO / REFUSAL čia būtų negrįžtama → patikslinama;
+  - LLM atsisveikinimas kontaktų klausimams – `irreversible` (registruotų su tuo, ką turim) →
+    perklausiama; taisyklės atsisveikinimas registruoja kaip legacy;
+  - read-back iki registracijos: „taip“ su faktu – YES (E6 (1) lentelė), radinys faktuose grąžina į
+    sprendimą (`reopen_on_facts`); sprendimo turinys be „taip“ – `keep_solving` kaip legacy;
+  - po registracijos šalutiniai faktai eina į trace, ne į bilieto pastabas;
+  - numeris žodžiais skaitomas ir taisyklėmis (`lang().normalize_numbers`, T04);
+  - „Tiks šis“ layer režime perskaitomas (legacy – žinoma spraga, `xfail` dabar sąlyginis);
+  - testai – `tests/understanding_layer/` (atskira sritis „Supratimo sluoksnis“).
+- 2026-12-07 · golden set'o taisyklių dalis rado dvi žodyno spragas, kurias legacy turi taip pat:
+  „Nebereikia registruoti“ read-back'e skaitoma kaip „taip“, „Nebereikia keisti“ po registracijos –
+  kaip atsisveikinimas. Pažymėta `known_gap`, žodynas šioje užduotyje nekeičiamas (bendras su legacy) –
+  sprendimas Andriui.
+- 2026-12-07 · matas (`scripts/understanding_inventory.py`, `os.getenv` eilutės neskaičiuojamos):
+  `ticket.py` 71 → 0, `ticket_amend.py` 0, `closing.py` 12 → 9 (read-back 3 → 0), `decide/` 304 → 263
+  (iš jų `ticket_legacy.py` 33, trinamas N4).
+- 2026-12-07 · testai: legacy pilnas suite žalias; layer režime esami `tests/ticket`, `closing`,
+  `diagnosis`, `understanding` – 10 skirtumų: 7 testai patch'ina legacy LLM funkcijas
+  (`understand_ticket`, merged `understand`), kurių layer nekviečia – jų elgsena padengta
+  `test_llm_signals.py` ir matrica; 1 pagerėjimas („Tiks šis“); 2 – eval skripto klaida (pataisyta).
+- 2026-12-07 · pilnas suite (legacy): 3247 passed, 13 skipped, 33 xfailed (bazė 2980 / 31; +2 –
+  `known_gap`). Vienas paleidimas lūžo „Windows fatal exception: access violation“ langgraph sqlite
+  checkpointer'yje (`session.end_session` gija, `tests/observe/test_api.py`); `tests/observe` atskirai
+  2× žalia, pakartotas pilnas – žalias. Flaky, ne šios užduoties kodas.
 
 ## Rezultatas
 —
