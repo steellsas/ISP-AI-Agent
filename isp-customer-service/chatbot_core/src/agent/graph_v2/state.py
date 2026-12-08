@@ -739,6 +739,9 @@ class IdentifyState(BaseModel):
     # asked again there.
     houses_missed: dict[str, list[str]] = Field(default_factory=dict)
     house_again_asks: dict[str, int] = Field(default_factory=dict)
+    # The caller said the service does not fail at the address their account code holds: the
+    # code was found, so the honest end never says it was not.
+    code_declined: bool = False
 
 
 class GraphState(BaseModel):

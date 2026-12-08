@@ -1,18 +1,23 @@
 """Identification helpers around the identify phase (D-23): the identity reopen after an
 address change, the problem gate (intake, before the phase takes the call), the account
-code and spelling readers, the unserved city and the commit from the slots. The caller's
-words reach the slots through agent/perceive."""
+code and spelling readers' legacy names (the readers live in `understanding/rules/identify.py`),
+the unserved city and the commit from the slots. The caller's words reach the slots through
+agent/perceive."""
 
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
 
 from ...closing import close_call
 from ...contract import limits
 from ...contract.locale import vocab
 from ...trace import trace_note
+from ...understanding.rules.identify import has_code_prefix as has_code_prefix
+from ...understanding.rules.identify import place_only
+from ...understanding.rules.identify import read_account_code as _read_account_code  # noqa: F401
+from ...understanding.rules.identify import spell_prefix as _spell_prefix  # noqa: F401
+from ...understanding.rules.identify import unserved_city as unserved_city
 
 logger = logging.getLogger(__name__)
 
@@ -249,94 +254,10 @@ def _looks_like_address(text: str | None) -> bool:
     return any(ch.isdigit() for ch in low) or any(w in low for w in vocab("address_named_words"))
 
 
-def has_code_prefix(text: str | None) -> bool:
-    """The code said with its letters („AB 10104", „A, B, 1, 0…"): a code whatever was asked."""
-    return _read_account_code(text)[1]
-
-
-_CODE_TOKEN_RE = re.compile(r"\d+|[^\W\d_]+")
-
-
-def _read_account_code(text: str | None) -> tuple[str | None, bool]:
-    """(code, said with its letters). The words as written first, then with number words
-    read as digits („vienas nulis…")."""
-    from ...contract.locale import lang
-
-    raw = text or ""
-    found = _code_in_text(raw.lower())
-    if found[0]:
-        return found
-    return _code_in_text(lang().normalize_numbers(raw).lower())
-
-
-def _code_in_text(low: str) -> tuple[str | None, bool]:
-    """After its letters the digits may be split by anything but a word. Bare digits are one
-    group only when said apart by spaces („10 104") or one by one („1, 0, 1, 0, 4"): „25-45"
-    and „25, 45" are a house and a flat."""
-    found = list(_CODE_TOKEN_RE.finditer(low))
-    tokens = [m.group() for m in found]
-    letter_a, letter_b = vocab("account_code_letter_a"), vocab("account_code_letter_b")
-
-    def digits_from(start: int) -> str:
-        run = ""
-        for tok in tokens[start:]:
-            if not tok.isdigit():
-                break
-            run += tok
-        return run
-
-    for i, tok in enumerate(tokens):
-        if tok == "ab":
-            start = i + 1
-        elif tok in letter_a and i + 1 < len(tokens) and tokens[i + 1] in letter_b:
-            start = i + 2
-        else:
-            continue
-        run = digits_from(start)
-        if 4 <= len(run) <= 6:
-            return f"AB-{run}", True
-    nums = [i for i, tok in enumerate(tokens) if tok.isdigit()]
-    if not nums or nums != list(range(nums[0], nums[0] + len(nums))):
-        return None, False
-    spaced = all(not low[found[i].end() : found[i + 1].start()].strip() for i in nums[:-1])
-    one_by_one = all(len(tokens[i]) == 1 for i in nums)
-    run = "".join(tokens[i] for i in nums)
-    if (spaced or one_by_one) and 4 <= len(run) <= 6:
-        return f"AB-{run}", False
-    return None, False
-
-
 def _speak_code(code: str) -> str:
     """TTS-friendly form of the code for confirmation: "AB-10104" -> "A B 1 0 1 0 4"."""
     digits = "".join(ch for ch in code if ch.isdigit())
     return "A B " + " ".join(digits)
-
-
-def _spell_prefix(text: str | None) -> str:
-    """First letters from an anchor-word spelling. Two spoken forms exist:
-    "K kaip Kaunas" (the letter BEFORE "kaip") and the caller's spontaneous
-    "taip kaip tėtis, ir kaip Ignas" (the anchor AFTER "kaip" — live
-    2026-09-10). Per pair: a single-letter token before "kaip" wins; else the
-    first letter of the word after it. Without any "kaip", every word's
-    first letter counts ("Kaunas Upė" -> "ku")."""
-    toks = [t.strip(".,!?-").lower() for t in (text or "").split() if t.strip(".,!?-")]
-    if not toks:
-        return ""
-    letters: list[str] = []
-    anchor = vocab("spell_anchor")[0]
-    if anchor in toks:
-        for i, t in enumerate(toks):
-            if t != anchor:
-                continue
-            before = toks[i - 1] if i > 0 else ""
-            after = toks[i + 1] if i + 1 < len(toks) else ""
-            if len(before) == 1 and before.isalpha():
-                letters.append(before)
-            elif after.isalpha():
-                letters.append(after[0])
-    else:
-        letters = [t[0] for t in toks if t.isalpha() and len(t) >= 2]
-    return "".join(letters)
 
 
 def _street_by_prefix_and_garble(
@@ -389,54 +310,14 @@ def find_by_code(state: Any, rt: Any, code: str) -> dict | None:
     return state.identity.phone_candidate
 
 
-def city_outside_zone(text: str | None) -> bool:
-    """A city outside the service area named as a city (Vilnius, Kaunas…), not Šiauliai.
-    „Vilniaus gatvė" is a street in Šiauliai: a city word followed by a street marker is a
-    street name."""
-    import re
-
-    low = (text or "").lower()
-    named = any(
-        re.search(c + r"\w*", low) and not re.search(c + r"\w*\s+(g\.|g\b|gatv)", low)
-        for c in vocab("big_city_stems")
-        if c in low
-    )
-    return named and not any(c in low for c in vocab("served_city_stems"))
-
-
-def unserved_city(text: str | None) -> str | None:
-    """The city outside the service area the caller named („Vilnius"), or None."""
-    from ...contract.locale import vocab_map
-
-    if not city_outside_zone(text):
-        return None
-    low = (text or "").lower()
-    return next((name for stem, name in vocab_map("big_city_names").items() if stem in low), None)
-
-
 def _place_only(state: Any, rt: Any, s: Any, text: str | None) -> dict | None:
-    """The turn names only WHERE — a served city, a district, a village of the registry — and
-    no street or number: {"locality": registry name or None, "district": bool}. None otherwise."""
-    from ...evidence import _fold
-
-    low = _fold(text or "")
-    if not low or any(ch.isdigit() for ch in low):
-        return None
+    """The turn names only WHERE (the legacy path's form of `identify.place_only`)."""
     reading = state.turn.address_reading or {}
-    if reading.get("street") or any(_fold(w) in low for w in vocab("street_kind_words")):
-        return None
-    district = any(m in low for m in vocab("district_words"))
     try:
         localities = rt.tools.address_registry().localities
     except Exception:  # pragma: no cover - a registry that did not load reads no place
         localities = []
-    city = vocab("district_city")[0]
-    found = [n for n in localities if _fold(n)[: max(4, len(_fold(n)) - 3)] in low]
-    # A village wins over the district's city („Šiaulių rajonas, Ginkūnai").
-    locality = next((n for n in found if n != city), found[0] if found else None)
-    if locality is None and not district:
-        return None
-    return {"locality": locality, "district": district}
+    return place_only(text, bool(reading.get("street")), localities)
 
 
 def engine_resolve_from_slots(state, rt) -> bool:

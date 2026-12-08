@@ -146,7 +146,7 @@ identification:
   ident_address_none: "Adreso dar nenustatėme — kaip tik jį tikslinuosi. Koks adresas, dėl kurio skambinate?"
   # A-3 skaidrumas (2026-09-07): agentas pasako, KOKĮ kodą išgirdo — ir radęs
   # (patvirtinimui kartu su adresu), ir neradęs (klientas girdi, kur klaida).
-  account_code_echo_offer: "Išgirdau kodą {code}. Radau adresą — ar skambinate dėl {address}?"
+  account_code_echo_offer: "Išgirdau kodą {code}. Pagal jį radau adresą {address} — ar paslauga neveikia šiuo adresu?"
   account_code_miss: "Išgirdau kodą {code}, bet tokio sistemoje nerandu. Patikrinkite, prašau — kodas prasideda raidėmis A B ir penki skaitmenys."
   # A-banga P1 (2026-09-04): „nepatogu / negaliu dabar" — pirma išsiaiškinti
   # KAS nepatogu, tada pasiūlyti kelią (ne ignoruoti, ne iškart tiketas).
@@ -215,8 +215,15 @@ identification:
     address_again: "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį."
     address_again_2: "Pabandykime dar kartą nuo pradžių — koks visas adresas: vietovė, gatvė ir namo numeris?"
     address_same: "Išgirdau tą patį — tokio adreso neradau. {ask}"
-    give_up_nothing_found: "Nei adreso, nei abonento kodo rasti negaliu. Užrašiau jūsų numerį ir ką išgirdau — kolega jums perskambins. Geros dienos!"
-    give_up_nothing_found_no_number: "Nei adreso, nei abonento kodo rasti negaliu, o jūsų numeris man nerodomas, todėl perskambinti negalėsime. Paskambinkite, prašau, dar kartą, kai turėsite sąskaitą su abonento kodu. Geros dienos!"
+    # What was tried and not found ({found}): never „the code was not found" when it was.
+    found_neither: "Neradau sutarties nei pagal adresą, nei pagal abonento kodą."
+    found_no_address: "Pagal nurodytą adresą sutarties neradau."
+    found_code_declined: "Pagal abonento kodą sutartį radau, bet adreso, kuriuo neveikia paslauga, rasti negaliu."
+    more_info: "{found} Ar turite dar kokios informacijos, kad nustatytume, kur neveikia paslauga — kitą adresą ar abonento kodą?"
+    give_up_nothing_found: "{found} Pagalbą teikiame tik mūsų abonentams: užrašiau jūsų numerį ir ką išgirdau — jei esate abonentas, kolega jums perskambins. Geros dienos!"
+    give_up_nothing_found_no_number: "{found} Pagalbą teikiame tik mūsų abonentams, o jūsų numeris man nerodomas, todėl perskambinti negalėsime. Jei esate abonentas, paskambinkite dar kartą, kai turėsite sąskaitą su abonento kodu. Geros dienos!"
+    code_offer_2: "Ar paslauga neveikia adresu {address}?"
+    ask_service_address: "Supratau. Kokiu adresu paslauga neveikia — vietovė, gatvė ir namo numeris?"
 
 pack:
   crc_errors:

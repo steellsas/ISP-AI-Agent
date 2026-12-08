@@ -6,11 +6,20 @@ refusal is explained but never ends the call. Every answer kind the reader can g
 turn after it. The reader runs on, stubbed.
 """
 
+import os
+
 import pytest
 from agent.contract.locale import phrase
 from agent.slots import SlotStatus
 
 FUNCTION = "Identifikacija: LLM signalai"
+
+# The legacy reader (`understand_identity`). Under the understanding layer the one reader reads
+# identification; its signals are covered in tests/understanding_layer/test_ident_matrix.py.
+pytestmark = pytest.mark.skipif(
+    os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+    reason="legacy identification reader; the layer is covered in test_ident_matrix",
+)
 
 UNKNOWN = "+37000000000"
 OFFERED = "+37060020112"  # this number is registered at an address: it is offered first
