@@ -1,6 +1,6 @@
 # T22 — Supratimo sluoksnis numatytuoju ir likučiai
 
-**Būsena:** peržiūra · **Šaka:** `claude/understanding-default-layer-179c31` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** retro · **Šaka:** `claude/understanding-default-layer-179c31` · **ROADMAP:** Stage 2 (E7)
 **Priklauso nuo:** T20 (#182), T21 – sujungti į `develop` (`85e0d59`)
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md`; D-29, D-23
 
@@ -133,4 +133,11 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
 ## Rezultatas
 - Commit'ai: `0e2db33`…`0be91c6` šakoje `claude/understanding-default-layer-179c31`.
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-default-layer-179c31
-- Liko: p95 palyginimas su baze (`85e0d59`, layer) tomis pačiomis sąlygomis; review radiniai 4–6.
+- Liko: p95 palyginimas su baze (`85e0d59`, layer) tomis pačiomis sąlygomis; review radiniai 4
+  (`cancel_confirm_reasked` neatstatomas), 5 („mhm nu“ į `ticket_phone` – buvo ir anksčiau),
+  6 (R57 priežastis prie atvejo); golden R40 / R41 (`yes` + `register` vietoj `value register`) –
+  lūkestis ar promptas; G1, S4b (T24), I13 (N4).
+- Retro (2026-12-08, prieš merge, Andriaus sprendimu – toje pačioje šakoje): 4 pamokos
+  `docs/lessons.md`. Pavyko – numatytasis layer, T20 testai abiem keliams, golden nenukrito.
+  Nepavyko – per plačios naujos taisyklės ir beprasmis modelio kvietimas (rado `/code-review`),
+  p95 be bazės tomis pačiomis sąlygomis, klaidingos eval perjungimo komandos.

@@ -46,8 +46,10 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   („… — ar teisingai?“), read through `case.confirm`.
 - **A new engine question lists its answers.** Before building it, list every answer kind the
   dialogue already handles (yes, no, new value, question, refusal, farewell, hang-up, an answer
-  to another question or a fact given out of turn, a name or role where a value is expected) and
-  test each one plus the turn after it. Tests go through `stage.plan`; every open state the
+  to another question or a fact given out of turn, a name or role where a value is expected, an
+  answer combined with other content in one turn) and test each one plus the turn after it. A rule
+  that vetoes or overrides an answer is tested with the mixed turn too („Ne, mano vardas Jonas,
+  internetas neveikia“, „Ar gerai užrašėte? Taip, teisingai“). Tests go through `stage.plan`; every open state the
   question creates has a named asker and closer.
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
