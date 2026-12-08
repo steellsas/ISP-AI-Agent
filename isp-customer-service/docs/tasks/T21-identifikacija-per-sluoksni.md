@@ -1,6 +1,6 @@
 # T21 — Identifikacija per supratimo sluoksnį
 
-**Būsena:** vykdoma · **Šaka:** `feat/understanding-identification` · **ROADMAP:** Stage 2 (E5a, E7)
+**Būsena:** peržiūra · **Šaka:** `feat/understanding-identification` · **ROADMAP:** Stage 2 (E5a, E7)
 **Priklauso nuo:** T19 (#184), T20 (#182) – abu sujungti į `develop`
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md`; D-29, D-23
 
@@ -46,14 +46,15 @@ kliento pradėtas paraidžiavimas, `stuck_backstop` problemos vartuose. Promptai
 Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
 
 ## Atlikta, kai
-- [ ] pilnas suite + ruff žali; startup handlerių patikra praeina
-- [ ] teksto vietų `identify_phase` / `identification` → 0; kas lieka (mechanika) – išvardinta
+- [x] pilnas suite + ruff žali; startup handlerių patikra praeina
+      (layer – tik 8 `develop`'e krentantys T20 testai)
+- [x] teksto vietų `identify_phase` / `identification` → 0; kas lieka (mechanika) – išvardinta
 - [x] identifikacijos golden set su tikru LLM (Andrius, iš pagrindinio checkout'o)
 - [x] eval `I*`/`S*` `legacy` vs `layer` `--runs 3`: layer ne blogesnis; latencija iš eval trasų
       (`latency_report.py` skaito tik balso skambučius); uždaro ir T19 laukiantį eval
 - [ ] gyvi balso skambučiai ID-1, 2, 6, 7 + 1442 scenarijus (Andrius: šiai užduočiai nedaroma)
-- [ ] D-23 asimetrija išspręsta (simetrija) ir aprašyta
-- [ ] docs, `/code-review high`, compare URL + EN aprašymas, būsena `peržiūra`
+- [x] D-23 asimetrija išspręsta (simetrija) ir aprašyta
+- [x] docs, `/code-review high`, compare URL + EN aprašymas, būsena `peržiūra`
 
 ## Pastabos sesijai
 - Šablonas – T20 (`decide/rules/ticket.py`, `understanding/rules/ticket.py`, `tests/understanding_layer/`).
