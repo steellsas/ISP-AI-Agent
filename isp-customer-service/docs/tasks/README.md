@@ -25,6 +25,7 @@
 | T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | retro | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
 | T18 | Abonento kodas balsu ir namo klausimo ratas (U1) | peržiūra | fix/identify-code-and-house-loop | ISP-T18 kodas ir namo ratas |
 | T19 | Vienas identifikacijos kelias (U3+U4) | peržiūra | refactor/identify-one-path | ISP-T19 vienas identifikacijos kelias |
+| T20 | Supratimo sluoksnis: pagrindas ir bilieto kontaktai | peržiūra | feat/understanding-layer-core | ISP-T20 supratimo sluoksnis |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

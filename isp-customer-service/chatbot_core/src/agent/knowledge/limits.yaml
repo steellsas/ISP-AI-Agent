@@ -81,6 +81,10 @@ nlu_city_match_threshold: 0.85      # registry match score that accepts a city
 understand_history_messages: 4      # history messages sent to the understanding pass
 understand_facts_min_confidence: 0.6  # understanding facts below this are dropped
 classifier_max_tokens: 150
+# D-29 (T20): the understanding layer's reader. A model reading below this confidence is UNCLEAR
+# (the engine asks again); the answer is a short JSON object with a few side facts.
+reader_min_confidence: 0.5
+reader_max_tokens: 200
 # L1 (2026-10-05): kiek žodžių dar skaitom ŽODYNU, kai klausimas uždaras. Žodynas variklyje
 # vis tiek yra pirmas (`modules.read_answer`), tad ilgesniam sakiniui modelis šaukiamas ne dėl
 # atsakymo, o dėl to, kas pasakyta PAKELIUI („ne, bet kompiuterį turiu") — todėl riba vidurinė.

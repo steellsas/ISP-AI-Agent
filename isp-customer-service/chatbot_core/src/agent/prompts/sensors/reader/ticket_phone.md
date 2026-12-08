@@ -1,0 +1,1 @@
+We asked which phone number to call the caller back on. yes = the number they are calling from will do. value = the number they said, digits only. no = not that number (none given). refusal "no_ticket" = they do not want the registration; "keep_solving" = they would rather go on fixing it with us; "call_back" = they will call back themselves.

@@ -22,6 +22,7 @@ uv run python src/agent/eval/run_eval.py --no-db                   # skip DB reb
 uv run python src/agent/eval/run_eval.py --json report.json        # also write the raw report
 uv run python src/agent/eval/run_eval.py --voice                   # run calls like the voice transport
 uv run python src/agent/eval/run_eval.py --runs 3                  # stability: every scenario 3 times
+uv run python src/agent/eval/run_eval.py --understanding layer      # ticket contacts read by the layer (D-29)
 ```
 Each scenario's trace is
 `logs/eval/<time>-<seq>-<scenario id>.jsonl`.
@@ -49,10 +50,10 @@ Every run — with or without `--json` — appends **one line** to `logs/eval/hi
 each scenario did, so a flaky scenario can be told apart from a regression:
 - `ts`, `source` (`run`, or `import:<file>` for an old report),
 - `versions` — `agent/versions.py` `call_versions()`: the git commit (`+changes` when dirty),
-  the knowledge / locale / prompts / documents hashes, the models and `flags` (none today;
-  lines from before T19 carry the identification path there); `{"code": "unknown"}` for
+  the knowledge / locale / prompts / documents hashes, the models and `flags` (`understanding`, D-29;
+  lines from before T19 also carry the identification path there); `{"code": "unknown"}` for
   imported reports,
-- `args` — `only`, `runs`, `voice`, `no_db`,
+- `args` — `only`, `runs`, `voice`, `no_db`, `understanding`,
 - `results` — per scenario × run: `id`, `run`, `known_bug`, `pass`, `checks` (`{name: bool}`;
   the check details stay in `--json` and the trace),
 - `summary` — scenarios, runs, passed results, checks passed / total, `hard_fails`, `exit_code`.

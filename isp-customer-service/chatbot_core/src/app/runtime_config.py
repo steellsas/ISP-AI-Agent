@@ -39,6 +39,15 @@ def _persist_path() -> Path:
 #   agent_model — agent config (new sessions pick it up)
 SCHEMA: list[dict[str, Any]] = [
     {
+        # D-29: the ticket contacts read through the understanding layer. Env wins at start.
+        "key": "UNDERSTANDING",
+        "label": "Supratimo sluoksnis (bilieto kontaktai) — vėliava",
+        "options": ["legacy", "layer"],
+        "scope": "immediate",
+        "kind": "env",
+        "env_wins": True,
+    },
+    {
         "key": "agent_model",
         "label": "Agento LLM modelis",
         "options": ["scaleway/gemma-4-26b-a4b-it", "gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
@@ -310,6 +319,10 @@ def _get_value(item: dict[str, Any]) -> str:
         from agent.config import get_config
 
         return get_config().solver_model or "(kaip agento)"
+    if item["key"] == "UNDERSTANDING":
+        from agent.understanding import mode
+
+        return mode()  # the value the engine reads (`Layer` -> layer, unknown -> legacy)
     default = item["options"][0]
     if item["key"] == "CLASSIFIER":
         default = os.getenv("CLASSIFIER", "on")

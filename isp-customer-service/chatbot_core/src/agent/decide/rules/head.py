@@ -21,7 +21,8 @@ from ...perceive.slots import (
     prefill_slots_from_text,
 )
 from .identification import reopen_identification
-from .ticket import caller_owed, ticket_capture
+from .ticket import caller_owed
+from .ticket_legacy import ticket_capture
 
 
 def case_owes_ticket(s: Any) -> bool:

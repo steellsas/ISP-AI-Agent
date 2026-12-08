@@ -49,6 +49,9 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   to another question or a fact given out of turn, a name or role where a value is expected) and
   test each one plus the turn after it. Tests go through `stage.plan`; every open state the
   question creates has a named asker and closer.
+- **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
+  declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
+  review finding.
 - **Code = mechanics, files = behaviour.** Cards, modules, equipment and phrases are YAML.
 - **Prompt changes** are proposed with what and why, agreed with the owner, then logged in
   `docs/review/PROMPTAI.md`.

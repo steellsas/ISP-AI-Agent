@@ -452,7 +452,7 @@ when the caller's own words carry it: a phone's digits must be in the utterance 
 final; a „bet kada" or part of the day may be narrowed by the reading only when it is made of the
 caller's words (its numbers said, its words sharing their stems). A said number other than the caller ID is read back
 („Užrašiau {phone} — ar teisingai?") and lands on the ticket only on a yes; a no asks for it again.
-The same read-back runs after the registration (`decide/rules/closing.py`): a new number
+The same read-back runs after the registration (`decide/rules/ticket_amend.py`): a new number
 said after „Užregistravau" is appended to the ticket only on a yes; the number already on the
 ticket (or the caller ID) changes nothing; a goodbye or a hang-up at the read-back leaves it on the
 ticket as an unconfirmed note (the finalizer writes it) and the contact stays. A question at
@@ -460,9 +460,35 @@ either read-back is answered and the read-back repeated (the context card carrie
 counts only if the last reply said the number again, otherwise the read-back is asked once more.
 
 A `same_number` reading from the LLM takes the caller ID only when the caller's own words say so
-(`perceive/perception.says_same_number`; a question never agrees); otherwise the number is asked
-again. An LLM `refusal` of the registration only asks for confirmation; cancelling takes the
+(`understanding/rules/ticket.says_same_number`; a question never agrees); otherwise the number is
+asked again. An LLM `refusal` of the registration only asks for confirmation; cancelling takes the
 caller's own words.
+
+**The understanding layer (D-29, `UNDERSTANDING=layer`; default `legacy`).** An engine question
+declares an `Expectation` (what it waits for, the refusals it tells apart, the kinds that would
+open a one-way door here, what the caller may say out of turn); the layer returns a `Reading`
+(`AnswerKind`, value, quote, source, confidence, side facts). The engine acts on it through the
+question's handler, one per kind, and does not read the text.
+
+```
+perceive: dispatch.open_question(state) ──► understanding.read(expectation, text)
+            ① rule readers (understanding/rules/)    strong → final, no model call
+            ② one LLM call, role `reader`             only when the rules were not sure
+            ③ validator (understanding/validate.py)   quote in the text, value from the
+               caller's words, choices; an LLM-only kind in `irreversible` or a low
+               confidence → UNCLEAR (the engine asks instead of acting)
+          state.turn.reading  (trace `understanding_reading`)
+decide:   reading_for(state, question) ──► dispatch(question, reading) ──► handler[kind]
+```
+
+Moved so far (T20): the ticket contacts — `ticket_phone`, `ticket_hours`, `phone_readback`,
+`ticket_cancel_confirm` (`decide/rules/ticket.py`) and `post_registration_readback`,
+`post_registration_phone` (`decide/rules/ticket_amend.py`). On a contact turn the reading
+**replaces** the merged perception call: the side facts come back as the turn's facts, and a
+finding among them reopens the fix (`case_rule.reopen_on_facts`) before the handler runs. The
+legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4. At start
+(`contract/loader._check_questions`) every question must have a handler for every kind, or the
+service does not start.
 
 **Analyst** (`analyst/`) reads the whole conversation and returns typed **signals**. It never
 writes facts and never talks to the caller; each signal passes guards before it has an effect
@@ -541,7 +567,8 @@ caller model in `eval/fuzz.py`.
 | Role | Where | Prompt | When it runs | Model |
 |---|---|---|---|---|
 | `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
-| `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | called by decide (`decide/rules/ticket.py` capture) only on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
+| `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | legacy path only: called by decide (`decide/rules/ticket_legacy.py` capture) on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
+| `reader` | `understanding/reader.py` | `sensors/reader.md` + `sensors/reader/<question_id>.md` | `UNDERSTANDING=layer`: a turn at a layer question (§6) the rule readers did not read for sure; replaces the merged perception call there | same, ≤ `reader_max_tokens` 200; json_object (`READER_RESPONSE_FORMAT=json_schema` sends the schema) |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
 | `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
@@ -553,6 +580,7 @@ caller model in `eval/fuzz.py`.
 |---|---|---|
 | `perception` | turn type, fact keys and values against the allowed sets, the quote is in the utterance; hedged facts held; an uncorroborated flip of a client fact dropped; a model-only step answer capped and confirmed; a problem label outside `intents.yaml` dropped | whether a quote supports its value |
 | `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words, `same_number` backed by the caller's words; a `refusal` only asks | the `question` type |
+| `reader` | the kind is one of the 8; the quote is in the utterance for yes / no / value / refusal / farewell; a phone or hours value from the caller's words, a choice from the list; side facts from the fact catalog, each with its quote; an LLM kind listed `irreversible` for the question, or confidence < `reader_min_confidence`, becomes UNCLEAR | the `question` and `other_answer` kinds need no quote |
 | `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
 | `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored, its yes commits nothing, its refusal is not counted | the answer kind needs no quote; a value is not compared with its quote |
 | `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes |
@@ -737,6 +765,11 @@ Measured on live calls (2026-10-05, 3 calls / 59 turns, median), before Piper an
 Two serial LLM calls are the cost. Levers: fewer reads (done in part), written phrases instead of
 directives, a local GPU model, streaming ASR.
 
+With `UNDERSTANDING=layer` a contact turn makes at most one read call (`reader`, counted as `read`
+by `scripts/latency_report.py`): a strong rule reading makes none, and the merged perception call
+and the decide-time `ticket_reader` fallback are not made. Measured before / after with the
+eval's ticket scenarios (T20).
+
 ---
 
 ## 13. Observability and quality
@@ -796,3 +829,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
+| `decide/` still reads caller text: 263 places (`scripts/understanding_inventory.py`; 304 before T20). Two paths for the ticket contacts until N4: `UNDERSTANDING=legacy` runs `ticket_legacy.py`, the `ticket` section of the merged perception and `ticket_reader*.md`; the layer runs `understanding/` | `decide/rules/`, `perceive/understand.py` |
+| Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

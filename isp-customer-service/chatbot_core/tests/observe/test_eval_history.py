@@ -215,3 +215,26 @@ def test_flaky_counts_only_runs_with_the_latest_flags(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "skipped 1 runs with other flags" in out
     assert "STABLE" in out and "FLAKY" not in out
+
+
+def test_a_run_with_the_understanding_layer_is_another_path(tmp_path, capsys):
+    """D-29: `diff` names the changed flag; `flaky` does not mix layer and legacy runs."""
+    path = tmp_path / "history.jsonl"
+    red = [_result("I4", 1, [("identified", False)])]
+    green = [_result("I4", 1, [("identified", True)])]
+    for results, mode, day in ((red, "legacy", 6), (green, "layer", 7)):
+        history.append(
+            history.record_from_results(
+                results,
+                args={**ARGS, "understanding": mode},
+                versions={**VERSIONS, "flags": {"understanding": mode}},
+                exit_code=0,
+                ts=f"2026-12-0{day}T10:00:00+02:00",
+            ),
+            path,
+        )
+    assert history.main(["--file", str(path), "diff"]) == 0
+    assert "flags.understanding" in capsys.readouterr().out
+    assert history.main(["--file", str(path), "flaky", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "skipped 1 runs with other flags" in out and "FLAKY" not in out

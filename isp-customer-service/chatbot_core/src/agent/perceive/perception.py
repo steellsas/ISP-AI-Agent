@@ -188,6 +188,8 @@ def _ticket_read(state: Any, text: str) -> dict[str, Any] | None:
     """The contact answer read by the ticket dialogue's own readers, or None."""
     import re
 
+    from ..understanding.rules.ticket import hours_words, says_same_number
+
     if state.ticket.stage == "phone":
         digits = re.sub(r"\D", "", text)
         if len(digits) >= 6:
@@ -195,22 +197,8 @@ def _ticket_read(state: Any, text: str) -> dict[str, Any] | None:
         if says_same_number(text):
             return {"type": "answer", "value": "same_number"}
         return None
-    from ..decide.rules.ticket import hours_words
-
     clean = re.sub(r"[?!]", " ", text).strip(" .,")
     return {"type": "answer", "value": clean} if hours_words(clean) else None
-
-
-def says_same_number(text: str | None) -> bool:
-    """The caller's own words take the number they call from („Taip", „tinka tas pats")."""
-    from .detectors import detect_ticket_consent, is_real_question
-
-    low = (text or "").lower()
-    if any(w.startswith("ne") for w in low.split()):
-        return False  # „Ne, ne šis" / „netinka" — the model reads what they want instead
-    if is_real_question(text):
-        return False  # „Kada skambinsit, į tą patį?" asks, it does not agree
-    return detect_ticket_consent(text) == "yes" or any(w in low for w in vocab("same_number_words"))
 
 
 def _closing_ack(text: str) -> bool:
@@ -398,8 +386,12 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     state.turn.perception = None
     state.turn.understanding = None
     state.turn.perception_step = None
+    state.turn.reading = None
     if not utterance or not utterance.strip():
         return None
+    layered = _layer_read(state, rt, utterance)
+    if layered is not None:
+        return layered
     options, active_step = step_perception_options(state, rt)
     quick = fast_read(state, utterance, options, active_step)
     if quick is not None:
@@ -460,6 +452,32 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     read = _hold_hedged(state, rt, read, options, active_step)
     read = _drop_short_out_of_turn(state, rt, read, active_step, utterance)
     return _record(state, rt, read, active_step, utterance)
+
+
+def _layer_read(state: Any, rt: Any, utterance: str) -> Perception | None:
+    """D-29: with `UNDERSTANDING=layer` a question the layer owns is read there. When its
+    reading replaces this turn's perception (the contact dialogue), the merged model call is not
+    made: the side facts come back as the turn's facts, with their quotes."""
+    from ..understanding import layer_on
+
+    if not layer_on():
+        return None
+    from ..decide.dispatch import read_turn as layer_read_turn
+
+    question = layer_read_turn(state, rt, utterance)
+    if question is None or not question.replaces_perception:
+        return None
+    reading = state.turn.reading or {}
+    read = Perception(
+        source="llm" if reading.get("source") == "llm" else "engine",
+        turn_type="question" if reading.get("kind") == "question" else "answer",
+        facts={
+            f["key"]: Fact(value=f["value"], quote=f.get("quote") or None)
+            for f in reading.get("side_facts") or []
+        },
+        confidence=float(reading.get("confidence") or 0.0),
+    )
+    return _record(state, rt, read, None, utterance)
 
 
 def _drop_short_out_of_turn(

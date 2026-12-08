@@ -446,3 +446,25 @@ planning.*
   (architecture review, item S7).
 - **Unchanged.** D-14: unidentified calls get no ticket, only a contact record with review.
 - **Not built.** `registracija.yaml`, `ticket_types.yaml` and the code still follow the old rules.
+
+### D-29 · The understanding layer: the engine reads a typed Reading, not text
+
+*Agreed 2026-12-07 (T20 plan, Andrius).*
+
+- **Context.** `decide/` matches raw caller text in hundreds of places (`.lower()`, `vocab()`,
+  `re.search`, detectors); most lessons about a missed answer kind or a word match (T01, T04, T07,
+  T09, T11, T12, T16) come from it. Several LLM readers run per turn (`understand`,
+  `understand_ticket`, `understand_identity`, `classify_problem_llm`, the identify phase's reader),
+  each with its own output shape.
+- **Decision.** Understanding lives in `agent/understanding/`. An engine question declares an
+  `Expectation`; the layer returns a `Reading` (kind, value, quote, source `rule|llm`, confidence,
+  side facts): rules first, then one LLM reader with a schema built from the expectation, then a
+  validator (the quote is in the text and supports the value; an LLM-only reading that would open a
+  one-way door becomes a clarifying question). Every question registers a handler for every
+  `AnswerKind`; a missing one stops the service at start.
+  - **Target:** `decide/` does not read text. Exception: a quote moved into notes without matching.
+  - **D-23:** the LLM gives a signal with a quote, the engine checks it — the layer is where that
+    check is done once for all questions.
+- **Rejected.** Keep matching in `decide/`; lemmas only; LLM only (no rules, no validator).
+- **Consequences.** Flag `UNDERSTANDING=legacy|layer`. Moved in T20: ticket contacts; T21:
+  identification; N2–N4: head/closing/dialog/reply, Case steps, lemmas and a CI check.

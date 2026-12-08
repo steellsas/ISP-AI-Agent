@@ -35,6 +35,7 @@ network, in the browser, with cloud LLM and ASR.
 | **Requests** | billing, disconnection, relocation, wishes → a typed ticket for the right department; repeat call → note on the open ticket | a request mentioned mid-fault is only listed, not registered (R-2) |
 | **Several problems** | second problem noted and written into the ticket | not diagnosed (review stage 7a) |
 | **Dialogue quality** | one question at a time, clarifies contradictions quoting the caller, re-explains when confused, honest about unknowns, no unbacked promises, barge-in | latency (§5) |
+| **Understanding** | the ticket contacts (number, hours, read-backs, cancel confirmation) read through the understanding layer (D-29, T20): a typed reading, one model call at most, checked against the caller's words — behind `UNDERSTANDING=layer`, `legacy` by default | identification (T21), the other engine questions (N2–N3); `decide/` still matches text in 263 places |
 | **Records** | contact record for every call, outcome, unidentified reasons, review filter, audio retention | review queue as its own screen |
 | **Knowledge** | equipment-aware wording (router → TP-Link), knowledge-base answers, startup validation, hot reload | per-model equipment files; instructor guide (§6) |
 | **Languages** | Lithuanian | EN/PL/RU (architecture is locale-ready) |

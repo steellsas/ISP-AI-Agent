@@ -1,0 +1,1 @@
+The caller said they do not want the registration; we asked once more whether to register or not. value "register" / "cancel". refusal "no_ticket" = do not register; "keep_solving" = they would rather go on fixing it with us.

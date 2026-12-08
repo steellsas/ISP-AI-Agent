@@ -33,8 +33,10 @@ const Flow = (() => {
     solver: "Pasirinkti kitą diagnostikos žingsnį iš to, kas žinoma.",
     problem_classifier: "Priskirti kliento problemą vienai iš žinomų klasių.",
     ticket_reader: "Perskaityti tiketo dialogo atsakymą (kontaktai, laikas).",
+    reader: "Perskaityti atsakymą į variklio klausimą: rūšis, reikšmė ir kliento žodžiai (D-29).",
   };
-  const ROLE_LT = { perception: "supratimas", speak: "kalba", analyst: "analitikas", solver: "mąstytojas", problem_classifier: "problemos klasė", ticket_reader: "tiketo skaitytuvas", other: "LLM" };
+  const ROLE_LT = { perception: "supratimas", speak: "kalba", analyst: "analitikas", solver: "mąstytojas", problem_classifier: "problemos klasė", ticket_reader: "tiketo skaitytuvas", reader: "skaitytuvas", other: "LLM" };
+  const KIND_LT = { yes: "taip", no: "ne", value: "reikšmė", question: "klausia", refusal: "atsisako", farewell: "atsisveikina", other_answer: "kita", unclear: "neaišku" };
 
   const TURN_LT = { answer: "atsakė", question: "klausia", deviation: "nukrypo nuo temos", contradiction: "prieštarauja", confusion: "nesuprato", greeting: "pasisveikino", farewell: "atsisveikina" };
   const step = (part, text, extra = {}) => ({ part, text, ...extra });
@@ -58,6 +60,11 @@ const Flow = (() => {
         case "perception":
           out.push(step("read", (e.understood ? esc(e.understood) : esc(TURN_LT[e.turn_type] || e.turn_type || "")) + (kvText(e.facts) ? ` · ${esc(kvText(e.facts))}` : ""),
             { events: [e], tech: `${e.source} · ${e.turn_type || ""}` }));
+          break;
+        case "understanding_reading":
+          out.push(step("read", `${esc(e.question)}: ${esc(KIND_LT[e.kind] || e.kind)}${e.value ? " " + q(e.value) : ""}` +
+            (kvText(e.side_facts) ? ` · ${esc(kvText(e.side_facts))}` : "") + ((e.notes || []).length ? ` · ${esc(e.notes.join(", "))}` : ""),
+            { events: [e], tech: `reading ${e.source} ${e.confidence ?? ""}` }));
           break;
         case "nlu": { const x = kvText({ problema: e.problem, miestas: e.city, gatvė: e.street, namas: e.house, butas: e.apartment }); if (x) out.push(step("read", esc(x), { events: [e], tech: "nlu" })); break; }
         case "classify": out.push(step("read", `${esc(e.detector)} → ${esc(e.label)}`, { events: [e], tech: `classify ${e.routed_by || ""}` })); break;
