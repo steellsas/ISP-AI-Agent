@@ -96,6 +96,17 @@ def test_a_fault_report_to_the_name_read_back_is_no_name(call, mode):
     assert c.state.case.facts.get("lights") == "on"
 
 
+@pytest.mark.parametrize(
+    "said",
+    ["Ne, mano vardas Jonas, internetas neveikia", "Ne, Jonas. Internetas neveikia"],
+    ids=str,
+)
+def test_a_correction_with_a_fault_report_still_corrects_the_name(call, mode, said):
+    c = at(call, "name_confirm")
+    c.say(said)
+    assert c.identity.caller_name == "Jonas"
+
+
 def test_mhm_nu_to_the_name_read_back_confirms_nothing(call, mode):
     c = at(call, "name_confirm")
     c.say("mhm nu")

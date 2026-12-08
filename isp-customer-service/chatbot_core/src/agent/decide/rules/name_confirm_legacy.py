@@ -59,12 +59,9 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
             answer = Outcome.YES
     # A correction is a name given AS one: after „ne", with „mano vardas", or the reply is the
     # name alone. „Taip. Visingai žiūrėtum." confirms — its stray word is no new name (#78).
-    # „Lemputės dega" tells about the fault: no name in it, whatever word is capitalized.
-    correcting = (
-        not asking
-        and not reports_the_case(user_input)
-        and (answer is Outcome.NO or names_self or (answer is not Outcome.YES and len(tokens) <= 2))
-    )
+    # A bare „Lemputės dega" tells about the fault: no name in it, whatever word is capitalized.
+    bare_name = answer is not Outcome.YES and len(tokens) <= 2 and not reports_the_case(user_input)
+    correcting = not asking and (answer is Outcome.NO or names_self or bare_name)
     corrected = extract_caller_name(user_input) if correcting else None
     if corrected and corrected.lower().startswith(yes_like):
         corrected = None  # a misheard „tinka / teisingai" is never the name

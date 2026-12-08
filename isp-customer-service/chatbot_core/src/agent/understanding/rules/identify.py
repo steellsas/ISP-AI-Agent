@@ -570,12 +570,9 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
             answer = Outcome.YES
     # A correction is a name given AS one: after „ne", with „mano vardas", or the reply is the
     # name alone. „Taip. Visingai žiūrėtum." confirms — its stray word is no new name.
-    # „Lemputės dega" tells about the fault: no name in it, whatever word is capitalized.
-    correcting = (
-        not asking
-        and not reports_the_case(text)
-        and (answer is Outcome.NO or names_self or (answer is not Outcome.YES and len(tokens) <= 2))
-    )
+    # A bare „Lemputės dega" tells about the fault: no name in it, whatever word is capitalized.
+    bare_name = answer is not Outcome.YES and len(tokens) <= 2 and not reports_the_case(text)
+    correcting = not asking and (answer is Outcome.NO or names_self or bare_name)
     corrected = extract_caller_name(text) if correcting else None
     if corrected and corrected.lower().startswith(yes_like):
         corrected = None  # a misheard „tinka / teisingai" is never the name
