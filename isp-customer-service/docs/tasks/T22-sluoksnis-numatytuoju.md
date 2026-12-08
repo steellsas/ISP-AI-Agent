@@ -32,11 +32,11 @@ spragų. `legacy` lieka pasirenkamas (env, config puslapis) iki N4.
 trynimas, spaCy. Promptų pakeitimai – tik pasiūlymas, pritarus įrašomi į `docs/review/PROMPTAI.md`.
 
 ## Atlikta, kai
-- [ ] suite žalias layer (numatytasis) ir `UNDERSTANDING=legacy` režimais; ruff; startup handlerių patikra
+- [x] suite žalias layer (numatytasis) ir `UNDERSTANDING=legacy` režimais; ruff; startup handlerių patikra
 - [ ] eval šakos kodu prieš `peržiūra` (Andrius): pokalbių eval `--runs 3` + golden `--reading`;
       kriterijai – pass rate ≥ 156/162, flaky ≤, golden ≥ 88 be naujų NO/REFUSAL/FAREWELL klaidų,
       p95 (trasos `user_turn` → `agent_reply`) ne daugiau +10 %, LLM kvietimų ≤ (T21: 1760)
-- [ ] „mhm nu“ niekada nepatvirtina adreso (testas tvirtina perklausimą)
+- [x] „mhm nu“ niekada nepatvirtina adreso (testas tvirtina perklausimą)
 - [ ] docs, `/code-review high`, compare URL + EN title/description, būsena `peržiūra`
 
 ## Kaip paleisti šakos eval (Andrius, pagrindinis checkout)
@@ -111,6 +111,24 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
   3. „Ar …?“ skaitomas tik paskutiniame sakinyje: „Ar gerai užrašėte? Taip, teisingai“ – „taip“.
   Liko: 4 (`cancel_confirm_reasked` neatstatomas), 5 („mhm nu“ į `ticket_phone` – buvo ir anksčiau),
   6 (golden R57 lūkestis) – netaisyta.
+
+- Eval (Andrius, pagrindinis checkout, kodas `320f427`, 2026-12-08, vienas paleidimas):
+  - Pokalbių eval `--runs 3`: 156/162, flaky 0. Nepraeina tik G1 (0/3) ir S4b (0/3) – abu T24.
+    S4b T21 layer buvo 3/6: lemia analitiko signalas ėjime „Gerai, ačiū, veikia. Alio, kada dėl
+    routerio paskambinsit?“ (`side_topic` → bilietas, kitaip `question_passthrough` → `declined`);
+    T22 pakeitimai iki ten nepasiekiami.
+  - LLM kvietimai 1751 (≤ 1760).
+  - Golden `--reading`: tie patys 97 atvejai – layer 88 (kaip T21), legacy 60; visas rinkinys layer
+    116/128, T01–T13 13/13; R42, R44, R55–R57 (T20 `unclear`) dabar teisingi. Naujų NO / REFUSAL /
+    FAREWELL klaidų nėra (R50 – ta pati kaip T21). R40 / R41 modelis grąžina `yes` su `register`
+    vietoj `value register` – handleris tas pats (`_resume`).
+  - **Nepraėjo: p95** (`user_turn` → `agent_reply`) 3200 ms prieš T21 layer 2187 / 2348 ms
+    (+36–46 %; metodas patikrintas – legacy 3463 ms atkartotas). Pagal trasas – modelio delsa, ne
+    kodas: kvietimų skaičius ėjimui toks pat (0/1/2/3 – 35/34/31/0,4 % prieš 35/33/31/0,5 %),
+    lėčiausių 5 % ėjimų laikas – 99,5 % modelio kvietimai, kiekvienos rolės vidutinė trukmė
+    +15–20 % (reader 1072 prieš 899–919, perception 1335 prieš 1102–1166, speak 839 prieš 736 ms –
+    speak T22 nelietė). **Atvira:** Andrius palygins vėliau (bazė `85e0d59` su layer tomis pačiomis
+    tiekėjo sąlygomis).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
