@@ -933,9 +933,10 @@ def is_real_question(text: str | None) -> bool:
     low = text.lower()
     if _has_question_mark(low) or any(low.startswith(w) for w in vocab("question_openers")):
         return True
-    # „Ar galite …?" — a sentence that opens with „ar" asks (not „dar", not „ar" mid-sentence).
-    sentences = re.split(r"[.!?…]+", low)
-    if any(s.split()[:1] == ["ar"] for s in (x.strip(" ,") for x in sentences) if s):
+    # „Ar galite …?" — the last sentence opens with „ar" (not „dar", not „ar" mid-sentence).
+    # „Ar gerai užrašėte? Taip, teisingai" answers its own question: the answer stands.
+    sentences = [x.strip(" ,") for x in re.split(r"[.!?…]+", low) if x.strip(" ,")]
+    if sentences and sentences[-1].split()[:1] == ["ar"]:
         return True
     tokens = [t.strip(".,!?") for t in low.split()]
     return any(t in vocab_set("question_tokens") for t in tokens)

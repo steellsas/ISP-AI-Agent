@@ -55,6 +55,7 @@ def test_a_hesitant_yes(said, hesitant):
     [
         ("Ar galite paskambinti vakare", True),
         ("Taip. Ar ilgai užtruks", True),
+        ("Ar gerai užrašėte? Taip, teisingai", False),  # answers its own question
         ("Gerai, ar meistras atvažiuos rytoj", False),  # „ar" mid-sentence: not by itself
         ("Dar ne", False),
         ("Žinau ar ne", False),
@@ -148,6 +149,13 @@ def test_a_question_to_the_number_read_back_is_no_yes(at_contacts, mode):
     c.say(f"Skambinkite {NEW}")
     c.say("Ar jūs mane gerai girdite")
     assert c.state.ticket.contact_phone is None
+
+
+def test_a_yes_after_its_own_question_takes_the_number(at_contacts, mode):
+    c = at_contacts()
+    c.say(f"Skambinkite {NEW}")
+    c.say("Ar gerai užrašėte? Taip, teisingai")
+    assert c.state.ticket.contact_phone == NEW
 
 
 # --- „Registruoti, ar tikrai nereikia?" (layer) ------------------------------------------------
