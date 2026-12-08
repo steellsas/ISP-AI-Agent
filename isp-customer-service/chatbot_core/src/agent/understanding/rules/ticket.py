@@ -378,6 +378,7 @@ def _read_back(exp: Expectation, text: str, *, registered: bool) -> tuple[Readin
         detect_ticket_consent,
         is_backchannel,
         is_bare_negation,
+        is_hesitant_yes,
         is_real_question,
     )
 
@@ -386,6 +387,9 @@ def _read_back(exp: Expectation, text: str, *, registered: bool) -> tuple[Readin
         return _reading(exp, text, AnswerKind.VALUE, number), True
     if is_real_question(text):
         return _reading(exp, text, AnswerKind.QUESTION), True
+    if is_hesitant_yes(text):
+        # „Mhm nu" — still thinking: the read-back is asked again, never taken as a yes.
+        return _unclear(_reading(exp, text, AnswerKind.UNCLEAR), "hesitant_yes"), True
     consent = detect_ticket_consent(text)
     yes = consent == "yes" or is_backchannel(text)
     if not registered and not yes and keep_solving(text):
@@ -417,14 +421,38 @@ def read_post_registration_readback(exp: Expectation, text: str) -> tuple[Readin
 def read_post_registration_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     """After the registration, with no read-back out: a number said — as a statement or as a
     question („Ar galite skambinti 868…?", E6 (4)) — is a value; a question is a question."""
-    from ...perceive.detectors import is_real_question
+    from ...perceive.detectors import (
+        detect_farewell,
+        detect_ticket_consent,
+        is_backchannel,
+        is_bare_negation,
+        is_real_question,
+    )
 
     number = _digits(text)
     if number:
         return _reading(exp, text, AnswerKind.VALUE, number), True
     if is_real_question(text):
         return _reading(exp, text, AnswerKind.QUESTION), True
-    return None
+    if may_hold_number(text):
+        return None  # a number the rules could not put together: the model reads it
+    # No number in it: read here, never by the model — this question does not replace the
+    # turn's reading, so a model call would be one more per closing turn.
+    if detect_farewell(text):
+        return _reading(exp, text, AnswerKind.FAREWELL), True
+    consent = detect_ticket_consent(text)
+    if consent == "no" or is_bare_negation(text):
+        return _reading(exp, text, AnswerKind.NO), True
+    if consent == "yes" or is_backchannel(text):
+        return _reading(exp, text, AnswerKind.YES), True
+    return _reading(exp, text, AnswerKind.OTHER_ANSWER), True
+
+
+def may_hold_number(text: str | None) -> bool:
+    """Digits, or number words that read as digits („aštuoni šeši…")."""
+    from ...contract.locale import lang
+
+    return bool(re.search(r"\d", lang().normalize_numbers(text or "")))
 
 
 def read_ticket_cancel_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
@@ -459,6 +487,9 @@ def adjust(exp: Expectation, text: str, reading: Reading) -> Reading:
     from ...barge_in import token_overlap
 
     q = exp.question_id
+    if q == "ticket_cancel_confirm" and reading.source == "llm" and reading.value == "cancel":
+        # „cancel" closes the registration: a one-way door the caller's own words must open.
+        return _unclear(reading, "llm_cancel")
     if (
         reading.kind == AnswerKind.REFUSAL
         and "keep_solving" in exp.refusals

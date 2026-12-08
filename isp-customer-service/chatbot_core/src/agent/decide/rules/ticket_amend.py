@@ -234,7 +234,6 @@ def _phone_expectation(state: Any, rt: Any) -> Expectation:
         expects="open",
         value_type="phone",
         anchor=state.dialog.last_question or "",
-        use_llm=False,
         context={"reask": _reask_out(state)},
     )
 

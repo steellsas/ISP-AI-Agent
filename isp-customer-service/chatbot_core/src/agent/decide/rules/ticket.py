@@ -284,7 +284,6 @@ def _cancel_expectation(state: Any, rt: Any) -> Expectation:
         expects="choice",
         choices=["register", "cancel"],
         irreversible=[AnswerKind.NO, AnswerKind.REFUSAL],
-        use_llm=False,
     )
 
 
@@ -474,6 +473,20 @@ def _cancel_value(state: Any, rt: Any, reading: Reading) -> None:
     _resume(state, rt, reading)
 
 
+def _cancel_unclear(state: Any, rt: Any, reading: Reading) -> None:
+    """The model alone heard a no or a cancel („llm_no", „llm_refusal", „llm_cancel"): the
+    question is asked once more — the door opens only on the caller's own words. Anything else
+    unclear resumes the registration."""
+    ctx = _ctx(state)
+    model_said = {"llm_no", "llm_refusal", "llm_cancel"} & set(reading.notes)
+    if model_said and not ctx.cancel_confirm_reasked:
+        ctx.cancel_confirm_reasked = True
+        ctx.ask_cancel_confirm = True
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="cancel_confirm_repeat")
+        return
+    _resume(state, rt, reading)
+
+
 def _resume(state: Any, rt: Any, reading: Reading) -> None:
     """Anything but a refusal resumes the registration — the stage re-asks (a number the caller
     dictated is read back again rather than forgotten)."""
@@ -497,7 +510,7 @@ QUESTIONS = [
             _K.REFUSAL: _cancel_refusal,
             _K.FAREWELL: _resume,
             _K.OTHER_ANSWER: _resume,
-            _K.UNCLEAR: _resume,
+            _K.UNCLEAR: _cancel_unclear,
         },
     ),
     Question(

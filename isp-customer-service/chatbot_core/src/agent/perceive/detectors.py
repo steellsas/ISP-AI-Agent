@@ -395,6 +395,8 @@ def detect_address_confirm(text: str | None) -> str | None:
     interneto") are not denials; any OTHER "ne-" token alongside a "taip" is."""
     if not text or not text.strip():
         return None
+    if is_hesitant_yes(text):
+        return None  # „Mhm nu" — still thinking: asked again
     low = text.lower()
     if any(m in low for m in vocab("addr_no")):
         return "no"
@@ -846,6 +848,22 @@ def is_backchannel(text: str | None) -> bool:
     return bool(tokens) and all(t in vocab_set("backchannel") for t in tokens)
 
 
+def is_hesitant_yes(text: str | None) -> bool:
+    """A sound-only yes with a hesitation beside it („Mhm nu", „Aha, hm"): no confirmation —
+    the question is asked again. A bare „Mhm" and „Nu taip" are not hesitant."""
+    if not text:
+        return False
+    tokens = [t.strip(".,!?…") for t in text.lower().split()]
+    tokens = [t for t in tokens if t]
+    sounds, hesitations = vocab_set("sound_yes"), vocab_set("hesitation_words")
+    return (
+        bool(tokens)
+        and all(t in sounds or t in hesitations for t in tokens)
+        and any(t in sounds for t in tokens)
+        and any(t in hesitations for t in tokens)
+    )
+
+
 def is_bare_done_report(text: str | None) -> bool:
     """A DONE-report without a result: "Mhm, patikrinau." says the caller DID
     the check but not WHAT they found. Live 2026-08-11 the understanding pass
@@ -914,6 +932,10 @@ def is_real_question(text: str | None) -> bool:
         return False
     low = text.lower()
     if _has_question_mark(low) or any(low.startswith(w) for w in vocab("question_openers")):
+        return True
+    # „Ar galite …?" — a sentence that opens with „ar" asks (not „dar", not „ar" mid-sentence).
+    sentences = re.split(r"[.!?…]+", low)
+    if any(s.split()[:1] == ["ar"] for s in (x.strip(" ,") for x in sentences) if s):
         return True
     tokens = [t.strip(".,!?") for t in low.split()]
     return any(t in vocab_set("question_tokens") for t in tokens)

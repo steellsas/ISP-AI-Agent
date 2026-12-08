@@ -85,6 +85,21 @@ def detect_caller_relation(text: str | None) -> str:
     return "unknown"
 
 
+def reports_the_case(text: str | None) -> bool:
+    """A reply that tells about the fault, not who is calling („Lemputės dega", „Internetas
+    neveikia"): a client fact or a device / service state word in it. Such a reply to the name
+    read-back is no new name."""
+    if not text:
+        return False
+    from ..evidence import extract_client_facts
+
+    if extract_client_facts(text):
+        return True
+    words = [t.strip(".,!?…").lower() for t in text.split()]
+    stems = tuple(vocab("case_report_stems"))
+    return any(w.startswith(stems) for w in words if w)
+
+
 def extract_caller_name(text: str | None) -> str | None:
     """Pull the bare NAME out of an intro sentence — "Mano vardas Andrius" -> "Andrius".
     The pattern after "vardas/vardu" wins; otherwise the first capitalized token that

@@ -159,7 +159,11 @@ def _said_as_words(text: str, markers: list[str]) -> bool:
 def yes_no(text: str) -> str | None:
     """'yes', 'no', or None (neither, or both: a garble is asked again, never acted on). A yes
     is a confirming word („taip", „teisingai") said as a word — „ten" or „tinka" alone are
-    read by the questions that ask for them."""
+    read by the questions that ask for them; a sound with a hesitation („Mhm nu") is none."""
+    from ...perceive.detectors import is_hesitant_yes
+
+    if is_hesitant_yes(text):
+        return None  # „Mhm nu" — still thinking: asked again
     yes = says_yes(text) and _said_as_words(text, vocab("address_yes"))
     no = says_no(text)
     if yes and no:
@@ -529,8 +533,17 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     """„Ar teisingai išgirdau — jūsų vardas X?": whose the contract is (OTHER_ANSWER with the
     relation), the name refused, a correction (VALUE with the name), no, yes, or a question /
     something else (the name stands). Rules only: the name is the caller's own word."""
-    from ...perceive.caller import detect_caller_relation, extract_caller_name
-    from ...perceive.detectors import detect_farewell, detect_yes_no, is_real_question
+    from ...perceive.caller import (
+        detect_caller_relation,
+        extract_caller_name,
+        reports_the_case,
+    )
+    from ...perceive.detectors import (
+        detect_farewell,
+        detect_yes_no,
+        is_hesitant_yes,
+        is_real_question,
+    )
     from ...resolution import Outcome
 
     if detect_farewell(text):
@@ -545,18 +558,23 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if any(m in low for m in vocab("caller_name_refused")):
         return _reading(exp, text, AnswerKind.REFUSAL, "no_name"), True
     asking = is_real_question(text)
-    answer = detect_yes_no(text)
+    # „Mhm nu" — still thinking: no yes; the name stands unconfirmed and the turn goes on.
+    hesitant = is_hesitant_yes(text)
+    answer = None if hesitant else detect_yes_no(text)
     names_self = any(m in low for m in vocab("caller_own_name_markers"))
     tokens = [t.strip(".,!?") for t in low.split() if t.strip(".,!?")]
     yes_like = tuple(vocab("name_check_yes_like"))
-    if answer is None and tokens and len(tokens) <= 2 and not asking:
+    if answer is None and tokens and len(tokens) <= 2 and not asking and not hesitant:
         # „Teiks." is speech's „tiks" — a yes, not a new name. The first word is enough.
         if tokens[0].startswith(yes_like):
             answer = Outcome.YES
     # A correction is a name given AS one: after „ne", with „mano vardas", or the reply is the
     # name alone. „Taip. Visingai žiūrėtum." confirms — its stray word is no new name.
-    correcting = not asking and (
-        answer is Outcome.NO or names_self or (answer is not Outcome.YES and len(tokens) <= 2)
+    # „Lemputės dega" tells about the fault: no name in it, whatever word is capitalized.
+    correcting = (
+        not asking
+        and not reports_the_case(text)
+        and (answer is Outcome.NO or names_self or (answer is not Outcome.YES and len(tokens) <= 2))
     )
     corrected = extract_caller_name(text) if correcting else None
     if corrected and corrected.lower().startswith(yes_like):

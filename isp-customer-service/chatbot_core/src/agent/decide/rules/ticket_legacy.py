@@ -345,6 +345,7 @@ def phone_confirm_answer(state: Any, rt: Any, pending: str, user_input: str) -> 
         detect_ticket_consent,
         is_backchannel,
         is_bare_negation,
+        is_hesitant_yes,
         is_real_question,
     )
 
@@ -353,6 +354,8 @@ def phone_confirm_answer(state: Any, rt: Any, pending: str, user_input: str) -> 
         return ("same", pending) if _same_phone(said, pending) else ("new", said[:20])
     if is_real_question(user_input):
         return "question", ""
+    if is_hesitant_yes(user_input):
+        return "unclear", ""  # „Mhm nu" — still thinking: the read-back is asked again
     if wants_to_keep_solving(state, rt, user_input):
         return "keep_solving", ""
     if any(m in (user_input or "").lower() for m in vocab("ticket_cancel")):

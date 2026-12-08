@@ -731,6 +731,11 @@ plugged:
 # Treating them as answers advanced steps through garbage (observed: "T." was read
 # as "yes, I have a computer"; "Mhm." advanced two INSTRUCT steps).
 backchannel: ["mhm", "aha", "m", "t", "hm", "mm", "nu", "na", "e", "a"]
+# A yes made only of a sound („mhm", „aha") next to a hesitation („nu", „hm") — „Mhm nu" to
+# „… — ar teisingai?" is the caller still thinking, not a confirmation: asked again. A bare
+# „Mhm" and „Nu taip" stay a yes.
+sound_yes: ["mhm", "mhmm", "aha"]
+hesitation_words: ["nu", "na", "e", "ee", "ė", "ėė", "hm", "hmm", "m", "mm"]
 
 negation_tokens:
   - "ne"
@@ -1424,6 +1429,9 @@ hours_glue_words: ["arba", "ir", "bei", "val"]
 contact_hours_marks: ["bet kada", "bet kad", "kada nor", "visada", "ryt", "vakar", "val", "darbo", "diena", "dien", "po ", "iki ", "nuo ", "savait", "pirmad", "antrad", "trečiad", "treciad", "ketvirtad", "penktad", "šeštad", "sestad", "sekmad", "dabar", "šiandien", "siandien"]
 # Wait/consent-only replies to "who is calling?" are not a name ("Taip.", "Laukiu, laukiu").
 not_a_name: ["taip", "ne", "gerai", "laukiu", "aha", "mhm", "jo", "ačiū", "aciu", "ok", "okey", "nesu", "na", "nu", "tai"]
+# A reply about the fault, not a name („Lemputės dega", „Internetas neveikia"): a word starting
+# with these is a device or service state — to the name read-back it corrects no name.
+case_report_stems: ["dega", "nedeg", "mirks", "švieč", "sviec", "neveik", "nebeveik", "veikia", "dingo", "internet", "ryšys", "ryšio", "rysys", "rysio", "televizor", "maršrutizator", "marsrutizator", "lemput", "modem", "router"]
 
 # --- agent/nlu.py, agent/evidence.py: fact readers ------------------------------
 

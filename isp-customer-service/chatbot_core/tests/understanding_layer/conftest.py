@@ -41,7 +41,11 @@ def reading(kind, value=None, quote="", facts=None, source="llm", confidence=0.9
             confidence=confidence,
             side_facts=[SideFact(key=k, value=v, quote=q) for k, (v, q) in (facts or {}).items()],
         )
-        return validate(exp, text, r).model_copy(update={"utterance": text.strip()})
+        from agent.understanding.rules import module_for
+
+        # As the reader does: the validator, then the question's own checks.
+        checked = module_for(exp.question_id).adjust(exp, text, validate(exp, text, r))
+        return checked.model_copy(update={"utterance": text.strip()})
 
     with patch.object(reader_mod, "read", side_effect=_read):
         yield used
