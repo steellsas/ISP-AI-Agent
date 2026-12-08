@@ -1,6 +1,6 @@
 # T21 — Identifikacija per supratimo sluoksnį
 
-**Būsena:** peržiūra · **Šaka:** `feat/understanding-identification` · **ROADMAP:** Stage 2 (E5a, E7)
+**Būsena:** retro · **Šaka:** `feat/understanding-identification` · **ROADMAP:** Stage 2 (E5a, E7)
 **Priklauso nuo:** T19 (#184), T20 (#182) – abu sujungti į `develop`
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md`; D-29, D-23
 
@@ -153,4 +153,14 @@ Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
     strict xfail `test_golden_rules.py` praeitų.
 
 ## Rezultatas
-—
+- Identifikacijos klausimai ir vardo perklausimas skaitomi per supratimo sluoksnį (`UNDERSTANDING=layer`);
+  legacy – `identify_phase_legacy.py`, bendra mechanika – `identify_mech.py`.
+- D-23 simetrija, 1442 pataisos („nes“, kodo pasiūlymas, `more_info`, teisinga pabaigos frazė),
+  pakartoto adreso taisyklė abiem keliais.
+- Eval: layer ne blogesnis (157 ir 156 / 162 prieš 156), golden 88 prieš 60 tuose pačiuose 97
+  atvejuose, LLM kvietimų mažiau. Gyvi skambučiai nedaryti (Andrius).
+- Liko (naujoms užduotims): G1 (pasiūlymo klausimų limitas / scenarijus, legacy `ne\w*`),
+  I13 „nebe-“ kaip „ne“, T20 klausimai tik su taisyklėmis (`ticket_cancel_confirm`,
+  `post_registration_phone`), `is_real_question` „Ar …?“, 8 T20 legacy-only testai layer režime,
+  S4b.
+- Pamokos – `docs/lessons.md` (2026-12-08, T21).
