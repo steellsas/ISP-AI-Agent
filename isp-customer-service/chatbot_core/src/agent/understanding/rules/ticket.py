@@ -434,10 +434,9 @@ def read_post_registration_phone(exp: Expectation, text: str) -> tuple[Reading, 
         return _reading(exp, text, AnswerKind.VALUE, number), True
     if is_real_question(text):
         return _reading(exp, text, AnswerKind.QUESTION), True
-    if may_hold_number(text):
-        return None  # a number the rules could not put together: the model reads it
-    # No number in it: read here, never by the model — this question does not replace the
-    # turn's reading, so a model call would be one more per closing turn.
+    # Read here, never by the model: this question does not replace the turn's reading, so a
+    # model call would be one more per closing turn, and a number the model heard in fewer than
+    # six digits could never be grounded.
     if detect_farewell(text):
         return _reading(exp, text, AnswerKind.FAREWELL), True
     consent = detect_ticket_consent(text)
@@ -446,13 +445,6 @@ def read_post_registration_phone(exp: Expectation, text: str) -> tuple[Reading, 
     if consent == "yes" or is_backchannel(text):
         return _reading(exp, text, AnswerKind.YES), True
     return _reading(exp, text, AnswerKind.OTHER_ANSWER), True
-
-
-def may_hold_number(text: str | None) -> bool:
-    """Digits, or number words that read as digits („aštuoni šeši…")."""
-    from ...contract.locale import lang
-
-    return bool(re.search(r"\d", lang().normalize_numbers(text or "")))
 
 
 def read_ticket_cancel_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None:

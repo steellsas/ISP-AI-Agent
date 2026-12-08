@@ -503,12 +503,12 @@ Moved so far (T20): the ticket contacts — `ticket_phone`, `ticket_hours`, `pho
 `post_registration_phone` (`decide/rules/ticket_amend.py`). On a contact turn the reading
 **replaces** the merged perception call: the side facts come back as the turn's facts, and a
 finding among them reopens the fix (`case_rule.reopen_on_facts`) before the handler runs. The
-legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4. Since T22 every contact
-question may ask the model: `ticket_cancel_confirm` reads like the others (a no, a refusal or a
-cancel only the model heard is never acted on: the question is asked once more, then the
-registration resumes), and `post_registration_phone` calls the model only when the turn may hold
-a number the rules could not put together (digits or number words) — it does not replace the
-perception call, so another closing turn is read by the rules alone.
+legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4. Since T22
+`ticket_cancel_confirm` reads with the model like the other contact questions (a no, a refusal or
+a cancel only the model heard is never acted on: the question is asked once more, then the
+registration resumes). `post_registration_phone` stays rules-only: it does not replace the
+perception call, so a model call would be one more per closing turn, and a number the rules miss
+has fewer than six digits, which the model's reading could never ground.
 
 Moved in T21: identification. Its questions are families, the step is the expectation's context:
 `ident_confirm` (address_confirm, note_confirm, offer, code_offer), `ident_choice` (a locality or

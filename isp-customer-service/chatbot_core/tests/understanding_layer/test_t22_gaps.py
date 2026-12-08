@@ -5,7 +5,7 @@
 - „Lemputės dega" to the name read-back is no new name. Both paths.
 - „Registruoti, ar tikrai nereikia?" is read by the model too; a no or a cancel only the model
   heard asks once more, the caller's own words cancel (layer).
-- After the registration the model reads a turn only when it may hold a number (layer).
+- After the registration the rules alone read the turn, a short number too (layer).
 - „Ar …?" is a question.
 """
 
@@ -226,8 +226,19 @@ def _model_calls():
     return calls, patch.multiple(reader_mod, _llm_read=_llm, llm_enabled=lambda: True)
 
 
-@pytest.mark.parametrize("said", ["Gerai", "Ačiū, viso gero", "Nieko daugiau", "mhm nu"], ids=str)
-def test_no_number_no_model_call_after_the_registration(layer, at_contacts, said):
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Gerai",
+        "Ačiū, viso gero",
+        "Nieko daugiau",
+        "mhm nu",
+        "Gal galit skambint į aštuoni šeši, nu, kitą",
+        "Dar vienas klausimas",
+    ],
+    ids=str,
+)
+def test_no_model_call_after_the_registration(layer, at_contacts, said):
     c = at_contacts()
     for text in TO_REGISTERED:
         c.say(text)
@@ -235,14 +246,3 @@ def test_no_number_no_model_call_after_the_registration(layer, at_contacts, said
     with patched:
         c.say(said)
     assert [q for q, _ in calls if q == "post_registration_phone"] == []
-
-
-def test_a_number_the_rules_cannot_put_together_is_read_by_the_model(layer, at_contacts):
-    c = at_contacts()
-    for text in TO_REGISTERED:
-        c.say(text)
-    calls, patched = _model_calls()
-    with patched:
-        c.say("Gal galit skambint į aštuoni šeši, nu, kitą")
-    assert ("post_registration_phone", "Gal galit skambint į aštuoni šeši, nu, kitą") in calls
-    assert c.state.ticket.contact_phone != NEW

@@ -88,9 +88,9 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
   - **`ticket_cancel_confirm`:** modelio VALUE `cancel` → UNCLEAR (`llm_cancel`, `rules/ticket.adjust`);
     UNCLEAR su `llm_no` / `llm_refusal` / `llm_cancel` – klausimas dar kartą (vieną kartą,
     `TicketContext.cancel_confirm_reasked`), toliau – registracija tęsiama.
-  - **`post_registration_phone`:** be skaičių taisyklės skaito pačios (FAREWELL / NO / YES /
-    OTHER_ANSWER, stiprus) – visi šie handleriai vienodi (`_ph_other`); su skaičiais, kurių taisyklės
-    nesurinko – modelis. Golden R57 „Nieko daugiau“: `other_answer` → `farewell` (`detect_farewell`;
+  - **`post_registration_phone`:** taisyklės skaito pačios (FAREWELL / NO / YES / OTHER_ANSWER,
+    stiprus) – visi šie handleriai vienodi (`_ph_other`). Modelio kvietimas su skaičiais atsisakytas
+    po `/code-review` (žr. žemiau). Golden R57 „Nieko daugiau“: `other_answer` → `farewell` (`detect_farewell`;
     handleris tas pats).
   - **„Ar …?“:** `is_real_question` – sakinys, prasidedantis žodžiu „ar“ (ne „dar“, ne „ar“ sakinio
     viduryje). „O ar … kainuos?“ `known_gap` (I-) lieka.
@@ -101,6 +101,16 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
     `test_ticket_matrix.py`: modelio NO / REFUSAL atšaukimo patvirtinimui – klausiama dar kartą.
   - Nauji testai `tests/understanding_layer/test_t22_gaps.py` (abu keliai, kur taikoma); golden
     `cases_reading.json` +13 (T01–T13).
+- `/code-review high` (6 radiniai), Andrius: taisyti 1–3, atskirais commit'ais:
+  1. Vardo pataisymas su gedimo žodžiais („Ne, mano vardas Jonas, internetas neveikia“) prarasdavo
+     vardą – `reports_the_case` dabar taikomas tik trumpam atsakymui be „ne“ ir be „mano vardas“.
+  2. `post_registration_phone` modelio kvietimas buvo beprasmis: numerį iš ≥ 6 skaitmenų taisyklės
+     jau paima, o trumpesnio modelio numerio validatorius niekada nepriima (`grounded_phone`) – tik
+     papildomas kvietimas uždarymo ėjime. Grąžinta `use_llm=False`, klausimą skaito taisyklės
+     (pakeistas Andriaus patvirtintas variantas „tik su skaičiais“).
+  3. „Ar …?“ skaitomas tik paskutiniame sakinyje: „Ar gerai užrašėte? Taip, teisingai“ – „taip“.
+  Liko: 4 (`cancel_confirm_reasked` neatstatomas), 5 („mhm nu“ į `ticket_phone` – buvo ir anksčiau),
+  6 (golden R57 lūkestis) – netaisyta.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
