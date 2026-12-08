@@ -525,3 +525,26 @@ tikrina pagal kliento žodžius. Veikia tik su `UNDERSTANDING=layer`; senas keli
 auksinis rinkinys `run.py --reading` (legacy prieš layer pagal `AnswerKind`); eval bilieto
 scenarijai `--understanding legacy` ir `layer`, `--runs 3`, ir `latency_report.py` (paleidžia
 Andrius iš pagrindinio checkout'o).
+
+### T21 Identifikacija per supratimo sluoksnį (2026-12-08, Andrius pritarė juodraščiams)
+
+**Kodėl:** identifikacijos atsakymą skaitė `understand_identity` (`ident_reader.md`) su savo
+išvesties forma, o `decide/` dar kartą skaitė tekstą. Skambutis 20261207-144218 parodė, kad modelio
+„ne“ buvo priimamas kaip skambintojo („Ai taip, … nes skambina“), o pabaiga sakė netiesą („Nei
+adreso, nei abonento kodo rasti negaliu“, nors kodas buvo rastas). D-29: identifikacijos klausimai
+skaitomi tuo pačiu `reader`, D-23: taip / ne patvirtinimui – tik skambintojo žodis. Promptai veikia
+tik su `UNDERSTANDING=layer`; `ident_reader.md` – tik legacy (trinamas N4).
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/reader/ident_confirm.md`, `ident_choice.md`, `ident_part.md`, `ident_code.md`, `ident_again.md`, `ident_city_unserved.md`, `name_confirm.md` (nauji) | — | laukiamo atsakymo aprašas kiekvienai identifikacijos klausimų šeimai; `parts` (city, street, house, apartment, account_code, name) – kiekviena su kliento citata |
+| `reader` schema | be `parts` | `parts` masyvas, tik kai klausimas jų laukia (`Expectation.parts`); bilieto klausimų promptas ir schema nekeisti |
+| Kviečiama identifikacijoje | `ident_reader`, kai taisyklės nieko neperskaitė | vienas `reader`, kai taisyklės neužtikrintos; patvirtinimo klausimui ilgesniam nei `fast_read_max_words` atsakymui modelis paklausiamas ir prieštaraujantis „taip“ / „ne“ → perklausiama |
+| Frazės (`phrases.yaml`, abu keliai) | „Išgirdau kodą {code}. Radau adresą — ar skambinate dėl {address}?“; „Nei adreso, nei abonento kodo rasti negaliu…“ | `account_code_echo_offer` „… Pagal jį radau adresą {address} — ar paslauga neveikia šiuo adresu?“, `code_offer_2`, `ask_service_address`, `more_info`, `found_neither` / `found_no_address` / `found_code_declined`, `give_up_nothing_found(_no_number)` su `{found}` ir „Pagalbą teikiame tik mūsų abonentams“, `confirm_missing` „{said} — o {missing}, ar teisingai?“ |
+
+**Matavimas:** testai `tests/understanding_layer/` (identifikacijos matrica, simetrija, pakartotas
+adresas, auksinio rinkinio taisyklių dalis); auksinis rinkinys `run.py --reading`; eval `I*`/`S*`
+`--understanding legacy` ir `layer`, `--runs 3`, ir `latency_report.py` (paleidžia Andrius iš
+pagrindinio checkout'o).

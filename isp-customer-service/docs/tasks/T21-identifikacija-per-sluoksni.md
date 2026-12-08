@@ -107,6 +107,20 @@ Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
     „nesgi“ / „nebe-“, startup patikra), `ident_states.py` (būsenos ir `ident_reading`).
   - Taisyklių skaitytuvas su tais pačiais žodžiais: layer ir legacy elgiasi vienodai visuose 56
     matricos langeliuose, išskyrus numatytą kodo pasiūlymo perklausimą.
+- `/code-review high` radiniai (Andrius patvirtino visus, 2026-12-08):
+  - **Pakartotas adresas** (abu keliai, mechanika `identify_mech.confirm_by_repeat`): skambintojo
+    žodžiais pakartotas perklaustas adresas (visas, arba dalis su „taip“) – patvirtinimas;
+    dalis be „taip“ – tikslinama trūkstama dalis (`confirm_missing`); kita dalis (su „ne“ ar
+    „taip“) – tikrinama ir perklausiama; „ne“ + tas pats adresas – perklausiama. Pasiūlymams
+    (telefono, kodo) – tas pats.
+  - **Vien modelio adresas** patvirtinimo klausimui nieko nepatvirtina ir pasiūlymo neatmeta;
+    kita jo dalis tampa „girdėta“ (žemesnės nepatvirtintos dalys išvalomos), registras tikrina,
+    adresas perklausiamas.
+  - Vartų ėjimas: vardo skaitymas be modelio pažymimas panaudotu – fazė skaito ėjimą pati.
+  - „Taip“ žymenys tikrinami kaip žodžiai („jo“ ≠ „jos“).
+  - Atsisveikinimas vardo perklausimui – vardas patvirtintas (kaip legacy).
+  - Paliekama: modelio klausimas ilgame atsakyme nusveria skambintojo „taip“ (vienas
+    papildomas perklausimas).
 - Rastos, bet nekeistos spragos (abiem keliais vienodos, žodynas): „mhm nu“ adreso patvirtinimui
   skaitomas kaip „taip“ ir adresas patvirtinamas; „Lemputės dega“ vardo perklausimui skaitomas
   kaip vardas. `read_name_confirm` atsisveikinimą dabar skaito kaip `farewell` (ne „taip“).

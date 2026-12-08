@@ -218,6 +218,10 @@ read the reply to the phase's own question
    note_confirm „Minėjote X — ar dėl šio adreso?"   yes → part confirmed │ no → dropped
    choose_*    (locality / street from 2–3 offered)   name, „antrą", or yes to the one offered
    address_confirm                                     yes → engine_resolve_from_slots → commit
+   read-back / offer said back in the caller's words    the whole, or a part with „taip" → yes │
+               a part without „taip" → the part left out asked (`confirm_missing`) │ another part
+               → checked, read back │ „ne" + the same address → asked again
+               (`identify_mech.confirm_by_repeat`; an address only the model read never counts)
    echoed parts not corrected in the answer            → confirmed
    ▼
 read before the answer kind: an account code („AB-10104", „A, B, 1, 0, 1, 0, 4", „ą bė vienas
