@@ -46,6 +46,7 @@ git stash push -u -m t22-eval          # README pakeitimas, juodrastis.md
 git fetch origin
 git switch claude/understanding-default-layer-179c31   # arba push'inta šaka
 uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t22_layer_run1.json
+uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t22_layer_run2.json   # jei reikia antro
 uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t22_reading.json
 git switch develop
 git stash list                         # rasti t22-eval įrašą
@@ -67,6 +68,39 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
     vardo perklausimui ir numerio read-back – vienas helper'is, abiem keliais.
   - **`post_registration_phone`:** modelis kviečiamas tik kai tekste yra skaitmenų ar skaičių žodžių,
     o taisyklės numerio nesurinko (klausimas neatstoja perceive kvietimo – kitaip +1 kvietimas ėjimui).
+- Įgyvendinant (sesija):
+  - **Numatytasis:** `understanding.mode()` – `layer`, jei vėliava nenustatyta ar nežinoma; config
+    puslapyje `layer` pirmas; testų sąlygos skaito `layer_on()` (anksčiau `os.getenv(...) == "layer"`
+    be vėliavos rodė legacy).
+  - **T20 legacy-only testai** (krito layer režimu) – visi perrašyti abiem keliams, nė vienas nepažymėtas
+    legacy-only: `test_llm_contacts.py` (4) ir `test_contact_dialogue.py` (2) tą patį modelio atsakymą
+    paduoda ir layer skaitytuvui (`understanding.reader._llm_read`); `test_llm_contacts.py` leidžiamas
+    abiem režimais (layer klausimą apie numerį gali perskaityti kaip klausimą – narratorius atsako,
+    numeris nepaimamas); `test_graph.py` – telefono klausimas jau užduotas (layer neskaito ėjimo, kuris
+    atidaro dialogą); `test_engine_read.py` – skaičiuojami abu modelio kvietimai (perceive arba skaitytuvas).
+  - **Dvejonė:** `perceive/detectors.is_hesitant_yes` (žodynas `sound_yes`, `hesitation_words`);
+    layer – `rules/identify.yes_no`, `read_name_confirm`, `rules/ticket._read_back` (stiprus UNCLEAR);
+    legacy – `detect_address_confirm`, `name_confirm_legacy`, `ticket_legacy` read-back. Vardo
+    perklausimui dvejonė – ne „taip“: vardas lieka, ėjimas eina toliau (kaip klausimui).
+  - **„Lemputės dega“:** `perceive/caller.reports_the_case` (kliento faktas arba `case_report_stems`) –
+    vardo taisymas neskaitomas abiem keliais; faktas užfiksuojamas (`lights=on`). Taip pat
+    „Internetas neveikia“ (anksčiau tapdavo vardu „Internetas“).
+  - **`ticket_cancel_confirm`:** modelio VALUE `cancel` → UNCLEAR (`llm_cancel`, `rules/ticket.adjust`);
+    UNCLEAR su `llm_no` / `llm_refusal` / `llm_cancel` – klausimas dar kartą (vieną kartą,
+    `TicketContext.cancel_confirm_reasked`), toliau – registracija tęsiama.
+  - **`post_registration_phone`:** be skaičių taisyklės skaito pačios (FAREWELL / NO / YES /
+    OTHER_ANSWER, stiprus) – visi šie handleriai vienodi (`_ph_other`); su skaičiais, kurių taisyklės
+    nesurinko – modelis. Golden R57 „Nieko daugiau“: `other_answer` → `farewell` (`detect_farewell`;
+    handleris tas pats).
+  - **„Ar …?“:** `is_real_question` – sakinys, prasidedantis žodžiu „ar“ (ne „dar“, ne „ar“ sakinio
+    viduryje). „O ar … kainuos?“ `known_gap` (I-) lieka.
+  - **Testų pagalbininkas** `tests/understanding_layer/conftest.reading` po validatoriaus taiko ir
+    klausimo `adjust` – kaip tikras skaitytuvas (kitaip `llm_cancel` testas jo neperėjo).
+  - Matricos (`test_ident_matrix.py`): „mhm nu“ eilutės – dabar UNCLEAR ir perklausimas (kaip modelio
+    UNCLEAR eilutės); „Lemputės dega“ vardo perklausimui – `other_answer`, ne vardas;
+    `test_ticket_matrix.py`: modelio NO / REFUSAL atšaukimo patvirtinimui – klausiama dar kartą.
+  - Nauji testai `tests/understanding_layer/test_t22_gaps.py` (abu keliai, kur taikoma); golden
+    `cases_reading.json` +13 (T01–T13).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
