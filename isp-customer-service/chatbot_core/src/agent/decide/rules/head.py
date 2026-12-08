@@ -252,8 +252,8 @@ def _says_it_works(user_input: str | None) -> bool:
 
 
 def name_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
-    """The answer to „Ar teisingai išgirdau — jūsų vardas X?" (Andrius, 2026-10-14:
-    „išgirdau Giedris — Giedrius sakiau — malonu, Giedriau"). True when it owns the rest of
+    """The answer to „Ar teisingai išgirdau — jūsų vardas X?" („išgirdau Giedris — Giedrius
+    sakiau — malonu, Giedriau"). True when it owns the rest of
     the turn head. Read through the understanding layer (`name_confirm.py`) or, with
     `UNDERSTANDING=legacy`, from the text (`name_confirm_legacy.py`)."""
     from ...understanding import layer_on

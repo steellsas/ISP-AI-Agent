@@ -118,7 +118,7 @@ QUESTIONS = [
             _K.VALUE: _corrected,
             _K.QUESTION: _passed,
             _K.REFUSAL: _refused,
-            _K.FAREWELL: _passed,
+            _K.FAREWELL: _confirmed,  # „Ačiū, viso gero" objects to nothing: the name stands
             _K.OTHER_ANSWER: _relation,
             _K.UNCLEAR: _passed,
         },

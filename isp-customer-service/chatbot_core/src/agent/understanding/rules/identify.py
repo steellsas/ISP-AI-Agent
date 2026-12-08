@@ -140,12 +140,27 @@ def says_no(text: str) -> bool:
     return False
 
 
+def _said_as_words(text: str, markers: list[str]) -> bool:
+    """A marker said as words of their own: „jo" is not in „jos", „dėl šio" is two words; a
+    marker of five letters or more is a stem („teising" in „teisingai")."""
+    tokens = _words(text)
+
+    def same(token: str, word: str) -> bool:
+        return token == word or (len(word) >= 5 and token.startswith(word))
+
+    for marker in markers:
+        words = _words(marker)
+        for i in range(len(tokens) - len(words) + 1):
+            if words and all(same(tokens[i + j], w) for j, w in enumerate(words)):
+                return True
+    return False
+
+
 def yes_no(text: str) -> str | None:
     """'yes', 'no', or None (neither, or both: a garble is asked again, never acted on). A yes
     is a confirming word („taip", „teisingai") said as a word — „ten" or „tinka" alone are
     read by the questions that ask for them."""
-    low = text.lower()
-    yes = says_yes(text) and any(m in low for m in vocab("address_yes"))
+    yes = says_yes(text) and _said_as_words(text, vocab("address_yes"))
     no = says_no(text)
     if yes and no:
         return None
@@ -519,7 +534,7 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     from ...resolution import Outcome
 
     if detect_farewell(text):
-        return _reading(exp, text, AnswerKind.FAREWELL), True  # „Ačiū, viso gero" is no yes
+        return _reading(exp, text, AnswerKind.FAREWELL), True
     relation = detect_caller_relation(text)
     if relation in ("family", "tenant", "helper", "other"):
         # „Žmonos vardu sutartis" — the name stands, and the contract question is answered
