@@ -13,7 +13,8 @@ const WhyView = (() => {
   const det = (summary, text) => text ? `<details class="w-det"><summary>${summary}</summary><pre>${esc(text)}</pre></details>` : "";
   const msgsText = msgs => (msgs || []).map(m => `[${m.role}]\n${typeof m.content === "string" ? m.content : JSON.stringify(m.content, null, 1)}`).join("\n\n──────────\n\n");
 
-  const ROLE_LT = { perception: "supratimas", speak: "kalba", analyst: "analitikas", solver: "mąstytojas", problem_classifier: "problemos klasė", ticket_reader: "tiketo skaitytuvas", other: "kita" };
+  const ROLE_LT = { perception: "supratimas", speak: "kalba", analyst: "analitikas", solver: "mąstytojas", problem_classifier: "problemos klasė", ticket_reader: "tiketo skaitytuvas", reader: "skaitytuvas", other: "kita" };
+  const KIND_LT = { yes: "taip", no: "ne", value: "reikšmė", question: "klausia", refusal: "atsisako", farewell: "atsisveikina", other_answer: "kita", unclear: "neaišku" };
   const FAMILY_LT = {
     "dialog.greeting": "pasisveikinimas", closing: "uždarymas", "tools.unavailable": "neatsakė sistema", ticket: "tiketas",
     "dialog.end_confirm_answer": "pabaigos patvirtinimas", "identification.reopen_confirm_answer": "identifikacijos atvėrimas",
@@ -74,6 +75,9 @@ const WhyView = (() => {
     const understood = section("🧠", "Suprato", [
       ...of("perception").map(e => `<span class="pill ${e.source === "llm" ? "llm" : "engine"}">${esc(e.source)}</span> ${esc(e.turn_type || "")}` +
         `${e.understood ? " — " + esc(e.understood) : ""}${e.confidence != null ? ` <span class="muted">(${e.confidence})</span>` : ""} ${kv(e.facts)}${e.confusion ? " · neaišku: " + esc(e.confusion) : ""}`),
+      ...of("understanding_reading").map(e => `<span class="pill ${e.source === "llm" ? "llm" : "engine"}">${esc(e.source)}</span> ${esc(e.question)}: <b>${esc(KIND_LT[e.kind] || e.kind)}</b>` +
+        `${e.value ? " " + quote(e.value) : ""}${e.quote ? ` <span class="muted">${quote(e.quote)}</span>` : ""}${e.confidence != null ? ` <span class="muted">(${e.confidence})</span>` : ""} ${kv(e.side_facts)}` +
+        `${(e.notes || []).length ? ' <span class="pill warn">' + esc(e.notes.join(", ")) + "</span>" : ""}`),
       ...of("nlu").map(e => { const x = kv({ problema: e.problem, miestas: e.city, gatvė: e.street, namas: e.house, butas: e.apartment }); return x ? "NLU " + x : null; }),
       ...of("classify").map(e => `klasė ${esc(e.detector)} → <b>${esc(e.label)}</b> <span class="muted">(${esc(e.routed_by || "")} ${e.confidence ?? ""})</span>`),
       ...of("evidence").map(e => `faktas ${esc(e.action)}: ${esc(e.key)} = ${esc(e.value)}`),

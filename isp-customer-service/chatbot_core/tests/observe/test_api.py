@@ -429,6 +429,32 @@ class TestConfigPage:
         items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
         assert items["PHASE_OWNED"]["value"] == "identify"
 
+    def test_understanding_flag_is_on_the_page(self, client, monkeypatch):
+        """D-29: legacy by default, the page switches it, a value off the list reads legacy."""
+        import os
+
+        from agent.understanding import layer_on
+        from app import runtime_config
+
+        monkeypatch.setattr(runtime_config, "_source", {})
+        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"UNDERSTANDING": None})
+        monkeypatch.setenv("UNDERSTANDING", "legacy")
+        monkeypatch.delenv("UNDERSTANDING")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["UNDERSTANDING"]["value"] == "legacy"
+        assert items["UNDERSTANDING"]["source"] == "default"
+        client.put("/admin/config", json={"UNDERSTANDING": "layer"})
+        assert layer_on() and os.environ["UNDERSTANDING"] == "layer"
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["UNDERSTANDING"]["source"] == "config"
+
+        monkeypatch.setenv("UNDERSTANDING", " Layer ")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["UNDERSTANDING"]["value"] == "layer"
+        monkeypatch.setenv("UNDERSTANDING", "maybe")
+        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
+        assert items["UNDERSTANDING"]["value"] == "legacy" and not layer_on()
+
 
 class TestSimulatePlug:
     """DEMO plug button (2026-08-12): the tester plays the caller's hands —

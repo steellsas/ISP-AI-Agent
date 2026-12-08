@@ -487,3 +487,26 @@ kaip kliento žodžiai (pateko į tiketą), o žymė „Klausimas:“ — atskir
 
 **Matavimas:** testai `tests/voice/test_voice_input_integrity.py`, `test_asr_biasing.py`; eval `D8d`, `D8e`, `R4`
 `--voice --runs 3`; gyvai S2 ir S4.
+
+### T20 Supratimo sluoksnio skaitytuvas (2026-12-07, Andrius pritarė juodraščiui)
+
+**Kodėl:** bilieto kontaktų atsakymą skaitė trys keliai su skirtinga išvesties forma (fast_read
+`_ticket_read`, merged `understand` `ticket` sekcija, atsarginis `understand_ticket`), o `decide/`
+dar kartą skaitė tekstą (T01, T04, T11, ROADMAP E6). D-29: klausimas deklaruoja `Expectation`,
+sluoksnis grąžina `Reading`; LLM yra vienas, su uždaru rūšių sąrašu, o validatorius jo skaitymą
+tikrina pagal kliento žodžius. Veikia tik su `UNDERSTANDING=layer`; senas kelias ir
+`ticket_reader*.md` nekeisti (trinami N4).
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/reader.md` (naujas, rolė `reader`, `PERCEPTION_MODEL`, t=0, ≤ `reader_max_tokens` 200) | — | JSON: `kind` (8 `AnswerKind`), `value`, `quote` (kliento žodžiai), `confidence`, `side_facts` (tik iš fakto katalogo, su citata). Klausimo tekstas, laukiamo atsakymo aprašas (`prompts/sensors/reader/<question_id>.md`), atsisakymų rūšys ir leidžiami faktai įstatomi iš `Expectation` |
+| Užklausos formatas | json_object | numatyta json_object + Pydantic; `READER_RESPONSE_FORMAT=json_schema` siunčia schemą iš `Expectation` (`scripts/reader_probe.py` parodo, ar tiekėjas ją priima) |
+| Kviečiama | kontaktų ėjime merged perception (+ kartais `understand_ticket`) | vienas `reader` kvietimas, tik kai taisyklės atsakymo neperskaitė tvirtai; jis pakeičia merged perception kvietimą (faktai ne savo eilėje – `side_facts`) |
+| Validatorius | — | citata tekste (taip / ne / reikšmė / atsisakymas / atsisveikinimas); telefonas ir laikas – iš kliento žodžių; `choices`; LLM rūšis iš `irreversible` → patikslinimas; `confidence` < `reader_min_confidence` (0,5) → patikslinimas |
+
+**Matavimas:** testai `tests/understanding_layer/` (matrica, E6, auksinio rinkinio taisyklių dalis);
+auksinis rinkinys `run.py --reading` (legacy prieš layer pagal `AnswerKind`); eval bilieto
+scenarijai `--understanding legacy` ir `layer`, `--runs 3`, ir `latency_report.py` (paleidžia
+Andrius iš pagrindinio checkout'o).

@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOGS = ROOT / "logs" / "sessions"
 LIMITS = ROOT / "chatbot_core" / "src" / "agent" / "knowledge" / "limits.yaml"
 
-READ_ROLES = {"perception", "ticket_reader", "problem_classifier"}
+READ_ROLES = {"perception", "ticket_reader", "problem_classifier", "reader"}
 LAYERS = ["endpoint*", "asr", "read", "engine", "speak", "sentence", "tts", "first", "first+ep*"]
 
 

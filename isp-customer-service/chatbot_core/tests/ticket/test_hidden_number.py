@@ -27,7 +27,8 @@ def test_a_shown_number_is_offered(make_state, make_runtime):
 
 
 def test_tiks_is_no_number_when_it_is_hidden(make_state, make_runtime):
-    from agent.decide.rules.ticket import ticket_capture, ticket_stage_reply
+    from agent.decide.rules.ticket import ticket_stage_reply
+    from agent.decide.rules.ticket_legacy import ticket_capture
 
     state, rt, _ = _asking(make_state, make_runtime, "unknown")
     ticket_capture(state, rt, "Taip, tiks.")
@@ -41,7 +42,8 @@ def test_tiks_is_no_number_when_it_is_hidden(make_state, make_runtime):
 
 
 def test_no_number_after_the_asks_says_so(make_state, make_runtime):
-    from agent.decide.rules.ticket import ticket_capture, ticket_stage_reply
+    from agent.decide.rules.ticket import ticket_stage_reply
+    from agent.decide.rules.ticket_legacy import ticket_capture
     from agent.execute.ticket import NO_NUMBER
 
     state, rt, _ = _asking(make_state, make_runtime, "unknown")

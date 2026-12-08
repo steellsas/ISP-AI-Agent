@@ -564,7 +564,7 @@ class TestVoiceTestFixes:
     def test_demand_with_stop_words_keeps_the_dialogue(self):
         from types import SimpleNamespace
 
-        from agent.decide.rules.ticket import wants_to_keep_solving
+        from agent.decide.rules.ticket_legacy import wants_to_keep_solving
 
         # live phrase: negated solving verbs + explicit demand -> NOT keep-solving
         assert (

@@ -24,7 +24,8 @@ from ...perceive.slots import (
 )
 from ...trace import trace_note
 from .identification import engine_resolve_from_slots, reopen_identification
-from .ticket import caller_owed, ticket_capture
+from .ticket import caller_owed
+from .ticket_legacy import ticket_capture
 
 
 def case_owes_ticket(s: Any) -> bool:

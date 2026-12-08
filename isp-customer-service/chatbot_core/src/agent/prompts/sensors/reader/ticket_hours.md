@@ -1,0 +1,1 @@
+We asked when it is best to call the caller. value = the time in their words, normalized ("bet kada", "po 17 val.", "nuo 12 iki 13 val.", "ryte arba per pietus"). refusal "no_ticket" = they do not want the registration; "keep_solving" = they would rather go on fixing it with us; "call_back" = they will call back themselves.

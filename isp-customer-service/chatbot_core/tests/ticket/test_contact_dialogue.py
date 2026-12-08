@@ -1,5 +1,6 @@
 """Ticket rules (§5 row 3): the caller's answer at the contact dialogue -> the plan."""
 
+import os
 from unittest.mock import patch
 
 import pytest
@@ -39,7 +40,9 @@ PHONES = [
         "ticket.hours",
         id="„tiks šis“ (agento pasiūlyta forma)",
         marks=pytest.mark.xfail(
-            strict=True, reason="„tiks šis“ neperskaitomas, nors agentas pats jį siūlo"
+            os.getenv("UNDERSTANDING", "").strip().lower() != "layer",
+            strict=True,
+            reason="„tiks šis“ neperskaitomas, nors agentas pats jį siūlo (layer jį skaito)",
         ),
     ),
 ]
@@ -302,7 +305,7 @@ class TestTheReadBackAnswer:
 
 class TestGroundingIsWhole:
     def test_a_fragment_of_the_number_is_not_grounded(self):
-        from agent.decide.rules.ticket import _grounded_phone
+        from agent.understanding.rules.ticket import _grounded_phone
 
         assert _grounded_phone("612345", "Mano numeris 861234567") is None
         assert _grounded_phone("861234567", "Mano numeris 8 612 34567") == "861234567"
@@ -361,7 +364,7 @@ class TestTheHoursComeFromTheCallersWords:
         assert state.ticket.contact_hours == "bet kada"
 
     def test_a_reading_cannot_turn_po_into_iki(self, make_state, make_runtime):
-        from agent.decide.rules.ticket import _hours_grounded
+        from agent.understanding.rules.ticket import _hours_grounded
 
         assert not _hours_grounded("iki 17", "po 17 valandos")
         assert _hours_grounded("po 17 val.", "po 17 valandos")
@@ -388,19 +391,19 @@ class TestTheHoursFieldKeepsOnlyTheTime:
     and was read back to the caller."""
 
     def test_the_other_sentence_is_dropped(self):
-        from agent.decide.rules.ticket import _hours_only
+        from agent.understanding.rules.ticket import _hours_only
 
         assert _hours_only("Galit meistrą registruoti. Nuo 12 iki 1") == "Nuo 12 iki 1"
         assert _hours_only("Taip, tinka. Po 17 valandos.") == "Po 17 valandos"
 
     def test_a_single_thought_is_kept_whole(self):
-        from agent.decide.rules.ticket import _hours_only
+        from agent.understanding.rules.ticket import _hours_only
 
         assert _hours_only("Bet kada") == "Bet kada"
         assert _hours_only("Po pietų, nuo keturioliktos") == "Po pietų, nuo keturioliktos"
 
     def test_an_answer_with_no_time_at_all_is_not_emptied(self):
-        from agent.decide.rules.ticket import _hours_only
+        from agent.understanding.rules.ticket import _hours_only
 
         assert _hours_only("Nežinau. Nesuprantu.") == "Nežinau. Nesuprantu."
 
@@ -411,35 +414,35 @@ class TestTheHoursAnswerIsAssembled:
     technician. The time is now assembled from what was heard."""
 
     def test_a_garbled_span_becomes_a_span(self):
-        from agent.decide.rules.ticket import hours_words
+        from agent.understanding.rules.ticket import hours_words
 
         assert hours_words("na dvylikos, iki trilykos, valandos") == "nuo 12 iki 13 val."
         assert hours_words("nuo septyniolikos iki astuoniolikos") == "nuo 17 iki 18 val."
         assert hours_words("17-18") == "nuo 17 iki 18 val."
 
     def test_ordinal_hours_and_a_span_into_the_afternoon(self):
-        from agent.decide.rules.ticket import hours_words
+        from agent.understanding.rules.ticket import hours_words
 
         assert hours_words("Nuo dvyliktos iki pirmos.") == "nuo 12 iki 13 val."
         assert hours_words("Nuo 12 iki 1") == "nuo 12 iki 13 val."
         assert hours_words("Pirmadienį nuo 10 iki 2") == "pirmadienį nuo 10 iki 14 val."
 
     def test_one_edge_keeps_its_word(self):
-        from agent.decide.rules.ticket import hours_words
+        from agent.understanding.rules.ticket import hours_words
 
         assert hours_words("po penkiu aroktos valandos") == "po 5 val."
         assert hours_words("iki 15 valandos") == "iki 15 val."
         assert hours_words("apie 15") == "apie 15 val."
 
     def test_a_part_of_the_day_stays_a_part_of_the_day(self):
-        from agent.decide.rules.ticket import hours_words
+        from agent.understanding.rules.ticket import hours_words
 
         assert hours_words("vakarais") == "vakarais"
         assert hours_words("Bet kada? Bet kurio laiko?") == "bet kada"
         assert hours_words("kada tik norit") == "bet kada"
 
     def test_digit_soup_is_not_a_time(self):
-        from agent.decide.rules.ticket import hours_words
+        from agent.understanding.rules.ticket import hours_words
 
         assert hours_words("6 00 123 0") == ""
         assert hours_words("aaa nu nežinau") == ""
@@ -473,7 +476,7 @@ class TestTheHoursAnswerIsAssembled:
     ],
 )
 def test_a5_the_day_and_the_evening_stay_on_the_ticket(said, when):
-    from agent.decide.rules.ticket import hours_words
+    from agent.understanding.rules.ticket import hours_words
 
     assert hours_words(said) == when
 

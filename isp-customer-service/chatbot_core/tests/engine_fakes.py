@@ -60,7 +60,7 @@ _FLOW_OF = {
     "_turn_may_advance": "agent.decide.procedure.turn_may_advance",
     "_update_state_from_observation": "agent.execute.observe.update_state_from_observation",
     "_walk_resolution": "agent.decide.procedure.walk_resolution",
-    "_wants_to_keep_solving": "agent.decide.rules.ticket.wants_to_keep_solving",
+    "_wants_to_keep_solving": "agent.decide.rules.ticket_legacy.wants_to_keep_solving",
     "anchor_text": "agent.dialog_utils.anchor_text",
     "classify_side_topic": "agent.perceive.side_topic.classify_side_topic",
     "ensure_diagnosed": "agent.execute.diagnosis.ensure_diagnosed",

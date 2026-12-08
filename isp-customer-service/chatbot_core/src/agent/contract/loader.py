@@ -54,7 +54,18 @@ def validate() -> Knowledge:
         check_prompts()
     except PromptError as e:
         raise KnowledgeError([f"prompts: {e}"]) from e
+    _check_questions()
     return knowledge
+
+
+def _check_questions() -> None:
+    """D-29: every question read through the understanding layer has a handler for every
+    answer kind — a missing one stops the service at start, not a call."""
+    from ..decide.dispatch import check
+
+    errors = check()
+    if errors:
+        raise KnowledgeError([f"understanding: {e}" for e in errors])
 
 
 def _check_knowledge_base() -> None:

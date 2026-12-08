@@ -1,0 +1,589 @@
+{
+  "about": "The reading golden set (D-29): one utterance against one engine question, the expected AnswerKind and value. Run with run.py --reading; the rule part is also checked in tests/understanding_layer without a model.",
+  "cases": [
+    {
+      "id": "R01",
+      "question_id": "ticket_phone",
+      "utterance": "Taip, tinka",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R02",
+      "question_id": "ticket_phone",
+      "utterance": "Galite skambinti šiuo numeriu",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R03",
+      "question_id": "ticket_phone",
+      "utterance": "Tas pats, iš kurio skambinu",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R04",
+      "question_id": "ticket_phone",
+      "utterance": "Ar tiks tas, iš kurio skambinu?",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "echo"
+    },
+    {
+      "id": "R05",
+      "question_id": "ticket_phone",
+      "utterance": "Ne, šitas netinka",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "R06",
+      "question_id": "ticket_phone",
+      "utterance": "Skambinkite 868321007",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      }
+    },
+    {
+      "id": "R07",
+      "question_id": "ticket_phone",
+      "utterance": "aštuoni šeši aštuoni trys du vienas nulis nulis septyni",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      },
+      "tag": "words"
+    },
+    {
+      "id": "R08",
+      "question_id": "ticket_phone",
+      "utterance": "Geriau žmonos numeriu, 868321007",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      }
+    },
+    {
+      "id": "R09",
+      "question_id": "ticket_phone",
+      "utterance": "O kiek laiko užtruks, kol atvažiuos?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "R10",
+      "question_id": "ticket_phone",
+      "utterance": "Nereikia jokios registracijos",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "no_ticket"
+      },
+      "tag": "T11"
+    },
+    {
+      "id": "R11",
+      "question_id": "ticket_phone",
+      "utterance": "Ne, dar pats pabandysiu",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "keep_solving"
+      }
+    },
+    {
+      "id": "R12",
+      "question_id": "ticket_phone",
+      "utterance": "Aš pats paskambinsiu vėliau",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "call_back"
+      }
+    },
+    {
+      "id": "R13",
+      "question_id": "ticket_phone",
+      "utterance": "Ačiū, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "R14",
+      "question_id": "ticket_phone",
+      "utterance": "Palaukit, lemputės dabar dega",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "side_fact"
+    },
+    {
+      "id": "R15",
+      "question_id": "ticket_phone",
+      "utterance": "mhm nu",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "note": "„mhm“ is assent: legacy took the caller ID too"
+    },
+    {
+      "id": "R16",
+      "question_id": "ticket_phone",
+      "utterance": "Kažkas kita",
+      "context": {},
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T11"
+    },
+    {
+      "id": "R17",
+      "question_id": "ticket_hours",
+      "utterance": "Po pietų",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "po pietų"
+      }
+    },
+    {
+      "id": "R18",
+      "question_id": "ticket_hours",
+      "utterance": "Bet kada",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "bet kada"
+      }
+    },
+    {
+      "id": "R19",
+      "question_id": "ticket_hours",
+      "utterance": "Rytais iki dešimtos",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "iki 10 val."
+      }
+    },
+    {
+      "id": "R20",
+      "question_id": "ticket_hours",
+      "utterance": "Po penktos vakare",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "po 17 val."
+      }
+    },
+    {
+      "id": "R21",
+      "question_id": "ticket_hours",
+      "utterance": "Nežinau, kada nors",
+      "context": {},
+      "expect": {
+        "kind": "unclear"
+      }
+    },
+    {
+      "id": "R22",
+      "question_id": "ticket_hours",
+      "utterance": "Ar technikas gali atvažiuoti šiandien?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "R23",
+      "question_id": "ticket_hours",
+      "utterance": "Nereikia, nebenoriu registruoti",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "no_ticket"
+      }
+    },
+    {
+      "id": "R24",
+      "question_id": "ticket_hours",
+      "utterance": "Viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "R25",
+      "question_id": "ticket_hours",
+      "utterance": "Ne",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "R26",
+      "question_id": "ticket_hours",
+      "utterance": "Kompiuterio neturiu",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      }
+    },
+    {
+      "id": "R27",
+      "question_id": "ticket_hours",
+      "utterance": "Taip",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R28",
+      "question_id": "ticket_hours",
+      "utterance": "Ryte, bet ne anksčiau devynių",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "ryte, bet ne anksčiau devynių"
+      }
+    },
+    {
+      "id": "R29",
+      "question_id": "phone_readback",
+      "utterance": "Taip, teisingai",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R30",
+      "question_id": "phone_readback",
+      "utterance": "Teisingai",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R31",
+      "question_id": "phone_readback",
+      "utterance": "868321007, taip",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      },
+      "tag": "same"
+    },
+    {
+      "id": "R32",
+      "question_id": "phone_readback",
+      "utterance": "Ne, neteisingai",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "R33",
+      "question_id": "phone_readback",
+      "utterance": "Ne, aštuoni šeši aštuoni trys du vienas nulis nulis aštuoni",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "868321008"
+      },
+      "tag": "T04"
+    },
+    {
+      "id": "R34",
+      "question_id": "phone_readback",
+      "utterance": "Kokį numerį užrašėte?",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "R35",
+      "question_id": "phone_readback",
+      "utterance": "Taip, ir lemputės jau dega",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "E6(1)"
+    },
+    {
+      "id": "R36",
+      "question_id": "phone_readback",
+      "utterance": "Nebereikia registruoti",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_ticket"
+      },
+      "known_gap": "vocabulary: „nebereikia“ is not in ticket_cancel / consent_no, „registruoti“ reads as consent (legacy reads the same yes)"
+    },
+    {
+      "id": "R37",
+      "question_id": "phone_readback",
+      "utterance": "Gerai, viso gero",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "note": "„Gerai“ answers the read-back before the goodbye"
+    },
+    {
+      "id": "R38",
+      "question_id": "phone_readback",
+      "utterance": "ką?",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "unclear"
+      }
+    },
+    {
+      "id": "R39",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Taip, atšaukite",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "no_ticket"
+      }
+    },
+    {
+      "id": "R40",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Ne, registruokite",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "register"
+      }
+    },
+    {
+      "id": "R41",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Registruokite",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "register"
+      }
+    },
+    {
+      "id": "R42",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "O kas bus, jei neregistruosite?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "R43",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Dar pabandysiu pats",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "keep_solving"
+      }
+    },
+    {
+      "id": "R44",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "R45",
+      "question_id": "post_registration_readback",
+      "utterance": "Taip",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R46",
+      "question_id": "post_registration_readback",
+      "utterance": "Taip, teisingai, beje maršrutizatorius jau dega",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "E6(1)"
+    },
+    {
+      "id": "R47",
+      "question_id": "post_registration_readback",
+      "utterance": "Ne",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "R48",
+      "question_id": "post_registration_readback",
+      "utterance": "Ne, 868321009",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "868321009"
+      }
+    },
+    {
+      "id": "R49",
+      "question_id": "post_registration_readback",
+      "utterance": "O kada paskambins?",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "R50",
+      "question_id": "post_registration_readback",
+      "utterance": "Nebereikia keisti",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "known_gap": "detect_farewell reads „Nebereikia keisti“ as a goodbye (legacy the same)"
+    },
+    {
+      "id": "R51",
+      "question_id": "post_registration_readback",
+      "utterance": "Ačiū, viso gero",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "R52",
+      "question_id": "post_registration_phone",
+      "utterance": "Skambinkite kitu numeriu 868321007",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      }
+    },
+    {
+      "id": "R53",
+      "question_id": "post_registration_phone",
+      "utterance": "Ar galite skambinti 868321007?",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "868321007"
+      },
+      "tag": "E6(4)"
+    },
+    {
+      "id": "R54",
+      "question_id": "post_registration_phone",
+      "utterance": "O kada atvažiuos technikas?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "E6(2)"
+    },
+    {
+      "id": "R55",
+      "question_id": "post_registration_phone",
+      "utterance": "Ačiū, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "R56",
+      "question_id": "post_registration_phone",
+      "utterance": "Gerai",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "R57",
+      "question_id": "post_registration_phone",
+      "utterance": "Nieko daugiau",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      }
+    }
+  ]
+}

@@ -14,11 +14,16 @@ Two case files:
                        regression, while a difference may be an improvement.
   cases_reviewed.json  CURATED — expectations a human confirmed. These must pass.
 
+A third file, `cases_reading.json`, scores the understanding layer (D-29): one utterance
+against one engine question, the expected `AnswerKind` and value. `--reading` reads every case
+twice — the legacy readers (mapped to an AnswerKind) and the layer — and reports both per kind.
+
 Usage (needs LLM keys in .env):
     cd chatbot_core
     uv run python src/agent/eval/perception/run.py                  # both files
     uv run python src/agent/eval/perception/run.py --only reviewed  # curated only
     uv run python src/agent/eval/perception/run.py --limit 20 --json report.json
+    uv run python src/agent/eval/perception/run.py --reading        # legacy vs layer
 """
 
 from __future__ import annotations
@@ -35,6 +40,7 @@ if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
 FILES = {"baseline": _DIR / "cases.json", "reviewed": _DIR / "cases_reviewed.json"}
+READING = _DIR / "cases_reading.json"
 
 
 def _load(which: str) -> list[dict]:
@@ -99,6 +105,7 @@ def main() -> int:
     ap.add_argument("--only", choices=sorted(FILES), help="one case file")
     ap.add_argument("--limit", type=int, help="first N cases")
     ap.add_argument("--json", help="write the raw report here")
+    ap.add_argument("--reading", action="store_true", help="cases_reading.json: legacy vs layer")
     args = ap.parse_args()
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -109,6 +116,8 @@ def main() -> int:
     from agent.contract import loader
 
     loader.startup()
+    if args.reading:
+        return reading_main(args.limit, args.json)
     from agent.perceive.perception import read_turn
 
     cases = _load(args.only) if args.only else _load("reviewed") + _load("baseline")
@@ -156,6 +165,166 @@ def _report(results: list[dict], json_path: str | None) -> int:
         )
         print(f"Report written to {json_path}")
     return 1 if reviewed_failed else 0
+
+
+# --- The understanding layer (D-29) ---------------------------------------------------------
+
+NEW_NUMBER = "868321007"
+
+
+def reading_state(case: dict):
+    """A call at the case's question, built the way the engine leaves it when the question is
+    out."""
+    from agent.graph_v2.state import ClosingState, TicketContext
+    from agent.runtime import new_call
+
+    q = case["question_id"]
+    ctx = case.get("context") or {}
+    state, rt = new_call(case.get("phone", "+37060012353"), "lt")
+    state.identity.customer_id = case.get("customer_id", "CUST009")
+    state.identity.caller_name = "Tomas"
+    t = state.ticket
+    t.reason = "sprendimas_baigtas"
+    tc = TicketContext(intro_done=True, phone_asked=True, hours_asked=True)
+    if q.startswith("post_registration"):
+        t.ticket_id, t.contact_phone = "TCK-EVAL", state.identity.caller_phone
+        # A registered call as the engine leaves it (built, not closed here: closing.py owns it).
+        state.closing = ClosingState(case_closed=True, closed_reason="registered")
+        tc = TicketContext()
+        if q == "post_registration_readback":
+            tc.phone_pending, tc.phone_confirm_out = ctx.get("pending", NEW_NUMBER), True
+    else:
+        t.stage = "hours" if q == "ticket_hours" else "phone"
+        if q == "phone_readback":
+            tc.phone_pending, tc.phone_confirm_out = ctx.get("pending", NEW_NUMBER), True
+        if q == "ticket_cancel_confirm":
+            tc.cancel_confirm_out = tc.cancel_confirm_asked = True
+    t.context = tc
+    state.dialog.last_question = ctx.get("anchor") or ""
+    state.turn.user_input = state.dialog.last_heard = case["utterance"]
+    return state, rt
+
+
+def read_layer(case: dict):
+    """The layer's reading of the case: (kind, value, source)."""
+    from agent.decide.dispatch import open_question
+    from agent.understanding.reader import read
+
+    state, rt = reading_state(case)
+    question = open_question(state)
+    if question is None or question.id != case["question_id"]:
+        raise RuntimeError(f"state opens {question and question.id}, not {case['question_id']}")
+    r = read(question.expectation(state, rt), case["utterance"], model=rt.config.model)
+    return r.kind.value, r.value, r.source
+
+
+_CONFIRM_KIND = {
+    "same": "yes",
+    "new": "value",
+    "question": "question",
+    "keep_solving": "refusal",
+    "cancel": "refusal",
+    "no": "no",
+    "yes": "yes",
+    "farewell": "farewell",
+    "unclear": "unclear",
+}
+
+
+def read_legacy(case: dict):
+    """The legacy readers' answer mapped to an AnswerKind: (kind, value, source); None where
+    the legacy path had no reader of its own for this question."""
+    q = case["question_id"]
+    state, rt = reading_state(case)
+    text = case["utterance"]
+    if q in ("phone_readback", "post_registration_readback"):
+        from agent.decide.rules.ticket_legacy import phone_confirm_answer
+
+        kind, number = phone_confirm_answer(state, rt, state.ticket.context.phone_pending, text)
+        return _CONFIRM_KIND[kind], number or None, "rule"
+    if q not in ("ticket_phone", "ticket_hours"):
+        return None
+    from agent.perceive import understand
+    from agent.perceive.perception import _ticket_read
+
+    got, source = _ticket_read(state, text), "rule"
+    if got is None and understand.enabled():
+        anchor = state.dialog.last_question or ""
+        got = understand.understand_ticket(text, stage=state.ticket.stage, anchor=anchor)
+        source = "llm"
+    if not got:
+        return "unclear", None, source
+    kind, value = got.get("type") or "answer", got.get("value")
+    if kind == "answer":
+        if value == "same_number":
+            return "yes", None, source
+        return ("value", value, source) if value else ("unclear", None, source)
+    return {"refusal": "refusal", "question": "question"}.get(kind, "unclear"), value, source
+
+
+def _same(case: dict, kind: str, value) -> bool:
+    want = case["expect"]
+    if kind != want["kind"]:
+        return False
+    if "value" not in want:
+        return True
+    from agent.understanding.rules.ticket import same_phone
+
+    if want["value"] and want["value"][0].isdigit():
+        return bool(value) and same_phone(str(value), want["value"])
+    return (value or "").strip().lower() == str(want["value"]).lower()
+
+
+def reading_main(limit: int | None, json_path: str | None) -> int:
+    from agent.eval.run_eval import _bump_rate_limits
+
+    cases = json.loads(READING.read_text(encoding="utf-8"))["cases"]
+    if limit:
+        cases = cases[:limit]
+    rows = []
+    for case in cases:
+        _bump_rate_limits()
+        row = {"id": case["id"], "question_id": case["question_id"], "expect": case["expect"]}
+        for name, fn in (("legacy", read_legacy), ("layer", read_layer)):
+            try:
+                got = fn(case)
+            except Exception as e:  # a crash IS a finding
+                row[name] = {"error": str(e), "ok": False}
+                continue
+            if got is None:
+                row[name] = None
+                continue
+            kind, value, source = got
+            row[name] = {
+                "kind": kind,
+                "value": value,
+                "source": source,
+                "ok": _same(case, kind, value),
+            }
+        rows.append(row)
+    _reading_report(rows)
+    if json_path:
+        Path(json_path).write_text(json.dumps(rows, ensure_ascii=False, indent=2), "utf-8")
+        print(f"Report written to {json_path}")
+    return 0
+
+
+def _reading_report(rows: list[dict]) -> None:
+    print(f"\n{'=' * 78}\nREADING EVAL — legacy vs layer, by AnswerKind\n{'=' * 78}")
+    kinds = sorted({r["expect"]["kind"] for r in rows})
+    for name in ("legacy", "layer"):
+        scored = [r for r in rows if r.get(name) is not None]
+        ok = sum(1 for r in scored if r[name].get("ok"))
+        per = ", ".join(
+            f"{k} {sum(1 for r in scored if r['expect']['kind'] == k and r[name].get('ok'))}"
+            f"/{sum(1 for r in scored if r['expect']['kind'] == k)}"
+            for k in kinds
+        )
+        print(f"\n[{name}] {ok}/{len(scored)} · {per}")
+        for r in scored:
+            if not r[name].get("ok"):
+                got = r[name].get("error") or f"{r[name]['kind']} {r[name]['value']!r}"
+                print(f"    XXX {r['id']} {r['question_id']}: want {r['expect']} got {got}")
 
 
 if __name__ == "__main__":

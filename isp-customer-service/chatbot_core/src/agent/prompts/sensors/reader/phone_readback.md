@@ -1,0 +1,1 @@
+We read back the number the caller gave („Užrašiau … — ar teisingai?"). yes = it is right. no = it is wrong (no new number). value = a number they said now, digits only. refusal "no_ticket" = they do not want the registration; "keep_solving" = they would rather go on fixing it with us; "call_back" = they will call back themselves.

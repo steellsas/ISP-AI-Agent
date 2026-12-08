@@ -477,6 +477,8 @@ class TurnScratch(BaseModel):
     # The same reading in its own shape (wave 2a): source, turn type, facts + quotes.
     perception: dict[str, Any] | None = None
     perception_step: dict[str, Any] | None = None
+    # D-29: the understanding layer's reading of the question that was out (a `Reading` dump).
+    reading: dict[str, Any] | None = None
     # Atsakymas, kurį perskaitė modelis VIDUTINIU pasitikėjimu: užskaitom, bet atsakyme
     # pakeliui patvirtinam, kad klientas galėtų pataisyti („Supratau — lemputės nedega.").
     confirm_reading: str | None = None

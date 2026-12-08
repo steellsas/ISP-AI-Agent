@@ -149,7 +149,7 @@ class TestOneReadingPerTurn:
     def test_the_ticket_answer_comes_from_the_turns_reading(self, db_connection, monkeypatch):
         import os
 
-        from agent.decide.rules import ticket as ticket_rules
+        from agent.decide.rules import ticket_legacy as ticket_rules
 
         monkeypatch.setitem(os.environ, "CLASSIFIER", "on")
         monkeypatch.setitem(os.environ, "UNDERSTAND", "on")
