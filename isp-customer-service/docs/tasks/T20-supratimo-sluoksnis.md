@@ -1,6 +1,6 @@
 # T20 — Supratimo sluoksnis: pagrindas ir bilieto kontaktai
 
-**Būsena:** peržiūra · **Šaka:** `feat/understanding-layer-core` · **ROADMAP:** Stage 2 (E5, E6)
+**Būsena:** retro · **Šaka:** `feat/understanding-layer-core` · **ROADMAP:** Stage 2 (E5, E6)
 **Priklauso nuo:** — (identifikacijos neliečia; T19 gali eiti lygiagrečiai)
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md` (A dalis; priedo T20 tekstas, padalintas: identifikacija → T21)
 
@@ -34,9 +34,9 @@ Kalbos supratimas iškeliamas iš variklio į `agent/understanding/`. Variklis g
 - [x] testai per `stage.plan` kiekvienai `AnswerKind` + sekantis ėjimas 4 bilieto klausimams
 - [x] E6 (1), (2), (4) testai praeina; E6 (3) eval tikrina DB
 - [x] pilnas test suite žalias; pakeisti lūkesčiai pagrįsti „Sprendimai eigoje“
-- [ ] auksinis rinkinys: layer ≥ legacy kiekvienai `AnswerKind`
-- [ ] LLM kvietimų skaičius ir latencija bilieto ėjimuose: prieš / po
-- [ ] eval bilieto scenarijai `--understanding layer --runs 3` (Andrius, iš pagrindinio checkout'o) ne blogiau nei legacy
+- [ ] auksinis rinkinys: layer ≥ legacy kiekvienai `AnswerKind` – iš dalies (žr. „Rezultatas“: `unclear` 2 → 0)
+- [x] LLM kvietimų skaičius ir latencija: prieš / po (T21 eval trasos, žr. „Rezultatas“)
+- [x] eval `--understanding layer --runs 3` (Andrius, iš pagrindinio checkout'o) ne blogiau nei legacy
 - [x] ruff švarus; ARCHITECTURE §6, §8, §12, §14, STATUS ir ROADMAP atnaujinti
 
 ## Pastabos sesijai
@@ -100,4 +100,29 @@ Kalbos supratimas iškeliamas iš variklio į `agent/understanding/`. Variklis g
   bilieto eilutėje. Pilnas suite: 3257 passed, 13 skipped, 33 xfailed; ruff švarus.
 
 ## Rezultatas
-—
+Sujungta į `develop` PR #182 (`19fcbe8`). Matavimai – Andriaus paleidimai iš pagrindinio checkout'o
+su T21 kodu `d375fd8` (2026-12-08; T20 bilieto kelias tas pats), smulkiau T21 užduoties faile.
+
+- **Eval** `--runs 3`: legacy 156/162; layer 158/162 ir 157/162. Abiem keliais krenta G1 (T19
+  pasiūlymo eiga, ne T20) ir S4b; S4b layer'yje praeina 3/6, legacy 0/3.
+- **Latencija ir kvietimai** (eval trasos, visi ėjimai): p95 legacy 3463 ms, layer 2187 / 2348 ms;
+  LLM kvietimai legacy 1783, layer 1759 / 1760.
+- **Golden `--reading`, 57 bilieto atvejai:** legacy 23, layer 44 (iš jų 16 – modelio). Pagal
+  `AnswerKind` layer ≥ legacy visur, išskyrus `unclear` (legacy 2/3, layer 0/3: R16 „Kažkas kita“ →
+  `other_answer`, R21 „Nežinau, kada nors“ → `question`, R38 „ką?“ → `question`).
+- **Layer klaidos golden'e (13):**
+  - `ticket_cancel_confirm` R40 „Ne, registruokite“, R41 „Registruokite“, R42 klausimas, R44 „Viso
+    gero“ ir `post_registration_phone` R55 „Ačiū, viso gero“, R56 „Gerai“, R57 „Nieko daugiau“ –
+    visi `unclear` su `source=rule`. Panašu, kad šiems dviem klausimams modelio skaitymas
+    nesuveikia (klaida → `UNCLEAR`); neištirta.
+  - R02 „Galite skambinti šiuo numeriu“ → `unclear` (legacy `yes`).
+  - R36 „Nebereikia registruoti“ → `yes`, R50 „Nebereikia keisti“ → `farewell` – žinomos žodyno
+    spragos, tokios pat legacy; sprendimas – Andriaus.
+- **Reader probe** (`json_object` ar `json_schema`) – paleidimo rezultatų nerasta; lieka `json_object`.
+- **Layer režime 8 testų krenta** (T20 legacy-only: `test_llm_contacts.py` 4,
+  `test_contact_dialogue.py` 2, `test_graph.py` 1, `test_engine_read.py` 1) – juos reikia
+  parametrizuoti arba pažymėti legacy, prieš įjungiant `layer` numatytuoju.
+
+Liko (naujos užduotys): ištirti `ticket_cancel_confirm` / `post_registration_phone` modelio skaitymą
+golden'e; `unclear` atvejai; 8 legacy-only testai layer režime; `reader_probe.py`; sprendimas dėl
+„Nebereikia registruoti“ / „Nebereikia keisti“; `layer` numatytuoju – po šių.
