@@ -1,0 +1,128 @@
+"""The name read-back answer („Ar teisingai išgirdau — jūsų vardas X?") through the
+understanding layer (D-29): the reader tells whose the contract is, a refused name, a
+correction, a no, a yes or something else; the handlers below act on it and read no text."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ...understanding.contracts import AnswerKind, Expectation, Reading
+from ...understanding.questions import Question
+from .head import _clarify_if_not_holder, mark_name_heard
+
+_K = AnswerKind
+
+
+def answer(state: Any, rt: Any, user_input: str) -> bool:
+    """True when the answer owns the rest of the turn head (as the legacy reading)."""
+    s = state
+    if not (s.identity.name_confirm_open and s.identity.name_confirm_asked):
+        return False
+    from ..dispatch import dispatch, read_now, reading_for
+
+    reading = reading_for(state, "name_confirm")
+    if reading is None or reading.utterance != (user_input or "").strip():
+        reading = read_now(state, rt, "name_confirm", user_input)
+    s.identity.name_confirm_open = False
+    s.identity.name_confirm_asked = False
+    from ..question import clear as _q_clear
+
+    _q_clear(state, rt, "name_confirm")
+    state.turn.ident_answer = True  # not an answer to the Case
+    return bool(dispatch("name_confirm", reading, state, rt))
+
+
+def _relation(state: Any, rt: Any, reading: Reading) -> bool:
+    relation = reading.part("relation")
+    if not relation:
+        return _passed(state, rt, reading)
+    state.identity.caller_relation = relation
+    mark_name_heard(state)
+    rt.tracer.emit("decision", intent="caller_name", action="confirmed", relation=relation)
+    return True
+
+
+def _refused(state: Any, rt: Any, reading: Reading) -> bool:
+    # The caller will not say it — taken as that, the call goes on.
+    state.identity.caller_name = "nenurodyta"
+    state.identity.caller_relation = "unknown"
+    rt.tracer.emit("decision", intent="caller_name", action="refused")
+    return True
+
+
+def _corrected(state: Any, rt: Any, reading: Reading) -> bool:
+    from ...perceive.caller import holder_spelling
+
+    name = reading.part("name") or reading.value
+    if not name:
+        return _passed(state, rt, reading)
+    state.identity.caller_name = holder_spelling(state, name) or name
+    mark_name_heard(state)
+    rt.tracer.emit("decision", intent="caller_name", action="corrected", value=name)
+    _clarify_if_not_holder(state, rt)
+    return True
+
+
+def _denied(state: Any, rt: Any, reading: Reading) -> bool:
+    # „Ne" and no name in it — the name is asked again (the ladder does).
+    state.identity.caller_name = None
+    state.identity.caller_name_reasked = True
+    rt.tracer.emit("decision", intent="caller_name", action="confirm_denied")
+    return True
+
+
+def _confirmed(state: Any, rt: Any, reading: Reading) -> bool:
+    mark_name_heard(state)
+    rt.tracer.emit(
+        "decision", intent="caller_name", action="confirmed", value=state.identity.caller_name
+    )
+    _clarify_if_not_holder(state, rt)
+    return True
+
+
+def _passed(state: Any, rt: Any, reading: Reading | None) -> bool:
+    """Not an answer to it („O ar šitas skambutis kainuos?"): nobody objected to the name — it
+    stands, and the turn goes on to what they did say."""
+    state.turn.ident_answer = False
+    rt.tracer.emit("decision", intent="caller_name", action="confirm_passed")
+    _clarify_if_not_holder(state, rt)
+    return False
+
+
+def _expectation(state: Any, rt: Any) -> Expectation:
+    from ...dialog_utils import last_agent_question
+
+    return Expectation(
+        question_id="name_confirm",
+        expects="yes_no_or_value",
+        value_type="name",
+        anchor=last_agent_question(state) or "",
+        refusals=["no_name"],
+        use_llm=False,
+        context={"name": state.identity.caller_name or ""},
+    )
+
+
+QUESTIONS = [
+    Question(
+        id="name_confirm",
+        is_open=lambda s: bool(
+            s.identity.name_confirm_open
+            and s.identity.name_confirm_asked
+            and not s.closing.case_closed
+        ),
+        expectation=_expectation,
+        handlers={
+            _K.YES: _confirmed,
+            _K.NO: _denied,
+            _K.VALUE: _corrected,
+            _K.QUESTION: _passed,
+            _K.REFUSAL: _refused,
+            _K.FAREWELL: _confirmed,  # „Ačiū, viso gero" objects to nothing: the name stands
+            _K.OTHER_ANSWER: _relation,
+            _K.UNCLEAR: _passed,
+        },
+        replaces_perception=False,
+        lazy=True,
+    )
+]

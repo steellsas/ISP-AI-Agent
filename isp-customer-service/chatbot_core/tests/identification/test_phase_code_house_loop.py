@@ -79,6 +79,8 @@ def test_id6_same_house_twice_then_no_code_ends_honestly(call):
     assert c.identity.profile.house.value == "40"
     assert c.rule == "identify.ask_code"
     c.say("Neabonento kodą neturiu.")
+    assert c.rule == "identify.more_info"
+    c.say("Ne")
     assert c.rule == "identify.give_up.nothing_found"
     assert c.rules.count("identify.house_again") == 1
     assert c.state.identify.gave_up
@@ -209,6 +211,8 @@ def test_after_the_whole_address_the_house_not_there_asks_the_code(call):
     assert c.say("38") == _none("38", CODE_ASK)
     assert c.rule == "identify.ask_code"
     c.say("Neturiu kodo")
+    assert c.rule == "identify.more_info"
+    c.say("Ne")
     assert c.rule == "identify.give_up.nothing_found"
 
 

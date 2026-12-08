@@ -334,6 +334,18 @@ Refactor first, presentation preparation afterwards.
   gate (intake) leads; the gate's commit and a reopened identification hand the same turn to
   the phase. Still not built: intake, analysis and solution as phases, notes for symptoms,
   consent before a technician.
+- **Status (T21, 2026-12-08).** Agreed with Andrius:
+  - **Symmetry of the LLM's yes and no** (with `UNDERSTANDING=layer`). The model's yes only asked
+    again while its no was taken as the caller's (live call 20261207-144218: „Ai taip, … nes
+    skambina" read as a no, the code's offer dropped). Now a yes or a no to a confirming question
+    acts only on the caller's own word and only when the model does not say the opposite; a
+    model-only yes or no, or the two disagreeing, asks again.
+  - **The agent does not give up before the caller** (both paths). A customer found by the code
+    is offered with its address as „ar paslauga neveikia šiuo adresu?"; a no asks where. Before
+    the call ends for nothing found the caller is told what was not found and asked for more
+    (`more_info`, at most `ident_more_info_max`); something new resets the counters (progress, not
+    counts), nothing new ends. The ending says what was tried and that help is for subscribers
+    only; variant A (the callback record, D-14) stays.
 - **Direction added 2026-12-04 (for now).** Rules common to all phases, plus per-phase rules
   for how the agent talks, behaves and takes knowledge; the shape is proved on intake
   (D-24, D-25).
@@ -468,3 +480,9 @@ planning.*
 - **Rejected.** Keep matching in `decide/`; lemmas only; LLM only (no rules, no validator).
 - **Consequences.** Flag `UNDERSTANDING=legacy|layer`. Moved in T20: ticket contacts; T21:
   identification; N2–N4: head/closing/dialog/reply, Case steps, lemmas and a CI check.
+- **Status (T21, 2026-12-08).** Identification reads through the layer: seven questions (families,
+  the step in the expectation's context), `Reading.parts` with a quote each, checked one by one,
+  the rule reader `understanding/rules/identify.py`, and a rule/model consensus for yes and no to a
+  confirming question (D-23 symmetry). `identify_phase.py`, `identify_mech.py` and
+  `name_confirm.py` read no text (inventory 0); the legacy path is `identify_phase_legacy.py` and
+  `name_confirm_legacy.py`, unchanged in reading, until N4. One flag covers both moved areas.

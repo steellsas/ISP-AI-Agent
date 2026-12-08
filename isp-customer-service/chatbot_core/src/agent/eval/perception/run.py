@@ -181,8 +181,15 @@ def reading_state(case: dict):
     q = case["question_id"]
     ctx = case.get("context") or {}
     state, rt = new_call(case.get("phone", "+37060012353"), "lt")
+    if q.startswith("ident_"):
+        return _ident_state(state, rt, case, ctx)
     state.identity.customer_id = case.get("customer_id", "CUST009")
-    state.identity.caller_name = "Tomas"
+    state.identity.caller_name = ctx.get("name", "Tomas")
+    if q == "name_confirm":
+        state.identity.name_confirm_open = state.identity.name_confirm_asked = True
+        state.dialog.last_question = ctx.get("anchor") or ""
+        state.turn.user_input = state.dialog.last_heard = case["utterance"]
+        return state, rt
     t = state.ticket
     t.reason = "sprendimas_baigtas"
     tc = TicketContext(intro_done=True, phone_asked=True, hours_asked=True)
@@ -205,6 +212,32 @@ def reading_state(case: dict):
     return state, rt
 
 
+def _ident_state(state, rt, case: dict, ctx: dict):
+    """A caller not yet identified, the identify phase's step out (`context.step`), the parts
+    held before it (`context.held`), the turn's address read as perceive reads it."""
+    from agent.perceive.slots import prefill_slots_from_text
+    from agent.slots import SlotStatus
+
+    state.identity.customer_id = None
+    state.intake.problem_type = "internet_down"
+    idf = state.identify
+    idf.active = True
+    idf.asked = {
+        "step": ctx.get("step"),
+        "choices": list(ctx.get("choices") or []),
+        "value": ctx.get("value"),
+        "spell": bool(ctx.get("spell")),
+        "parts": [],
+    }
+    for part, value in (ctx.get("held") or {}).items():
+        getattr(state.identity.profile, part).propose(str(value), 0.95, SlotStatus.RESOLVED)
+    state.identity.apartment_needed = bool(ctx.get("apartment_needed"))
+    state.dialog.last_question = ctx.get("anchor") or ""
+    state.turn.user_input = state.dialog.last_heard = case["utterance"]
+    prefill_slots_from_text(state, rt, case["utterance"])
+    return state, rt
+
+
 def read_layer(case: dict):
     """The layer's reading of the case: (kind, value, source)."""
     from agent.decide.dispatch import open_question
@@ -215,7 +248,7 @@ def read_layer(case: dict):
     if question is None or question.id != case["question_id"]:
         raise RuntimeError(f"state opens {question and question.id}, not {case['question_id']}")
     r = read(question.expectation(state, rt), case["utterance"], model=rt.config.model)
-    return r.kind.value, r.value, r.source
+    return r.kind.value, r.value, r.source, {p.key: p.value for p in r.parts}
 
 
 _CONFIRM_KIND = {
@@ -237,6 +270,10 @@ def read_legacy(case: dict):
     q = case["question_id"]
     state, rt = reading_state(case)
     text = case["utterance"]
+    if q.startswith("ident_"):
+        return _read_ident_legacy(state, rt, text)
+    if q == "name_confirm":
+        return None  # the legacy name read-back acts as it reads: no reading to compare
     if q in ("phone_readback", "post_registration_readback"):
         from agent.decide.rules.ticket_legacy import phone_confirm_answer
 
@@ -262,10 +299,48 @@ def read_legacy(case: dict):
     return {"refusal": "refusal", "question": "question"}.get(kind, "unclear"), value, source
 
 
-def _same(case: dict, kind: str, value) -> bool:
+_IDENT_KIND = {
+    "farewell": "farewell",
+    "refusal": "refusal",
+    "question": "question",
+    "yes": "yes",
+    "no": "no",
+    "value": "value",
+    "none": "unclear",
+}
+
+
+def _read_ident_legacy(state, rt, text: str):
+    """The legacy identify phase's own reading: its word readers, the code question's „no
+    code", then the identification reader (LLM) when they read nothing."""
+    from agent.decide.rules import identify_phase_legacy as legacy
+    from agent.perceive import understand
+
+    step = (state.identify.asked or {}).get("step")
+    if step in legacy._CODE_STEPS and legacy._says_no_code(text):
+        return "refusal", "no_code", "rule"
+    answer = legacy.read_answer(state, text)
+    source = "rule"
+    if answer["kind"] == "none" and understand.enabled():
+        from agent.dialog_utils import last_agent_question
+
+        read = understand.understand_identity(text, anchor=last_agent_question(state) or "")
+        if read:
+            source = "llm"
+            if read["parts"]:
+                return "value", None, source, {p["part"]: p["value"] for p in read["parts"]}
+            answer = {"kind": read["answer"] if read["answer"] != "none" else "none"}
+    kind = _IDENT_KIND.get(answer["kind"], "unclear")
+    return kind, None, source, dict(state.turn.address_reading or {})
+
+
+def _same(case: dict, kind: str, value, parts: dict | None = None) -> bool:
     want = case["expect"]
     if kind != want["kind"]:
         return False
+    for key, wanted in (want.get("parts") or {}).items():
+        if str((parts or {}).get(key) or "").lower() != str(wanted).lower():
+            return False
     if "value" not in want:
         return True
     from agent.understanding.rules.ticket import same_phone
@@ -294,12 +369,14 @@ def reading_main(limit: int | None, json_path: str | None) -> int:
             if got is None:
                 row[name] = None
                 continue
-            kind, value, source = got
+            kind, value, source, *rest = got
+            parts = rest[0] if rest else None
             row[name] = {
                 "kind": kind,
                 "value": value,
                 "source": source,
-                "ok": _same(case, kind, value),
+                "parts": parts,
+                "ok": _same(case, kind, value, parts),
             }
         rows.append(row)
     _reading_report(rows)

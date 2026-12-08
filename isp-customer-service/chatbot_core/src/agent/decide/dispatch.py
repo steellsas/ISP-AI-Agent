@@ -15,9 +15,14 @@ from ..understanding.questions import Question, missing_handlers
 
 def questions() -> list[Question]:
     """Every question that reads its answer through the layer, in precedence order."""
-    from .rules import ticket, ticket_amend
+    from .rules import identify_phase, name_confirm, ticket, ticket_amend
 
-    return [*ticket.QUESTIONS, *ticket_amend.QUESTIONS]
+    return [
+        *ticket.QUESTIONS,
+        *ticket_amend.QUESTIONS,
+        *identify_phase.QUESTIONS,
+        *name_confirm.QUESTIONS,
+    ]
 
 
 def check() -> list[str]:
@@ -32,21 +37,27 @@ def get(question_id: str) -> Question:
     raise KeyError(question_id)
 
 
-def open_question(state: Any) -> Question | None:
-    """The question the caller is answering this turn, or None."""
-    return next((q for q in questions() if q.is_open(state)), None)
+def open_question(state: Any, *, perceive: bool = False) -> Question | None:
+    """The question the caller is answering this turn, or None. In perceive, a lazy question
+    (read by the engine when the turn reaches it) is not read."""
+    return next((q for q in questions() if q.is_open(state) and not (perceive and q.lazy)), None)
 
 
-def read_turn(state: Any, rt: Any, utterance: str) -> Question | None:
+def read_turn(state: Any, rt: Any, utterance: str, *, perceive: bool = False) -> Question | None:
     """Read this turn against the open question; the reading goes on the turn scratch."""
     from ..understanding.reader import read
 
-    question = open_question(state)
+    question = open_question(state, perceive=perceive)
     if question is None:
         return None
     expectation = question.expectation(state, rt)
     reading = read(expectation, utterance, model=rt.config.model)
     state.turn.reading = reading.model_dump(mode="json")
+    _trace(rt, reading)
+    return question
+
+
+def _trace(rt: Any, reading: Reading) -> None:
     rt.tracer.emit(
         "understanding_reading",
         question=reading.question_id,
@@ -56,9 +67,27 @@ def read_turn(state: Any, rt: Any, utterance: str) -> Question | None:
         source=reading.source,
         confidence=reading.confidence,
         side_facts=reading.facts(),
+        parts={p.key: p.value for p in reading.parts},
+        signals=reading.signals,
         notes=reading.notes,
     )
-    return question
+
+
+def read_now(
+    state: Any, rt: Any, question_id: str, utterance: str, *, rules_only: bool = False
+) -> Reading:
+    """Read `utterance` against the named question at once (an answer checked outside the turn's
+    own reading, as the name read-back is); the reading goes on the turn scratch too.
+    `rules_only`: no model call (a turn read only for what the rules see in passing)."""
+    from ..understanding.reader import read
+
+    expectation = get(question_id).expectation(state, rt)
+    if rules_only:
+        expectation = expectation.model_copy(update={"use_llm": False})
+    reading = read(expectation, utterance, model=rt.config.model)
+    state.turn.reading = reading.model_dump(mode="json")
+    _trace(rt, reading)
+    return reading
 
 
 def reading_for(state: Any, question_id: str) -> Reading | None:

@@ -2,8 +2,9 @@
 
 When the address parts the caller gives lead nowhere, the phase asks the whole address once
 more. The same address again is said back („Išgirdau tą patį — tokio adreso neradau") and the
-account code is asked; with no code found either, the call ends saying what was not found and
-the contact record asks for a callback (variant A). Every answer kind to `address_again` and
+account code is asked; with no code found either, the caller hears what was not found and is
+asked for anything else (`more_info`); with nothing new the call ends saying so and the contact
+record asks for a callback (variant A). Every answer kind to `address_again` and
 the turn after it.
 """
 
@@ -24,7 +25,21 @@ OFFER = phrase(
 AGAIN = phrase("identification.phase.address_again")
 AGAIN_2 = phrase("identification.phase.address_again_2")
 SAME = phrase("identification.phase.address_same", ask=phrase("identification.account_code_ask"))
-NOTHING = phrase("identification.phase.give_up_nothing_found")
+
+
+def _found(key):
+    return phrase(f"identification.phase.{key}")
+
+
+def _nothing(key="found_no_address", tail="give_up_nothing_found"):
+    return phrase(f"identification.phase.{tail}", found=_found(key))
+
+
+def _more_info_then_nothing(c, key="found_no_address"):
+    """The paths are spent: what was not found and „anything else?" first; nothing new ends."""
+    assert c.rule == "identify.more_info"
+    assert c.replies[-1] == phrase("identification.phase.more_info", found=_found(key))
+    c.say("Ne, daugiau nieko neturiu")
 
 
 def _no_house(house, ask):
@@ -43,9 +58,10 @@ def _at_again(call, phone=UNKNOWN):
     return c
 
 
-def _ends_with_callback(c):
+def _ends_with_callback(c, key="found_no_address"):
+    _more_info_then_nothing(c, key)
     assert c.rule == "identify.give_up.nothing_found"
-    assert c.replies[-1] == NOTHING
+    assert c.replies[-1] == _nothing(key)
     assert c.state.identify.gave_up
     assert c.state.closing.is_complete
     c.session.end_session("hangup")
@@ -142,7 +158,7 @@ def test_code_not_found_after_the_same_address_ends_with_a_callback(call):
         c.say(code)
         assert c.rule == "identify.code_miss"
     c.say("AB-99997")
-    _ends_with_callback(c)
+    _ends_with_callback(c, "found_neither")
 
 
 def test_right_code_after_the_same_address_offers_its_address(call):
@@ -193,8 +209,9 @@ def test_without_a_number_the_end_says_no_callback_is_possible(call):
     c = _at_again(call, phone="unknown")
     c.say("Dainų gatvė 99")
     c.say("Neturiu kodo")
+    _more_info_then_nothing(c)
     assert c.rule == "identify.give_up.nothing_found"
-    assert c.replies[-1] == phrase("identification.phase.give_up_nothing_found_no_number")
+    assert c.replies[-1] == _nothing(tail="give_up_nothing_found_no_number")
     assert not c.state.identify.gave_up
     c.session.end_session("hangup")
     assert c.record()["unidentified_reason"] != "callback_requested"
@@ -296,3 +313,49 @@ def test_unserved_city_instead_of_the_address_is_said_at_once(call):
     c = _at_again(call)
     assert c.say("Vilnius").startswith("Vilniuje paslaugų neteikiame")
     assert c.rule == "identify.city_not_served"
+
+
+# --- more_info: the phase does not give up before the caller does ----------------------------------
+
+
+def test_new_address_to_more_info_starts_the_search_again(call):
+    c = _at_again(call)
+    c.say("Dainų gatvė 99")
+    c.say("Neturiu kodo")
+    assert c.rule == "identify.more_info"
+    c.say("Tilžės gatvė 60, butas 7")
+    assert c.rule == "identify.address_confirm"
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST105"
+
+
+def test_a_code_to_more_info_offers_its_address(call):
+    c = _at_again(call)
+    c.say("Dainų gatvė 99")
+    c.say("Neturiu kodo")
+    assert c.rule == "identify.more_info"
+    assert c.say(CODE) == OFFER
+
+
+def test_a_question_to_more_info_asks_it_again_then_ends(call):
+    c = _at_again(call)
+    c.say("Dainų gatvė 99")
+    c.say("Neturiu kodo")
+    assert c.rule == "identify.more_info"
+    c.say("Kokią informaciją turite omenyje?")
+    assert c.rule == "identify.more_info"
+    c.say("Nieko neturiu")
+    assert c.rule == "identify.give_up.nothing_found"
+
+
+def test_more_info_is_asked_at_most_twice_a_call(call):
+    c = _at_again(call)
+    c.say("Dainų gatvė 99")
+    c.say("Neturiu kodo")
+    assert c.rule == "identify.more_info"
+    c.say("Dainų gatvė 97")  # new, and not found either
+    for _ in range(6):
+        if c.rule.startswith("identify.give_up") or c.rule == "identify.more_info":
+            break
+        c.say("Nežinau")
+    assert c.state.identify.asks.get("more_info", 0) <= 2

@@ -739,6 +739,12 @@ class IdentifyState(BaseModel):
     # asked again there.
     houses_missed: dict[str, list[str]] = Field(default_factory=dict)
     house_again_asks: dict[str, int] = Field(default_factory=dict)
+    # The caller said the service does not fail at the address their account code holds: the
+    # code was found, so the honest end never says it was not.
+    code_declined: bool = False
+    # The read-back repeated only in part, without a yes („Dainų 5" to „Dainų g. 5, butas 5"):
+    # the next read-back asks the part left out ({"said": …, "missing": …}).
+    missing: dict[str, str] = Field(default_factory=dict)
 
 
 class GraphState(BaseModel):

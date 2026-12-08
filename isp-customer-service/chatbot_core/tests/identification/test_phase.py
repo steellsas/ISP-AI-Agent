@@ -6,6 +6,8 @@ A row is: the caller's number, the turns [(said, the model's line or None)], and
 end: the customer committed (or None), plus words the agent's last reply must contain.
 """
 
+import os
+
 import pytest
 
 FUNCTION = "Visa fazė"
@@ -141,7 +143,9 @@ FLOWS = [
         "koks jūsų vardas",
         id="butas 55 nerastas — plikas 5 tampa butu",
         marks=pytest.mark.xfail(
-            strict=True, reason="po „Buto 55 neradau“ plikas skaičius butu nepriimamas"
+            not os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+            strict=True,
+            reason="po „Buto 55 neradau“ plikas skaičius butu nepriimamas (layer jį skaito)",
         ),
     ),
     pytest.param(

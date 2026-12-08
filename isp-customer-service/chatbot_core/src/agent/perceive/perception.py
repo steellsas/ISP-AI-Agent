@@ -464,7 +464,7 @@ def _layer_read(state: Any, rt: Any, utterance: str) -> Perception | None:
         return None
     from ..decide.dispatch import read_turn as layer_read_turn
 
-    question = layer_read_turn(state, rt, utterance)
+    question = layer_read_turn(state, rt, utterance, perceive=True)
     if question is None or not question.replaces_perception:
         return None
     reading = state.turn.reading or {}

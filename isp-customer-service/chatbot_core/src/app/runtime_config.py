@@ -39,9 +39,10 @@ def _persist_path() -> Path:
 #   agent_model — agent config (new sessions pick it up)
 SCHEMA: list[dict[str, Any]] = [
     {
-        # D-29: the ticket contacts read through the understanding layer. Env wins at start.
+        # D-29: the ticket contacts and identification read through the understanding layer.
+        # Env wins at start.
         "key": "UNDERSTANDING",
-        "label": "Supratimo sluoksnis (bilieto kontaktai) — vėliava",
+        "label": "Supratimo sluoksnis (bilieto kontaktai, identifikacija) — vėliava",
         "options": ["legacy", "layer"],
         "scope": "immediate",
         "kind": "env",

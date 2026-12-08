@@ -31,6 +31,16 @@ class SideFact(BaseModel):
     quote: str = ""
 
 
+class Part(BaseModel):
+    """One value of a question that takes several at once (an address: city, street, house,
+    flat; an account code; a name), with the caller's words for it."""
+
+    key: str
+    value: str
+    quote: str = ""
+    confidence: float = 1.0
+
+
 class Expectation(BaseModel):
     """What the engine waits for — engine to layer."""
 
@@ -52,6 +62,12 @@ class Expectation(BaseModel):
     context: dict[str, Any] = Field(default_factory=dict)
     # Answers to the steps already walked that would be a finding: {"module", "args"} each.
     listen: list[dict[str, Any]] = Field(default_factory=list)
+    # The parts the model may read for this question (`Reading.parts` keys): [] for a
+    # one-value question.
+    parts: list[str] = Field(default_factory=list)
+    # A yes / no the rules read in a longer reply stands only when the model does not read the
+    # opposite: a disagreement is asked again („… — ar teisingai?").
+    consensus: bool = False
 
 
 class Reading(BaseModel):
@@ -64,6 +80,11 @@ class Reading(BaseModel):
     source: Source = "rule"
     confidence: float = 1.0
     side_facts: list[SideFact] = Field(default_factory=list)
+    # The values of a several-part answer (an address said at once), each with its quote.
+    parts: list[Part] = Field(default_factory=list)
+    # What the rules noticed that is no answer kind: „tas pats", „palaukit", the code named…
+    # A closed set per question family (`understanding/rules/identify.py`).
+    signals: list[str] = Field(default_factory=list)
     # Why the validator changed a reading ("llm_irreversible", "quote_not_in_text", …).
     notes: list[str] = Field(default_factory=list)
     # The utterance this reading belongs to.
@@ -71,3 +92,9 @@ class Reading(BaseModel):
 
     def facts(self) -> dict[str, str]:
         return {f.key: f.value for f in self.side_facts}
+
+    def part(self, key: str) -> str | None:
+        return next((p.value for p in self.parts if p.key == key), None)
+
+    def has(self, signal: str) -> bool:
+        return signal in self.signals

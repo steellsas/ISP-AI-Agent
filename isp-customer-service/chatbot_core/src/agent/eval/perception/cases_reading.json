@@ -584,6 +584,911 @@
       "expect": {
         "kind": "other_answer"
       }
+    },
+    {
+      "id": "I01",
+      "question_id": "ident_confirm",
+      "utterance": "Taip",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I02",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, teisingai",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I03",
+      "question_id": "ident_confirm",
+      "utterance": "Ne",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I04",
+      "question_id": "ident_confirm",
+      "utterance": "Neteisingai",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "negated_yes"
+    },
+    {
+      "id": "I05",
+      "question_id": "ident_confirm",
+      "utterance": "Ne, Tilžės gatvė 60",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I06",
+      "question_id": "ident_confirm",
+      "utterance": "Kurį adresą turite omeny?",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "E5a_reopen_question"
+    },
+    {
+      "id": "I07",
+      "question_id": "ident_confirm",
+      "utterance": "Viso gero",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "I08",
+      "question_id": "ident_confirm",
+      "utterance": "Nesakysiu adreso",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_address"
+      }
+    },
+    {
+      "id": "I09",
+      "question_id": "ident_confirm",
+      "utterance": "Ai taip, tai singai dėl švadaras, nes skambina.",
+      "context": {
+        "step": "code_offer",
+        "anchor": "Išgirdau kodą A B 1 0 1 0 3. Pagal jį radau adresą Žemaitės g. 14, butas 2 — ar paslauga neveikia šiuo adresu?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "call_1442"
+    },
+    {
+      "id": "I10",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, nes ten gyvenu",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "nes_not_no"
+    },
+    {
+      "id": "I11",
+      "question_id": "ident_confirm",
+      "utterance": "Ne, nes ten negyvenu",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "nes_not_no"
+    },
+    {
+      "id": "I12",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, nesgi ten mano butas",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "nes_not_no"
+    },
+    {
+      "id": "I13",
+      "question_id": "ident_confirm",
+      "utterance": "Nebegyvenu ten",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "nebe_prefix"
+    },
+    {
+      "id": "I14",
+      "question_id": "ident_confirm",
+      "utterance": "Nebetinka",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "nebe_prefix"
+    },
+    {
+      "id": "I15",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, nebeveikia internetas",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "nebe_prefix"
+    },
+    {
+      "id": "I16",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, dėl šio",
+      "context": {
+        "step": "note_confirm",
+        "anchor": "Minėjote Dainų g. — ar dėl šio adreso skambinate?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g."
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I17",
+      "question_id": "ident_confirm",
+      "utterance": "Taip, dėl šito adreso",
+      "context": {
+        "step": "offer",
+        "anchor": "Gerai — patikrinsiu ryšį. Ar skambinate dėl Dainų g. 5?"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I18",
+      "question_id": "ident_confirm",
+      "utterance": "Ne, aš kitu adresu",
+      "context": {
+        "step": "offer",
+        "anchor": "Gerai — patikrinsiu ryšį. Ar skambinate dėl Dainų g. 5?"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I19",
+      "question_id": "ident_confirm",
+      "utterance": "Netinka",
+      "context": {
+        "step": "code_offer",
+        "anchor": "Išgirdau kodą A B 1 0 1 0 3. Pagal jį radau adresą Žemaitės g. 14, butas 2 — ar paslauga neveikia šiuo adresu?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "negated_yes"
+    },
+    {
+      "id": "I20",
+      "question_id": "ident_choice",
+      "utterance": "Pirmą",
+      "context": {
+        "step": "choose_locality",
+        "anchor": "Žeimių g. yra keliose vietovėse — Ginkūnai, Šiauliai. Kurioje jūs?",
+        "choices": [
+          "Ginkūnai",
+          "Šiauliai"
+        ]
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "choice": "Ginkūnai"
+        }
+      }
+    },
+    {
+      "id": "I21",
+      "question_id": "ident_choice",
+      "utterance": "Ne",
+      "context": {
+        "step": "locality_elsewhere",
+        "anchor": "Žeimių g. radau Ginkūnuose — ar jūs ten?"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I22",
+      "question_id": "ident_choice",
+      "utterance": "Taip",
+      "context": {
+        "step": "choose_street_one",
+        "anchor": "Šiauliuose radau Dainų g. — ar ši?",
+        "value": "Dainų g."
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I23",
+      "question_id": "ident_choice",
+      "utterance": "O kokie yra variantai?",
+      "context": {
+        "step": "choose_locality",
+        "anchor": "Žeimių g. yra keliose vietovėse — Ginkūnai, Šiauliai. Kurioje jūs?",
+        "choices": [
+          "Ginkūnai",
+          "Šiauliai"
+        ]
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "I24",
+      "question_id": "ident_choice",
+      "utterance": "Viso gero",
+      "context": {
+        "step": "locality_elsewhere",
+        "anchor": "Žeimių g. radau Ginkūnuose — ar jūs ten?"
+      },
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "I30",
+      "question_id": "ident_part",
+      "utterance": "5",
+      "context": {
+        "step": "ask_house",
+        "anchor": "Dainų g., Šiauliai — koks namo numeris?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g."
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "house": "5"
+        }
+      }
+    },
+    {
+      "id": "I31",
+      "question_id": "ident_part",
+      "utterance": "Kodėl jums reikia adreso?",
+      "context": {
+        "step": "ask_house",
+        "anchor": "Dainų g., Šiauliai — koks namo numeris?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g."
+        }
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "I32",
+      "question_id": "ident_part",
+      "utterance": "Nesakysiu",
+      "context": {
+        "step": "ask_street",
+        "anchor": "Šiauliai — kokia gatvė?",
+        "held": {
+          "city": "Šiauliai"
+        }
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_address"
+      }
+    },
+    {
+      "id": "I33",
+      "question_id": "ident_part",
+      "utterance": "Aš diktuoju abonento kodą",
+      "context": {
+        "step": "ask_house",
+        "anchor": "Dainų g., Šiauliai — koks namo numeris?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g."
+        }
+      },
+      "expect": {
+        "kind": "other_answer"
+      }
+    },
+    {
+      "id": "I34",
+      "question_id": "ident_part",
+      "utterance": "Ž kaip Žemaitija, E kaip Ema",
+      "context": {
+        "step": "ask_street",
+        "spell": true,
+        "anchor": "Gal galite gatvės pavadinimą pasakyti paraidžiui — pavyzdžiui, Ž kaip Žemaitija?",
+        "held": {
+          "city": "Šiauliai"
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "spelled": "že"
+        }
+      }
+    },
+    {
+      "id": "I35",
+      "question_id": "ident_part",
+      "utterance": "V kaip Vilnius, I kaip Ieva",
+      "context": {
+        "step": "ask_street",
+        "spell": true,
+        "anchor": "Gal galite gatvės pavadinimą pasakyti paraidžiui — pavyzdžiui, Ž kaip Žemaitija?",
+        "held": {
+          "city": "Šiauliai"
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "spelled": "vi"
+        }
+      },
+      "tag": "E5a_spelling"
+    },
+    {
+      "id": "I36",
+      "question_id": "ident_part",
+      "utterance": "Butas 7",
+      "context": {
+        "step": "ask_apartment",
+        "anchor": "Dainų g. 5 — koks buto numeris?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        },
+        "apartment_needed": true
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "apartment": "7"
+        }
+      }
+    },
+    {
+      "id": "I37",
+      "question_id": "ident_part",
+      "utterance": "5",
+      "context": {
+        "step": "apartment_again",
+        "anchor": "Buto 55 šiame name neradau. Koks buto numeris — po vieną skaitmenį?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5",
+          "apartment": "55"
+        },
+        "apartment_needed": true
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "apartment": "5"
+        }
+      },
+      "tag": "E5a_bare_flat"
+    },
+    {
+      "id": "I38",
+      "question_id": "ident_part",
+      "utterance": "Vilnius",
+      "context": {
+        "step": "ask_address",
+        "anchor": "Kad patikrinčiau ryšį, pasakykite adresą — gatvę ir namo numerį."
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "city_outside": "Vilnius"
+        }
+      }
+    },
+    {
+      "id": "I39",
+      "question_id": "ident_part",
+      "utterance": "Viso gero, vėliau paskambinsiu",
+      "context": {
+        "step": "ask_address",
+        "anchor": "Kad patikrinčiau ryšį, pasakykite adresą — gatvę ir namo numerį."
+      },
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "I40",
+      "question_id": "ident_part",
+      "utterance": "Na nežinau, ten toks rudas namas prie parduotuvės",
+      "context": {
+        "step": "ask_house",
+        "anchor": "Dainų g., Šiauliai — koks namo numeris?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g."
+        }
+      },
+      "expect": {
+        "kind": "unclear"
+      }
+    },
+    {
+      "id": "I41",
+      "question_id": "ident_part",
+      "utterance": "Dainų gatvė 5",
+      "context": {
+        "step": "ask_address",
+        "anchor": "Kad patikrinčiau ryšį, pasakykite adresą — gatvę ir namo numerį."
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "house": "5"
+        }
+      }
+    },
+    {
+      "id": "I42",
+      "question_id": "ident_part",
+      "utterance": "Ginkūnai",
+      "context": {
+        "step": "ask_locality",
+        "anchor": "Pasakykite vietovę — Šiauliai, ar kuris Šiaulių rajono kaimas?"
+      },
+      "expect": {
+        "kind": "value"
+      }
+    },
+    {
+      "id": "I50",
+      "question_id": "ident_code",
+      "utterance": "A B 1 0 1 0 3",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "account_code": "AB-10103"
+        }
+      }
+    },
+    {
+      "id": "I51",
+      "question_id": "ident_code",
+      "utterance": "1 0 1 0 3",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "account_code": "AB-10103"
+        }
+      },
+      "tag": "call_1442"
+    },
+    {
+      "id": "I52",
+      "question_id": "ident_code",
+      "utterance": "Neturiu kodo",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_code"
+      }
+    },
+    {
+      "id": "I53",
+      "question_id": "ident_code",
+      "utterance": "Ne",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_code"
+      }
+    },
+    {
+      "id": "I54",
+      "question_id": "ident_code",
+      "utterance": "Palaukit, ieškau",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "other_answer"
+      }
+    },
+    {
+      "id": "I55",
+      "question_id": "ident_code",
+      "utterance": "Kur jį rasti?",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "I56",
+      "question_id": "ident_code",
+      "utterance": "Viso gero",
+      "context": {
+        "step": "ask_code",
+        "anchor": "Ar galite pasakyti abonento kodą? Jį rasite sąskaitoje."
+      },
+      "expect": {
+        "kind": "farewell"
+      }
+    },
+    {
+      "id": "I60",
+      "question_id": "ident_again",
+      "utterance": "Neturiu jokio kodo",
+      "context": {
+        "step": "address_again",
+        "anchor": "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį.",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "no_code"
+      },
+      "tag": "E5a_no_code"
+    },
+    {
+      "id": "I61",
+      "question_id": "ident_again",
+      "utterance": "Ne",
+      "context": {
+        "step": "address_again",
+        "anchor": "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį.",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I62",
+      "question_id": "ident_again",
+      "utterance": "Tilžės gatvė 60, butas 7",
+      "context": {
+        "step": "address_again",
+        "anchor": "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį.",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "value"
+      }
+    },
+    {
+      "id": "I63",
+      "question_id": "ident_again",
+      "utterance": "Kodėl vėl klausiate?",
+      "context": {
+        "step": "address_again",
+        "anchor": "Pasakykite, prašau, visą adresą dar kartą — miestą ar kaimą, gatvę, namo ir buto numerį.",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "question"
+      }
+    },
+    {
+      "id": "I64",
+      "question_id": "ident_again",
+      "utterance": "Ne, daugiau nieko",
+      "context": {
+        "step": "more_info",
+        "anchor": "Pagal nurodytą adresą sutarties neradau. Ar turite dar kokios informacijos?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I65",
+      "question_id": "ident_again",
+      "utterance": "AB 10104",
+      "context": {
+        "step": "more_info",
+        "anchor": "Pagal nurodytą adresą sutarties neradau. Ar turite dar kokios informacijos?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "99"
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "account_code": "AB-10104"
+        }
+      }
+    },
+    {
+      "id": "I70",
+      "question_id": "ident_city_unserved",
+      "utterance": "Taip, Šiauliuose",
+      "context": {
+        "step": "city_not_served",
+        "anchor": "Vilniuje paslaugų neteikiame — dirbame tik Šiaulių mieste ir rajone. Gal jūsų adresas yra Šiauliuose?"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I71",
+      "question_id": "ident_city_unserved",
+      "utterance": "Ne",
+      "context": {
+        "step": "city_not_served",
+        "anchor": "Vilniuje paslaugų neteikiame — dirbame tik Šiaulių mieste ir rajone. Gal jūsų adresas yra Šiauliuose?"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I80",
+      "question_id": "name_confirm",
+      "utterance": "Taip",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "yes"
+      }
+    },
+    {
+      "id": "I81",
+      "question_id": "name_confirm",
+      "utterance": "Ne",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "no"
+      }
+    },
+    {
+      "id": "I82",
+      "question_id": "name_confirm",
+      "utterance": "Ne, Tadas",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "name": "Tadas"
+        }
+      }
+    },
+    {
+      "id": "I83",
+      "question_id": "name_confirm",
+      "utterance": "Ne, aš tiesiog nesakysiu",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "refusal"
+      }
+    },
+    {
+      "id": "I84",
+      "question_id": "name_confirm",
+      "utterance": "Žmonos vardu sutartis",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      }
+    },
+    {
+      "id": "I85",
+      "question_id": "name_confirm",
+      "utterance": "O ar šitas skambutis kainuos?",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "known_gap": "is_real_question does not hear „O ar … kainuos?“ as a question; other_answer lets the name stand the same way"
     }
   ]
 }
