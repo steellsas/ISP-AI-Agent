@@ -18,6 +18,7 @@ from agent.graph_v2.state import (
     TicketState,
     TurnScratch,
 )
+from agent.understanding import layer_on
 
 from tests.engine_fakes import as_call
 
@@ -40,7 +41,7 @@ PHONES = [
         "ticket.hours",
         id="„tiks šis“ (agento pasiūlyta forma)",
         marks=pytest.mark.xfail(
-            os.getenv("UNDERSTANDING", "").strip().lower() != "layer",
+            not layer_on(),
             strict=True,
             reason="„tiks šis“ neperskaitomas, nors agentas pats jį siūlo (layer jį skaito)",
         ),
@@ -92,11 +93,38 @@ def _state(make_state, stage, text, **ctx):
     return state
 
 
+def _model_reading(understood):
+    """The legacy reader's answer as the layer's model reading (`understanding.reader`)."""
+    from agent.understanding.contracts import AnswerKind, Reading
+
+    def _read(exp, text, model):
+        if understood is None:
+            return None
+        kind, value = {
+            "refusal": (AnswerKind.REFUSAL, "no_ticket"),
+            "question": (AnswerKind.QUESTION, None),
+        }.get(understood["type"], (AnswerKind.VALUE, understood.get("value")))
+        if value == "same_number":
+            kind, value = AnswerKind.YES, None
+        return Reading(
+            question_id=exp.question_id,
+            kind=kind,
+            value=value,
+            quote=text,
+            source="llm",
+            confidence=0.9,
+            utterance=text,
+        )
+
+    return _read
+
+
 def _plan(make_state, make_runtime, stage, text, understood=None, **ctx):
     state = _state(make_state, stage, text, **ctx)
     with (
         patch("agent.perceive.understand.enabled", return_value=understood is not None),
         patch("agent.perceive.understand.understand_ticket", return_value=understood),
+        patch("agent.understanding.reader._llm_read", side_effect=_model_reading(understood)),
     ):
         return state, ticket.plan(state, make_runtime())
 

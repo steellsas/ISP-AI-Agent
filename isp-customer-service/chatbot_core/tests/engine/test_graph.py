@@ -168,6 +168,10 @@ class TestRouting:
             "because": ["linijoje nematomas įrenginys"],
         }
         request_ticket(engine.state, engine.runtime, "sprendimas_baigtas")
+        # The phone question is already out: the question below answers it (the layer reads
+        # no turn of the one that opens the dialogue).
+        ctx = engine.state.ticket.context
+        ctx.phone_asked = ctx.intro_done = True
 
         names = self._run_turn_capture_tools(session, "O kokiu numeriu jūs skambinsite?")
 

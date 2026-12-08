@@ -1,4 +1,4 @@
-"""UNDERSTANDING=legacy|layer, normalized; anything else is legacy."""
+"""UNDERSTANDING=layer|legacy, normalized; anything but legacy is layer (the default)."""
 
 import pytest
 from agent.understanding import layer_on, mode
@@ -9,12 +9,13 @@ FUNCTION = "Vėliava"
 @pytest.mark.parametrize(
     ("raw", "expected"),
     [
-        (None, "legacy"),
-        ("", "legacy"),
+        (None, "layer"),
+        ("", "layer"),
         ("layer", "layer"),
         (" LAYER ", "layer"),
         ("legacy", "legacy"),
-        ("on", "legacy"),
+        ("on", "layer"),
+        (" Legacy ", "legacy"),
     ],
 )
 def test_the_flag_is_normalized(monkeypatch, raw, expected):

@@ -7,6 +7,7 @@ caller's spelling („V kaip Vilnius").
 import os
 
 import pytest
+from agent.understanding import layer_on
 
 from .helpers import _agent
 
@@ -60,9 +61,7 @@ _SPELL_GAP = "T19 phase gap: spelled letters are read as a city, not as the stre
 _CLIENT_SPELL_GAP = "T19 phase gap: letters the caller spells unasked are not read (ROADMAP E5a)"
 
 
-@pytest.mark.xfail(
-    not os.getenv("UNDERSTANDING", "").strip().lower() == "layer", strict=True, reason=_SPELL_GAP
-)
+@pytest.mark.xfail(not layer_on(), strict=True, reason=_SPELL_GAP)
 def test_the_phase_reads_the_asked_spelling_as_the_street(call):
     c = call("unknown")
     for text in ("Neveikia internetas", "Šiauliai, Kosmonautų alėja 7", "Kosmonautų alėja"):

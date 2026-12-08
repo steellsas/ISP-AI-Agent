@@ -9,6 +9,7 @@ end: the customer committed (or None), plus words the agent's last reply must co
 import os
 
 import pytest
+from agent.understanding import layer_on
 
 FUNCTION = "Visa fazė"
 
@@ -143,7 +144,7 @@ FLOWS = [
         "koks jūsų vardas",
         id="butas 55 nerastas — plikas 5 tampa butu",
         marks=pytest.mark.xfail(
-            not os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+            not layer_on(),
             strict=True,
             reason="po „Buto 55 neradau“ plikas skaičius butu nepriimamas (layer jį skaito)",
         ),

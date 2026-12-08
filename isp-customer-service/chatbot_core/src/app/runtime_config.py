@@ -43,7 +43,7 @@ SCHEMA: list[dict[str, Any]] = [
         # Env wins at start.
         "key": "UNDERSTANDING",
         "label": "Supratimo sluoksnis (bilieto kontaktai, identifikacija) — vėliava",
-        "options": ["legacy", "layer"],
+        "options": ["layer", "legacy"],
         "scope": "immediate",
         "kind": "env",
         "env_wins": True,
@@ -323,7 +323,7 @@ def _get_value(item: dict[str, Any]) -> str:
     if item["key"] == "UNDERSTANDING":
         from agent.understanding import mode
 
-        return mode()  # the value the engine reads (`Layer` -> layer, unknown -> legacy)
+        return mode()  # the value the engine reads (`Legacy` -> legacy, unknown -> layer)
     default = item["options"][0]
     if item["key"] == "CLASSIFIER":
         default = os.getenv("CLASSIFIER", "on")
