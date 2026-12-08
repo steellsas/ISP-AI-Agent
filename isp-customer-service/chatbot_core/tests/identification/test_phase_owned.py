@@ -7,6 +7,7 @@ off. The speaking LLM answers `‹LLM›` unless a test gives its words.
 """
 
 import json
+import os
 
 import pytest
 from agent.contract.locale import phrase
@@ -14,6 +15,11 @@ from agent.contract.locale import phrase
 FUNCTION = "Identifikacijos fazė"
 
 UNKNOWN = "+37000000000"  # a number no customer has: no phone candidate, a callback is possible
+
+_LEGACY_READER = pytest.mark.skipif(
+    os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+    reason="legacy identification reader; the layer is covered in test_ident_matrix",
+)
 
 
 def _before_identified(c) -> str:
@@ -324,6 +330,7 @@ def _reader(monkeypatch, reply):
     return understand, calls
 
 
+@_LEGACY_READER
 def test_reader_part_is_heard_then_checked_in_the_registry(call, monkeypatch):
     _, calls = _reader(
         monkeypatch,
@@ -344,6 +351,7 @@ def test_reader_part_is_heard_then_checked_in_the_registry(call, monkeypatch):
     assert c.rule == "identify.ask_house"
 
 
+@_LEGACY_READER
 def test_reader_without_the_callers_words_is_dropped(call, monkeypatch):
     _reader(
         monkeypatch,
@@ -392,6 +400,7 @@ def test_derived_locality_goes_with_its_street(call):
     assert c.rule == "identify.ask_apartment"  # no „radau kitur — ar ten?" round
 
 
+@_LEGACY_READER
 def test_reader_never_replaces_a_confirmed_part(call, monkeypatch):
     _reader(
         monkeypatch,

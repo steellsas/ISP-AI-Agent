@@ -1782,6 +1782,9 @@ ident_not_a_street: ["gatv", "namas", "namo", "butas", "buto", "nezin", "nežin"
   "kazkur", "toli", "čia", "cia"]
 # A yes to the identify phase's own question, as a whole word (prefix for the long ones).
 ident_yes_words: ["taip", "jo", "aha", "mhm", "mhmm", "tvirtinu", "teisingai", "teising", "tiksliai", "tinka", "ten"]
+# A no said as a word to an identification question; a yes word negated („neteisingai",
+# „netinka") is a no too. „nes", „nesgi" and other words only starting like a negation are not.
+ident_no_words: ["ne", "nea", "nee"]
 ident_yes_phrases: ["dėl šio", "del sio", "dėl šito", "del sito", "to adreso"]
 # „Taip, dėl šito adreso": a later yes that points at the phone address offered before.
 offer_this_address: ["šito adreso", "sito adreso", "šio adreso", "sio adreso", "to adreso", "tas pats adresas", "tuo adresu", "šituo adresu", "situo adresu"]

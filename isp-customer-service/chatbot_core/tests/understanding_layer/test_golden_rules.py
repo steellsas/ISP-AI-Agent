@@ -40,21 +40,22 @@ def _gap(case):
 def test_a_final_rule_reading_is_right(case):
     """A STRONG rule reading is final (no model call); a weak one is the model's to correct."""
     from agent.decide.dispatch import open_question
-    from agent.understanding.rules.ticket import READERS
+    from agent.understanding.rules import readers
 
     state, rt = run.reading_state(case)
     exp = open_question(state).expectation(state, rt)
-    ruled = READERS[case["question_id"]](exp, case["utterance"])
+    ruled = readers()[case["question_id"]](exp, case["utterance"])
     if ruled is not None and ruled[1]:
         r = ruled[0]
-        assert run._same(case, r.kind.value, r.value), (
-            f"rules read {r.kind.value} {r.value!r}, want {case['expect']}"
+        parts = {p.key: p.value for p in r.parts}
+        assert run._same(case, r.kind.value, r.value, parts), (
+            f"rules read {r.kind.value} {r.value!r} {parts}, want {case['expect']}"
         )
 
 
 def test_the_layer_reads_every_case_without_a_model():
     for case in CASES:
-        kind, _value, _source = run.read_layer(case)
+        kind, *_ = run.read_layer(case)
         assert kind
 
 

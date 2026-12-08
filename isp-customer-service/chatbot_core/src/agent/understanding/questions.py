@@ -25,6 +25,9 @@ class Question:
     handlers: dict[AnswerKind, Handler]
     # The reading replaces the turn's merged perception call (one model call per turn).
     replaces_perception: bool = True
+    # Read by the engine when the turn reaches the question, not in perceive: no model call
+    # for a turn an earlier rule takes.
+    lazy: bool = False
 
 
 def missing_handlers(questions: list[Question]) -> list[str]:

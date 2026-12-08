@@ -173,13 +173,16 @@ def test_farewell_to_the_code_question_ends(call):
     assert c.rule.startswith("identify.give_up.farewell")
 
 
-def test_no_to_the_code_offer_asks_the_address(call):
+def test_no_to_the_code_offer_asks_where_the_service_fails(call):
+    """The code was found, its address is not the one: at which address does it fail?"""
     c = _at_code_question(call)
     c.say(CODE)
     c.say("Ne, ne tas")
     assert c.identity.customer_id is None
     assert c.identity.phone_candidate is None
-    assert c.rule == "identify.ask_address"
+    assert c.state.identify.code_declined
+    assert c.rule == "identify.ask_service_address"
+    assert c.replies[-1] == phrase("identification.phase.ask_service_address")
 
 
 def test_other_address_to_the_code_offer_goes_the_address_way(call):
@@ -242,7 +245,9 @@ def test_question_to_the_code_offer_offers_it_again(call):
     c.say(CODE)
     c.say("O kas čia per adresas?")
     assert c.identity.customer_id is None
-    assert c.rule == "identify.offer"
+    # The legacy reading asks the offer again as the phone's; the layer asks the code's offer
+    # again in its own words (an unclear answer to an offer, D-23).
+    assert c.rule in ("identify.offer", "identify.code_offer")
     c.say("Taip")
     assert c.identity.customer_id == "CUST104"
 

@@ -15,16 +15,16 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ..contract import limits
-from .contracts import AnswerKind, Expectation, Reading, SideFact
-from .validate import validate
+from .contracts import AnswerKind, Expectation, Part, Reading, SideFact
+from .validate import unclear, validate
 
 logger = logging.getLogger(__name__)
 
 
 def _rule_readers() -> dict[str, Any]:
-    from .rules.ticket import READERS
+    from .rules import readers
 
-    return READERS
+    return readers()
 
 
 def llm_enabled() -> bool:
@@ -36,36 +36,74 @@ def llm_enabled() -> bool:
 
 
 def read(exp: Expectation, text: str | None, *, model: str | None = None) -> Reading:
-    from .rules.ticket import adjust, side_facts
+    from .rules import module_for
 
+    rules = module_for(exp.question_id)
     text = (text or "").strip()
     if not text:
         return Reading(question_id=exp.question_id, kind=AnswerKind.UNCLEAR, notes=["empty"])
-    reader = _rule_readers().get(exp.question_id)
+    reader = rules.READERS.get(exp.question_id)
     ruled = reader(exp, text) if reader else None
-    facts = side_facts(exp, text)
+    facts = rules.side_facts(exp, text)
     final: Reading | None = None
     if ruled is not None and ruled[1]:
         final = ruled[0]
     else:
         llm = _llm_read(exp, text, model) if exp.use_llm and llm_enabled() else None
+        agreed = None
         if llm is not None:
-            llm = adjust(exp, text, validate(exp, text, llm))
+            agreed = _consensus(exp, ruled[0] if ruled else None, llm)
+            llm = rules.adjust(exp, text, validate(exp, text, llm))
             facts = _merge(facts, llm.side_facts)
-        if llm is not None and llm.kind != AnswerKind.UNCLEAR:
+        if agreed is not None:
+            final = agreed
+        elif llm is not None and llm.kind != AnswerKind.UNCLEAR:
             final = llm
         elif ruled is not None:
             final = ruled[0].model_copy(update={"notes": llm.notes if llm else []})
         elif llm is not None:
             final = llm
+        if final is not None and ruled is not None:
+            # What the rules read (parts, signals) stays; the model adds what they did not.
+            final = final.model_copy(
+                update={
+                    "parts": _parts(ruled[0], llm if llm is not None else final),
+                    "signals": _signals(ruled[0], final),
+                }
+            )
     if final is None:
         final = Reading(
             question_id=exp.question_id, kind=AnswerKind.UNCLEAR, quote="", utterance=text
         )
-    final = adjust(exp, text, final)
+    final = rules.adjust(exp, text, final)
     return final.model_copy(
         update={"side_facts": _merge(facts, final.side_facts), "utterance": text}
     )
+
+
+def _consensus(exp: Expectation, ruled: Reading | None, llm: Reading) -> Reading | None:
+    """A yes / no the rules read in a longer reply (`exp.consensus`): the model agreeing keeps
+    the caller's own word; the model reading the opposite makes it a question again. None: the
+    model's reading goes on as usual."""
+    yes_no = (AnswerKind.YES, AnswerKind.NO)
+    if not exp.consensus or ruled is None or ruled.kind not in yes_no:
+        return None
+    if llm.kind == ruled.kind:
+        return ruled.model_copy(update={"notes": [*ruled.notes, "llm_agrees"]})
+    if llm.kind in yes_no:
+        return unclear(ruled, "rule_llm_conflict")
+    return None
+
+
+def _parts(ruled: Reading, other: Reading | None) -> list[Part]:
+    """The rules' parts first; the model adds only the parts the rules did not read."""
+    seen = {p.key for p in ruled.parts}
+    extra = [p for p in (other.parts if other else []) if p.key not in seen]
+    return [*ruled.parts, *extra]
+
+
+def _signals(ruled: Reading, other: Reading) -> list[str]:
+    return [*ruled.signals, *(s for s in other.signals if s not in ruled.signals)]
 
 
 def _merge(a: list[SideFact], b: list[SideFact]) -> list[SideFact]:
@@ -79,12 +117,20 @@ class _ModelSideFact(BaseModel):
     quote: Any = ""
 
 
+class _ModelPart(BaseModel):
+    key: str
+    value: Any = None
+    quote: Any = ""
+    confidence: float = 0.0
+
+
 class _ModelReading(BaseModel):
     kind: AnswerKind
     value: Any = None
     quote: Any = ""
     confidence: float = 0.0  # no confidence given: below any threshold, asked again
     side_facts: list[_ModelSideFact] = Field(default_factory=list)
+    parts: list[_ModelPart] = Field(default_factory=list)
 
 
 def kinds_for(exp: Expectation) -> list[str]:
@@ -97,7 +143,7 @@ def schema_for(exp: Expectation) -> dict[str, Any]:
     value: dict[str, Any] = {"type": ["string", "null"]}
     if exp.choices:
         value = {"enum": [*exp.choices, None]}
-    return {
+    schema: dict[str, Any] = {
         "type": "object",
         "properties": {
             "kind": {"enum": kinds_for(exp)},
@@ -119,6 +165,22 @@ def schema_for(exp: Expectation) -> dict[str, Any]:
         },
         "required": ["kind", "value", "quote", "confidence", "side_facts"],
     }
+    if exp.parts:
+        schema["properties"]["parts"] = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "key": {"enum": exp.parts},
+                    "value": {"type": "string"},
+                    "quote": {"type": "string"},
+                    "confidence": {"type": "number"},
+                },
+                "required": ["key", "value", "quote", "confidence"],
+            },
+        }
+        schema["required"].append("parts")
+    return schema
 
 
 def response_format(exp: Expectation) -> dict[str, Any] | None:
@@ -190,6 +252,16 @@ def _llm_read(exp: Expectation, text: str, model: str | None) -> Reading | None:
             SideFact(key=f.key, value=_text(f.value), quote=_text(f.quote)[:200])
             for f in out.side_facts
             if _text(f.value)
+        ],
+        parts=[
+            Part(
+                key=p.key,
+                value=_text(p.value)[:80],
+                quote=_text(p.quote)[:200],
+                confidence=max(0.0, min(1.0, float(p.confidence))),
+            )
+            for p in out.parts
+            if _text(p.value)
         ],
         utterance=text,
     )

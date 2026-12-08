@@ -28,6 +28,7 @@ ident_code_asks_max: 2              # D-23: asks of the account code the phase s
 ident_retry_after_stale: 2          # D-23: turns in a row the caller gave address parts that led nowhere before the whole address is asked again (once)
 ident_house_again_asks_max: 2      # D-23: asks of a house the registry does not have before the phase says it is not there and moves on
 ident_address_again_asks_max: 2     # D-23: asks of the whole-address-again question when the answer is no address (a yes, a name, „nežinau")
+ident_more_info_max: 2               # D-23: asks per call of „anything else to find the service by?" once the address and the code are spent; new information starts the paths again
 reopen_confirm_max_asks: 2          # unclear answers to the address-change confirm before dropping it
 tts_stall_seconds: 3                # no first audio chunk within this -> abandon the socket, reconnect
 tts_budget_seconds: 10              # total per sentence across reconnects before the sentence is lost

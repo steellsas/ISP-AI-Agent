@@ -1,0 +1,1 @@
+We read back the caller's first name („Ar teisingai išgirdau — jūsų vardas …?"). yes = it is right. no = it is wrong. value = the name they say now. refusal "no_name" = they will not say it. question = they ask us something. other_answer = they say whose the contract is or something else.

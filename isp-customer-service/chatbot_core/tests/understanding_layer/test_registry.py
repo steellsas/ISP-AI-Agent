@@ -41,6 +41,13 @@ def test_the_engines_questions_are_complete():
         "ticket_cancel_confirm",
         "post_registration_readback",
         "post_registration_phone",
+        "ident_confirm",
+        "ident_choice",
+        "ident_part",
+        "ident_code",
+        "ident_again",
+        "ident_city_unserved",
+        "name_confirm",
     }
 
 
