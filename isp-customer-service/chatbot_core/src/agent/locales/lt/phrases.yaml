@@ -204,6 +204,8 @@ identification:
     apartment_again: "Buto {apartment} šiame name neradau. Koks buto numeris — po vieną skaitmenį?"
     no_contract: "Adresu {place} sutarties neradau. Patikrinkime — koks tikslus namo ir buto numeris?"
     address_confirm: "Ar teisingai supratau — {address}?"
+    # The read-back repeated in part, without a yes: the part left out is asked.
+    confirm_missing: "{said} — o {missing}, ar teisingai?"
     address_confirm_2: "Atsiprašau, nesupratau atsakymo. Ar teisingai supratau — {address}? Pasakykite „taip“ arba „ne“."
     repeat_heard: "Išgirdau „{heard}“, bet nesupratau. Pasakykite, prašau, po vieną dalį — pirma gatvę."
     why_address: "Be adreso negaliu rasti jūsų sutarties ir patikrinti ryšio — tik tada galėsiu padėti. {ask}"

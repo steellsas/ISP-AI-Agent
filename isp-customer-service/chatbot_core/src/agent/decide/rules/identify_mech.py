@@ -189,6 +189,91 @@ def _found_words(state: Any) -> str:
     return phrase("identification.phase.found_no_address")
 
 
+# --- the address said back to a read-back or an offer ----------------------------------------
+
+CONFIRM_STEPS = ("address_confirm", "offer", "code_offer")
+_CORE = ("street", "house", "apartment")
+_STREET_KINDS = {"g", "gatve", "pr", "prospektas", "al", "aleja"}
+
+
+def _asked_address(state: Any, step: Step) -> dict[str, str]:
+    """The address a confirming question reads back: the parts held, or the offer's."""
+    if step.kind == "address_confirm":
+        p = state.identity.profile
+        return {k: str(getattr(p, k).value) for k in PARTS if getattr(p, k).value}
+    if step.kind in ("offer", "code_offer"):
+        c = state.identity.phone_candidate or {}
+        return {k: str(c[k]) for k in PARTS if c.get(k)}
+    return {}
+
+
+def _same_part(part: str, a: str, b: str) -> bool:
+    from ...evidence import _fold
+
+    def norm(value: str) -> str:
+        words = _fold(value).replace(".", " ").replace(",", " ").split()
+        if part == "street":
+            words = [w for w in words if w not in _STREET_KINDS]
+        return " ".join(words) if part in ("street", "city") else "".join(words)
+
+    return norm(a) == norm(b)
+
+
+def said_back(state: Any) -> str | None:
+    """How the address the caller said this turn stands to the one the question read back:
+    "same" (every part said matches and street, house and flat are all there; the city may be
+    left out), "part" (every part said matches, some left out), "other" (a part differs) or None
+    (no part said). Registry values against registry values — no words are read here."""
+    asked = (state.identify.asked or {}).get("address") or {}
+    heard = state.turn.address_reading or {}
+    said = {k: str(heard[k]) for k in PARTS if heard.get(k)}
+    if not asked or not said:
+        return None
+    if any(not asked.get(k) or not _same_part(k, v, asked[k]) for k, v in said.items()):
+        return "other"
+    return "same" if all(k in said for k in _CORE if asked.get(k)) else "part"
+
+
+def confirm_by_repeat(state: Any, answer: dict) -> str | None:
+    """The caller's own words repeat the address read back: "commit" (the whole address, or a
+    yes with it), "clarify" (a part of it without a yes: the part left out is asked), "keep"
+    („Ne, Dainų 5-5": a no with the same address — asked again), None (not a repeat). A model's
+    reading never repeats for the caller (`answer["llm"]`)."""
+    if answer.get("llm"):
+        return None
+    said = said_back(state)
+    if said in (None, "other"):
+        return None
+    if answer["kind"] == "no":
+        return "keep"
+    if answer["kind"] != "value":
+        return None
+    if said == "same" or answer.get("yes"):
+        return "commit"
+    asked = (state.identify.asked or {}).get("address") or {}
+    heard = state.turn.address_reading or {}
+    state.identify.missing = {
+        "said": _address_words(asked, [k for k in _CORE if heard.get(k)]),
+        "missing": _address_words(asked, [k for k in _CORE if asked.get(k) and not heard.get(k)]),
+    }
+    return "clarify"
+
+
+def _address_words(address: dict[str, str], parts: list[str]) -> str:
+    words = []
+    for part in parts:
+        value = address.get(part)
+        if not value:
+            continue
+        if part == "apartment":
+            words.append(f"butas {value}")
+        elif part == "house" and "street" not in parts:
+            words.append(f"namas {value}")
+        else:
+            words.append(value)
+    return " ".join(words).replace(" butas", ", butas")
+
+
 def _declined_step(state: Any) -> Step:
     """The caller said the service does not fail at the address their account code holds:
     where does it fail?"""
@@ -444,6 +529,10 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         idf.address_spent = True
     no_house = step.vars.pop("no_house", None)
     words = _words(step, n)
+    if step.kind == "address_confirm" and state.identify.missing:
+        # „Dainų 5" to „Dainų g. 5, butas 5": the part left out is asked, not the whole again.
+        words = phrase("identification.phase.confirm_missing", **state.identify.missing)
+    state.identify.missing = {}
     if no_house:
         words = phrase("identification.phase.house_none", ask=words, **no_house)
     if answer["kind"] == "refusal":
@@ -473,6 +562,8 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         "held": list(_snapshot(state)) if step.kind == "address_again" else None,
         # An offer is asked again with its own words when its answer was unclear.
         "vars": dict(step.vars) if step.kind in ("offer", "code_offer") else None,
+        # What a confirming question reads back: a repeat of it is a yes.
+        "address": _asked_address(state, step) if step.kind in CONFIRM_STEPS else None,
     }
     p = state.identity.profile
     idf.echoed = [part for part in step.echo if getattr(p, part).value]

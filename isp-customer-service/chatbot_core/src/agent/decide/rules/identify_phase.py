@@ -32,6 +32,7 @@ from ..plan import TurnPlan
 from .identify_mech import (
     _CODE_STEPS,
     _PART_STEPS,
+    CONFIRM_STEPS,
     _accept_offer,
     _address_heard,
     _address_in_turn,
@@ -57,6 +58,7 @@ from .identify_mech import (
     _stale_end,
     _take_spelling,
     _undouble_house,
+    confirm_by_repeat,
     give_up,
     nothing_found,
 )
@@ -93,6 +95,9 @@ def _name_in_passing(state: Any, rt: Any) -> None:
     from ..dispatch import read_now
 
     reading = read_now(state, rt, "ident_part", s.turn.user_input, rules_only=True)
+    # Read only for the name: when the phase takes this same turn (the problem gate's commit)
+    # it reads the turn itself, with the model if the rules are not sure.
+    state.turn.reading["consumed"] = True
     name = reading.part("name")
     if name:
         notes.add(state, "name", name, reading.utterance)
@@ -113,12 +118,16 @@ def _phase_turn(state: Any) -> bool:
 # --- the answer as the phase reads it ----------------------------------------------------------
 
 
-def _answer(reading: Reading) -> dict[str, Any]:
+def _answer(reading: Reading, step: str | None = None) -> dict[str, Any]:
     """The reading in the phase's own terms: farewell, refusal, question, yes, no, value or
     none, with `llm` when only the model read it."""
     has_value = any(p.key in ADDRESS for p in reading.parts)
     llm = reading.source == "llm"
     kind = reading.kind
+    if llm and kind == _K.VALUE and step in CONFIRM_STEPS:
+        # An address only the model read, to a read-back or an offer, neither confirms nor
+        # turns it down (D-23): its parts are heard and checked, the question asked again.
+        return {"kind": "none", "llm": True}
     if kind == _K.FAREWELL:
         return {"kind": "farewell"}
     if kind == _K.REFUSAL and reading.value == "no_code":
@@ -170,21 +179,35 @@ def _take_parts(state: Any, rt: Any, reading: Reading) -> None:
     if reading.source != "llm":
         return
     took = []
+    # At a read-back or an offer a part the registry found is not confirmed yet: a different
+    # one the model heard replaces it as heard, so the registry checks it and it is read back.
+    confirming = (state.identify.asked or {}).get("step") in CONFIRM_STEPS
+    replaced: list[str] = []
     for part in ADDRESS:
         value = reading.part(part)
         if not value or heard.get(part):
             continue
         slot = getattr(p, part)
-        if slot.value and slot.value != value and slot.status != SlotStatus.HEARD:
-            # A part the registry found or the caller confirmed is never replaced by a model
-            # reading — only the caller's own correction (read by the rules) does that.
+        kept = slot.status == SlotStatus.CONFIRMED or not confirming
+        if slot.value and slot.value != value and slot.status != SlotStatus.HEARD and kept:
+            # A part the caller confirmed (or the registry found, away from a read-back) is
+            # never replaced by a model reading — only the caller's own correction does that.
             rt.tracer.emit("identify", action="llm_part_ignored", part=part, value=value)
             continue
         if slot.value != value:
             setattr(p, part, Slot())
             getattr(p, part).propose(value, 0.5, SlotStatus.HEARD)
+            replaced.append(part)
         heard[part] = value
         took.append(part)
+    if confirming and replaced:
+        # Another street or house at a read-back: what was held below it belonged to the old
+        # one (a flat of house 5 is no flat of house 7) unless the model heard it too.
+        lowest = min(ADDRESS.index(part) for part in replaced)
+        for part in ADDRESS[lowest + 1 :]:
+            slot = getattr(p, part)
+            if part not in took and slot.value and slot.status != SlotStatus.CONFIRMED:
+                setattr(p, part, Slot())
     state.turn.address_reading = heard
     if took:
         rt.tracer.emit("identify", action="llm_read", kind=reading.kind.value, parts=took)
@@ -202,7 +225,7 @@ def _turn(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
     _take_parts(state, rt, reading)
     if not idf.active:
         _enter(state, rt, text)
-    answer = _answer(reading)
+    answer = _answer(reading, (idf.asked or {}).get("step"))
     if reading.kind == _K.QUESTION and (idf.asked or {}).get("step") in (
         "address_confirm",
         "note_confirm",
@@ -328,9 +351,14 @@ def _read_reply(state: Any, rt: Any, reading: Reading, answer: dict) -> bool:
                 slot.propose(slot.value, 1.0, SlotStatus.CONFIRMED)
                 notes.settle(state, "address", "confirmed", part)
     idf.echoed = []
+    repeat = confirm_by_repeat(state, answer) if step in CONFIRM_STEPS else None
     if step == "address_confirm":
-        if yes and kind != "value":
+        # „Dainų gatvė 5 butas 5" or „Taip, Dainų 5" to the read-back confirms it; „Dainų 5"
+        # alone asks the flat; „Ne, Dainų 5-5" asks again.
+        if repeat == "commit" or (yes and kind != "value"):
             return _commit(state, rt)
+        if repeat in ("clarify", "keep"):
+            return False
         if kind in ("no", "value"):
             from .identification import forget_heard_numbers
 
@@ -361,8 +389,10 @@ def _read_reply(state: Any, rt: Any, reading: Reading, answer: dict) -> bool:
             _apply_said(state)
         return False
     if step in ("offer", "code_offer") or (_offer_pending(state) and reading.has("this_address")):
-        if yes and kind != "value" and _offer_pending(state):
+        if (repeat == "commit" or (yes and kind != "value")) and _offer_pending(state):
             return _accept_offer(state, rt)
+        if repeat in ("clarify", "keep"):
+            return False  # the offer's own address, said in part or with a no: it stands
         if kind in ("no", "value"):
             if step == "code_offer":
                 idf.code_declined = True

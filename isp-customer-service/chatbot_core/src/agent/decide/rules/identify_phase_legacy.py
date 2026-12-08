@@ -30,6 +30,7 @@ from ..plan import TurnPlan
 from .identify_mech import (
     _CODE_STEPS,
     _PART_STEPS,
+    CONFIRM_STEPS,
     _accept_offer,
     _address_heard,
     _address_in_turn,
@@ -55,6 +56,7 @@ from .identify_mech import (
     _stale_end,
     _take_spelling,
     _undouble_house,
+    confirm_by_repeat,
     give_up,
     nothing_found,
 )
@@ -252,7 +254,7 @@ def _llm_reading(state: Any, rt: Any, text: str) -> dict[str, Any] | None:
     # The reader's yes confirms nothing: a commit, the offer or a choice takes the caller's own
     # yes, read by the rules. Its yes alone asks the same step again.
     if took:
-        return {"kind": "value", "yes": False}
+        return {"kind": "value", "yes": False, "llm": True}
     if read["answer"] == "yes":
         rt.tracer.emit("identify", action="llm_yes_ignored")
         return {"kind": "none", "llm": "yes"}
@@ -290,9 +292,14 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
                 slot.propose(slot.value, 1.0, SlotStatus.CONFIRMED)
                 notes.settle(state, "address", "confirmed", part)
     idf.echoed = []
+    repeat = confirm_by_repeat(state, answer) if step in CONFIRM_STEPS else None
     if step == "address_confirm":
-        if yes and kind != "value":
+        # „Dainų gatvė 5 butas 5" or „Taip, Dainų 5" to the read-back confirms it; „Dainų 5"
+        # alone asks the flat; „Ne, Dainų 5-5" asks again.
+        if repeat == "commit" or (yes and kind != "value"):
             return _commit(state, rt)
+        if repeat in ("clarify", "keep"):
+            return False
         if kind in ("no", "value"):
             from .identification import forget_heard_numbers
 
@@ -323,8 +330,10 @@ def _read_reply(state: Any, rt: Any, text: str, answer: dict) -> bool:
             _apply_said(state)
         return False
     if step in ("offer", "code_offer") or (_offer_pending(state) and _names_this_address(text)):
-        if yes and kind != "value" and _offer_pending(state):
+        if (repeat == "commit" or (yes and kind != "value")) and _offer_pending(state):
             return _accept_offer(state, rt)
+        if repeat in ("clarify", "keep"):
+            return False  # the offer's own address, said in part or with a no: it stands
         if kind in ("no", "value"):
             if step == "code_offer":
                 idf.code_declined = True

@@ -423,7 +423,15 @@ def test_every_answer_read_by_the_rules(call, question, said, read, rule, commit
 MODEL = [
     ("ident_confirm", "yes", "identify.address_confirm", False, False, "identify.address_confirm"),
     ("ident_confirm", "no", "identify.address_confirm", False, False, "identify.address_confirm"),
-    ("ident_confirm", "value", "identify.ask_apartment", False, False, "identify.ask_apartment"),
+    # An address only the model read neither confirms nor corrects the read-back (D-23).
+    (
+        "ident_confirm",
+        "value",
+        "identify.address_confirm",
+        False,
+        False,
+        "identify.address_confirm",
+    ),
     (
         "ident_confirm",
         "question",
