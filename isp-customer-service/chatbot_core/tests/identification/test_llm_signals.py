@@ -11,13 +11,14 @@ import os
 import pytest
 from agent.contract.locale import phrase
 from agent.slots import SlotStatus
+from agent.understanding import layer_on
 
 FUNCTION = "Identifikacija: LLM signalai"
 
 # The legacy reader (`understand_identity`). Under the understanding layer the one reader reads
 # identification; its signals are covered in tests/understanding_layer/test_ident_matrix.py.
 pytestmark = pytest.mark.skipif(
-    os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+    layer_on(),
     reason="legacy identification reader; the layer is covered in test_ident_matrix",
 )
 

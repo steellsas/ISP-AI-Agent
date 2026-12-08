@@ -11,13 +11,14 @@ import os
 
 import pytest
 from agent.contract.locale import phrase
+from agent.understanding import layer_on
 
 FUNCTION = "Identifikacijos fazė"
 
 UNKNOWN = "+37000000000"  # a number no customer has: no phone candidate, a callback is possible
 
 _LEGACY_READER = pytest.mark.skipif(
-    os.getenv("UNDERSTANDING", "").strip().lower() == "layer",
+    layer_on(),
     reason="legacy identification reader; the layer is covered in test_ident_matrix",
 )
 

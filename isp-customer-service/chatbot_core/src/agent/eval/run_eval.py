@@ -521,7 +521,7 @@ def main() -> int:
         "--understanding",
         choices=["legacy", "layer"],
         default=None,
-        help="how the ticket contacts are read (D-29); default: UNDERSTANDING from the environment",
+        help="how the callers' answers are read (D-29); default: UNDERSTANDING from the environment, else layer",
     )
     args = ap.parse_args()
     # Lithuanian scenario text must print on a Windows console / pipe (cp1252).

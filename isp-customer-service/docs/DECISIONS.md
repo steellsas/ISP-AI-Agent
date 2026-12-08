@@ -486,3 +486,9 @@ planning.*
   confirming question (D-23 symmetry). `identify_phase.py`, `identify_mech.py` and
   `name_confirm.py` read no text (inventory 0); the legacy path is `identify_phase_legacy.py` and
   `name_confirm_legacy.py`, unchanged in reading, until N4. One flag covers both moved areas.
+- **Status (T22, 2026-12-08).** `layer` is the default: an unset or unknown `UNDERSTANDING` reads
+  through the layer; `legacy` stays selectable (env, config page) as the way back until N4, when it
+  is deleted. `ticket_cancel_confirm` reads with the model too (it replaces the turn's perception
+  call; a no or a cancel only the model heard asks once more). `post_registration_phone` stays
+  rules-only: it does not replace perception, so a model call would add one per closing turn, and
+  a number the rules miss (under six digits) could never be grounded.

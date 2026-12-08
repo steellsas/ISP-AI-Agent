@@ -192,6 +192,8 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
             patch("agent.perceive.understand.understand", return_value=None) as llm,
+            # The layer (default): the hours question's own reader replaces the turn's call.
+            patch("agent.understanding.reader._llm_read", return_value=None) as reader,
         ):
             _read(state, rt, said)
-        assert llm.call_count == calls
+        assert llm.call_count + reader.call_count == calls

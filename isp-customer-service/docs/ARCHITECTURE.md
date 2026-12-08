@@ -481,7 +481,7 @@ A `same_number` reading from the LLM takes the caller ID only when the caller's 
 asked again. An LLM `refusal` of the registration only asks for confirmation; cancelling takes the
 caller's own words.
 
-**The understanding layer (D-29, `UNDERSTANDING=layer`; default `legacy`).** An engine question
+**The understanding layer (D-29, `UNDERSTANDING=layer`, the default since T22; `legacy` selectable until N4).** An engine question
 declares an `Expectation` (what it waits for, the refusals it tells apart, the kinds that would
 open a one-way door here, what the caller may say out of turn); the layer returns a `Reading`
 (`AnswerKind`, value, quote, source, confidence, side facts). The engine acts on it through the
@@ -503,7 +503,12 @@ Moved so far (T20): the ticket contacts — `ticket_phone`, `ticket_hours`, `pho
 `post_registration_phone` (`decide/rules/ticket_amend.py`). On a contact turn the reading
 **replaces** the merged perception call: the side facts come back as the turn's facts, and a
 finding among them reopens the fix (`case_rule.reopen_on_facts`) before the handler runs. The
-legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4.
+legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4. Since T22
+`ticket_cancel_confirm` reads with the model like the other contact questions (a no, a refusal or
+a cancel only the model heard is never acted on: the question is asked once more, then the
+registration resumes). `post_registration_phone` stays rules-only: it does not replace the
+perception call, so a model call would be one more per closing turn, and a number the rules miss
+has fewer than six digits, which the model's reading could never ground.
 
 Moved in T21: identification. Its questions are families, the step is the expectation's context:
 `ident_confirm` (address_confirm, note_confirm, offer, code_offer), `ident_choice` (a locality or
@@ -518,6 +523,10 @@ shared with the legacy `identify_phase_legacy.py`: the registry resolve, the car
 the commit, give-up). The identification questions do not replace perception and are read when
 the phase takes the turn (`lazy`, `dispatch.read_now`), with the one reader call only when the
 rules were not sure; `understand_identity` and `ident_reader.md` run on the legacy path only.
+A sound-only yes with a hesitation („Mhm nu", `perceive/detectors.is_hesitant_yes`) confirms
+nothing on either path: the address, the name and the number read-back are asked again; a bare
+„Mhm" and „Nu taip" stay a yes. A reply about the fault („Lemputės dega",
+`perceive/caller.reports_the_case`) is no new name at the name read-back.
 At start
 (`contract/loader._check_questions`) every question must have a handler for every kind, or the
 service does not start.
@@ -863,5 +872,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 222 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21), 87 of them in the legacy files. Two paths for the ticket contacts and identification until N4: `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
+| `decide/` still reads caller text: 222 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21), 87 of them in the legacy files. Two paths for the ticket contacts and identification until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

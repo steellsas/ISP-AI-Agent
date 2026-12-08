@@ -582,7 +582,7 @@
       "utterance": "Nieko daugiau",
       "context": {},
       "expect": {
-        "kind": "other_answer"
+        "kind": "farewell"
       }
     },
     {
@@ -1489,6 +1489,184 @@
         "kind": "question"
       },
       "known_gap": "is_real_question does not hear „O ar … kainuos?“ as a question; other_answer lets the name stand the same way"
+    },
+    {
+      "id": "T01",
+      "question_id": "ident_confirm",
+      "utterance": "Mhm nu",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T02",
+      "question_id": "ident_confirm",
+      "utterance": "Aha, hm",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T03",
+      "question_id": "ident_confirm",
+      "utterance": "Mhm",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T04",
+      "question_id": "ident_confirm",
+      "utterance": "Nu taip",
+      "context": {
+        "step": "address_confirm",
+        "anchor": "Ar teisingai supratau — Dainų g. 5, Šiauliai?",
+        "held": {
+          "city": "Šiauliai",
+          "street": "Dainų g.",
+          "house": "5"
+        }
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T05",
+      "question_id": "name_confirm",
+      "utterance": "Lemputės dega",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T06",
+      "question_id": "name_confirm",
+      "utterance": "Internetas neveikia",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T07",
+      "question_id": "name_confirm",
+      "utterance": "Mhm nu",
+      "context": {
+        "name": "Tomas",
+        "anchor": "Ar teisingai išgirdau — jūsų vardas Tomas?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T08",
+      "question_id": "phone_readback",
+      "utterance": "Mhm nu",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T09",
+      "question_id": "phone_readback",
+      "utterance": "Ar jūs mane gerai girdite",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T10",
+      "question_id": "post_registration_readback",
+      "utterance": "mhm nu",
+      "context": {
+        "pending": "868321007"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T11",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Gerai, tegul meistras atvažiuoja",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "register"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T12",
+      "question_id": "ticket_cancel_confirm",
+      "utterance": "Nu nežinau, gal ir nebereikia jau",
+      "context": {},
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T22"
+    },
+    {
+      "id": "T13",
+      "question_id": "post_registration_phone",
+      "utterance": "Ar meistras atvažiuos rytoj",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T22"
     }
   ]
 }
