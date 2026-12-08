@@ -1,6 +1,6 @@
 # T19 — Vienas identifikacijos kelias (U3+U4)
 
-**Būsena:** peržiūra · **Šaka:** `refactor/identify-one-path` · **ROADMAP:** Stage 2 (E5a: U3, U4)
+**Būsena:** retro · **Šaka:** `refactor/identify-one-path` · **ROADMAP:** Stage 2 (E5a: U3, U4)
 **Priklauso nuo:** T18 (sujungta #180) · lygiagrečiai su T20
 
 ## Tikslas
@@ -116,3 +116,6 @@ adreso patvirtinimas) ir vėliava `PHASE_OWNED` ištrinti (apie −2 100 eiluči
 veda ėjimus iki fazės, vartų patvirtinimas ir adreso keitimas tą patį ėjimą atiduoda fazei (vienas
 patvirtinimas). Suite žalias, ruff švarus. Keturios fazės spragos – strict xfail (ROADMAP E5a).
 Eval dar neleistas – kartu su T20 ir T21.
+
+PR #184 sujungtas į `develop` (`f6f5b87`) po T20; konfliktai su T20 vėliava `UNDERSTANDING` išspręsti
+merge commit'u (`ae77499`), suite 3218 passed. Eval `I*`/`S*` lieka – kartu su T21. Pamokos – `docs/lessons.md`.
