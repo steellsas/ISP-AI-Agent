@@ -1,6 +1,6 @@
 # T20 — Supratimo sluoksnis: pagrindas ir bilieto kontaktai
 
-**Būsena:** vykdoma · **Šaka:** `feat/understanding-layer-core` · **ROADMAP:** Stage 2 (E5, E6)
+**Būsena:** peržiūra · **Šaka:** `feat/understanding-layer-core` · **ROADMAP:** Stage 2 (E5, E6)
 **Priklauso nuo:** — (identifikacijos neliečia; T19 gali eiti lygiagrečiai)
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md` (A dalis; priedo T20 tekstas, padalintas: identifikacija → T21)
 
@@ -28,16 +28,16 @@ Kalbos supratimas iškeliamas iš variklio į `agent/understanding/`. Variklis g
 **Nedaroma:** identifikacija (T21); head / closing (išskyrus read-back) / dialog / reply / Case žingsniai (N2, N3); lemos ir CI siena (N4); vietinis modelis (produkcija); `speak` keitimas; grafo struktūra.
 
 ## Atlikta, kai
-- [ ] D-29 įrašytas, suderintas su Andriumi; reader promptas suderintas ir įrašytas `PROMPTAI.md`
-- [ ] startup patikra: trūkstamas handleris → klaida (testas)
-- [ ] `ticket.py` ir closing read-back kelyje teksto vietų = 0 (skriptas)
-- [ ] testai per `stage.plan` kiekvienai `AnswerKind` + sekantis ėjimas 4 bilieto klausimams
-- [ ] E6 (1), (2), (4) testai praeina; E6 (3) eval tikrina DB
-- [ ] pilnas test suite žalias; pakeisti lūkesčiai pagrįsti „Sprendimai eigoje“
+- [x] D-29 įrašytas, suderintas su Andriumi; reader promptas suderintas ir įrašytas `PROMPTAI.md`
+- [x] startup patikra: trūkstamas handleris → klaida (testas)
+- [x] `ticket.py` ir closing read-back kelyje teksto vietų = 0 (skriptas)
+- [x] testai per `stage.plan` kiekvienai `AnswerKind` + sekantis ėjimas 4 bilieto klausimams
+- [x] E6 (1), (2), (4) testai praeina; E6 (3) eval tikrina DB
+- [x] pilnas test suite žalias; pakeisti lūkesčiai pagrįsti „Sprendimai eigoje“
 - [ ] auksinis rinkinys: layer ≥ legacy kiekvienai `AnswerKind`
 - [ ] LLM kvietimų skaičius ir latencija bilieto ėjimuose: prieš / po
 - [ ] eval bilieto scenarijai `--understanding layer --runs 3` (Andrius, iš pagrindinio checkout'o) ne blogiau nei legacy
-- [ ] ruff švarus; ARCHITECTURE §6, §8, §12, §14, STATUS ir ROADMAP atnaujinti
+- [x] ruff švarus; ARCHITECTURE §6, §8, §12, §14, STATUS ir ROADMAP atnaujinti
 
 ## Pastabos sesijai
 - Jei planuojant matosi per didelė – siūlyk skaidyti ir lauk sprendimo.
