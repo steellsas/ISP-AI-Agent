@@ -1392,7 +1392,6 @@
     {
       "id": "I9_ginkunai_narrowing",
       "phone": "+37000000000",
-      "phase_owned": "identify",
       "desc": "T09 (D-23): gatvė neatpažinta -> vietovė pirma (Šiaulių r. -> kaimas Ginkūnai), tada gatvė ieškoma tik toje vietovėje ir pasiūloma („Žeimių g.?“) -> namas -> butas -> patvirtinimas.",
       "turns": [
         "Laba diena, neveikia internetas",
@@ -1423,7 +1422,6 @@
     {
       "id": "I10_address_in_first_sentence",
       "phone": "+37000000000",
-      "phase_owned": "identify",
       "desc": "T09 (#105–#107, gyvas 2026-11-30): adresas pasakytas pirmu sakiniu -> variklis jį patvirtina („Minėjote …“), namas, butas, patvirtinimas variklio žodžiais; vardas paimtas iš bet kurio ėjimo; jokių lempučių prieš identifikaciją.",
       "turns": [
         "Ne iki internetos Dainų gatvė.",

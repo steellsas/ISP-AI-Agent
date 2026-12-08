@@ -1,6 +1,6 @@
-# Gyvi skambučiai: identifikacija su fazės vėliava (T14, T15, T17)
+# Gyvi skambučiai: identifikacijos fazė (T14, T15, T17, T19)
 
-Identifikacijos fazė (`PHASE_OWNED=identify`, D-23) padengta testais (fazės, kodo ir miesto,
+Identifikacijos fazė (D-23; nuo T19 vienintelis kelias, vėliavos nebėra) padengta testais (fazės, kodo ir miesto,
 „dar kartą“ – ~90 testų), bet balsu nepatikrinta. Testai nemato to, ką mato gyvas skambutis:
 - kaip ASR užrašo gatves, raides ir skaičius;
 - žmogišką kalbą (pauzes, „ėė“, savitaisą sakinio viduryje);
@@ -18,9 +18,7 @@ sprendžiame po to.
 ## Prieš skambinant
 1. Serveris: `uv run uvicorn --app-dir chatbot_core src.app.main:app --port 8080`. Voice botas pagal
    [BALSO_TESTAVIMAS.md](BALSO_TESTAVIMAS.md).
-2. Config puslapyje **`PHASE_OWNED` = `identify`**. Jei procesas paleistas su env `PHASE_OWNED`, jis
-   laimi (env > puslapis > off). Pirmame skambutyje patikrink trace `session_start` →
-   `versions.flags.phase_owned = identify`. Jei rodo `off`, sustok: testuojamas ne tas kelias.
+2. Pasirinkimo nėra: identifikaciją visada veda fazė.
 3. ♻ **DB** dashboard'e prieš seriją (tiketai, kontaktų įrašai, skolos iš naujo).
 4. Numeris – demo puslapio skambintojo lauke. „unknown“ reiškia palikti nežinomą.
 5. Po skambučio įrašyk ID iš Archyvo, ✓/✗ ir pastabą. ✗ atveju naujas įrašas
@@ -77,7 +75,6 @@ sprendžiame po to.
 **Eiliškumas:** ID-1 → ID-2 → ID-6 → ID-7 → ID-9 → ID-4 → ID-3 → kiti.
 **Jei laiko mažai:** ID-1, ID-2, ID-6, ID-7 ir ID-9 – būtini. Juose yra T14 ir T17 keliai ir
 telefono pasiūlymas.
-**Palyginimui (M3):** ID-1, ID-2 ir ID-6 pakartok su `PHASE_OWNED` = off ir užrašyk skirtumus.
 
 ---
 

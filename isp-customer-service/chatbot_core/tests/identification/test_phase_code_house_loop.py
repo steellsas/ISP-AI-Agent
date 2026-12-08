@@ -1,4 +1,4 @@
-"""Identifikacijos fazė: abonento kodas balsu ir namo klausimo ratas (D-23, `PHASE_OWNED=identify`).
+"""Identifikacijos fazė: abonento kodas balsu ir namo klausimo ratas (D-23).
 
 Live calls ID-6 and ID-7 failed with the flag on. Speech writes the code „A, B, 1, 0, 1, 0,
 3." — it was not read, and „1, 0" became house 10; „Aš diktuoju abonento kodą" to the house
@@ -32,11 +32,6 @@ CODE_GO_2 = phrase("identification.phase.code_go_2")
 
 def _none(house, ask):
     return phrase("identification.phase.house_none", house=house, street="Žemaitės g.", ask=ask)
-
-
-@pytest.fixture(autouse=True)
-def _phase_owned(monkeypatch):
-    monkeypatch.setenv("PHASE_OWNED", "identify")
 
 
 def _at_house(call, phone=UNKNOWN):
@@ -426,9 +421,9 @@ CODES = [
 
 @pytest.mark.parametrize(("said", "code"), CODES)
 def test_the_code_is_read(said, code):
-    from agent.decide.rules.identification import _extract_account_code
+    from agent.decide.rules.identification import _read_account_code
 
-    assert _extract_account_code(said) == code
+    assert _read_account_code(said)[0] == code
 
 
 HOUSES = [

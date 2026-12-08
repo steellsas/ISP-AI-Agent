@@ -1,4 +1,4 @@
-"""The identify phase that owns its goal (D-23, `PHASE_OWNED=identify`).
+"""The identify phase that owns its goal (D-23).
 
 Until the customer is found and confirmed, every caller turn is this phase's: it reads the
 answer to its own question, writes what was heard into the notes, asks the registry with
@@ -19,7 +19,7 @@ from typing import Any
 
 from ...contract import limits
 from ...contract.locale import lang, phrase, phrase_or, vocab
-from ...identify import card, notes, phase_owned
+from ...identify import card, notes
 from ...identify.card import PARTS, Step
 from ...slots import Slot, SlotStatus
 from ..plan import Action, Say, TurnPlan
@@ -35,7 +35,7 @@ _RANK = {
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """This turn's identify step, or None when the phase does not hold the call."""
     s = state
-    if not phase_owned("identify") or s.identity.customer_id or s.closing.case_closed:
+    if s.identity.customer_id or s.closing.case_closed:
         return None
     text = s.turn.user_input
     if not text or s.turn.head_owner or s.ticket.stage:
@@ -130,7 +130,6 @@ def _enter(state: Any, rt: Any, text: str) -> None:
         if value:
             notes.add(state, "address", str(value), text, part=part)
     idf.active = True
-    state.intake.anamnesis_asked = True  # the old ladder's "address phase is live" marker
     _capture_anamnesis(state, rt, text)
     rt.tracer.emit("identify", action="enter", notes=len(notes.heard(state, "address")))
 

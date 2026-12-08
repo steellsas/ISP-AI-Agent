@@ -14,16 +14,13 @@ from typing import Any
 from ...closing import close_call
 from ...contract import limits
 from ...contract.locale import vocab, vocab_set
-from ...dialog_utils import last_agent_question
 from ...execute.ticket import request_ticket
 from ...perceive.detectors import detect_farewell, detect_ticket_consent
 from ...perceive.slots import (
     mentions_other_street,
     prefill_slots_from_text,
-    short_address_part,
 )
-from ...trace import trace_note
-from .identification import engine_resolve_from_slots, reopen_identification
+from .identification import reopen_identification
 from .ticket import caller_owed
 from .ticket_legacy import ticket_capture
 
@@ -137,7 +134,8 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
 
 
 def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
-    """The answer to the address-change confirm question (§5 row 5). True when it owns the rest of the turn head."""
+    """The answer to the address-change confirm question (§5 row 3.4). True when it owns the
+    rest of the turn head; a yes reopens identification and leaves the turn to the phase."""
     s = state
     # A-2 (live 2026-09-07: "Taip taip dėl KITO adreso" was consumed by the
     # walker, and a later side-topic turn burned the question): the SAFETY
@@ -158,26 +156,15 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
             _q_clear(state, rt, "reopen_confirm")
             rt.tracer.emit("decision", intent="reopen_confirm", action="confirmed")
             reopen_identification(state, rt, pending)
-            # P1 (live 2026-09-07): the pending phrase often already yielded a
-            # good address (conf 1.0) — the answer's STT garble ("Tildziai
-            # 660-3") must not stomp it; the answer is read only when the
-            # address is still missing.
+            # The pending phrase often already yielded a good address — the answer's STT
+            # garble ("Tildziai 660-3") must not stomp it; the answer is read only when
+            # the address is still missing.
             p = s.identity.profile
             if _looks_like_address(user_input) and not (p.street.value and p.house.value):
                 prefill_slots_from_text(state, rt, user_input)  # the answer names it
-            # A-2R (live 2026-09-07): the new address was usually ALREADY
-            # heard (in the pending phrase "mano adresas Tilžės 60") —
-            # identification continues RIGHT NOW: the engine tries resolve;
-            # success = new customer, failure leaves the diagnosis note
-            # (e.g. "which apartment?"), and the next question belongs to
-            # identification, not the old analysis.
-            if p.street.value and p.house.value:
-                # The new address was already heard: it is checked back before it
-                # identifies anyone (F-6).
-                from .identification import ask_heard_address
-
-                ask_heard_address(state, rt)
-            return True
+            # The identify phase (next policy row) takes this very turn: it checks the new
+            # address with the registry and asks its one confirmation or the missing part.
+            return False
         state.dialog.resume_hold_due = True  # the answer belongs to THIS question, not the walker
         if verdict == "no":
             state.identity.reopen_confirm_utterance = None
@@ -485,210 +472,6 @@ def caller_intro(state: Any, rt: Any, user_input: str) -> bool:
     return False
 
 
-def unidentified_address(state: Any, rt: Any, user_input: str) -> bool:
-    """The reply to the address offer / a dictated address commits the identity (§5 row 9). True when it owns the rest of the turn head."""
-    s = state
-    if not s.identity.customer_id:
-        from .identification import ask_heard_address, heard_confirm_open
-
-        q = (last_agent_question(state) or "").lower()
-        heard_open = heard_confirm_open(state)
-        if heard_open or any(m in q for m in vocab("address_offer_question")):
-            from ...perceive.detectors import detect_address_confirm
-
-            verdict = detect_address_confirm(user_input)
-            if heard_open and _heard_confirm_answer(state, rt, verdict):
-                return True
-            if (
-                verdict == "yes"
-                and s.identity.phone_candidate
-                and s.identity.phone_candidate.get("street")
-            ):
-                # Clean YES to the phone-address OFFER: the ENGINE commits the
-                # identity from the candidate parts right now (the model's own
-                # resolve-then-narrate path kept relapsing into confirm rounds
-                # and skipping the caller question — observed live). The scripted
-                # ladder reply asks WHO is calling next.
-                c = s.identity.phone_candidate
-                p = s.identity.profile
-                from ...slots import SlotStatus
-
-                p.street.propose(c["street"], 1.0, SlotStatus.HEARD)
-                p.house.propose(str(c.get("house") or ""), 1.0, SlotStatus.HEARD)
-                if c.get("apartment"):
-                    p.apartment.propose(str(c["apartment"]), 1.0, SlotStatus.HEARD)
-                if c.get("city"):
-                    p.city.propose(str(c["city"]), 1.0, SlotStatus.HEARD)
-                if engine_resolve_from_slots(state, rt):
-                    # An explicit yes to "Ar skambinate dėl…" — the address is confirmed.
-                    state.identity.address_confirmed = True
-                    rt.tracer.emit("decision", intent="address_confirm", action="offer_confirmed")
-                    state.identity.just_identified = True
-                    from ...identification import ask_caller
-
-                    if ask_caller() and not s.identity.caller_name:
-                        state.identity.result_pending = True
-                return True
-            if verdict == "yes":
-                # A-2R-b (2026-09-07): a "taip" to an address confirm WITHOUT
-                # a phone candidate (e.g. after reopen, address heard in the
-                # slots) — the engine commits from the slots; a block of
-                # flats leaves the apartment note.
-                p_y = s.identity.profile
-                if p_y.street.value and p_y.house.value:
-                    rt.tracer.emit("decision", intent="address_confirm", action="heard_confirmed")
-                    if engine_resolve_from_slots(state, rt):
-                        state.identity.address_confirmed = True
-                        state.identity.just_identified = True
-                        from ...identification import ask_caller
-
-                        if ask_caller() and not s.identity.caller_name:
-                            state.identity.result_pending = True
-                    return True
-            if verdict != "yes":
-                # Direct accept (arc v3.1): the caller DICTATED a full other address
-                # in this very turn (NLU heard street+house clearly) — the ENGINE
-                # resolves + diagnoses it RIGHT NOW (asking the model to call the
-                # tool proved unreliable: it narrated "patikrinsiu" without acting,
-                # then relapsed into a redundant confirm round). The reply then
-                # echoes the address and continues per the identification ladder.
-                p = state.identity.profile
-                # Street/city inherit from the OFFERED address when the correction
-                # names only the house/flat ("Ne, dėl 60 buto 3" — same street;
-                # observed live: the engine path did not fire without this).
-                if not p.street.value and p.house.value and s.identity.phone_candidate:
-                    from ...slots import SlotStatus
-
-                    if s.identity.phone_candidate.get("street"):
-                        p.street.propose(
-                            s.identity.phone_candidate["street"], 0.9, SlotStatus.HEARD
-                        )
-                    if not p.city.value and s.identity.phone_candidate.get("city"):
-                        p.city.propose(
-                            str(s.identity.phone_candidate["city"]), 0.9, SlotStatus.HEARD
-                        )
-                if p.street.value and p.house.value:
-                    if not ask_heard_address(state, rt):
-                        state.turn.address_confirm_note = (
-                            "- KLIENTAS PASAKĖ KITĄ ADRESĄ, bet jo patikrinti "
-                            "nepavyko (žr. HEARD ADDRESS) — patikslink trūkstamą "
-                            "dalį arba paprašyk pakartoti."
-                        )
-                elif verdict is None and s.identity.phone_candidate and not heard_open:
-                    # Neither yes nor no, and no other address heard („Tad svarbiausiai",
-                    # „Šįryt dingo, po audros"): the question was yes/no, so it is asked AGAIN
-                    # as yes/no. An open „dėl kokio adreso?" made the caller dictate an
-                    # address we already had (live 2026-10-07; wave 10, V7).
-                    asked = last_agent_question(state) or ""
-                    state.turn.address_confirm_note = (
-                        "- ATSAKYMAS NEAIŠKUS: klientas nei patvirtino, nei paneigė pasiūlyto "
-                        "adreso. Trumpai atsiliepk į tai, ką pasakė, ir PAKARTOK TĄ PATĮ "
-                        f"taip/ne klausimą su tuo pačiu adresu: „{asked}“. NEklausk "
-                        "„dėl kokio adreso skambinate?“."
-                    )
-                    trace_note(
-                        rt.tracer,
-                        state,
-                        "address_confirm",
-                        "offer answer unclear; re-ask the same yes/no",
-                        level="warn",
-                    )
-                elif verdict == "no" and s.identity.phone_candidate and not heard_open:
-                    # „Ne." / „Ne dėl šio adreso" and no other address in it: the engine asks
-                    # which one (live 2026-11-23: the same address was offered again).
-                    state.turn.address_offer_declined = True
-                    rt.tracer.emit("decision", intent="address_confirm", action="declined")
-                else:
-                    state.turn.address_confirm_note = (
-                        "- ADRESAS NEPATVIRTINTAS: kliento atsakymas AIŠKIAI "
-                        "nepatvirtino pasiūlyto adreso (girdisi neigimas ar "
-                        "neaiškumas). NEpatvirtink pasiūlyto adreso. "
-                        "Jei klientas įvardijo KITĄ adresą (žr. HEARD ADDRESS) — "
-                        "naudok TĄ. Kitu atveju mandagiai perklausk: „Atsiprašau, "
-                        "nesupratau — dėl kokio adreso skambinate?“"
-                    )
-                    trace_note(
-                        rt.tracer,
-                        state,
-                        "address_confirm",
-                        f"offer not confirmed (verdict={verdict}); veto commit",
-                        level="warn",
-                    )
-        else:
-            # arc v3.2 (eval I2 2026-08-27, after the prompt-prefix rework): the
-            # caller dictated or CORRECTED the address ("Ai, atsiprašau — 29
-            # namas") and the model either answered "Radau…" for a NONEXISTENT
-            # house without calling the tool, or relapsed into a confirm round.
-            # Same rule as the offer path: clearly heard street+house AND a
-            # digit in THIS utterance (an address part was just said) -> the
-            # ENGINE resolves right now; a failed resolve leaves the per-level
-            # diagnosis note (namo 39 nerandu, yra 29/31) for the narrator.
-            import re as _re
-
-            p = s.identity.profile
-            if (
-                s.intake.anamnesis_asked  # the address ladder is live (not the opener)
-                and p.street.value
-                and p.house.value
-                and (_re.search(r"\d", user_input or "") or state.turn.address_found)
-                # Waiting for the account code: its digits are the code, not the address —
-                # only a dictation with a street in it is an address again.
-                and not (
-                    state.identity.account_code_mode
-                    and not (state.turn.address_reading or {}).get("street")
-                    and not short_address_part(state, user_input)
-                )
-            ):
-                if ask_heard_address(state, rt):
-                    return True
-        return True
-    return False
-
-
-def _heard_confirm_answer(state: Any, rt: Any, verdict: str | None) -> bool:
-    """The answer to „Ar teisingai supratau — <adresas>?". True when it owns the turn; a
-    clean yes is left to the commit below.
-
-    A correction („ne, butas 25", „5-2") replaces only the numbers it names and the new
-    address is checked again; an unclear answer keeps everything and asks again; after
-    `address_confirm_max_asks` unclear answers the account code is offered."""
-    from ..question import register as _q_register
-    from .identification import (
-        HEARD_CONFIRM,
-        ask_heard_address,
-        forget_heard_numbers,
-        says_other_numbers,
-    )
-
-    s = state
-    if verdict == "no" or says_other_numbers(state):
-        forget_heard_numbers(state, rt)
-        p = s.identity.profile
-        if not (p.street.value and p.house.value and ask_heard_address(state, rt)):
-            # The confirm is over: what follows is the address again, not a yes or no.
-            _q_register(state, rt, "ident", "address_ask")
-            if not (state.turn.address_reading or {}).get("anchored"):
-                state.identity.heard_confirm_due = "again"  # nothing new was said: ask anew
-        return True
-    if verdict == "yes":
-        state.identity.heard_confirm_due = None
-        state.identity.heard_confirm_asks = 0
-        return False
-    asks = state.identity.heard_confirm_asks + 1
-    state.identity.heard_confirm_asks = asks
-    if asks >= limits.get("address_confirm_max_asks"):
-        state.identity.heard_confirm_due = "give_up"
-        state.identity.account_code_mode = True
-        state.identity.account_code_grace_turns = 0
-        _q_register(state, rt, "ident", "account_code")
-        rt.tracer.emit("decision", intent="address_heard", action="give_up", asks=asks)
-        return True
-    state.identity.heard_confirm_due = "reask"
-    _q_register(state, rt, "ident", HEARD_CONFIRM, address=state.identity.heard_address)
-    rt.tracer.emit("decision", intent="address_heard", action="reask", asks=asks)
-    return True
-
-
 def address_correction(state: Any, rt: Any, user_input: str) -> bool:
     """An identified caller names another address -> the confirm question (§5 row 10). True when it owns the rest of the turn head."""
     s = state
@@ -713,7 +496,6 @@ GROUPS = (
     reopen_confirm_answer,
     farewell_mid_process,
     caller_intro,
-    unidentified_address,
     address_correction,
 )
 

@@ -169,32 +169,6 @@ class TestIntegrationViaAgentTool:
 # --- from test_nlu_wave.py ---
 
 
-class TestCodeModeDictation:
-    """Blokas 2: pilna diktacija kodo režime prabudina adresų skaitytuvą."""
-
-    def test_full_dictation_wakes_reader(self, db_connection):
-        from agent.perceive.slots import prefill_slots_from_text
-
-        agent = _agent()
-        agent.state.intake.problem_type = "internet_down"
-        agent.state.identity.account_code_mode = True
-        prefill_slots_from_text(
-            agent.state, agent.runtime, "Negaliu pasakyti kodo. Šiauliai, Tilžės gatvė 60, butas 3"
-        )
-        p = agent.state.identity.profile
-        assert p.street.value and "Tilž" in p.street.value
-        assert p.house.value == "60" and p.apartment.value == "3"
-
-    def test_bare_digits_stay_silenced(self, db_connection):
-        from agent.perceive.slots import prefill_slots_from_text
-
-        agent = _agent()
-        agent.state.intake.problem_type = "internet_down"
-        agent.state.identity.account_code_mode = True
-        prefill_slots_from_text(agent.state, agent.runtime, "10104")
-        assert agent.state.identity.profile.street.value is None
-
-
 class TestFreshDictationWins:
     """Blokas 3: ŠIO turn'o pilna diktacija permuša senus fragmentus."""
 
@@ -226,7 +200,6 @@ def test_denied_street_dropped_and_not_reread(db_connection):
     agent.state.identity.profile.house.propose("60", 1.0, SlotStatus.HEARD)
     prefill_slots_from_text(agent.state, agent.runtime, "Aš apie Žeimių gatvę nieko nesakiau")
     assert agent.state.identity.profile.street.value is None
-    assert agent.state.identity.address_resolve_failures >= 1  # žingsnis link paraidžiui
 
 
 def test_denial_with_correction_keeps_new_street(db_connection):

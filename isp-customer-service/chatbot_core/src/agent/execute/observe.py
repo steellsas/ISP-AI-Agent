@@ -12,7 +12,7 @@ import os  # noqa: F401
 import re  # noqa: F401
 from typing import Any  # noqa: F401
 
-from ..contract.locale import phrase_or, vocab
+from ..contract.locale import phrase_or
 
 
 def chain_after_bind(state, rt, name: str, observation: str) -> str:
@@ -79,46 +79,13 @@ def update_state_from_observation(state, rt, action: str, observation: str):
                 state.turn.address_lookup_note = address_diag_note(obs_data)
                 res_levels = obs_data.get("resolution") or {}
                 street_lvl = res_levels.get("street") or {}
-                # HONEST not-exists (Andrius 2026-09-10 rev.2): every failed
-                # street reading lands on the attempt tracker; the SAME
-                # transcript coming back means the agent heard RIGHT and the
-                # street simply is not served — say so instead of pushing
-                # codes/letters at a correctly-heard address.
-                _given = str(street_lvl.get("given") or "")
-                if _given and street_lvl.get("status") not in (None, "ok", "not_in_city"):
-                    from ..decide.rules.identification import _register_street_attempt
-
-                    if (
-                        _register_street_attempt(state, rt, _given) == "identical"
-                        and not state.identity.street_not_exists_said
-                    ):
-                        state.identity.street_not_exists_due = True
                 # Vietovės PASIŪLYMAS (T-5, 2026-09-04): „Žeimių g. yra
                 # Ginkūnuose" — įsimenam siūlomą vietovę; klientui patvirtinus
                 # miesto slotas persijungia (prefill vielos) ir paieška vyksta
-                # TEN. Tikslinimas NĖRA bandymas — fails nekeliam.
+                # TEN.
                 elsewhere = street_lvl.get("found_elsewhere") or []
                 if street_lvl.get("status") == "not_in_city" and elsewhere:
                     state.identity.suggested_city = elsewhere[0].get("city")
-                # №2 (perdirbta 2026-09-04): nesėkme laikoma tik GATVĖS/NAMO
-                # lygmens fiasko; „trūksta buto/pavardės" ar vietovės
-                # pasiūlymas — tikslinimas, ne nesėkmė.
-                house_lvl = res_levels.get("house") or {}
-                apt_lvl = res_levels.get("apartment") or {}
-                clarification = (
-                    street_lvl.get("status") == "not_in_city"
-                    or apt_lvl.get("status") == "required"
-                    or any(
-                        w in str(obs_data.get("hint") or "").lower() for w in vocab("surname_words")
-                    )
-                )
-                if not clarification and (
-                    street_lvl.get("status") not in (None, "ok")
-                    or house_lvl.get("status") not in (None, "ok")
-                ):
-                    state.identity.address_resolve_failures = (
-                        state.identity.address_resolve_failures + 1
-                    )
             else:
                 state.turn.address_lookup_note = None
                 state.identity.suggested_city = None
@@ -128,7 +95,6 @@ def update_state_from_observation(state, rt, action: str, observation: str):
                 from ..decide.question import clear_owner as _q_clear_owner
 
                 _q_clear_owner(state, rt, "ident")
-                state.identity.address_resolve_failures = 0
 
         if action in ("find_customer", "resolve_address") and obs_data.get("success"):
             # resolve_address nests the normalized profile under `customer`;

@@ -1,4 +1,4 @@
-"""Identifikacijos fazė su tikslu (D-23, `PHASE_OWNED=identify`) — the real graph.
+"""Identifikacijos fazė su tikslu (D-23) — the real graph.
 
 The live call of 2026-11-30 (findings #105–#110), the Ginkūnai narrowing, every answer kind to
 the engine's address confirmation and the turn after it, the safety cap and the callback
@@ -14,11 +14,6 @@ from agent.contract.locale import phrase
 FUNCTION = "Identifikacijos fazė"
 
 UNKNOWN = "+37000000000"  # a number no customer has: no phone candidate, a callback is possible
-
-
-@pytest.fixture(autouse=True)
-def _phase_owned(monkeypatch):
-    monkeypatch.setenv("PHASE_OWNED", "identify")
 
 
 def _before_identified(c) -> str:
@@ -302,15 +297,6 @@ def test_card_holds_only_the_address_before_identification(call):
 
 
 # --- the flag off: the old ladder is unchanged ---------------------------------------------
-
-
-def test_flag_off_keeps_the_old_path(call, monkeypatch):
-    monkeypatch.delenv("PHASE_OWNED", raising=False)
-    c = call("+37060020112")
-    c.say("Laba diena, neveikia internetas")
-    assert c.rule == "identification.address_move"
-    assert not any(r.startswith("identify.") for r in c.rules)
-    assert c.state.identify.active is False and not c.state.notes.items
 
 
 def test_phone_candidate_is_offered_first(call):

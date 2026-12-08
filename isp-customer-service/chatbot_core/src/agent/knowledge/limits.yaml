@@ -15,10 +15,6 @@ problem_gate_scripted_asks: 3       # scripted asks, each explaining more (U8: a
 problem_classifier_heard_tail: 3    # recent utterances given to the LLM problem classifier
 problem_llm_commit_confidence: 0.8  # an LLM problem guess at or above this is taken without asking
 problem_llm_confirm_confidence: 0.5 # at or above this the guess gets a confirm question
-ident_max_empty_turns: {value: 4, env: IDENT_MAX_TURNS}  # empty address turns before closing
-ident_warn_min_empty_turns: 2       # the "I need the address" warning comes at max(this, max - 2)
-address_unrecognized_turns_max: 3   # unrecognised street turns before the account code (#76: where, the street again, then the code)
-address_resolve_failures_max: 3     # failed street/house lookups before the account-code rung
 ident_reader_min_confidence: 0.6   # D-23: an address part from the identification reader (LLM) below this is not taken
 ident_offer_asks_max: 2              # D-23: asks of the phone address offer when the answers are about something else
 ident_no_progress_max: {value: 6, env: IDENT_NO_PROGRESS_MAX}  # D-23: turns in a row with no new or confirmed address part before the callback request
@@ -32,9 +28,7 @@ ident_code_asks_max: 2              # D-23: asks of the account code the phase s
 ident_retry_after_stale: 2          # D-23: turns in a row the caller gave address parts that led nowhere before the whole address is asked again (once)
 ident_house_again_asks_max: 2      # D-23: asks of a house the registry does not have before the phase says it is not there and moves on
 ident_address_again_asks_max: 2     # D-23: asks of the whole-address-again question when the answer is no address (a yes, a name, „nežinau")
-account_code_grace_turns: 2         # non-code turns before code mode quietly switches off
 reopen_confirm_max_asks: 2          # unclear answers to the address-change confirm before dropping it
-address_confirm_max_asks: 3         # unclear answers to „Ar teisingai supratau — <adresas>?" before the account code is offered
 tts_stall_seconds: 3                # no first audio chunk within this -> abandon the socket, reconnect
 tts_budget_seconds: 10              # total per sentence across reconnects before the sentence is lost
 reply_max_chars: 280                # a longer reply is trimmed at its last full sentence

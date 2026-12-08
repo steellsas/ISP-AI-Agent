@@ -197,77 +197,44 @@ def test_bad_line_is_skipped(tmp_path, capsys):
     assert "not valid JSON" in capsys.readouterr().err
 
 
-def _on_path(results: list[dict], ts: str, path: str) -> dict:
-    return history.record_from_results(
-        results,
-        args={**ARGS, "phase_owned": path},
-        versions={**VERSIONS, "flags": {"phase_owned": path}},
-        exit_code=0,
-        ts=ts,
-    )
-
-
-def test_list_and_diff_show_the_path(tmp_path, capsys):
-    """D-23: the path a run took is on its line; `diff` warns when the two runs differ."""
+def test_flaky_counts_only_runs_with_the_latest_flags(tmp_path, capsys):
+    """A run on another code path (other `versions.flags`) does not make a scenario flaky."""
     path = tmp_path / "history.jsonl"
-    history.append(_record(_fake_run(), "2026-11-24T10:00:00+02:00"), path)  # before paths
-    history.append(_on_path(_fake_run(), "2026-11-25T10:00:00+02:00", "off"), path)
-    history.append(_on_path(_fake_run(), "2026-11-26T10:00:00+02:00", "identify"), path)
-
-    assert history.main(["--file", str(path), "list"]) == 0
-    rows = capsys.readouterr().out.splitlines()
-    assert " path " in rows[0]
-    assert " - " in rows[1] and " off " in rows[2] and " identify " in rows[3]
-
-    assert history.main(["--file", str(path), "diff", "1", "2"]) == 0
-    out = capsys.readouterr().out
-    assert "WARNING" not in out and "the path of A is not recorded" in out
-
-    assert history.main(["--file", str(path), "diff"]) == 0
-    out = capsys.readouterr().out
-    assert "path=off" in out and "path=identify" in out
-    assert "WARNING: different paths (off -> identify)" in out
-    assert "flags.phase_owned" in out
-
-    assert history.main(["--file", str(path), "diff", "2", "2"]) == 0
-    assert "WARNING" not in capsys.readouterr().out
-
-
-def test_flaky_by_path(tmp_path, capsys):
-    """A scenario green on one path and red on the other is not FLAKY on either."""
-    path = tmp_path / "history.jsonl"
-    green = [_result("I4", 1, [("identified", True)])]
     red = [_result("I4", 1, [("identified", False)])]
-    history.append(_on_path(green, "2026-11-25T10:00:00+02:00", "off"), path)
-    history.append(_on_path(red, "2026-11-26T10:00:00+02:00", "identify"), path)
-
-    assert history.main(["--file", str(path), "flaky"]) == 0
-    out = capsys.readouterr().out
-    assert "WARNING: these runs took different paths (identify, off)" in out
-
-    assert history.main(["--file", str(path), "flaky", "--path", "identify"]) == 0
-    out = capsys.readouterr().out
-    assert "over 1 runs on path identify" in out and "FAIL" in out and "WARNING" not in out
-
-    assert history.main(["--file", str(path), "flaky", "--path", "off"]) == 0
-    assert "every scenario passed" in capsys.readouterr().out
-
-
-def test_the_understanding_layer_is_part_of_the_path(tmp_path, capsys):
-    """D-29: a run with UNDERSTANDING=layer is another path; older lines read as legacy."""
-    layered = history.record_from_results(
-        _fake_run(),
-        args={**ARGS, "phase_owned": "off", "understanding": "layer"},
-        versions={**VERSIONS, "flags": {"phase_owned": "off", "understanding": "layer"}},
-        exit_code=0,
-        ts="2026-12-07T10:00:00+02:00",
+    green = [_result("I4", 1, [("identified", True)])]
+    old = history.record_from_results(
+        red,
+        args=ARGS,
+        versions={**VERSIONS, "flags": {"path": "old"}},
+        exit_code=1,
+        ts="2026-12-01T10:00:00+02:00",
     )
-    assert history.path_of(layered) == "off+layer"
-    plain = _on_path(_fake_run(), "2026-12-06T10:00:00+02:00", "off")
-    assert history.path_of(plain) == "off"
+    history.append(old, path)
+    history.append(_record(green, "2026-12-07T10:00:00+02:00"), path)
+    assert history.main(["--file", str(path), "flaky", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "skipped 1 runs with other flags" in out
+    assert "STABLE" in out and "FLAKY" not in out
 
+
+def test_a_run_with_the_understanding_layer_is_another_path(tmp_path, capsys):
+    """D-29: `diff` names the changed flag; `flaky` does not mix layer and legacy runs."""
     path = tmp_path / "history.jsonl"
-    history.append(plain, path)
-    history.append(layered, path)
+    red = [_result("I4", 1, [("identified", False)])]
+    green = [_result("I4", 1, [("identified", True)])]
+    for results, mode, day in ((red, "legacy", 6), (green, "layer", 7)):
+        history.append(
+            history.record_from_results(
+                results,
+                args={**ARGS, "understanding": mode},
+                versions={**VERSIONS, "flags": {"understanding": mode}},
+                exit_code=0,
+                ts=f"2026-12-0{day}T10:00:00+02:00",
+            ),
+            path,
+        )
     assert history.main(["--file", str(path), "diff"]) == 0
-    assert "WARNING: different paths (off -> off+layer)" in capsys.readouterr().out
+    assert "flags.understanding" in capsys.readouterr().out
+    assert history.main(["--file", str(path), "flaky", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert "skipped 1 runs with other flags" in out and "FLAKY" not in out

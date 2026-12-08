@@ -65,28 +65,13 @@ class IdentityState(BaseModel):
     # Their open tickets: [{ticket_id, ticket_type, problem_type, status, created_at}] (D-12).
     open_tickets: list[dict[str, Any]] = Field(default_factory=list)
 
-    # --- identification ladder -------------------------------------------------
-    # Account-code rung: the caller is asked for the abonento kodas; grace turns
-    # let a partly dictated code finish before the ladder moves on.
-    account_code_mode: bool = False
-    # Heard account codes that are not in the database (U8: a cap, then the not-a-client close).
-    account_code_misses: int = 0
-    account_code_grace_turns: int = 0
-    # Address rung counters / one-shot warnings.
-    address_empty_turns: int = 0
-    address_unrecognized_turns: int = 0
-    # #76: "in the city or in the district?" is asked once per address.
-    locality_asked: bool = False
-    address_warned: bool = False
+    # --- identification ----------------------------------------------------------
     address_encouraged: bool = False
-    address_resolve_failures: int = 0
     # A city the lookup found the street in, offered back to the caller.
     suggested_city: str | None = None
     # Failed street readings across turns — the SAME transcript repeating means
     # "heard right, street absent" (honest not-exists).
     street_attempts: list[str] = Field(default_factory=list)
-    street_not_exists_due: bool = False
-    street_not_exists_said: bool = False
     city_not_served_said: bool = False
     # Spelling rung — armed after the spell ask went out.
     spell_mode: bool = False
@@ -121,12 +106,6 @@ class IdentityState(BaseModel):
     # The name answer was unreadable once and asked again (A4, 2026-10-12): the second
     # unreadable answer is „nenurodyta", never a garbled word used as a name.
     caller_name_reasked: bool = False
-    # „Ar teisingai supratau — <adresas>?": the engine says it from the slots, the answer is
-    # read in the turn head. `heard_confirm_due` is "ask" / "reask" for this turn's words;
-    # `heard_confirm_asks` counts unclear answers to it before another way is tried.
-    heard_confirm_due: str | None = None
-    heard_confirm_asks: int = 0
-    heard_address: str | None = None
     # Other readings (house, flat) of the digits the caller said, most likely first — tried
     # against the registry when the first reading is not an address.
     address_readings: list[tuple[str, str | None]] = Field(default_factory=list)
@@ -157,8 +136,6 @@ class IntakeState(BaseModel):
     # land here — asked about at the end, listed on the ticket.
     secondary_problems: list[dict[str, Any]] = Field(default_factory=list)
     problem_description: str | None = None
-    # The ONE history question ("kada pastebėjote, po ko dingo?"), asked once.
-    anamnesis_asked: bool = False
     anamnesis_raw: str | None = None
     anamnesis_when: str | None = None
     anamnesis_trigger: str | None = None
@@ -174,8 +151,6 @@ class IntakeState(BaseModel):
     # Tentative problem label awaiting the caller's confirmation.
     problem_guess: str | None = None
     ask_problem_count: int = 0
-    # The opening utterance was heard before the problem was clear — one-shot note.
-    opening_heard_note: bool = False
 
 
 class DiagnosisState(BaseModel):
@@ -458,10 +433,6 @@ class TurnScratch(BaseModel):
     address_lookup_note: str | None = None
     # The identify phase's card and goal for the speaker (D-23): when set, it is the card.
     identify_goal: list[str] | None = None
-    address_confirm_note: str | None = None
-    # A plain „ne" to the offered address, no other address in it (live 2026-11-23: the same
-    # address was offered again, and „Taip, palauk" took it): the engine asks which one.
-    address_offer_declined: bool = False
     db_address_note: str | None = None
     # This utterance's address reading: {"house", "apartment", "street", "anchored"}.
     address_reading: dict[str, Any] | None = None
@@ -730,7 +701,7 @@ class NotesState(BaseModel):
 
 
 class IdentifyState(BaseModel):
-    """The identify phase when it owns its goal (D-23, `PHASE_OWNED=identify`)."""
+    """The identify phase, which owns its goal (D-23)."""
 
     # The phase has taken the call (a problem or an address part was heard).
     active: bool = False

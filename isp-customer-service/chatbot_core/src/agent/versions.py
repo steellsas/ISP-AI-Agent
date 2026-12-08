@@ -100,8 +100,7 @@ def call_versions(config: Any) -> dict[str, Any]:
 
 def flags() -> dict[str, str]:
     """The behaviour flags a call runs with — the path, not a version, but a run on another
-    path is not comparable either (D-23, D-29)."""
-    from .identify import phase_owned_value
+    path is not comparable either (D-29)."""
     from .understanding import mode
 
-    return {"phase_owned": phase_owned_value(), "understanding": mode()}
+    return {"understanding": mode()}

@@ -50,18 +50,3 @@ def test_surname_mismatch_no_pii_leak(resolver):
 
 
 # --- from test_identification_rules.py ---
-
-
-def test_clarifying_turns_never_count(db_connection):
-    """Gyva T-6: pavardės tikslinimas skaitiklių neliečia."""
-    agent = _agent()
-    agent.state.intake.problem_type = "internet_down"
-    agent.state.messages.append(
-        {"role": "assistant", "content": "Kokia pavardė, kad galėčiau patvirtinti sutartį?"}
-    )
-    from agent.decide.rules.identification import _account_code_rung
-
-    for txt in ("Tetraitos", "Petraitis", "Pet raitis sakau"):
-        handled, reply = _account_code_rung(agent.state, agent.runtime, agent.state, txt)
-        assert handled is False and reply is None
-    assert agent.state.identity.address_empty_turns == 0

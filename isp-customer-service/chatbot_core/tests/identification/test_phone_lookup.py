@@ -20,7 +20,8 @@ def test_an_unknown_number_is_asked_for_the_address(call):
     """Nežinomas numeris — klausia adreso"""
     c = call("unknown")
     assert c.identity.phone_candidate is None
-    assert "Koks adresas?" in c.say("Neveikia internetas")
+    c.say("Neveikia internetas")
+    assert c.rule == "identify.ask_address"
 
 
 def test_a_no_to_the_offer_takes_nothing(call):

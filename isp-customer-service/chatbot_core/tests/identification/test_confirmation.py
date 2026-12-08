@@ -86,25 +86,13 @@ class TestHeldOutage:
 
 
 class TestNoAccountTalkBeforeConfirmation:
-    def test_the_address_offer_runs_even_with_a_held_outage(self, make_state, make_runtime):
+    def test_the_address_offer_runs_even_with_a_held_outage(self, call):
         """Before M6 the ladder skipped the offer and asked about the outage's street."""
-        from agent.decide.rules.identification import _address_move
-
-        state, rt = make_state("+37060020102"), make_runtime()
-        state.intake.problem_type = "internet_down"
-        state.identity.phone_candidate = {
-            "customer_id": "CUST102",
-            "street": "Tilžės g.",
-            "house": "60",
-            "city": "Šiauliai",
-            "address": "Tilžės g. 60, Šiauliai",
-        }
-        state.identity.held_outage = dict(HELD)
-
-        reply = _address_move(state, rt, state)
-
-        assert state.dialog.active_question.key == "address_offer"
-        assert "Tilžės g. 60" in (reply or "")  # the offer, not a question about the outage
+        c = call("+37060020102")  # CUST102, Dainų g. 5-5
+        c.state.identity.held_outage = dict(HELD)
+        reply = c.say("Neveikia internetas")
+        assert c.rule == "identify.offer"
+        assert "Dainų g. 5" in reply  # the offer, not a question about the outage
 
 
 # --- from test_agent.py ---
@@ -125,21 +113,6 @@ class TestAddressGuards:
         assert detect_address_confirm("Teisingai.") == "yes"
         assert detect_address_confirm("Teisingas adresas.") == "yes"
         assert detect_address_confirm("Neteisingai.") == "no"
-
-    def test_pre_turn_guard_vetoes_commit(self, db_connection):
-        from agent.decide.rules.head import turn_head
-        from agent.speak.context_card import context_card
-
-        from tests.calls import make_agent
-
-        agent = make_agent("+37060020101")
-        agent.state.messages.append(
-            {"role": "assistant", "content": "Ar skambinate dėl Tilžės g. 60, butas 3?"}
-        )
-        turn_head(agent.state, agent.runtime, "Taip, nebija")
-        assert agent.state.turn.address_confirm_note is not None  # veto: do not resolve the offer
-        facts = context_card(agent.state, agent.runtime)
-        assert facts and "NEPATVIRTINTAS" in facts
 
     def test_correction_asks_confirmation_then_reopens(self, db_connection):
         from agent.decide.rules.head import turn_head

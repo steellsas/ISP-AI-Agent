@@ -100,22 +100,9 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
     if s.identity.customer_id:
         return
 
-    # №2 (reference dialogue 2026-09-03): while waiting for the code the address
-    # reader stays SILENT — code digits are not a house number, and a fuzzy street
-    # search over such phrases („Neturiu jokio KODO" → „Sodo g.", live I5) only
-    # pollutes the slots.
-    # NLU wave block 2 (live 2026-09-07: "Šiauliai, Tilžės gatvė 60, butas 3"
-    # was swallowed in code mode): a FULL dictation — an explicit street WORD
-    # in the turn — wakes the reader; bare digits stay silenced (the code).
-    if state.identity.account_code_mode:
-        low_cd = (text or "").lower()
-        if not any(w in low_cd for w in vocab("street_words")) and not short_address_part(
-            state, text
-        ):
-            return
-    # NLU wave block 4: the spelling turn carries LETTERS ("K kaip Kaunas"),
-    # not an address — the fuzzy reader would turn the anchor words into a
-    # city/street; the rung's spell reader owns this turn.
+    # A spelling turn carries LETTERS ("K kaip Kaunas"), not an address — the fuzzy
+    # reader would turn the anchor words into a city/street. Nothing sets `spell_mode`
+    # today, so the phase's spelling answer is read here too (ROADMAP E5a).
     if state.identity.spell_mode:
         return
     # NLU wave D1 (live 2026-09-10: STT invented "Žeimių g.", the slot locked
@@ -134,13 +121,11 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
             denied_street = _fd(str(s.identity.profile.street.value))
             s.identity.profile.street = _Slot()
             s.identity.profile.house = _Slot()
-            state.identity.address_resolve_failures = state.identity.address_resolve_failures + 1
             state.turn.address_lookup_note = None
             rt.tracer.emit(
                 "decision",
                 intent="street_denied",
                 action="slot_dropped",
-                fails=state.identity.address_resolve_failures,
             )
             # NO return: the sentence may also carry a CORRECTION ("nesakiau Žeimių,
             # sakiau TILŽĖS gatvė 60") — reading continues, we just no longer
@@ -242,16 +227,6 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
         p.house.propose(reading.house, conf, SlotStatus.HEARD)
     if reading.apartment and (reading.street or p.street.value):
         p.apartment.propose(reading.apartment, conf, SlotStatus.HEARD)
-    # №2 (reference dialogue 2026-09-03): THIS turn made address progress — the
-    # subscriber-code rung counter resets (an address dictated in parts must never
-    # slide into the code question). Progress only counts with REAL address
-    # Address PROGRESS resets the rung counters (2026-09-04 rework: the
-    # counters live in _account_code_rung; this is only the progress signal).
-    _evid = any(ch.isdigit() for ch in low) or any(w in low for w in vocab("address_words"))
-    if _evid and (reading.street or reading.house or reading.apartment):
-        state.identity.address_empty_turns = 0
-        state.identity.address_unrecognized_turns = 0
-
     # The caller names a DIFFERENT street than the held outage's — it is not theirs.
     if (
         reading.street

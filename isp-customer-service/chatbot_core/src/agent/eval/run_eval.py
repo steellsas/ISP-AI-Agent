@@ -483,7 +483,6 @@ def _write_history(
             "runs": max(1, args.runs),
             "voice": args.voice,
             "no_db": args.no_db,
-            "phase_owned": args.phase_owned,
             "understanding": args.understanding,
         },
         versions=versions,
@@ -496,19 +495,6 @@ def _write_history(
         print(f"History NOT written ({path}): {e}")
         return
     print(f"History line appended to {path}")
-
-
-def _path_matches(scn: dict) -> bool:
-    """A scenario for a behaviour behind the flag (`"phase_owned": "identify"`) runs only on
-    that path — on the other one it is skipped, not counted, so the two paths' totals stay
-    comparable (D-23)."""
-    from agent.identify import phase_owned, phase_owned_value
-
-    want = scn.get("phase_owned")
-    if want and not phase_owned(want):
-        print(f"skip {scn['id']}: needs PHASE_OWNED={want} (this run: {phase_owned_value()})")
-        return False
-    return True
 
 
 def main() -> int:
@@ -532,12 +518,6 @@ def main() -> int:
         "--runs", type=int, default=1, help="run every scenario N times (stability report)"
     )
     ap.add_argument(
-        "--phase-owned",
-        choices=["off", "identify"],
-        default=None,
-        help="the path this run takes (D-23); default: PHASE_OWNED from the environment",
-    )
-    ap.add_argument(
         "--understanding",
         choices=["legacy", "layer"],
         default=None,
@@ -551,33 +531,20 @@ def main() -> int:
     if args.voice:
         os.environ["ANALYST_MODE"] = "async"
     _load_env()
-    if args.phase_owned:
-        os.environ["PHASE_OWNED"] = args.phase_owned
-    from agent.identify import phase_owned_value
-
-    args.phase_owned = phase_owned_value()
     if args.understanding:
         os.environ["UNDERSTANDING"] = args.understanding
     from agent.understanding import mode as understanding_mode
 
     args.understanding = understanding_mode()
-    print(f"path: PHASE_OWNED={args.phase_owned} UNDERSTANDING={args.understanding}")
+    print(f"UNDERSTANDING={args.understanding}")
     from agent.contract import loader
 
     loader.startup()
-    every = _load_scenarios()
-    scenarios = [s for s in every if _path_matches(s)]
+    scenarios = _load_scenarios()
     if args.only:
         scenarios = [s for s in scenarios if s["id"] == args.only]
         if not scenarios:
-            other = next((s for s in every if s["id"] == args.only), None)
-            if other:
-                print(
-                    f"'{args.only}' runs only with PHASE_OWNED={other['phase_owned']} "
-                    f"(this run: {args.phase_owned}); nothing ran, no history line"
-                )
-            else:
-                print(f"No scenario with id '{args.only}'")
+            print(f"No scenario with id '{args.only}'")
             return 2
 
     runs = max(1, args.runs)

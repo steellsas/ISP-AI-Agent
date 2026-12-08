@@ -128,12 +128,12 @@ class TestTurns:
         assert turn["engine"] in ("scripted", "llm")
 
     def test_scripted_turn_marked_engine(self, client):
-        # The anamnesis question is engine-composed — no LLM call at all.
+        # The problem question after a greeting is engine-composed — no LLM call at all.
         sid = _create(client)["session_id"]
-        resp = client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
+        resp = client.post(f"/sessions/{sid}/turns", json={"text": "Laba diena"})
         assert resp.status_code == 200
         data = resp.json()
-        assert "skambinate dėl" in data["reply"]  # etalonas #2: address, no anamnesis
+        assert "kokia problema" in data["reply"]
         assert data["turn"]["engine"] == "scripted"
         assert data["turn"]["llm_calls"] == 0
 
@@ -258,11 +258,22 @@ class TestArchive:
     @pytest.fixture()
     def archived_call(self, client, monkeypatch, tmp_path):
         # A full lifecycle with the trace + recordings under tmp: create ->
-        # scripted turn -> delete (writes the conversations row + jsonl).
+        # one turn (the identify step, worded by the faked speaker) -> delete (writes the
+        # conversations row + jsonl).
         monkeypatch.setenv("TRACE_DIR", str(tmp_path))
         monkeypatch.setenv("API_RECORD_DIR", str(tmp_path))
         sid = _create(client)["session_id"]
-        client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
+        with (
+            patch(
+                "agent.speak.node.stream_tool_completion",
+                side_effect=_fake_stream(content="Ar skambinate dėl Vilniaus g. 29?"),
+            ),
+            patch(
+                "agent.speak.node.get_last_call_stats",
+                return_value={"model": "gpt-4o-mini", "input_tokens": 100, "output_tokens": 20},
+            ),
+        ):
+            client.post(f"/sessions/{sid}/turns", json={"text": "neveikia internetas"})
         (tmp_path / sid).mkdir()
         (tmp_path / sid / "turn_01_user.wav").write_bytes(b"RIFFwav")
         client.delete(f"/sessions/{sid}")
@@ -289,15 +300,13 @@ class TestArchive:
         assert resp.status_code == 200
         d = resp.json()
         assert any("skambinate dėl" in (m["text"] or "") for m in d["transcript"])
-        # Caller lines from SCRIPTED turns come from the trace — the message
-        # history misses them (engine appends user turns only on the LLM path).
         assert any(
             m["role"] == "user" and "neveikia internetas" in m["text"] for m in d["transcript"]
         )
         assert any(e.get("type") == "session_end" for e in d["events"])
         assert d["audio"] == ["turn_01_user.wav"]
-        assert d["stats"]["llm_calls"] == 0  # scripted call — and cost 0
-        assert d["stats"]["cost_usd"] == 0
+        assert d["stats"]["llm_calls"] == 1  # the speaker words the identify step
+        assert d["stats"]["cost_usd"] > 0  # that one call is priced
 
     def test_audio_served_and_path_safe(self, archived_call, client):
         ok = client.get(f"/calls/{archived_call}/audio/turn_01_user.wav")
@@ -374,60 +383,6 @@ class TestConfigPage:
 
         runtime_config.load_persisted()
         assert os.environ["SIMULATE_BRIDGE"] == "on"
-
-    def test_phase_flag_on_the_page_applies_at_once(self, client, monkeypatch):
-        """D-23: the flag is on the page; a change reaches the engine's next turn."""
-        import os
-
-        from agent.identify import phase_owned
-        from app import runtime_config
-
-        monkeypatch.setattr(runtime_config, "_source", {})
-        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": None})
-        # setenv first: delenv of an absent name records nothing to restore, and the page's
-        # change would leak into the next tests.
-        monkeypatch.setenv("PHASE_OWNED", "off")
-        monkeypatch.delenv("PHASE_OWNED")
-        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
-        assert items["PHASE_OWNED"]["value"] == "off"
-        assert items["PHASE_OWNED"]["source"] == "default"
-        client.put("/admin/config", json={"PHASE_OWNED": "identify"})
-        assert phase_owned("identify")
-        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
-        assert items["PHASE_OWNED"]["source"] == "config"
-        assert os.environ["PHASE_OWNED"] == "identify"
-
-    def test_phase_flag_from_the_environment_wins_at_start(self, client, monkeypatch):
-        """Env > saved page value > off: the saved override is not applied over the env."""
-        import os
-
-        from app import runtime_config
-
-        self.persist.write_text('{"PHASE_OWNED": "identify"}', encoding="utf-8")
-        monkeypatch.setattr(runtime_config, "_source", {})
-        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": "off"})
-        monkeypatch.setenv("PHASE_OWNED", "off")
-        runtime_config.load_persisted()
-        assert os.environ["PHASE_OWNED"] == "off"
-        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
-        assert item["source"] == "env"
-
-        monkeypatch.setattr(runtime_config, "_source", {})
-        monkeypatch.setattr(runtime_config, "_ENV_AT_START", {"PHASE_OWNED": None})
-        monkeypatch.delenv("PHASE_OWNED")
-        runtime_config.load_persisted()
-        assert os.environ["PHASE_OWNED"] == "identify"
-        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
-        assert item["source"] == "config"
-        runtime_config.load_persisted()  # again in the same process: still the page's value
-        item = next(i for i in runtime_config.current() if i["key"] == "PHASE_OWNED")
-        assert item["source"] == "config"
-
-    def test_phase_flag_shows_the_value_the_engine_reads(self, client, monkeypatch):
-        """`Identify` from a shell is shown as `identify`, one of the page's options."""
-        monkeypatch.setenv("PHASE_OWNED", " Identify ")
-        items = {i["key"]: i for i in client.get("/admin/config").json()["settings"]}
-        assert items["PHASE_OWNED"]["value"] == "identify"
 
     def test_understanding_flag_is_on_the_page(self, client, monkeypatch):
         """D-29: legacy by default, the page switches it, a value off the list reads legacy."""

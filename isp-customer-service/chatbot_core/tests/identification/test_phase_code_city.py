@@ -1,4 +1,4 @@
-"""Identifikacijos fazė: abonento kodas ir neaptarnaujamas miestas (D-23, `PHASE_OWNED=identify`).
+"""Identifikacijos fazė: abonento kodas ir neaptarnaujamas miestas (D-23).
 
 Eval I4 and I5 failed with the flag on: the phase had no account-code path („AB-10104" became
 house 10104 and the registry was asked for the city "None") and no served-area check
@@ -19,11 +19,6 @@ OFFER = phrase(
     code="A B 1 0 1 0 4",
     address="S. Dariaus ir S. Girėno g. 25, butas 45",
 )
-
-
-@pytest.fixture(autouse=True)
-def _phase_owned(monkeypatch):
-    monkeypatch.setenv("PHASE_OWNED", "identify")
 
 
 def _resolve_args(c) -> list[dict]:
@@ -370,12 +365,3 @@ def test_farewell_to_city_not_served_ends(call):
 
 
 # --- the old ladder is unchanged with the flag off ---------------------------------------------
-
-
-def test_flag_off_city_not_served_still_from_the_old_ladder(call, monkeypatch):
-    monkeypatch.delenv("PHASE_OWNED")
-    c = call(UNKNOWN)
-    c.say("Neveikia internetas")
-    reply = c.say("Vilnius, Gedimino prospektas 1")
-    assert reply == phrase("identification.city_not_served")
-    assert not c.rule.startswith("identify.")
