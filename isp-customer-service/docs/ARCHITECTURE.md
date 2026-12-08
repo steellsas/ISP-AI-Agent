@@ -271,7 +271,7 @@ resolve_address(apply=False) with every part heard (no street and no locality: n
 ```
 
 Steps (`rule` = `identify.<step>`): `offer`, `note_confirm`, `ask_code`, `code_go`, `code_offer`, `code_miss`,
-`city_not_served`, `address_again`, and from `identify/card.py`
+`city_not_served`, `address_again`, `more_info`, `ask_service_address`, and from `identify/card.py`
 `address_confirm`, `ask_address`, `ask_locality`, `ask_village`, `choose_locality`,
 `locality_unclear`, `locality_unserved`, `locality_elsewhere`, `ask_street`, `choose_street_one`,
 `choose_street`, `ask_house`, `house_elsewhere`, `house_again`, `ask_apartment`,
@@ -282,13 +282,26 @@ ends the call. The phase gives up on a goodbye, a second refusal in the caller's
 `ident_no_progress_max` turns with nothing new (`nothing_found` when the address and the code were
 both tried, `identify.address_spent`; else `no_progress`). A refusal read only by the LLM reader is explained
 but not counted; a yes read only by it commits nothing (a pending phone offer is asked again).
+With `UNDERSTANDING=layer` the same holds for a no (D-23 symmetry, T21): a yes or a no to a
+confirming question (`ident_confirm`: the read-back, a noted part, the phone's or the code's
+offer) acts only on the caller's own word („taip", „ne"; „nes", „nesgi" are not a no) and only
+when the model, asked because the answer is longer than `fast_read_max_words`, does not say the
+opposite; a model-only yes or no, or the two disagreeing, asks again.
+
+**Not giving up before the caller (T21, both paths).** A customer found by the code is offered
+with its address („Pagal jį radau adresą X — ar paslauga neveikia šiuo adresu?"); a no asks where
+the service fails (`ask_service_address`) and the code found is remembered
+(`identify.code_declined`). Before `nothing_found` ends the call the caller is told what was not
+found and asked for anything more (`more_info`: another address or the code), at most
+`ident_more_info_max` times; something new (a part, a code) resets the counters and the search
+goes on, nothing new ends the call with words that say what was tried.
 The call then ends with one of these phrases:
 
 | Give-up | Phrase | Record |
 |---|---|---|
 | an address part heard, not refused, caller ID known | `identification.phase.give_up` | `unidentified_reason=callback_requested`, review (variant A; not a ticket, D-14) |
 | an address part heard, not refused, no caller ID | `identification.phase.give_up_no_number` | derived as in §3 |
-| the address asked again and not found, and no code (none, not found, or asked enough) — `nothing_found` | `identification.phase.give_up_nothing_found` („Nei adreso, nei abonento kodo rasti negaliu…"); no caller ID: `…_no_number` | `callback_requested` as above; no caller ID: derived as in §3 |
+| the address asked again and not found, and no code (none, not found, or asked enough), and `more_info` brought nothing new — `nothing_found` | `identification.phase.give_up_nothing_found` („{found} Pagalbą teikiame tik mūsų abonentams…"; `{found}` says what was tried: `found_neither`, `found_no_address`, or `found_code_declined` when the code found a customer whose address the caller declined); no caller ID: `…_no_number` | `callback_requested` as above; no caller ID: derived as in §3 |
 | nothing heard, or the caller refused | `identification.no_location_goodbye` | derived as in §3 |
 | no account code and nothing to find, or the code not found `account_code_miss_max` times | `identification.not_client_goodbye` | derived as in §3 (no callback) |
 
@@ -486,7 +499,22 @@ Moved so far (T20): the ticket contacts — `ticket_phone`, `ticket_hours`, `pho
 `post_registration_phone` (`decide/rules/ticket_amend.py`). On a contact turn the reading
 **replaces** the merged perception call: the side facts come back as the turn's facts, and a
 finding among them reopens the fix (`case_rule.reopen_on_facts`) before the handler runs. The
-legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4. At start
+legacy path is `decide/rules/ticket_legacy.py`, unchanged, until N4.
+
+Moved in T21: identification. Its questions are families, the step is the expectation's context:
+`ident_confirm` (address_confirm, note_confirm, offer, code_offer), `ident_choice` (a locality or
+a street from those offered), `ident_part` (a part of the address asked), `ident_code`,
+`ident_again` (address_again, more_info), `ident_city_unserved`, and `name_confirm` (the name read
+back, `decide/rules/name_confirm.py`). A reading carries `parts` (city, street, house, apartment,
+account_code, name, with their quotes; the validator checks each part and drops one the caller's
+words do not carry) and `signals` (`same_address`, `said_before`, `spelling`, …). The rule reader
+is `understanding/rules/identify.py` (the language helpers moved there: yes / no words, the
+account code, places, spelling); the mechanics stay in code (`decide/rules/identify_mech.py`,
+shared with the legacy `identify_phase_legacy.py`: the registry resolve, the card's next step,
+the commit, give-up). The identification questions do not replace perception and are read when
+the phase takes the turn (`lazy`, `dispatch.read_now`), with the one reader call only when the
+rules were not sure; `understand_identity` and `ident_reader.md` run on the legacy path only.
+At start
 (`contract/loader._check_questions`) every question must have a handler for every kind, or the
 service does not start.
 
@@ -568,9 +596,9 @@ caller model in `eval/fuzz.py`.
 |---|---|---|---|---|
 | `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
 | `ticket_reader` | `perceive/understand.py` | `sensors/ticket_reader*.md` | legacy path only: called by decide (`decide/rules/ticket_legacy.py` capture) on a turn perceive did not read; its phone / hours value is used only when the caller's own words carry its digits | same |
-| `reader` | `understanding/reader.py` | `sensors/reader.md` + `sensors/reader/<question_id>.md` | `UNDERSTANDING=layer`: a turn at a layer question (§6) the rule readers did not read for sure; replaces the merged perception call there | same, ≤ `reader_max_tokens` 200; json_object (`READER_RESPONSE_FORMAT=json_schema` sends the schema) |
+| `reader` | `understanding/reader.py` | `sensors/reader.md` + `sensors/reader/<question_id>.md` | `UNDERSTANDING=layer`: a turn at a layer question (§6: ticket contacts, identification) the rule readers did not read for sure; replaces the merged perception call at the ticket contacts | same, ≤ `reader_max_tokens` 200; json_object (`READER_RESPONSE_FORMAT=json_schema` sends the schema) |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
-| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
+| `ident_reader` | `perceive/understand.py` (`understand_identity`) | `sensors/ident_reader.md` | legacy path only: an identify turn the rules read nothing in; grounded address parts land as heard, a goodbye is never taken (`IDENT_READER=off` disables) | same |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
 | `speak` | `speak/node.py` | §7 | `say.kind = directive` | `LLM_MODEL`, t=0.2, ≤150 tok, streamed |
 
@@ -768,7 +796,9 @@ directives, a local GPU model, streaming ASR.
 With `UNDERSTANDING=layer` a contact turn makes at most one read call (`reader`, counted as `read`
 by `scripts/latency_report.py`): a strong rule reading makes none, and the merged perception call
 and the decide-time `ticket_reader` fallback are not made. Measured before / after with the
-eval's ticket scenarios (T20).
+eval's ticket scenarios (T20). An identification turn makes at most one `reader` call, in place
+of `ident_reader`, and none when the rule reader is sure (T21; measured with the `I*`/`S*`
+scenarios).
 
 ---
 
@@ -829,5 +859,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 263 places (`scripts/understanding_inventory.py`; 304 before T20). Two paths for the ticket contacts until N4: `UNDERSTANDING=legacy` runs `ticket_legacy.py`, the `ticket` section of the merged perception and `ticket_reader*.md`; the layer runs `understanding/` | `decide/rules/`, `perceive/understand.py` |
+| `decide/` still reads caller text: 222 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21), 87 of them in the legacy files. Two paths for the ticket contacts and identification until N4: `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

@@ -69,6 +69,54 @@ Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
     (D-14, D-23 variantas A) lieka, keičiama tik frazė;
   - įtraukiami 4 E5a kandidatai, kuriuos sluoksnis uždaro natūraliai;
   - viena vėliava `UNDERSTANDING=layer` – bilietas ir identifikacija.
+- Įgyvendinant (sesija):
+  - **Kontraktas:** `Part(key, value, quote, confidence)`, `Reading.parts`, `Reading.signals`
+    (`same_address`, `said_before`, `spelling`, `code_wait`, …), `Expectation.parts`,
+    `Expectation.consensus`. Taisyklių skaitytuvų registras `understanding/rules/__init__.py`
+    (`module_for`), validatorius tikrina kiekvieną dalį atskirai ir išmeta netinkamą.
+  - **Klausimai `lazy`:** identifikacijos klausimai neskaitomi perceive'e (`replaces_perception=False`),
+    juos skaito fazė, kai paima ėjimą (`dispatch.read_now`). Taip legacy perceive lieka nepaliestas,
+    o LLM kviečiamas tik kai fazė tikrai skaito.
+  - **Sutarimas (D-23 simetrija):** `ident_confirm` taip / ne iš taisyklių ilgesniam nei
+    `fast_read_max_words` atsakymui – silpnas; modelis paklausiamas; priešingas modelio atsakymas →
+    UNCLEAR (`rule_llm_conflict`) → tas pats klausimas dar kartą. Vien modelio taip / ne → UNCLEAR
+    (validatoriaus `llm_irreversible`).
+  - **„ne“ žodžiu:** `ident_no_words` (ne, nea, nee) žodynas; „nes“, „nesgi“ nebėra neigimas.
+    Taip reikalauja ir „taip“ žodžio, ir `address_yes` žymens („Nebegyvenu ten“ – ne taip).
+  - **Kodo pasiūlymas:** „ne“ → `ask_service_address`, `identify.code_declined=True`;
+    pakartotinis pasiūlymas – `code_offer_2`. Neaiškus atsakymas į pasiūlymą (layer) perklausia
+    kodo pasiūlymą (`identify.code_offer`), legacy – kaip anksčiau (`identify.offer`).
+  - **`more_info`:** prieš `nothing_found` (abiem keliais), ne daugiau `ident_more_info_max: 2`;
+    pabaigos frazė `{found}` – `found_neither` / `found_no_address` / `found_code_declined`.
+  - **Vardas prieš fazę** (layer): ėjimas be fazės skaitomas tik taisyklėmis (be modelio),
+    vardas – į notes.
+  - **Kalbos funkcijos** perkeltos į `understanding/rules/identify.py`; `rules/identification.py`
+    jas re-eksportuoja legacy keliui (be dublikatų).
+- Testų pakeitimai (abiem režimais žali, išskyrus pažymėtus):
+  - `test_llm_signals.py` ir 3 `test_phase_owned.py` skaitytuvo testai – tik legacy (stub'ina
+    `understand_identity`); layer – `tests/understanding_layer/test_ident_matrix.py`,
+    `test_ident_symmetry.py`.
+  - E5a strict xfail („plikas 5 po `apartment_again`“, paprašytas paraidžiavimas) – xfail tik legacy.
+  - `test_question_to_the_code_offer_offers_it_again`: priimama `identify.offer` (legacy) arba
+    `identify.code_offer` (layer).
+  - `test_phase_address_again.py`, `test_phase_code_city.py`, `test_phase_code_house_loop.py`:
+    nauja pabaiga – `more_info`, tada pabaiga; „ne“ kodo pasiūlymui → „kokiu adresu?“.
+  - Golden set `cases_reading.json` +58 identifikacijos atvejai (I01–I85).
+  - Nauji: `tests/understanding_layer/test_ident_matrix.py` (7 klausimai × 8 rūšys × taisyklės /
+    modelis + sekantis ėjimas, 112), `test_ident_symmetry.py` (1442, D-23 simetrija, „nes“ /
+    „nesgi“ / „nebe-“, startup patikra), `ident_states.py` (būsenos ir `ident_reading`).
+  - Taisyklių skaitytuvas su tais pačiais žodžiais: layer ir legacy elgiasi vienodai visuose 56
+    matricos langeliuose, išskyrus numatytą kodo pasiūlymo perklausimą.
+- Rastos, bet nekeistos spragos (abiem keliais vienodos, žodynas): „mhm nu“ adreso patvirtinimui
+  skaitomas kaip „taip“ ir adresas patvirtinamas; „Lemputės dega“ vardo perklausimui skaitomas
+  kaip vardas. `read_name_confirm` atsisveikinimą dabar skaito kaip `farewell` (ne „taip“).
+- Layer režime 8 testai krenta ir `develop`'e (T20 legacy-only testai: `test_llm_contacts.py` 4,
+  `test_contact_dialogue.py` 2, `test_graph.py` 1, `test_engine_read.py` 1) – ne šios užduoties.
+- Teksto vietos (`scripts/understanding_inventory.py`): `decide/` 241 → 222 (87 legacy failuose);
+  `identify_phase.py`, `identify_mech.py`, `name_confirm.py` – 0; `head.py` 28 → 17;
+  `identification.py` 26 → 7. Lieka (ne fazės skaitymas): problemos vartai prieš fazę (3, N2),
+  `_looks_like_address` head'o adreso keitimui (2, N2), paraidžiuoto prefikso lyginimas su
+  registro pavadinimais (2, mechanika).
 
 ## Rezultatas
 —
