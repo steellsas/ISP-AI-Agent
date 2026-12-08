@@ -48,10 +48,10 @@ Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
 ## Atlikta, kai
 - [ ] pilnas suite + ruff žali; startup handlerių patikra praeina
 - [ ] teksto vietų `identify_phase` / `identification` → 0; kas lieka (mechanika) – išvardinta
-- [ ] identifikacijos golden set su tikru LLM (Andrius, iš pagrindinio checkout'o)
-- [ ] eval `I*`/`S*` `legacy` vs `layer` `--runs 3`: layer ne blogesnis; latencijos ataskaita
-      (`latency_report.py`); uždaro ir T19 laukiantį eval
-- [ ] gyvi balso skambučiai ID-1, 2, 6, 7 + 1442 scenarijus
+- [x] identifikacijos golden set su tikru LLM (Andrius, iš pagrindinio checkout'o)
+- [x] eval `I*`/`S*` `legacy` vs `layer` `--runs 3`: layer ne blogesnis; latencija iš eval trasų
+      (`latency_report.py` skaito tik balso skambučius); uždaro ir T19 laukiantį eval
+- [ ] gyvi balso skambučiai ID-1, 2, 6, 7 + 1442 scenarijus (Andrius: šiai užduočiai nedaroma)
 - [ ] D-23 asimetrija išspręsta (simetrija) ir aprašyta
 - [ ] docs, `/code-review high`, compare URL + EN aprašymas, būsena `peržiūra`
 
@@ -131,6 +131,25 @@ Andriumi, įrašomi į `docs/review/PROMPTAI.md`.
   `identification.py` 26 → 7. Lieka (ne fazės skaitymas): problemos vartai prieš fazę (3, N2),
   `_looks_like_address` head'o adreso keitimui (2, N2), paraidžiuoto prefikso lyginimas su
   registro pavadinimais (2, mechanika).
+
+- Eval (Andrius, pagrindinis checkout, kodas `d375fd8`, 2026-12-08):
+  - Pokalbių eval `--runs 3`: legacy 156/162; layer 157/162 ir 156/162 (du paleidimai).
+    Nepraeina abiem keliais G1 (0/3, layer 0/6) ir S4b (legacy 0/3, layer 3/6).
+  - **G1** krenta ir `develop` `f6f5b87` (atkartota be LLM): T19 (`8ccf1ac`) pasiūlymą perkėlė į
+    `identify.offer` pirmame ėjime, legacy „Nuo ryto **ne**veikia“ skaito kaip „ne“ (`ne\w*`).
+    Layer šito „ne“ nebeskaito, bet pasiūlymas klausiamas 2 kartus, o scenarijaus „Taip“ ateina
+    4 ėjime (scenarijus parašytas senai eigai). Ne T21 regresija; atskiras darbas.
+  - **S4b** (`declined` vietoj `ticket`) krenta ir 675d116; layer'yje dažniau praeina (T20 bilietas).
+  - Ėjimo trukmė (trasos, `user_turn` → `agent_reply`): p95 visi – legacy 3463 ms, layer 2187 /
+    2348 ms; identifikacijos ėjimai – 1707 / 1581 / 1883 ms (modelio delsos svyravimas).
+    LLM kvietimai: legacy 1783, layer 1759 / 1760. Gyvi skambučiai – nedaryti (Andrius).
+  - Golden `--reading`: tie patys 97 atvejai – legacy 60, layer 88 (identifikacija 37 → 49);
+    klaidingai pasakyti no / refusal / farewell: legacy 5, layer 1 (R50, legacy tas pats).
+  - **Žinoma spraga (Andrius: palikti):** I13 „Nebegyvenu ten“ adreso patvirtinimui – taisyklės
+    „nebe-“ veiksmažodžio neskaito kaip „ne“ (kaip ir „nes“), vien modelio „ne“ pagal simetriją →
+    UNCLEAR → adresas perklausiamas (vienas papildomas ėjimas, niekas nepatvirtinama). Legacy
+    jį skaitė kaip „ne“. `known_gap` golden faile nededamas: taisyklės čia nieko nesprendžia, tad
+    strict xfail `test_golden_rules.py` praeitų.
 
 ## Rezultatas
 —
