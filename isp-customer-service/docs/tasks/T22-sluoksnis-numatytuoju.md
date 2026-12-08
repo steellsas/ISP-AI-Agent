@@ -1,6 +1,6 @@
 # T22 — Supratimo sluoksnis numatytuoju ir likučiai
 
-**Būsena:** vykdoma · **Šaka:** `claude/understanding-default-layer-179c31` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** peržiūra · **Šaka:** `claude/understanding-default-layer-179c31` · **ROADMAP:** Stage 2 (E7)
 **Priklauso nuo:** T20 (#182), T21 – sujungti į `develop` (`85e0d59`)
 **Plano šaltinis:** `docs/review/PLANAS_supratimo_sluoksnis.md`; D-29, D-23
 
@@ -131,4 +131,6 @@ Numatytasis dabar `layer`, todėl `--understanding` nereikia. Kiekvienam paleidi
     tiekėjo sąlygomis).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `0e2db33`…`0be91c6` šakoje `claude/understanding-default-layer-179c31`.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-default-layer-179c31
+- Liko: p95 palyginimas su baze (`85e0d59`, layer) tomis pačiomis sąlygomis; review radiniai 4–6.

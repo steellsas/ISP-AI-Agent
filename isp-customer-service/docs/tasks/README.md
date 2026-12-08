@@ -27,7 +27,7 @@
 | T19 | Vienas identifikacijos kelias (U3+U4) | retro | refactor/identify-one-path | ISP-T19 vienas identifikacijos kelias |
 | T20 | Supratimo sluoksnis: pagrindas ir bilieto kontaktai | retro | feat/understanding-layer-core | ISP-T20 supratimo sluoksnis |
 | T21 | Identifikacija per supratimo sluoksnį | retro | feat/understanding-identification | ISP-T21 identifikacija per sluoksnį |
-| T22 | Supratimo sluoksnis numatytuoju ir likučiai | vykdoma | claude/understanding-default-layer-179c31 | ISP-T22 sluoksnis numatytuoju |
+| T22 | Supratimo sluoksnis numatytuoju ir likučiai | peržiūra | claude/understanding-default-layer-179c31 | ISP-T22 sluoksnis numatytuoju |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
