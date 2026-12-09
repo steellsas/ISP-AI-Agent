@@ -509,6 +509,30 @@ def _note_step(state: Any) -> Step | None:
     )
 
 
+def _other_reading_held(state: Any) -> bool:
+    """The slots still hold the house and flat another reading of the digits found."""
+    other = state.identify.other_reading
+    p = state.identity.profile
+    return bool(other) and (
+        str(p.house.value or "") == other.get("house")
+        and str(p.apartment.value or "") == other.get("apartment", "")
+    )
+
+
+def _other_reading_words(state: Any) -> str:
+    """„Ar teisingai supratau — Šiauliai, Dainų g., namas 5, butas 5?\""""
+    p = state.identity.profile
+    res = state.identify.resolution or {}
+    city = (res.get("city") or {}).get("matched") or p.city.value
+    street = (f"{city}, " if city else "") + str(p.street.value)
+    parts = phrase("identification.phase.reading_house", house=p.house.value)
+    if p.apartment.value:
+        parts += ", " + phrase(
+            "identification.phase.reading_apartment", apartment=p.apartment.value
+        )
+    return phrase("identification.phase.reading_confirm", street=street, parts=parts)
+
+
 def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: bool) -> TurnPlan:
     """The step in words, with the variant for how often it was asked; the plan carries the
     written words both as the speaker's step and as the words said when it loses them."""
@@ -532,6 +556,9 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
     if step.kind == "address_confirm" and state.identify.missing:
         # „Dainų 5" to „Dainų g. 5, butas 5": the part left out is asked, not the whole again.
         words = phrase("identification.phase.confirm_missing", **state.identify.missing)
+    elif step.kind == "address_confirm" and n == 0 and _other_reading_held(state):
+        # „5 5" found as house 5, flat 5: the read-back names which number is which.
+        words = _other_reading_words(state)
     state.identify.missing = {}
     if no_house:
         words = phrase("identification.phase.house_none", ask=words, **no_house)

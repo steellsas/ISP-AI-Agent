@@ -151,6 +151,8 @@ class IntakeState(BaseModel):
     # Tentative problem label awaiting the caller's confirmation.
     problem_guess: str | None = None
     ask_problem_count: int = 0
+    # A greeting before any problem was answered once; another one counts toward the gate.
+    greeted: bool = False
 
 
 class DiagnosisState(BaseModel):
@@ -747,6 +749,9 @@ class IdentifyState(BaseModel):
     # The read-back repeated only in part, without a yes („Dainų 5" to „Dainų g. 5, butas 5"):
     # the next read-back asks the part left out ({"said": …, "missing": …}).
     missing: dict[str, str] = Field(default_factory=dict)
+    # The house and flat the registry found in another reading of the caller's digits („5 5" →
+    # house 5, flat 5): while the slots still hold them, the read-back names both.
+    other_reading: dict[str, str] = Field(default_factory=dict)
 
 
 class GraphState(BaseModel):

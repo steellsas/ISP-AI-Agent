@@ -11,6 +11,7 @@ Run: pytest tests/speaking/test_repeat_guard.py -v
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from agent.decide.rules.dialog import stuck_backstop
 from agent.dialog_utils import is_question, progress_key, similar
 from agent.execute.actions import run_action
@@ -148,7 +149,7 @@ class TestStuckCounter:
         assert a.state.dialog.last_reply_repeated is True
 
     def test_backstop_offer_climbs_ladder(self):
-        a = _agent()
+        a = _past_the_gate()
         a.state.dialog.stuck_count = 3
 
         plan = _backstop_plan(a)
@@ -159,7 +160,7 @@ class TestStuckCounter:
         assert a.state.dialog.stuck_count == 4
 
     def test_backstop_unidentified_closes_as_unidentified(self):
-        a = _agent()
+        a = _past_the_gate()
         a.state.dialog.stuck_count = 4
 
         plan = _backstop_plan(a)
@@ -185,6 +186,13 @@ class TestStuckCounter:
         assert a.state.closing.closed_reason == "registered"
 
 
+def _past_the_gate():
+    """An unidentified caller whose problem is known: the gate no longer leads."""
+    a = _agent()
+    a.state.intake.problem_type = "internet_down"
+    return a
+
+
 def _backstop_plan(a):
     """The stuck ladder as decide plans it (wave 1: the narrator no longer acts)."""
     from agent.decide.rules.reply import scripted_layer
@@ -199,21 +207,30 @@ class TestBackstop:
         assert stuck_backstop(a.state) is None
 
     def test_offer_code_at_three(self):
-        a = _agent()
+        a = _past_the_gate()
         a.state.dialog.stuck_count = 3
         text, should_close = stuck_backstop(a.state)
         assert "abonento kodą" in text
         assert should_close is False
 
     def test_register_and_close_at_four(self):
-        a = _agent()
+        a = _past_the_gate()
         a.state.dialog.stuck_count = 4
         _text, should_close = stuck_backstop(a.state)
         assert should_close is True
 
+    @pytest.mark.parametrize("stuck", [3, 4, 6])
+    def test_no_backstop_while_the_problem_gate_leads(self, stuck):
+        """No problem named yet: no address was asked, so no account code and no „cannot find
+        your contract" — the gate ends the call on its own limit."""
+        a = _agent()
+        a.state.dialog.stuck_count = stuck
+        assert stuck_backstop(a.state) is None
+
     def test_backstop_fires_before_llm(self, db_connection):
         """At stuck>=3 the engine answers deterministically — no LLM call."""
         a = _agent()
+        a.state.identity.customer_id = "CUST009"
         a.state.dialog.turn_count = 1  # past the greeting turn (a policy plan)
         a.state.dialog.stuck_count = 3
         with patch("agent.speak.node.stream_tool_completion") as stream_mock:
@@ -222,13 +239,14 @@ class TestBackstop:
         assert "abonento kodą" in reply
 
     def test_backstop_at_four_closes_case(self, db_connection):
-        a = _agent()
+        a = _past_the_gate()
+        a.state.identity.customer_id = "CUST009"
         a.state.dialog.turn_count = 1  # past the greeting turn (a policy plan)
         a.state.dialog.stuck_count = 4
         with patch("agent.speak.node.stream_tool_completion"):
             _turn(a, "vis dar nesąmonė")
         assert a.state.closing.case_closed is True
-        assert a.state.closing.closed_reason == "declined"
+        assert a.state.closing.closed_reason == "registered"  # the promised ticket (F-5)
 
 
 class TestProgressReset:

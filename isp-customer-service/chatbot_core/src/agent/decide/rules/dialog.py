@@ -20,6 +20,11 @@ def stuck_backstop(state: Any) -> tuple[str, bool] | None:
         # klientą sprendimo viduryje perima Case: jis pasako, ką padarėm, ir registruoja (7f banga,
         # gyvai 2026-10-02 DHCP skambutis baigėsi kaip tik taip).
         return None
+    if not state.identity.customer_id and not state.intake.problem_type:
+        # The problem gate leads: no address was asked yet, so an account code goes nowhere and
+        # „nepavyksta rasti sutarties" is untrue. The gate ends the call on its own limit
+        # (`problem_gate_max_turns` → `no_problem_goodbye`).
+        return None
     if n >= 4:
         if state.identity.customer_id:
             return (phrase("system.stuck_register"), True)
