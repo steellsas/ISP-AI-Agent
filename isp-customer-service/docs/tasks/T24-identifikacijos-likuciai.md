@@ -1,6 +1,6 @@
 # T24 – Identifikacijos ir bilieto likučiai
 
-**Būsena:** peržiūra · **Šaka:** `claude/identification-leftovers-0d1a68` · **ROADMAP:** Stage 2 (E5a)
+**Būsena:** retro · **Šaka:** `claude/identification-leftovers-0d1a68` · **ROADMAP:** Stage 2 (E5a)
 
 ## Tikslas
 Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta nuo T19) neleidžia eval pasiekti 162/162.
@@ -23,7 +23,7 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
 ## Atlikta, kai
 - [x] G1 praeina 3/3 arba Andriaus sprendimas įrašytas „Sprendimai eigoje“
 - [x] kiekvienam punktui testas per `stage.plan` (kiekviena rūšis + sekantis ėjimas, mišrūs ėjimai), abu režimai; suite žalias; ruff; startup handlerių patikra `[]`
-- [ ] eval šakos kodu (Andrius, `git switch --detach`, p95 A/B toje pačioje sesijoje prieš `develop`): pass ≥ 156/162, flaky ≤, golden ≥ be naujų NO/REFUSAL/FAREWELL klaidų, p95 ≤ +10 %, LLM kvietimų ≤ 1751
+- [x] eval šakos kodu (Andrius, `git switch --detach`, p95 A/B toje pačioje sesijoje prieš `develop`): pass ≥ 156/162, flaky ≤, golden ≥ be naujų NO/REFUSAL/FAREWELL klaidų, p95 ≤ +10 %, LLM kvietimų ≤ 1751
 - [x] docs (STATUS, ROADMAP jei keičiasi), `/code-review high`, būsena `peržiūra`
 
 ## Pastabos sesijai
@@ -108,3 +108,12 @@ FAREWELL klaidų (R40 / R41 – su nauju promptu), p95 (`user_turn` → `agent_r
 `t24_base`, LLM kvietimų ≤ 1751.
 
 ## Rezultatas
+Sujungta PR #191 (`9ed784e`). Commit'ai: `ca683f6` (užduotis), `f59989d` (G1 scenarijus), `168abf9`
+(kitas skaitmenų skaitymas, neprašytas paraidžiavimas, problemos vartai), `887d64d` (bilietas),
+`e5c18bd` (docs); peržiūros pataisos `29f0e76` (atšaukimo ratų riba), `9ec9ac3` (namas su
+paraidžiavimu, „namas 5, butas 5“ pagal kilmę). Suite: layer 3615, legacy 3626 passed; ruff švarus;
+`dispatch.check() == []`. Eval (Andrius) praėjo.
+
+Liko: review #2 (antras „mhm nu“ → skambintojo numeris per #80 kelią), #5 (paraidžiavimo slenksčiai
+kode), kelių tinkančių alternatyvų pasirinkimo klausimas, legacy strict xfail (neprašytas
+paraidžiavimas, „butas 8“) – kartu su N4 arba atskira nedidelė užduotis.
