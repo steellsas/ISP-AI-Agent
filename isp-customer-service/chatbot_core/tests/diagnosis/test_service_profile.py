@@ -142,12 +142,12 @@ class TestStillDownAtClosing:
     """F-20: a no to "anything else?" is a goodbye, not a broken line."""
 
     def test_a_polite_no_is_not_a_still_down_report(self):
-        from agent.decide.rules.closing import _still_down
+        from agent.understanding.rules.free import still_down as _still_down
 
         assert _still_down("Ne, ačiū, viso gero") is False
         assert _still_down("Ne, ačiū, viskas") is False
 
     def test_an_explicit_report_still_reopens(self):
-        from agent.decide.rules.closing import _still_down
+        from agent.understanding.rules.free import still_down as _still_down
 
         assert _still_down("Internetas vis dar neveikia") is True

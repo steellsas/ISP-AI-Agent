@@ -15,13 +15,15 @@ from ..understanding.questions import Question, missing_handlers
 
 def questions() -> list[Question]:
     """Every question that reads its answer through the layer, in precedence order."""
-    from .rules import identify_phase, name_confirm, ticket, ticket_amend
+    from .rules import closing, head, identify_phase, name_confirm, ticket, ticket_amend
 
     return [
         *ticket.QUESTIONS,
         *ticket_amend.QUESTIONS,
         *identify_phase.QUESTIONS,
         *name_confirm.QUESTIONS,
+        *head.QUESTIONS,
+        *closing.QUESTIONS,
     ]
 
 
@@ -90,6 +92,25 @@ def read_now(
     return reading
 
 
+def read_free(state: Any, rt: Any, question_id: str, utterance: str | None) -> Reading:
+    """Read `utterance` against a free-turn question (`understanding/rules/free.py`): rules only,
+    plus the turn's perception call where the rules found no kind (D2). Kept once per turn and
+    question in `turn.free_readings`, apart from the reading of the question that was out."""
+    from ..understanding.free import from_perception
+    from ..understanding.reader import read
+
+    text = (utterance or "").strip()
+    cached = state.turn.free_readings.get(question_id)
+    if cached and cached.get("utterance") == text:
+        return Reading.model_validate(cached)
+    expectation = get(question_id).expectation(state, rt).model_copy(update={"use_llm": False})
+    reading = read(expectation, text, model=rt.config.model)
+    reading = from_perception(expectation, reading, state.turn.perception)
+    state.turn.free_readings[question_id] = reading.model_dump(mode="json")
+    _trace(rt, reading)
+    return reading
+
+
 def reading_for(state: Any, question_id: str) -> Reading | None:
     """This turn's reading of `question_id`, once: None when the turn was read against another
     question, belongs to another utterance, or was already acted on (a redecide pass)."""
@@ -103,7 +124,7 @@ def reading_for(state: Any, question_id: str) -> Reading | None:
 
 def dispatch(question_id: str, reading: Reading, state: Any, rt: Any) -> Any:
     """Run the question's handler for the reading's kind."""
-    if state.turn.reading is not None:
+    if state.turn.reading is not None and state.turn.reading.get("question_id") == question_id:
         state.turn.reading["consumed"] = True
     rt.tracer.emit(
         "decision",
