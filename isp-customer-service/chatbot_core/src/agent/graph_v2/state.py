@@ -151,6 +151,8 @@ class IntakeState(BaseModel):
     # Tentative problem label awaiting the caller's confirmation.
     problem_guess: str | None = None
     ask_problem_count: int = 0
+    # A greeting before any problem was answered once; another one counts toward the gate.
+    greeted: bool = False
 
 
 class DiagnosisState(BaseModel):
@@ -241,6 +243,8 @@ class TicketContext(BaseModel):
     cancel_confirm_asked: bool = False
     # The model alone read a no / cancel to it: asked once more before resuming.
     cancel_confirm_reasked: bool = False
+    # Cancel-confirm rounds opened so far (a model-only refusal opens no more past the limit).
+    cancel_confirm_rounds: int = 0
     # A said number that is not the caller ID waits here until „Užrašiau … — ar teisingai?" is
     # answered; due next reply / out / one unclear answer already repeated it.
     phone_pending: str | None = None
@@ -747,6 +751,9 @@ class IdentifyState(BaseModel):
     # The read-back repeated only in part, without a yes („Dainų 5" to „Dainų g. 5, butas 5"):
     # the next read-back asks the part left out ({"said": …, "missing": …}).
     missing: dict[str, str] = Field(default_factory=dict)
+    # The house and flat the registry found in another reading of the caller's digits („5 5" →
+    # house 5, flat 5): while the slots still hold them, the read-back names both.
+    other_reading: dict[str, str] = Field(default_factory=dict)
 
 
 class GraphState(BaseModel):

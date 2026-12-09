@@ -128,21 +128,29 @@ FLOWS = [
         "CUST102",
         "koks jūsų vardas",
         id="5 5 — namas 5, butas 5",
-        marks=pytest.mark.xfail(
-            strict=True, reason="fazė „5 5“ skaito kaip namą 55 ir kito skaitymo nebando"
-        ),
     ),
     pytest.param(
         "unknown",
         [
             ("Neveikia internetas", None),
             ("Dainų gatvė 5, butas 55", None),
+            ("Taip", None),
+        ],
+        "CUST102",
+        "koks jūsų vardas",
+        id="butas 55 — perklausiama namas 5, butas 5",
+    ),
+    pytest.param(
+        "unknown",
+        [
+            ("Neveikia internetas", None),
+            ("Dainų gatvė 5, butas 8", None),
             ("5", None),
             ("Taip", None),
         ],
         "CUST102",
         "koks jūsų vardas",
-        id="butas 55 nerastas — plikas 5 tampa butu",
+        id="butas nerastas — plikas 5 tampa butu",
         marks=pytest.mark.xfail(
             not layer_on(),
             strict=True,

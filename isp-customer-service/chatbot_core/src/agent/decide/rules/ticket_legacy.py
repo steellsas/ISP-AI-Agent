@@ -288,14 +288,18 @@ def ticket_capture(state, rt, user_input: str) -> None:
     if not getattr(ctx, f"{state.ticket.stage}_asked", False):
         return
     if state.ticket.stage == "phone":
-        from ...perceive.detectors import is_backchannel
+        from ...perceive.detectors import is_backchannel, is_hesitant_yes
 
         digits = re.sub(r"[^\d+]", "", user_input)
         own = caller_id(state)
         if len(re.sub(r"\D", "", digits)) >= 6:
             _t()._take_phone(state, rt, ctx, digits[:20])
             return
-        elif own and (detect_ticket_consent(user_input) == "yes" or is_backchannel(user_input)):
+        elif (
+            own
+            and not is_hesitant_yes(user_input)
+            and (detect_ticket_consent(user_input) == "yes" or is_backchannel(user_input))
+        ):
             # "tiks šis" / a garbled yes ("T." — STT of "Taip", observed
             # live as tel. on the ticket) — the number they call from.
             s.ticket.contact_phone = own

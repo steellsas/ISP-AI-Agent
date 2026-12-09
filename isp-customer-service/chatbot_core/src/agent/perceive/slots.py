@@ -264,8 +264,10 @@ def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, st
     """The registry's answer for the address heard so far, read-only.
 
     When the slots are not an address, the other readings of the caller's digits are tried
-    („5 5" heard as house 55 — house 5 flat 5 exists): the first one that names a contract
-    replaces the house and flat in the slots, so what is confirmed is what was found."""
+    („5 5" heard as house 55 — house 5 flat 5 exists). Exactly one that names a contract
+    replaces the house and flat in the slots and in this turn's reading, so what is confirmed is
+    what was found; the read-back then names the house and the flat (`identify.other_reading`).
+    Several that name a contract: none is picked — guessing between them is not confirming."""
     from ..slots import Slot, SlotStatus
 
     p = state.identity.profile
@@ -273,6 +275,7 @@ def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, st
     res = rt.tools.run(state, rt, "resolve_address", args, reason=reason, apply=False).data
     if res.get("success") or not p.house.value:
         return args, res
+    matches: list[tuple[str, str | None, dict, dict]] = []
     for house, flat in state.identity.address_readings:
         alt = {k: v for k, v in args.items() if k not in ("house_number", "apartment_number")}
         alt["house_number"] = house
@@ -280,16 +283,29 @@ def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, st
             alt["apartment_number"] = flat
         found = rt.tools.run(state, rt, "resolve_address", alt, reason="other_reading", apply=False)
         if found.data.get("success"):
-            p.house, p.apartment = Slot(), Slot()
-            p.house.propose(house, 0.9, SlotStatus.HEARD)
-            if flat:
-                p.apartment.propose(flat, 0.9, SlotStatus.HEARD)
-            state.identity.address_readings = []
-            rt.tracer.emit(
-                "decision", intent="address_reading", action="other", house=house, apartment=flat
-            )
-            return alt, found.data
-    return args, res
+            matches.append((house, flat, alt, found.data))
+    if len(matches) > 1:
+        rt.tracer.emit(
+            "decision", intent="address_reading", action="ambiguous", readings=len(matches)
+        )
+        return args, res
+    if not matches:
+        return args, res
+    house, flat, alt, data = matches[0]
+    p.house, p.apartment = Slot(), Slot()
+    p.house.propose(house, 0.9, SlotStatus.HEARD)
+    if flat:
+        p.apartment.propose(flat, 0.9, SlotStatus.HEARD)
+    state.identity.address_readings = []
+    said = state.turn.address_reading
+    if said and said.get("house"):
+        # The phase applies what was said this turn: it must say the reading that was found.
+        said["house"], said["apartment"] = house, flat
+    state.identify.other_reading = {"house": house, "apartment": flat or ""}
+    rt.tracer.emit(
+        "decision", intent="address_reading", action="other", house=house, apartment=flat
+    )
+    return alt, data
 
 
 def revalidate_accumulated_address(state: Any, rt: Any) -> None:

@@ -173,9 +173,11 @@ def same_phone(a: str | None, b: str | None) -> bool:
 
 def says_same_number(text: str | None) -> bool:
     """The caller's own words take the number they call from („Taip", „tinka tas pats")."""
-    from ...perceive.detectors import detect_ticket_consent, is_real_question
+    from ...perceive.detectors import detect_ticket_consent, is_hesitant_yes, is_real_question
 
     low = (text or "").lower()
+    if is_hesitant_yes(text):
+        return False  # „Mhm nu" — still thinking, not agreeing
     if any(w.startswith("ne") for w in low.split()):
         return False  # „Ne, ne šis" / „netinka" — the model reads what they want instead
     if is_real_question(text):
@@ -312,6 +314,7 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         detect_ticket_consent,
         is_backchannel,
         is_bare_negation,
+        is_hesitant_yes,
         is_real_question,
     )
 
@@ -321,6 +324,9 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     number = _digits(text)
     if number:
         return _reading(exp, text, AnswerKind.VALUE, number), True
+    if is_hesitant_yes(text):
+        # „Mhm nu" — still thinking: the number is asked again, never taken as a yes.
+        return _unclear(_reading(exp, text, AnswerKind.UNCLEAR), "hesitant_yes"), True
     short = _short(text) and "?" not in text
     if says_same_number(text):
         return _reading(exp, text, AnswerKind.YES), short

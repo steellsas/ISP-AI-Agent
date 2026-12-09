@@ -204,6 +204,10 @@ identification:
     apartment_again: "Buto {apartment} šiame name neradau. Koks buto numeris — po vieną skaitmenį?"
     no_contract: "Adresu {place} sutarties neradau. Patikrinkime — koks tikslus namo ir buto numeris?"
     address_confirm: "Ar teisingai supratau — {address}?"
+    # „5 5" found as house 5, flat 5 (another reading of the digits): the read-back names each.
+    reading_confirm: "Ar teisingai supratau — {street}, {parts}?"
+    reading_house: "namas {house}"
+    reading_apartment: "butas {apartment}"
     # The read-back repeated in part, without a yes: the part left out is asked.
     confirm_missing: "{said} — o {missing}, ar teisingai?"
     address_confirm_2: "Atsiprašau, nesupratau atsakymo. Ar teisingai supratau — {address}? Pasakykite „taip“ arba „ne“."
