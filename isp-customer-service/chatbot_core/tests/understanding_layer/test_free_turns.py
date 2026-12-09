@@ -144,6 +144,20 @@ def test_another_address_needs_an_identified_caller():
     assert r.kind == AnswerKind.OTHER_ANSWER and r.has("other_address")
 
 
+def test_a_reading_kept_for_the_turn_is_read_again_once_the_caller_is_identified(
+    make_state, make_runtime, layer
+):
+    """The redecide loop plans one turn more than once: a free reading taken before the
+    identification is not reused after it — the readers see the identified address."""
+    from agent.decide.dispatch import read_free
+
+    state, rt = make_state("+37060012353"), make_runtime()
+    said = "Ne, aš skambinu dėl kito adreso"
+    assert not read_free(state, rt, "free_turn", said).has("other_address")
+    state.identity.customer_id = "CUST009"
+    assert read_free(state, rt, "free_turn", said).has("other_address")
+
+
 # --- D2: the perception call's word, no call of its own ---------------------------------------
 
 

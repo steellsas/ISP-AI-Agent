@@ -100,13 +100,18 @@ def read_free(state: Any, rt: Any, question_id: str, utterance: str | None) -> R
     from ..understanding.reader import read
 
     text = (utterance or "").strip()
+    # The readers see the identified address: a redecide hop after the identification reads again.
+    key = f"{state.identity.customer_id or ''}|{state.identity.customer_address or ''}|{text}"
     cached = state.turn.free_readings.get(question_id)
-    if cached and cached.get("utterance") == text:
-        return Reading.model_validate(cached)
+    if cached and cached.get("key") == key:
+        return Reading.model_validate(cached["reading"])
     expectation = get(question_id).expectation(state, rt).model_copy(update={"use_llm": False})
     reading = read(expectation, text, model=rt.config.model)
     reading = from_perception(expectation, reading, state.turn.perception)
-    state.turn.free_readings[question_id] = reading.model_dump(mode="json")
+    state.turn.free_readings[question_id] = {
+        "key": key,
+        "reading": reading.model_dump(mode="json"),
+    }
     _trace(rt, reading)
     return reading
 
