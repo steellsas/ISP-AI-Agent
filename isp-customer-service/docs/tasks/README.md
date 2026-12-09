@@ -31,8 +31,7 @@
 | T23 | Laisvi ėjimai per supratimo sluoksnį | peržiūra | claude/understanding-free-turns-bc39b7 | ISP-T23 laisvi ėjimai per sluoksnį |
 | T24 | Identifikacijos ir bilieto likučiai | retro | claude/identification-leftovers-0d1a68 | ISP-T24 identifikacijos ir bilieto likučiai |
 | T23 | Laisvi ėjimai per supratimo sluoksnį | retro | claude/understanding-free-turns-bc39b7 | ISP-T23 laisvi ėjimai per sluoksnį |
-| T24 | Identifikacijos ir bilieto likučiai | peržiūra | claude/identification-leftovers-0d1a68 | ISP-T24 identifikacijos ir bilieto likučiai |
-| T25 | Problemos vartai per supratimo sluoksnį | peržiūra | claude/understanding-problem-gate-f4dfa1 | ISP-T25 problemos vartai per sluoksnį |
+| T25 | Problemos vartai per supratimo sluoksnį | retro | claude/understanding-problem-gate-f4dfa1 | ISP-T25 problemos vartai per sluoksnį |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

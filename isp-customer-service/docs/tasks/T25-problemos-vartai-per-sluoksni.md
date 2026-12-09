@@ -1,6 +1,6 @@
 # T25 – Problemos vartai per supratimo sluoksnį (N2b)
 
-**Būsena:** peržiūra · **Šaka:** `claude/understanding-problem-gate-f4dfa1` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** retro · **Šaka:** `claude/understanding-problem-gate-f4dfa1` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T23 (#192), T24
 
 ## Tikslas
@@ -104,5 +104,9 @@ testai). Suite abiem režimais žalias (layer 3863, legacy 3874), ruff švarus, 
 patikra `[]`. `/code-review high`: 1 svarbus (pataisytas), 5 smulkūs (2 testų – pataisyti; 2, 5, 6 –
 palikti). Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-problem-gate-f4dfa1
 
-Liko: Andriaus eval pagal komandas aukščiau (pass, golden, p95 A/B, LLM kvietimai) – kol jis
-nepaleistas, eval kriterijus laikomas neįrodytu; šaka nesujungiama iki eval.
+Sujungta: PR #195 (`0ebf964`). Eval rezultato repo nėra – eval kriterijus (pass, golden, p95 A/B,
+LLM kvietimai) neįrodytas.
+
+Liko: eval pagal komandas aukščiau; smulkūs review radiniai 2 (žodžių neturintis fragmentas
+atmeta modelio etiketę), 5 (nežinomos etiketės trace su mažu pasitikėjimu), 6 (`UNDERSTAND=off`
+išjungia ir vartų klasifikatorių) – palikti sąmoningai. Pamokos – `docs/lessons.md` (T25).
