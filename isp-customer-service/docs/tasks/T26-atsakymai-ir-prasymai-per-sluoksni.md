@@ -26,14 +26,14 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 - **D2:** naujo LLM kvietimo nepridėti: klausimai taisyklėmis (`use_llm=False`), kur reikia – esamas perceive rodmuo (kaip T23 `from_perception`, T25).
 
 ## Atlikta, kai
-- [ ] inventorius: 0 kliento teksto vietų šiuose 6 failuose (išimtys pagrįstos šiame faile)
-- [ ] kiekvienas naujas klausimas išvardija atsakymų rūšis pagal CLAUDE.md (taip, ne, nauja reikšmė, klausimas, atsisakymas, atsisveikinimas, padėtas ragelis, atsakymas į kitą klausimą, mišrus ėjimas); testai per `stage.plan`, ir ėjimas po atsakymo
-- [ ] testas „ėjimas nuėjo kitur, tada atsakymas“ kiekvienai atvirai būsenai
-- [ ] T07, T13 testai žali be lūkesčių keitimo
-- [ ] suite žalias abiem režimais (`UNDERSTANDING=layer` ir `legacy`), ruff check + format švarus, `dispatch.check() == []`
+- [x] inventorius: 0 kliento teksto vietų šiuose 6 failuose (išimtys pagrįstos šiame faile)
+- [x] kiekvienas naujas klausimas išvardija atsakymų rūšis pagal CLAUDE.md (taip, ne, nauja reikšmė, klausimas, atsisakymas, atsisveikinimas, padėtas ragelis, atsakymas į kitą klausimą, mišrus ėjimas); testai per `stage.plan`, ir ėjimas po atsakymo
+- [x] testas „ėjimas nuėjo kitur, tada atsakymas“ kiekvienai atvirai būsenai
+- [x] T07, T13 testai žali be lūkesčių keitimo
+- [x] suite žalias abiem režimais (`UNDERSTANDING=layer` ir `legacy`), ruff check + format švarus, `dispatch.check() == []`
 - [ ] eval (leidžia Andrius iš pagrindinio checkout'o, `git switch --detach`, bazė ir šaka tame pačiame paleidime, p95 A/B iš trace): pass ≥ bazės, golden ≥ 150/165 be naujų NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) ≤ bazė +10 %, LLM kvietimų ≤ bazės
 - [ ] būsena `peržiūra` tik su eval rezultatu šiame faile (kitaip „Liko“ ir STATUS sako „neįrodyta“)
-- [ ] STATUS.md, ROADMAP (E7) ir ARCHITECTURE §5.3 atnaujinti tame pačiame PR
+- [x] STATUS.md, ROADMAP (E7) ir ARCHITECTURE §5.3 atnaujinti tame pačiame PR
 
 ## Sprendimai eigoje
 - 2026-12-09 · Andrius patvirtino planą ir tris sprendimus:
@@ -97,4 +97,15 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
     filtras), `test_open_ticket.py` (tikras rašytojas). T07, T13 testai nekeisti.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `ac9d3de` (užduoties failas), `3535f6d` (įgyvendinimas), šis docs commit.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-reply-requests-8dc6a7
+- Suite: `layer` 4036 passed, `legacy` 4047 passed (po dviejų mechaninių testų pataisų – `_demands_a_ticket(state, rt)` ir `_yes_to_more` importas iš `reply_legacy`; lūkesčiai nekeisti). Ruff švarus, `dispatch.check() == []`.
+- Inventorius: `reply.py`, `requests.py`, `open_ticket.py`, `intake.py` – 0; `stage.py` 2 ir `identification.py` 2 – išimtys (taisyklių vardai, gatvės prefikso mechanika). `decide/` 216 → 214.
+- `/code-review high`: 6 radiniai (3 important, 2 pre_existing, 1 nit) – laukia Andriaus sprendimo, netaisyti.
+
+### Liko
+- **Eval neleistas – rezultatas neįrodytas.** Andriui, pagrindiniame checkout'e (švarus):
+  1. `git fetch && git switch --detach origin/develop` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_base.json`
+  2. `git switch --detach origin/claude/understanding-reply-requests-8dc6a7` (po push) → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_branch.json` ir `uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t26_reading.json`
+  3. p95 (`user_turn` → `agent_reply`) A/B iš abiejų paleidimų trace; LLM kvietimų skaičius ≤ bazės.
+- Peržiūros radinių taisymai (atskiri commit'ai, tik su Andriaus pritarimu).
