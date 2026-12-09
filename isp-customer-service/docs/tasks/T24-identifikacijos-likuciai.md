@@ -76,6 +76,18 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
     + sekantis ėjimas; alternatyvų vienetiniai; paraidžiavimas; vartai; bilietas), abu režimai, kur
     taikoma. Suite: layer 3610 passed, legacy 3621 passed + `test_phase.py` pataisa (abu režimai
     žali); ruff švarus; `dispatch.check()` → `[]`.
+- `/code-review high` (5 radiniai), Andrius: taisyti 1, 3, 4, atskirais commit'ais:
+  1. Atšaukimo patvirtinimo ratų skaičius nebuvo ribojamas: kiekvienas vien modelio atsisakymas
+     atidarydavo naują ratą (su #4 atstatymu – po du klausimus). Dabar
+     `ticket_cancel_rounds_max: 2` (`limits.yaml`), toliau vien modelio atsisakymas registracijos
+     nestabdo; kliento žodžiai atšaukia kaip anksčiau.
+  3. Paraidžiavimas be prašymo išmesdavo tame pačiame ėjime pasakytą namą – dabar namas ir butas
+     lieka (`_apply_said(only=…)`).
+  4. „namas 5, butas 5“ formuluotė rinkosi pagal `n == 0` – po atmesto kito adreso jos nebūdavo.
+     Dabar pagal kilmę (kartą), nebe laikoma alternatyva pamirštama.
+  Po pataisų suite: layer 3615 passed, legacy 3626 passed; ruff švarus.
+  Liko: 2 (antras „mhm nu“ numeriui paima skambintojo numerį – esamas #80 atsarginis kelias),
+  5 (paraidžiavimo slenksčiai kode, ne `limits.yaml`).
 
 ## Kaip paleisti šakos eval (Andrius, pagrindinis checkout, A/B toje pačioje sesijoje)
 ```powershell
