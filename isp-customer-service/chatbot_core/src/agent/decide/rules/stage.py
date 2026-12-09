@@ -113,6 +113,11 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
         # Same for a demand („Kur tas routeris… Registruokite gedimą", live 2026-10-14): the
         # demand is the Case's, the question gets its short answer alongside.
         rt.tracer.emit("decision", intent="side_topic", action="answer_with_the_fix")
+    elif not _side_topic(s) and _result_with_a_question(state, rt):
+        # The same breath when the perception call heard no side topic: the Case keeps the turn
+        # and the question gets its short answer in it.
+        s.turn.also_asked = True
+        rt.tracer.emit("decision", intent="question_mid_case", action="answer_with_result")
     from . import case_rule
 
     if _side_topic(s) and case_rule.how_to_due(s):
@@ -152,6 +157,22 @@ def carries_a_fix_answer(state: Any) -> bool:
     from ...perceive.detectors import statements_only as _statements
 
     return says_it_works(heard) or says_it_fails(heard) or says_done_action(_statements(heard))
+
+
+def _result_with_a_question(state: Any, rt: Any) -> bool:
+    """A fix is running and the free-turn reading is a question that also says it works or asks
+    for the registration („Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?")."""
+    from ...understanding import layer_on
+    from ...understanding.contracts import AnswerKind
+
+    if not (layer_on() and state.case.in_progress and state.turn.user_input):
+        return False
+    from .head import free_reading
+
+    reading = free_reading(state, rt)
+    return reading.kind == AnswerKind.QUESTION and (
+        reading.has("works") or reading.has("ticket_demand")
+    )
 
 
 def _demands_a_ticket(state: Any) -> bool:

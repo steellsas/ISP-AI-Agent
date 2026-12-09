@@ -456,6 +456,9 @@ class TurnScratch(BaseModel):
     perception_step: dict[str, Any] | None = None
     # D-29: the understanding layer's reading of the question that was out (a `Reading` dump).
     reading: dict[str, Any] | None = None
+    # D-29: the readings of the free turns (`understanding/rules/free.py`), by question id — kept
+    # apart from `reading`, which belongs to the question that was out.
+    free_readings: dict[str, dict[str, Any]] = Field(default_factory=dict)
     # Atsakymas, kurį perskaitė modelis VIDUTINIU pasitikėjimu: užskaitom, bet atsakyme
     # pakeliui patvirtinam, kad klientas galėtų pataisyti („Supratau — lemputės nedega.").
     confirm_reading: str | None = None

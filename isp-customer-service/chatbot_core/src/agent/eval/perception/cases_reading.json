@@ -1670,6 +1670,363 @@
       "tag": "T22"
     },
     {
+      "id": "F01",
+      "question_id": "free_turn",
+      "utterance": "Ačiū, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F02",
+      "question_id": "free_turn",
+      "utterance": "Nebenoriu daugiau nieko daryti",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "stop"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F03",
+      "question_id": "free_turn",
+      "utterance": "Dabar negaliu, esu darbe",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "cannot_now"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F04",
+      "question_id": "free_turn",
+      "utterance": "O kiek tai kainuos?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F05",
+      "question_id": "free_turn",
+      "utterance": "Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F06",
+      "question_id": "free_turn",
+      "utterance": "Veikia, valio, ačiū, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F07",
+      "question_id": "free_turn",
+      "utterance": "Lemputės dega",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F08",
+      "question_id": "free_turn",
+      "utterance": "Ne, dar pats pabandysiu",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F09",
+      "question_id": "end_confirm",
+      "utterance": "Taip",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F10",
+      "question_id": "end_confirm",
+      "utterance": "Ne, tęskime",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F11",
+      "question_id": "end_confirm",
+      "utterance": "Ne, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F12",
+      "question_id": "end_confirm",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "stop"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F13",
+      "question_id": "end_ticket_offer",
+      "utterance": "Taip, bet ar galite paskambinti?",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F14",
+      "question_id": "end_ticket_offer",
+      "utterance": "Ne, nereikia",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F15",
+      "question_id": "end_ticket_offer",
+      "utterance": "Ačiū, viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F16",
+      "question_id": "end_ticket_offer",
+      "utterance": "Kada atvažiuos meistras?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F17",
+      "question_id": "end_ticket_offer",
+      "utterance": "Ne. Taip, registruokit.",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F18",
+      "question_id": "reopen_confirm",
+      "utterance": "Taip",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F19",
+      "question_id": "reopen_confirm",
+      "utterance": "Ne",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F20",
+      "question_id": "reopen_confirm",
+      "utterance": "Ne, Tilžės gatvė 60",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "Ne, Tilžės gatvė 60"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F21",
+      "question_id": "caller_name",
+      "utterance": "Mano vardas Andrius",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "Andrius"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F22",
+      "question_id": "caller_name",
+      "utterance": "Ne, mano vardas Jonas, internetas neveikia",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "Jonas"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F23",
+      "question_id": "caller_name",
+      "utterance": "Laukiu, laukiu",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F24",
+      "question_id": "caller_name",
+      "utterance": "Nesvarbu, koks mano vardas",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "no_name"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F25",
+      "question_id": "caller_name",
+      "utterance": "Ar ilgai dar truks?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F26",
+      "question_id": "caller_name",
+      "utterance": "Nesu namuose",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "cannot_now"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F27",
+      "question_id": "caller_name",
+      "utterance": "Ne, aš skambinu dėl Žeimių 12-6",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F28",
+      "question_id": "caller_name",
+      "utterance": "Hmm",
+      "context": {},
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F29",
+      "question_id": "closing_turn",
+      "utterance": "Ne, ačiū, viso gero",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F30",
+      "question_id": "closing_turn",
+      "utterance": "Ačiū, bet vis tiek neveikia",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F31",
+      "question_id": "closing_turn",
+      "utterance": "O kada sąskaita ateis?",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F32",
+      "question_id": "closing_turn",
+      "utterance": "Ne",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F33",
+      "question_id": "closing_turn",
+      "utterance": "Ačiū, viso gero. Ar galiu dar paskambinti?",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T23"
+    },
+    {
+      "id": "F34",
+      "question_id": "end_ticket_offer",
+      "utterance": "Bet kada",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T23",
+      "known_gap": "„kada“ is a question word: an answer to the call-back hours before they were asked reads as a question (handled the same: asked once more)"
       "id": "I86",
       "question_id": "ident_part",
       "utterance": "Taip kaip Tomas ir kaip Ieva, taip kaip Lina",

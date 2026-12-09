@@ -366,7 +366,9 @@ Then the first rule that returns a plan wins:
 | 20 | `stage` | always plans (below) |
 
 **Head guards (rows 3.4 and 4–10) return no plan.** They change state and mark `turn.head_owner`; later
-guards then skip, and row 20 plans the turn.
+guards then skip, and row 20 plans the turn. They and row 2 read the caller through the
+understanding layer (§6, free turns); `UNDERSTANDING=legacy` keeps `head_legacy.py` and
+`closing_legacy.py`.
 
 ```
 stage.plan   not identified → identification.free_reply
@@ -530,6 +532,19 @@ A sound-only yes with a hesitation („Mhm nu", `perceive/detectors.is_hesitant_
 nothing on either path: the address, the name and the number read-back are asked again; a bare
 „Mhm" and „Nu taip" stay a yes. A reply about the fault („Lemputės dega",
 `perceive/caller.reports_the_case`) is no new name at the name read-back.
+Moved in T23: the free turns — the turns that answer no engine question of their own or cut
+across any of them. `end_confirm` („Ar tikrai norite baigti?"), `end_ticket_offer` („Ar užregistruoti
+gedimą?"), `reopen_confirm` (another address), `caller_name` (who is calling), `free_turn` (a turn
+mid-process: a goodbye, a REFUSAL `stop` or `cannot_now`, a question) and `closing_turn` (after the
+case is closed). The rule reader is `understanding/rules/free.py`; the handlers are in
+`decide/rules/head.py` and `closing.py`. Signals carry what a turn says in passing: `works`,
+`other_address`, `ticket_demand`, `still_down`, `goodbye` (with a question), `names_self`,
+`address`, `not_a_name`. These questions call no model: their readings (`dispatch.read_free`,
+cached per turn in `turn.free_readings`, apart from `turn.reading`) are the rules', and where the
+rules found no kind (`rules_nothing`) the turn's perception call may add a QUESTION
+(`understanding/free.py`) — it carries no quote, so it never gives a kind that acts. A question
+said with the fix's result („Gerai, ačiū, veikia. Alio, kada …?") keeps the Case's turn and is
+answered alongside (`stage._result_with_a_question`, eval S4b).
 At start
 (`contract/loader._check_questions`) every question must have a handler for every kind, or the
 service does not start.
@@ -875,5 +890,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 222 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21), 87 of them in the legacy files. Two paths for the ticket contacts and identification until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
+| `decide/` still reads caller text: 217 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21, 222 before T23), 106 of them in the legacy files. Two paths for the ticket contacts, identification and the free turns until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, `head_legacy.py`, `closing_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

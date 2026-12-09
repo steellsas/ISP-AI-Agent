@@ -79,8 +79,8 @@ def test_a_nod_or_work_in_hand_is_not_done(said, waits):
 @pytest.mark.parametrize("said", ["Ne, ačiu, viskas", "Ne, aciu, viskas", "Ne, ačiū, viskas"])
 def test_a_goodbye_without_its_diacritics_is_a_goodbye(said):
     """Eval S1 under 6a: „Ne, ačiu, viskas" after „anything else?" reopened a solved call."""
-    from agent.decide.rules.closing import _still_down
     from agent.perceive.detectors import detect_farewell
+    from agent.understanding.rules.free import still_down as _still_down
 
     assert detect_farewell(said)
     assert not _still_down(said)
@@ -92,14 +92,14 @@ class TestLiveCall1013:
     the solved call for a technician."""
 
     def test_the_result_goes_before_the_goodbye(self):
-        from agent.decide.rules.head import _says_it_works
+        from agent.understanding.rules.free import says_it_works as _says_it_works
 
         assert _says_it_works("Veikia, valio, ačiū, viso gero")
         assert not _says_it_works("Ačiū, viso gero")
         assert not _says_it_works("Ar veikia? Viso gero")
 
     def test_a_no_to_anything_else_is_not_still_down(self):
-        from agent.decide.rules.closing import _still_down
+        from agent.understanding.rules.free import still_down as _still_down
 
         assert not _still_down("Ne, viskas susigaro", asked_anything_else=True)
         assert _still_down("Ne, vis tiek neveikia", asked_anything_else=True)  # said outright

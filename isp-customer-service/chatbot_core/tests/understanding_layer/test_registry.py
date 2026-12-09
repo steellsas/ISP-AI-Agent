@@ -48,6 +48,12 @@ def test_the_engines_questions_are_complete():
         "ident_again",
         "ident_city_unserved",
         "name_confirm",
+        "end_confirm",
+        "end_ticket_offer",
+        "reopen_confirm",
+        "caller_name",
+        "free_turn",
+        "closing_turn",
     }
 
 

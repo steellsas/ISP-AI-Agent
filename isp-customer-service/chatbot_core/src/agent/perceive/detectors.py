@@ -425,6 +425,13 @@ def detect_cannot_now(text: str | None) -> bool:
     return any(m in low for m in vocab("cannot_now"))
 
 
+def refuses_to_continue(text: str | None) -> bool:
+    """„Nebenoriu", „nutraukite" — the caller does not WANT to go on (U3/U6). Not being able to
+    right now („nesu namuose") is not refusing (U9)."""
+    low = (text or "").lower()
+    return any(m in low for m in vocab("refuse_to_continue"))
+
+
 def detect_address_correction(text: str | None) -> bool:
     """True when an ALREADY-identified caller says they are calling about a different
     address ("tai ne dėl to adreso skambinu", "kitas butas") — the engine must reopen
