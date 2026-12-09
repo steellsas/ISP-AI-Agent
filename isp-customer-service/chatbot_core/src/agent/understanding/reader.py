@@ -49,7 +49,9 @@ def read(exp: Expectation, text: str | None, *, model: str | None = None) -> Rea
     if ruled is not None and ruled[1]:
         final = ruled[0]
     else:
-        llm = _llm_read(exp, text, model) if exp.use_llm and llm_enabled() else None
+        # A question family may read the model its own way (`model_read`); else one reader call.
+        model_read = getattr(rules, "model_read", None) or _llm_read
+        llm = model_read(exp, text, model) if exp.use_llm and llm_enabled() else None
         agreed = None
         if llm is not None:
             agreed = _consensus(exp, ruled[0] if ruled else None, llm)

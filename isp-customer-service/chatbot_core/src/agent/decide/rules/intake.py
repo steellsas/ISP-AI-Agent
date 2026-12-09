@@ -82,6 +82,9 @@ def _apply_problem(state: Any, rt: Any) -> None:
         return
     if s.intake.problem_type is None:
         s.intake.problem_type = problem
+        # A guess out for confirmation is answered by the problem the caller named.
+        s.intake.problem_guess = None
+        s.intake.problem_confirm_asks = 0
         rt.tracer.emit("decision", intent="problem", action="primary", value=problem)
         return
     if problem == s.intake.problem_type:

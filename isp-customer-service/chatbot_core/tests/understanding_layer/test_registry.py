@@ -37,6 +37,8 @@ def test_the_engines_questions_are_complete():
     assert {q.id for q in questions()} == {
         "ticket_phone",
         "ticket_hours",
+        "problem",
+        "problem_confirm",
         "phone_readback",
         "ticket_cancel_confirm",
         "post_registration_readback",

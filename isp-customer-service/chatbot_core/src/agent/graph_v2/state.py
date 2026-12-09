@@ -150,6 +150,10 @@ class IntakeState(BaseModel):
     boundary_problem: str | None = None
     # Tentative problem label awaiting the caller's confirmation.
     problem_guess: str | None = None
+    # How many times the guess was asked (`problem_confirm_max_asks`).
+    problem_confirm_asks: int = 0
+    # A guess the caller said no to: never asked to confirm again (a clear reading still counts).
+    problem_denied: str | None = None
     ask_problem_count: int = 0
     # A greeting before any problem was answered once; another one counts toward the gate.
     greeted: bool = False

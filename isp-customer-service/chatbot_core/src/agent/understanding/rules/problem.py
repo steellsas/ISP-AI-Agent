@@ -1,0 +1,197 @@
+"""The rule and model readers of the problem gate (D-29): what the call is about before the
+identification, and the answer to „Ar gerai suprantu – …?".
+
+- `problem` — the catalog's triggers (`knowledge/intents.yaml`) read the type; a denied problem
+  („problemų neturiu") is a weak NO the model may still read past („bėdų neturiu, tik dėl
+  sąskaitos" is billing). The model's word is this turn's perception label when the merged call
+  ran on this utterance (D2), else one classifier call over the recent utterances.
+- `problem_confirm` — a yes or a no said as a word (`identify.yes_no`), another type named, a
+  question, a goodbye; rules only (no model call).
+
+`check_value` turns the model's confidence into a kind (D1): at or above
+`problem_llm_commit_confidence` a value taken as said, at or above `problem_llm_confirm_confidence`
+a value with the note `confirm` (the engine asks first), below it UNCLEAR; a type the catalog does
+not know is OTHER_ANSWER.
+
+Signals: `asked` — the turn also asks something (by its words, or a „?" after it).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ...contract import limits
+from ...contract.locale import vocab
+from ..contracts import AnswerKind, Expectation, Reading, SideFact
+from ..validate import unclear
+
+SIGNALS = ("asked",)
+REFUSALS = ["stop"]
+# The model's value is a guess the caller confirms first.
+CONFIRM = "confirm"
+UNKNOWN_LABEL = "unknown_label"
+
+_K = AnswerKind
+
+
+def _reading(
+    exp: Expectation,
+    text: str,
+    kind: AnswerKind,
+    value: str | None = None,
+    *,
+    signals: list[str] | None = None,
+) -> Reading:
+    return Reading(
+        question_id=exp.question_id,
+        kind=kind,
+        value=value,
+        quote=text.strip(),
+        source="rule",
+        confidence=1.0,
+        signals=signals or [],
+        utterance=text,
+    )
+
+
+def _asked(text: str) -> list[str]:
+    from ...perceive.detectors import is_real_question
+
+    return ["asked"] if "?" in text or is_real_question(text) else []
+
+
+def denies_problem(text: str) -> bool:
+    """„Problemų neturiu", „internetas veikia, bėdų nėra" — the caller says there is none."""
+    low = f" {text.lower()} "
+    return any(m in low for m in vocab("no_problem_marks"))
+
+
+def read_problem(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
+    from ...perceive.detectors import detect_farewell, is_real_question, refuses_to_continue
+    from ...perceive.nlu import classify_problem
+
+    signals = _asked(text)
+    label = classify_problem(text)
+    if label:
+        return _reading(exp, text, _K.VALUE, label, signals=signals), True
+    if detect_farewell(text):
+        return _reading(exp, text, _K.FAREWELL, signals=signals), True
+    if refuses_to_continue(text):
+        return _reading(exp, text, _K.REFUSAL, "stop", signals=signals), True
+    if denies_problem(text):
+        return _reading(exp, text, _K.NO, signals=signals), False
+    if is_real_question(text):
+        return _reading(exp, text, _K.QUESTION, signals=signals), False
+    if signals:
+        return _reading(exp, text, _K.UNCLEAR, signals=signals), False
+    return None
+
+
+def read_problem_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
+    from ...perceive.detectors import detect_farewell, is_real_question, refuses_to_continue
+    from ...perceive.nlu import classify_problem
+    from .identify import yes_no
+
+    guess = exp.context.get("guess")
+    label = classify_problem(text)
+    # Said as words, both ways alike (D-23): „Nežinau" is no „ne", „Mhm nu" no „taip".
+    verdict = yes_no(text)
+    if label and label != guess:
+        return _reading(exp, text, _K.VALUE, label), True
+    if verdict == "no" and label:
+        # „Ne, internetas neveikia" to the same guess: a no and a yes at once, asked again.
+        return _reading(exp, text, _K.UNCLEAR), True
+    if verdict == "yes" or label == guess:
+        return _reading(exp, text, _K.YES), True
+    if detect_farewell(text):
+        return _reading(exp, text, _K.FAREWELL), True
+    if refuses_to_continue(text):
+        return _reading(exp, text, _K.REFUSAL, "stop"), True
+    if verdict == "no":
+        return _reading(exp, text, _K.NO), True
+    if is_real_question(text):
+        return _reading(exp, text, _K.QUESTION), True
+    return _reading(exp, text, _K.UNCLEAR), True
+
+
+READERS = {
+    "problem": read_problem,
+    "problem_confirm": read_problem_confirm,
+}
+
+
+def model_read(exp: Expectation, text: str, model: str | None) -> Reading | None:
+    """The model's word on the problem: this turn's perception label (`context.perceived`, D2),
+    else one classifier call over the recent utterances (`context.heard`). None when the model
+    names no type: the rules' reading or UNCLEAR stands."""
+    if exp.question_id != "problem":
+        return None
+    perceived = exp.context.get("perceived") or {}
+    if perceived.get("label"):
+        label, confidence = str(perceived["label"]), float(perceived.get("confidence") or 0.0)
+    else:
+        from ...perceive import nlu
+
+        heard = " ".join(exp.context.get("heard") or [])[-400:] or text
+        label, confidence = nlu.classify_problem_llm(heard, model=model)
+    if not label:
+        return None
+    # A type is read from the words as a whole, never a span of them: the quote is the turn.
+    return Reading(
+        question_id=exp.question_id,
+        kind=_K.VALUE,
+        value=str(label),
+        quote=text.strip(),
+        source="llm",
+        confidence=max(0.0, min(1.0, float(confidence))),
+        utterance=text,
+    )
+
+
+def side_facts(exp: Expectation, text: str) -> list[SideFact]:
+    return []
+
+
+def adjust(exp: Expectation, text: str, reading: Reading) -> Reading:
+    return reading
+
+
+def check_value(exp: Expectation, text: str, reading: Reading) -> Reading:
+    """D1: the catalog knows the type; the model's confidence decides how it is taken."""
+    from ...intents import is_known_problem
+
+    if not is_known_problem(reading.value):
+        return reading.model_copy(
+            update={"kind": _K.OTHER_ANSWER, "notes": [*reading.notes, UNKNOWN_LABEL]}
+        )
+    if reading.source != "llm":
+        return reading
+    if reading.confidence < limits.get("problem_llm_confirm_confidence"):
+        return unclear(reading, "low_confidence")
+    if reading.confidence < limits.get("problem_llm_commit_confidence"):
+        return reading.model_copy(update={"notes": [*reading.notes, CONFIRM]})
+    return reading
+
+
+def is_guess(reading: Reading) -> bool:
+    """A value the caller confirms before it is taken."""
+    return CONFIRM in reading.notes
+
+
+def unknown_label(reading: Reading) -> bool:
+    return UNKNOWN_LABEL in reading.notes
+
+
+def context_for(state: Any, text: str | None) -> dict[str, Any]:
+    """The plain values the problem readers need: the recent utterances, this turn's perception
+    label (when the merged call read this very utterance), the guess out for confirmation."""
+    tail = limits.get("problem_classifier_heard_tail")
+    heard = [u for u in (state.intake.heard_utterances or [])[-tail:] if u]
+    read = state.turn.perception or {}
+    said = (text or "").strip()
+    perceived = read.get("problem") if (read.get("utterance") or "").strip() == said else None
+    return {
+        "heard": heard,
+        "perceived": dict(perceived) if perceived else None,
+        "guess": state.intake.problem_guess,
+    }

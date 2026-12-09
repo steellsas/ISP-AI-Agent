@@ -183,6 +183,8 @@ def reading_state(case: dict):
     state, rt = new_call(case.get("phone", "+37060012353"), "lt")
     if q.startswith("ident_"):
         return _ident_state(state, rt, case, ctx)
+    if q in ("problem", "problem_confirm"):
+        return _problem_state(state, rt, case, ctx)
     state.identity.customer_id = case.get("customer_id", "CUST009")
     if q in FREE_QUESTIONS:
         return _free_state(state, rt, case, ctx)
@@ -244,6 +246,19 @@ def _free_state(state, rt, case: dict, ctx: dict):
         state.diagnosis.verdicts = {"network": {"reason": ctx.get("verdict", "no_mac_observed")}}
     else:
         state.closing = ClosingState(case_closed=True, closed_reason="resolved")
+    state.dialog.last_question = ctx.get("anchor") or ""
+    state.turn.user_input = state.dialog.last_heard = case["utterance"]
+    return state, rt
+
+
+def _problem_state(state, rt, case: dict, ctx: dict):
+    """A caller at the problem gate: no problem yet, the guess out for confirmation
+    (`context.guess`) at `problem_confirm`, the recent utterances (`context.heard`)."""
+    state.identity.customer_id = None
+    if case["question_id"] == "problem_confirm":
+        state.intake.problem_guess = ctx.get("guess", "internet_down")
+        state.intake.problem_confirm_asks = 1
+    state.intake.heard_utterances = [*(ctx.get("heard") or []), case["utterance"]]
     state.dialog.last_question = ctx.get("anchor") or ""
     state.turn.user_input = state.dialog.last_heard = case["utterance"]
     return state, rt
