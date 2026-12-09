@@ -152,6 +152,9 @@ class IntakeState(BaseModel):
     problem_guess: str | None = None
     # How many times the guess was asked (`problem_confirm_max_asks`).
     problem_confirm_asks: int = 0
+    # The caller turn (`len(heard_utterances)`) the guess was last asked on: it is answered only
+    # on the turn right after.
+    problem_confirm_turn: int = 0
     # A guess the caller said no to: never asked to confirm again (a clear reading still counts).
     problem_denied: str | None = None
     ask_problem_count: int = 0

@@ -5,7 +5,8 @@ No identification until an in-scope problem is reached. The caller's turn arrive
 
 - `problem_gate.guess`   — „Ar gerai suprantu – …?" is out: a yes takes the type, an unclear
   answer asks once more (`problem_confirm_max_asks`), anything else lets the guess go and the
-  turn is read as the problem;
+  turn is read as the problem; a guess not answered on the turn right after it was asked (the
+  turn went to the end-confirm, a greeting) is let go without a no;
 - `problem_gate.boundary` — a type outside the agent's competence (not_ours / chat) named in the
   caller's words gets its boundary reply (no identification);
 - `problem_gate.limit`   — after `problem_gate_max_turns` fruitless turns a polite close;
@@ -42,6 +43,9 @@ _READ_AGAIN = "read_again"
 def gate_reply(state: Any, rt: Any, user_input: str) -> str | None:
     """The gate's words for this turn, or None (the problem was taken, or the narrator words
     it)."""
+    if state.intake.problem_guess is not None and not _guess_live(state):
+        guess = _let_go(state)
+        rt.tracer.emit("decision", intent="problem_gate", action="guess_stale", value=guess)
     if state.intake.problem_guess is not None:
         reading = _read(state, rt, "problem_confirm", user_input)
         got = _dispatch(state, rt, "problem_confirm", reading)
@@ -193,6 +197,7 @@ def _problem_value(state: Any, rt: Any, reading: Reading) -> str | None:
         return _ladder(state, rt, reading.has("asked"))
     state.intake.problem_guess = label
     state.intake.problem_confirm_asks = 1
+    state.intake.problem_confirm_turn = _caller_turn(state)
     rt.tracer.emit("decision", intent="problem_gate", action="guess_asked", value=label)
     return question
 
@@ -223,6 +228,16 @@ def _problem_end(state: Any, rt: Any, reading: Reading) -> str | None:
 
 
 # --- `problem_confirm`: „Ar gerai suprantu – …?" ------------------------------------------------
+
+
+def _caller_turn(state: Any) -> int:
+    return len(state.intake.heard_utterances or [])
+
+
+def _guess_live(state: Any) -> bool:
+    """The caller answers the guess on the turn right after it was asked; a turn between (the
+    end-confirm after a goodbye, a greeting answered) means the agent asked something else."""
+    return _caller_turn(state) <= state.intake.problem_confirm_turn + 1
 
 
 def _let_go(state: Any) -> str | None:
@@ -287,6 +302,7 @@ def _guess_unclear(state: Any, rt: Any, reading: Reading) -> str | None:
     question = problem_confirm_question(guess)
     if question and state.intake.problem_confirm_asks < limits.get("problem_confirm_max_asks"):
         state.intake.problem_confirm_asks += 1
+        state.intake.problem_confirm_turn = _caller_turn(state)
         rt.tracer.emit("decision", intent="problem_gate", action="guess_reasked", value=guess)
         return question
     return _guess_denied(state, rt, reading)

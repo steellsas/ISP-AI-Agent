@@ -320,11 +320,25 @@ def test_a_question_lets_the_guess_go_without_a_no(call, monkeypatch, layer):
 
 
 @pytest.mark.parametrize("said", ["Viso gero", "Nebenoriu kalbėti"])
-def test_a_goodbye_asks_to_confirm_the_end(call, monkeypatch, layer, said):
+def test_a_goodbye_to_the_guess_asks_to_confirm_the_end(call, monkeypatch, layer, said):
     c = _guessed(call, monkeypatch)
     c.say(said)
-    assert c.state.dialog.end_confirm_pending or c.rule == "dialog.confirm_end"
+    assert c.rule == "dialog.confirm_end" and c.state.dialog.end_confirm_pending
     assert not c.state.closing.case_closed
+
+
+def test_a_guess_left_by_the_end_confirm_is_not_answered_later(call, monkeypatch, layer):
+    """The goodbye took the turn after the guess: the caller's later „ne" answers the
+    end-confirm or the agent's next question, never the guess."""
+    c = _guessed(call, monkeypatch)
+    c.say("Viso gero")
+    _model(monkeypatch, None, 0.0)
+    c.say("Ne, tęskime")
+    assert not c.state.closing.case_closed
+    c.say("Ne, ne tas")
+    assert c.state.intake.problem_guess is None
+    assert c.state.intake.problem_denied is None
+    assert "guess_stale" in _actions(c) and "guess_denied" not in _actions(c)
 
 
 def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch, mode):
@@ -332,3 +346,47 @@ def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch, mode):
     c.say("Ne, internetas lėtas")
     assert c.state.intake.problem_type == "internet_slow"
     assert c.state.intake.problem_guess is None
+
+
+# --- the engine: every `problem` kind with the turn after --------------------------------------------
+
+
+def test_a_question_at_the_gate_goes_to_the_narrator_then_a_problem(call, monkeypatch, layer):
+    _model(monkeypatch, None, 0.0)
+    c = call()
+    c.say("Kas jūs tokie, kokia čia įmonė?")
+    assert c.rule == "identification.problem_gate" and c.state.intake.problem_type is None
+    assert c.state.intake.ask_problem_count == 1
+    c.say("Neveikia internetas")
+    assert c.state.intake.problem_type == "internet_down" and c.rule.startswith("identify.")
+
+
+@pytest.mark.parametrize("said", ["Taip", "Problemų neturiu, viskas gerai"])
+def test_a_yes_or_a_no_to_the_problem_question_asks_again(call, monkeypatch, layer, said):
+    _model(monkeypatch, None, 0.0)
+    c = call()
+    reply = c.say(said)
+    assert c.rule == "identification.problem_gate" and reply
+    assert c.state.intake.problem_type is None and not c.state.closing.case_closed
+    c.say("Lėtas internetas")
+    assert c.state.intake.problem_type == "internet_slow"
+
+
+@pytest.mark.parametrize("said", ["Viso gero", "Nebenoriu kalbėti"])
+def test_a_goodbye_at_the_gate_is_confirmed_then_the_call_goes_on(call, monkeypatch, layer, said):
+    _model(monkeypatch, None, 0.0)
+    c = call()
+    c.say(said)
+    assert c.rule == "dialog.confirm_end" and not c.state.closing.case_closed
+    c.say("Ne, tęskime")
+    assert not c.state.closing.case_closed
+    c.say("Neveikia televizija")
+    assert c.state.intake.problem_type == "tv"
+
+
+def test_a_confirmed_goodbye_at_the_gate_ends_the_call(call, monkeypatch, layer):
+    _model(monkeypatch, None, 0.0)
+    c = call()
+    c.say("Viso gero")
+    c.say("Taip")
+    assert c.state.closing.case_closed

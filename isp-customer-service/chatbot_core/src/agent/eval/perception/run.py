@@ -259,6 +259,7 @@ def _problem_state(state, rt, case: dict, ctx: dict):
         state.intake.problem_guess = ctx.get("guess", "internet_down")
         state.intake.problem_confirm_asks = 1
     state.intake.heard_utterances = [*(ctx.get("heard") or []), case["utterance"]]
+    state.intake.problem_confirm_turn = len(state.intake.heard_utterances) - 1
     state.dialog.last_question = ctx.get("anchor") or ""
     state.turn.user_input = state.dialog.last_heard = case["utterance"]
     return state, rt

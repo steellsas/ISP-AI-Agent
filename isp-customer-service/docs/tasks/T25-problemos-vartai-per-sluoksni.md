@@ -88,6 +88,12 @@ veiksmai `guess_asked`, `guess_reasked`, `guess_denied`, `guess_not_asked`.
   skaito ėjimo etiketę, ne įšvirkštą vienkartinį žymą; „L2 skaito uodegą“ – paskutinis
   fragmentas be L1 trigerio (L1 sugautas sakinys tikrame skambutyje vartų nepasiekia – intake jį
   priima anksčiau).
+- `/code-review high` radinys 1 (Andrius: taisyti): spėjimas, kurio ėjimą paėmė atsisveikinimas
+  (end-confirm) ar pasisveikinimas, likdavo laukti, ir vėlesnis „ne“ jį atmesdavo visam skambučiui.
+  Dabar spėjimas atsakomas tik ėjime iškart po jo klausimo (`intake.problem_confirm_turn` –
+  kliento ėjimų skaičius `len(heard_utterances)`); vėliau jis paleidžiamas be „ne“ (`guess_stale`).
+  Radiniai 3–4 (testai): pridėti `problem` rūšių testai per grafą su sekančiu ėjimu, atsisveikinimo
+  testas tikrina tikslų kelią (`dialog.confirm_end`). Radiniai 2, 5, 6 – netaisyti (Andrius).
 - `problem_gate.py` teksto neskaito (lieka env `NARRATOR_QUESTIONS`); `classify_problem_llm`
   kviečiamas tik iš `rules/problem.py` ir `problem_gate_legacy.py`. Inventorius: 217 → 216 vietų
   `decide/` (109 legacy failuose).
