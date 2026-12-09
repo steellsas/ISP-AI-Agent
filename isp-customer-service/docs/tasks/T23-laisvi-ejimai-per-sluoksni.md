@@ -1,6 +1,6 @@
 # T23 – Laisvi ėjimai per supratimo sluoksnį (N2a)
 
-**Būsena:** peržiūra · **Šaka:** `claude/understanding-free-turns-bc39b7` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** retro · **Šaka:** `claude/understanding-free-turns-bc39b7` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T22 (#190, `1de5abe`) · lygiagrečiai T24 (identifikacijos likučiai)
 
 ## Tikslas
@@ -126,4 +126,8 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/unde
 5. `end_ticket_offer` REFUSAL uždaro (legacy perklausdavo) – laukia Andriaus sprendimo.
 6. Istoriniai komentarai naujose eilutėse – pašalinti (`43cdb55`).
 
-Liko: Andriaus eval (S4b 3/3, p95 A/B, LLM ≤ 1751) pagal komandas aukščiau; sprendimas dėl 5.
+Sujungta: #192 (`8e9fdbe`). Konflikto sprendimas `develop`'e paliko sugadintą `cases_reading.json`
+(trūko skyriklio tarp F34 ir I86) ir tik T24 pusę STATUS / ROADMAP eilučių – atkurta retro šakoje.
+
+Liko: Andriaus eval (S4b 3/3, p95 A/B, LLM ≤ 1751) pagal komandas aukščiau – S4b laikomas neįrodytu,
+kol eval nepaleistas; sprendimas dėl 5; radinys 4 – įjungiant `caller_name` modelį.
