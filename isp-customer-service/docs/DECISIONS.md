@@ -492,3 +492,10 @@ planning.*
   call; a no or a cancel only the model heard asks once more). `post_registration_phone` stays
   rules-only: it does not replace perception, so a model call would add one per closing turn, and
   a number the rules miss (under six digits) could never be grounded.
+- **Status (T23, 2026-12-09).** The free turns read through the layer: `end_confirm`,
+  `end_ticket_offer`, `reopen_confirm`, `caller_name`, `free_turn` (a turn mid-process no question
+  owns) and `closing_turn` (`understanding/rules/free.py`, handlers in `head.py` / `closing.py`). No
+  new answer kind: „dabar negaliu" is a REFUSAL `cannot_now`, „nebenoriu" a REFUSAL `stop`. They
+  call no model of their own: where the rules found no kind, the turn's perception call may add a
+  QUESTION (`understanding/free.py`); it carries no quote, so it gives no acting kind. The legacy
+  path is `head_legacy.py` and `closing_legacy.py` until N4.

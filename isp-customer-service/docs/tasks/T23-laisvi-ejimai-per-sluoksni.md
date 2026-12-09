@@ -48,6 +48,64 @@ labiausiai mažina netikėtas sąveikas. S4b (`declined` vietoj `ticket`) kyla b
 laukiamą kelią (T21); po `ruff --fix` – abu režimai (T21); mišrūs ėjimai (T22); LLM kvietimas, kurio
 rezultatas niekada nepraeina validatoriaus, nereikalingas (T22).
 
+## Kaip paleisti šakos eval (Andrius, pagrindinis checkout, p95 A/B toje pačioje sesijoje)
+Worktree neturi `.env`. Bazė ir šaka leidžiamos iš eilės, kiekvienam paleidimui savas `--json`:
+```powershell
+git stash push -u -m t23-eval
+git fetch origin
+git rev-parse HEAD                                   # užsirašyti, į ką grįžti
+git switch --detach origin/develop
+uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t23_base.json
+git switch --detach origin/claude/understanding-free-turns-bc39b7
+uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t23_branch.json
+uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t23_reading.json
+git switch --detach <užsirašytas commit>             # arba: git switch develop
+git stash list                                       # rasti t23-eval
+git stash apply stash@{N}; git stash drop stash@{N}
+```
+Kriterijai: pass ≥ 156/162, S4b 3/3, flaky ≤ bazės, golden ≥ 88 (T22 rinkinys) be naujų
+NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) šaka ≤ bazė +10 %, LLM kvietimų
+≤ 1751 (ir ≤ bazės). Nauji F01–F34 golden atvejai skaitomi tik taisyklėmis (modelis nekviečiamas).
+
 ## Sprendimai eigoje
+- 2026-12-09 · Andrius patvirtino planą su rekomenduotais pasirinkimais:
+  1. „Nebenoriu kalbėti“ į „Ar tikrai norite baigti?“ – baigti (REFUSAL `stop` → kaip „taip“);
+     legacy kelyje – tęsti (kaip buvo).
+  2. Skaitytuvo (role `reader`) modelio kvietimo T23 nėra niekur – visi šeši klausimai `use_llm=False`.
+  3. Legacy kodas perkeltas į `head_legacy.py` ir `closing_legacy.py` (skaitymas nepakeistas).
+- Įgyvendinant (sesija):
+  - **Šeši klausimai** (`dispatch.questions()` gale, visi `lazy`, `replaces_perception=False`):
+    `end_confirm`, `end_ticket_offer`, `reopen_confirm`, `caller_name`, `free_turn`, `closing_turn`.
+    Skaitytuvas `understanding/rules/free.py`; signalai `works`, `other_address`, `ticket_demand`,
+    `still_down`, `goodbye`, `names_self`, `address`, `not_a_name`.
+  - **Skaitymas ne į `turn.reading`:** laisvo ėjimo rodmuo saugomas `turn.free_readings` (pagal
+    klausimą, vieną kartą per ėjimą, `dispatch.read_free`). Kitaip uždarymo ėjimo skaitymas
+    perrašytų `post_registration_readback` rodmenį, ir šis skaitytų modeliu antrą kartą.
+    `dispatch()` dabar pažymi `consumed` tik savo klausimo rodmenį.
+  - **D2:** `understanding/free.py::from_perception` – tik kai taisyklės rūšies nerado
+    (`rules_nothing`) ir perceive kvietimas (`source=llm`) tam pačiam sakiniui sako `question` /
+    `asks_back` → QUESTION per validatorių. `not_now` / `refuses` neimami: perceive neturi citatos,
+    validatorius veikiančios rūšies be citatos nepraleistų. Uždarytam skambučiui perceive nekviečiamas.
+  - **Elgesio pokyčiai (layer):** (1) aukščiau; `end_ticket_offer` REFUSAL „Nebenoriu“ – uždaroma
+    (legacy perklausdavo); `caller_name` – perceive klausimas, kur taisyklės vardo nerado, praleidžia
+    ėjimą (legacy perklausdavo vardo). Kiti handleriai atkartoja legacy sprendimus.
+  - **Likusios teksto vietos `head.py` / `closing.py`: 0 kliento teksto atitikimų.** Pagrįstos
+    citatos perdavimo vietos (D-29 išimtis „quote moved without matching“): `reopen_confirm` „taip“
+    su adresu – `prefill_slots_from_text(reading.utterance)` (adresą skaito identifikacijos mechanika,
+    kaip ir `reopen_identification(pending)`); `address_correction` – `reading.utterance` tampa
+    laukiančia fraze. `head.py` re-eksportuoja `refuses_to_continue` (jį importuoja T24 failai).
+  - **S4b diagnozė** (T22 eval trasa): 15 ėjime perceive tipas `answer`, todėl šalutinė tema neįjungta,
+    `also_asked` nenustatytas ir `dialog.question_passthrough` paėmė ėjimą – Case išvada nepasakyta;
+    16 ėjime „Sutariam“ → „Ar tikrai baigti?“ → … → `declined`. Taisymas – taisyklė
+    `stage._result_with_a_question` (trace `question_mid_case` / `answer_with_result`): `free_turn`
+    QUESTION su `works` ar `ticket_demand`, kai Case vyksta → Case pasilieka ėjimą, klausimas
+    atsakomas šalia. **Offline S4b iki galo neatkartojamas:** be modelio 14 ėjimo „Įkišau į
+    kompiuterį“ tiltas nesimuliuojamas (gyvai – perceive `done` → `simulate_bridge_connect`), todėl
+    ar Case 15 ėjime susumuos ir 16 ėjime eis `ticket_first`, parodys tik eval. Legacy kelyje S4b
+    nekeistas.
+  - **Golden:** +34 (F01–F34, tik failo gale); F34 „Bet kada“ į registracijos pasiūlymą –
+    `known_gap` („kada“ – klausimo žodis; handleris tas pats – perklausia).
+  - **Inventorius** (`scripts/understanding_inventory.py`): `decide/` 222 → 217; `head.py` 0,
+    `closing.py` 0; legacy failuose +19 (`head_legacy.py` 15, `closing_legacy.py` 4).
 
 ## Rezultatas
