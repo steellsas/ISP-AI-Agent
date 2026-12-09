@@ -59,12 +59,12 @@ def _accept_offer(state: Any, rt: Any) -> bool:
     return _commit(state, rt)
 
 
-def _apply_said(state: Any) -> None:
+def _apply_said(state: Any, only: tuple[str, ...] = PARTS) -> None:
     """Parts the caller states now replace what we held — a correction is never outranked by
-    an older reading."""
+    an older reading. `only`: the parts to take (a spelled street keeps the house said with it)."""
     reading = state.turn.address_reading or {}
     p = state.identity.profile
-    for part in PARTS:
+    for part in only:
         value = reading.get(part)
         if value and getattr(p, part).value != value:
             setattr(p, part, Slot())
@@ -509,14 +509,20 @@ def _note_step(state: Any) -> Step | None:
     )
 
 
-def _other_reading_held(state: Any) -> bool:
-    """The slots still hold the house and flat another reading of the digits found."""
+def _other_reading_due(state: Any) -> bool:
+    """The slots still hold the house and flat another reading of the digits found, and that
+    reading was not read back yet. A reading no longer held is forgotten."""
     other = state.identify.other_reading
+    if not other:
+        return False
     p = state.identity.profile
-    return bool(other) and (
-        str(p.house.value or "") == other.get("house")
-        and str(p.apartment.value or "") == other.get("apartment", "")
-    )
+    held = str(p.house.value or "") == other.get("house") and str(
+        p.apartment.value or ""
+    ) == other.get("apartment", "")
+    if not held:
+        state.identify.other_reading = {}
+        return False
+    return not other.get("read_back")
 
 
 def _other_reading_words(state: Any) -> str:
@@ -556,9 +562,11 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
     if step.kind == "address_confirm" and state.identify.missing:
         # „Dainų 5" to „Dainų g. 5, butas 5": the part left out is asked, not the whole again.
         words = phrase("identification.phase.confirm_missing", **state.identify.missing)
-    elif step.kind == "address_confirm" and n == 0 and _other_reading_held(state):
-        # „5 5" found as house 5, flat 5: the read-back names which number is which.
+    elif step.kind == "address_confirm" and _other_reading_due(state):
+        # „5 5" found as house 5, flat 5: the read-back names which number is which (once;
+        # an unclear answer to it gets the usual re-ask).
         words = _other_reading_words(state)
+        state.identify.other_reading["read_back"] = "1"
     state.identify.missing = {}
     if no_house:
         words = phrase("identification.phase.house_none", ask=words, **no_house)

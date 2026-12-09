@@ -440,10 +440,12 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
         if value not in (None, ""):
             parts.append(Part(key=key, value=str(value), quote=text.strip()))
 
-    spelling = (bool(ctx.get("spell")) and _spelled(text)) or (
-        step == "ask_street" and spelled_unasked(text)
-    )
-    heard = {} if spelling else dict(ctx.get("address_reading") or {})
+    asked_spelling = bool(ctx.get("spell")) and _spelled(text)
+    spelling = asked_spelling or (step == "ask_street" and spelled_unasked(text))
+    heard = {} if asked_spelling else dict(ctx.get("address_reading") or {})
+    if spelling:
+        # The letters are the street; a house or flat said with them unasked still counts.
+        heard = {k: v for k, v in heard.items() if k in ("house", "apartment")}
     if (
         step in ("ask_apartment", "apartment_again")
         and heard.get("house")

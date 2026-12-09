@@ -425,6 +425,7 @@ def _read_reply(state: Any, rt: Any, reading: Reading, answer: dict) -> bool:
     if reading.has("spelling"):
         # Asked („Ž kaip Žemaitija") or started by the caller: the reader says which.
         _take_spelling(state, rt, reading.part("spelled") or "")
+        _apply_said(state, only=("house", "apartment"))
         return False
     if kind == "value" or answer.get("value"):
         # „Ne, Tilžės gatvė 60" to the house question: what is said now replaces what we held.

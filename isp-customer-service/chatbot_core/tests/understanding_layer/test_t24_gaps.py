@@ -170,6 +170,20 @@ def _lookup(readings, found):
     return state, events
 
 
+def test_5_5_after_a_rejected_read_back_still_names_the_house_and_the_flat(call, mode):
+    c = call("unknown")
+    c.say("Neveikia internetas")
+    c.say("Dainų gatvė 9")
+    assert c.rule == "identify.address_confirm"
+    c.say("Ne")
+    assert c.identity.customer_id is None
+    reply = c.say("Dainų gatvė 5 5")
+    assert c.rule == "identify.address_confirm"
+    assert "namas 5, butas 5" in reply
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST102"
+
+
 def test_one_other_reading_found_is_taken_with_this_turns_words():
     state, _ = _lookup([("5", "5")], {("5", "5")})
     p = state.identity.profile
@@ -230,6 +244,13 @@ def test_spelling_the_caller_starts_narrows_the_street(call, layer, said):
     assert (c.identity.profile.street.value or "").lower().startswith("til")
     spelled = [e for e in c.of("identify") if e.get("action") == "spelled"]
     assert spelled and spelled[-1]["prefix"] == "til"
+
+
+def test_a_house_said_with_unasked_spelling_is_kept(call, layer):
+    c = _at_street(call)
+    c.say("T kaip Tomas, I kaip Ieva, L kaip Lina, namas 60")
+    assert (c.identity.profile.street.value or "").lower().startswith("til")
+    assert c.identity.profile.house.value == "60"
 
 
 def test_speech_with_kaip_is_no_spelling(call, layer):
@@ -298,6 +319,23 @@ def test_a_second_cancel_round_may_ask_once_more_again(layer, at_contacts):
         c.say("Na kažkaip tai gal ir ne")
     assert c.rule == "ticket.cancel_confirm"  # round 2: asked once more too
     c.say("Nereikia")
+    assert c.rule == "ticket.cancelled"
+
+
+def test_model_only_refusals_open_no_more_rounds_past_the_limit(layer, at_contacts):
+    c = at_contacts()
+    for n in (1, 2):
+        with reading("refusal", "no_ticket"):
+            c.say("Žinot, gal visgi jau nebereikia")
+        assert c.rule == "ticket.cancel_confirm", n
+        with reading("value", "register"):
+            c.say("Na gerai jau, tegul atvažiuoja")
+        assert c.state.ticket.stage == "phone"
+    with reading("refusal", "no_ticket"):
+        c.say("Žinot, gal visgi jau nebereikia")
+    assert c.rule != "ticket.cancel_confirm"  # round 3: the registration goes on
+    assert c.state.ticket.stage == "phone"
+    c.say("Nereikia registruoti")  # the caller's own words still open the door
     assert c.rule == "ticket.cancelled"
 
 
