@@ -1,4 +1,4 @@
-"""The model's word on a free turn without a model call of its own (D2, T23).
+"""The model's word on a free turn without a model call of its own (D2).
 
 The free-turn questions (`rules/free.py`) read with the rules only. Where the rules found no kind
 (`rules_nothing`), the turn's merged perception call — when it ran on this utterance — may still say

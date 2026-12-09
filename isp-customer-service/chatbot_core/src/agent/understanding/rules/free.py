@@ -1,5 +1,5 @@
 """The rule readers for the turns that answer no engine question of their own or cut across any
-of them (D-29, T23): the end-confirm and its registration offer, the address-change confirm, the
+of them (D-29): the end-confirm and its registration offer, the address-change confirm, the
 caller's introduction, a free turn mid-process, and a turn after the case is closed.
 
 These questions read with the rules only (no model call, D2): the turn's own perception call, when

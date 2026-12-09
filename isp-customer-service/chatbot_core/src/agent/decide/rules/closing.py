@@ -69,13 +69,12 @@ def _reopen(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
     if s.ticket.ticket_id or not _was_a_fault(s):
         return None
     if reading.has("ticket_demand"):
-        # A ticket demand at the goodbye reopens the case (live 2026-08-13: "Dar prašau,
-        # žegistruokit gedimą…" got "gražios dienos!" and the caller left with ticket=None).
+        # A ticket demand at the goodbye („Dar prašau, registruokit gedimą") reopens the case:
+        # the registration dialogue starts instead of the farewell.
         reopen_call(state, rt, "ticket_demand")
         return _escalate(state, rt, "closing.ticket_demand_reopen")
     if s.closing.closed_reason == "resolved" and reading.has("still_down"):
-        # A "still not working" at the goodbye contradicts a resolved close — never wave it off
-        # (live 2026-09-11: "Internetas neveikia." got "Geros dienos!").
+        # A "still not working" at the goodbye contradicts a resolved close — never wave it off.
         reopen_call(state, rt, "still_down")
         return _escalate(state, rt, "closing.still_down_reopen")
     return None
@@ -103,9 +102,9 @@ def free_reply() -> TurnPlan:
 
 
 def _trailing(state: Any, question: bool) -> TurnPlan:
-    """After the registration the goodbye is scripted (live 2026-08-21: the closing LLM re-asked
-    the call-back hours after the ticket was done); the FIRST closing reply may be the LLM's warm
-    close, every trailing non-question turn gets the short goodbye (live 2026-09-08)."""
+    """After the registration the goodbye is scripted (the closing model must not re-ask what the
+    ticket already holds); the FIRST closing reply may be the model's warm close, every trailing
+    non-question turn gets the short goodbye."""
     s = state
     if s.ticket.ticket_id and not question:
         if s.intake.secondary_problems and not s.closing.secondary_problems_asked:
@@ -235,14 +234,14 @@ def _inform_close_due(state: Any) -> bool:
         return False
     # Farewell may close the INFORM call only after the BUSINESS is done: the identification
     # ladder finished AND the news actually delivered (a garbled mid-ladder "Ne, mano vardas
-    # Tomas…" once HUNG UP on the caller before they heard the debt). An OUTAGE report counts as
+    # Tomas…" must not hang up before the caller hears the news). An OUTAGE report counts as
     # the news told.
     if (
         state.identity.result_pending
         or state.ticket.stage
         or not (state.diagnosis.news_delivered or s.diagnosis.outage_reported)
         # A fault the Case is still fixing — or has summed up for a technician — is not news
-        # (live 2026-10-07: this close beat the registration the Case started in the same turn).
+        # (this close must not beat the registration the Case starts in the same turn).
         or s.case.in_progress
         or s.case.summarised
     ):

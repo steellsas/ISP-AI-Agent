@@ -90,7 +90,7 @@ def _dispatch(state: Any, rt: Any, question_id: str, reading: Reading) -> Any:
 def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     """The answer to the end-confirm question (§5 row 4). True when it owns the rest of the turn head.
 
-    A farewell mid-process is a signal to CLARIFY, never to close (policy 2026-08-03): the goodbye
+    A farewell mid-process is a signal to CLARIFY, never to close: the goodbye
     gets ONE confirm question; only the confirmation ends the call — through the outcome
     (registration when a strategy is active)."""
     if not layer_on():
@@ -106,7 +106,7 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     if s.case.in_progress and reading.has("works"):
         # „Gedimo nebėra, viskas susitvarkė, ačiū" answering „Ar tikrai baigti?" / „Ar
         # užregistruoti?": the result comes first, as on the farewell itself — the Case reads
-        # it and closes as solved (eval S9c, live call 2026-11-10: offered a ticket instead).
+        # it and closes as solved instead of offering a ticket.
         state.dialog.end_ticket_offer = False
         rt.tracer.emit("decision", intent="end_confirm", action="result_first")
         return False
@@ -171,7 +171,7 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     rest of the turn head; a yes reopens identification and leaves the turn to the phase.
 
     The SAFETY question's answer is read HERE — in the deterministic turn head, BEFORE the
-    solver/walker (A-2, live 2026-09-07). An unclear answer does NOT burn the question — one
+    solver/walker. An unclear answer does NOT burn the question — one
     re-ask, only then written off as "stay with the current address"."""
     if not layer_on():
         from .head_legacy import reopen_confirm_answer as legacy
@@ -264,7 +264,7 @@ def farewell_mid_process(state: Any, rt: Any, user_input: str) -> bool:
     reading = free_reading(state, rt, user_input)
     if s.case.in_progress and reading.has("works"):
         # „Veikia, valio, ačiū, viso gero" — the fix's answer AND the goodbye. The Case reads the
-        # answer first and closes with the goodbye (live 2026-10-13).
+        # answer first and closes with the goodbye.
         rt.tracer.emit("decision", intent="farewell_mid_process", action="result_first")
         return False
     away = s.case.facts.get("_away_offer")
@@ -274,7 +274,7 @@ def farewell_mid_process(state: Any, rt: Any, user_input: str) -> bool:
         return False
     offered = s.case.facts.get("_phone_work_offer")
     if offered not in (None, "accepted", "declined") and reading.kind != _K.FAREWELL:
-        # #86 (live 2026-11-23): „Nenoriu nieko spręsti" answering the phone-work offer is the
+        # „Nenoriu nieko spręsti" answering the phone-work offer is the
         # answer to THAT offer (the Case registers), not a wish to end the call.
         return False
     return bool(_dispatch(state, rt, "free_turn", reading))
@@ -286,12 +286,12 @@ def _wants_to_end(state: Any, rt: Any, reading: Reading) -> bool:
     if reading.kind == _K.REFUSAL and reading.value != "stop":
         return False  # „dabar negaliu" is no wish to end: the Case's later / call-back path
     if s.case.awaiting == "later_agreed":
-        # F1 (live 2026-09-09): on the Case's homework question („ar tiks?") a farewell IS the
+        # On the Case's homework question („ar tiks?") a farewell IS the
         # consent; the end-confirm must not intercept.
         return False
     if case_owes_ticket(s):
         # The Case has already said a technician is needed: the registration is what is left,
-        # and it goes first (live 2026-10-07). The Case escalates this turn.
+        # and it goes first. The Case escalates this turn.
         rt.tracer.emit("decision", intent="farewell_mid_process", action="ticket_first")
         return True
     state.dialog.end_confirm_pending = True
@@ -314,7 +314,7 @@ def address_correction(state: Any, rt: Any, user_input: str) -> bool:
         return False
     reading = free_reading(state, rt, user_input)
     if reading.has("other_address") and not state.identity.reopen_confirm_utterance:
-        # Reference dialogue №3 (2026-09-03): FIRST a confirmation question, only then
+        # FIRST a confirmation question, only then
         # identification reopens — an STT garble no longer throws the call onto another address
         # without the caller's „taip".
         state.identity.reopen_confirm_utterance = reading.utterance
@@ -419,7 +419,7 @@ def _intro_done(state: Any, rt: Any) -> bool:
                 # „Gedrus" was „Giedrius" — the caller said it, speech garbled it.
                 rt.tracer.emit("caller_intro", name=spelled, heard=s.identity.caller_name)
                 s.identity.caller_name = spelled
-        # #78 (live 2026-11-20): the heard name is ALWAYS said back — „Išgirdau — Roma. Ar
+        # The heard name is ALWAYS said back — „Išgirdau — Roma. Ar
         # teisingai?" — and the caller corrects it there. Whose name the contract is in comes after.
         state.identity.name_confirm_open = True
         state.identity.name_confirm_asked = False
@@ -436,12 +436,12 @@ def _intro_name(state: Any, rt: Any, reading: Reading) -> bool:
     said_holder = reading.part("holder")
     holder_name = holder_spelling(state, said_holder) if said_holder else None
     if holder_name:
-        # „Tomo vardu ten sutartis" (live 2026-11-24): whose the contract is, not who is calling —
+        # „Tomo vardu ten sutartis": whose the contract is, not who is calling —
         # „O jūs pats — Tomas?" asks it.
         name = holder_name
         s.identity.name_confirm_holder = said_holder
     if name is None and not s.identity.caller_name_reasked:
-        # Nothing readable as a name — ask once more instead of guessing (Andrius, 2026-10-12).
+        # Nothing readable as a name — ask once more instead of guessing.
         s.identity.caller_name_reasked = True
         rt.tracer.emit("caller_intro", name=None, reask=True)
         return True
@@ -462,8 +462,8 @@ def _intro_no_name(state: Any, rt: Any, reading: Reading) -> bool:
 
 def _intro_other(state: Any, rt: Any, reading: Reading) -> bool:
     if reading.has("other_address"):
-        # „Ne, aš skambinu dėl Žeimių 12-6" answers the ADDRESS, not the name question (live
-        # 2026-11-10). The address correction owns it.
+        # „Ne, aš skambinu dėl Žeimių 12-6" answers the ADDRESS, not the name question. The
+        # address correction owns it.
         rt.tracer.emit("caller_intro", name=None, why="address")
         return False
     if reading.has("not_a_name"):
@@ -476,7 +476,7 @@ def _intro_refused(state: Any, rt: Any, reading: Reading) -> bool:
         return False  # „nesu namuose" answers something else — never a name (N4)
     from ..question import clear as _q_clear
 
-    # Live 2026-09-17: „Nesvarbu, koks mano vardas" — taken as that, not re-asked.
+    # „Nesvarbu, koks mano vardas" — taken as that, not re-asked.
     state.identity.caller_name = "nenurodyta"
     state.identity.caller_relation = "unknown"
     rt.tracer.emit("caller_intro", name="nenurodyta", relation="unknown", refused=True)

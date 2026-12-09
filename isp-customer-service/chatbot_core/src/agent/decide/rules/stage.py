@@ -114,8 +114,8 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
         # demand is the Case's, the question gets its short answer alongside.
         rt.tracer.emit("decision", intent="side_topic", action="answer_with_the_fix")
     elif not _side_topic(s) and _result_with_a_question(state, rt):
-        # The same breath when the perception call heard no side topic (eval S4b under the
-        # layer: the question took the turn and the Case's conclusion was never said).
+        # The same breath when the perception call heard no side topic: the Case keeps the turn
+        # and the question gets its short answer in it.
         s.turn.also_asked = True
         rt.tracer.emit("decision", intent="question_mid_case", action="answer_with_result")
     from . import case_rule
