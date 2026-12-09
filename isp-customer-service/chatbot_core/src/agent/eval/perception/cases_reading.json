@@ -143,9 +143,9 @@
       "utterance": "mhm nu",
       "context": {},
       "expect": {
-        "kind": "yes"
+        "kind": "unclear"
       },
-      "note": "„mhm“ is assent: legacy took the caller ID too"
+      "note": "T24: „mhm nu“ is a sound with a hesitation — still thinking, the number is asked again (T22 helper `is_hesitant_yes`); a bare „mhm“ stays a yes"
     },
     {
       "id": "R16",
@@ -583,7 +583,8 @@
       "context": {},
       "expect": {
         "kind": "farewell"
-      }
+      },
+      "note": "T22: was other_answer; the closing goodbye is read by `detect_farewell` first — the same handler (`_ph_other`), so only the kind changed"
     },
     {
       "id": "I01",
@@ -1667,6 +1668,56 @@
         "kind": "question"
       },
       "tag": "T22"
+    },
+    {
+      "id": "I86",
+      "question_id": "ident_part",
+      "utterance": "Taip kaip Tomas ir kaip Ieva, taip kaip Lina",
+      "context": {
+        "step": "ask_street",
+        "spell": false,
+        "anchor": "Kokia gatvė?",
+        "held": {
+          "city": "Šiauliai"
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "spelled": "til"
+        }
+      },
+      "tag": "T24"
+    },
+    {
+      "id": "I87",
+      "question_id": "ident_part",
+      "utterance": "Kaip ir sakiau, Tilžės gatvė",
+      "context": {
+        "step": "ask_street",
+        "spell": false,
+        "anchor": "Kokia gatvė?",
+        "held": {
+          "city": "Šiauliai"
+        }
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "street": "Tilžės g."
+        }
+      },
+      "tag": "T24"
+    },
+    {
+      "id": "T14",
+      "question_id": "ticket_phone",
+      "utterance": "Mhm",
+      "context": {},
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T24"
     }
   ]
 }

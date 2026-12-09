@@ -145,6 +145,7 @@ def _refuse_registration(state: Any, rt: Any, ctx: Any, *, by_model: bool = Fals
         return
     ctx.cancel_confirm_asked = True
     ctx.ask_cancel_confirm = True
+    ctx.cancel_confirm_reasked = False  # a new round: its unclear answer may be asked once more
     rt.tracer.emit("decision", intent="ticket_dialogue", action="cancel_confirm")
 
 
