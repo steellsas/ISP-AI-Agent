@@ -15,6 +15,7 @@ problem_gate_scripted_asks: 3       # scripted asks, each explaining more (U8: a
 problem_classifier_heard_tail: 3    # recent utterances given to the LLM problem classifier
 problem_llm_commit_confidence: 0.8  # an LLM problem guess at or above this is taken without asking
 problem_llm_confirm_confidence: 0.5 # at or above this the guess gets a confirm question
+problem_confirm_max_asks: 2        # „Ar gerai suprantu – …?" asked, then once more on an unclear answer
 ident_reader_min_confidence: 0.6   # D-23: an address part from the identification reader (LLM) below this is not taken
 ident_offer_asks_max: 2              # D-23: asks of the phone address offer when the answers are about something else
 ident_no_progress_max: {value: 6, env: IDENT_NO_PROGRESS_MAX}  # D-23: turns in a row with no new or confirmed address part before the callback request

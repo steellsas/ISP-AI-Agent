@@ -15,13 +15,22 @@ from ..understanding.questions import Question, missing_handlers
 
 def questions() -> list[Question]:
     """Every question that reads its answer through the layer, in precedence order."""
-    from .rules import closing, head, identify_phase, name_confirm, ticket, ticket_amend
+    from .rules import (
+        closing,
+        head,
+        identify_phase,
+        name_confirm,
+        problem_gate,
+        ticket,
+        ticket_amend,
+    )
 
     return [
         *ticket.QUESTIONS,
         *ticket_amend.QUESTIONS,
         *identify_phase.QUESTIONS,
         *name_confirm.QUESTIONS,
+        *problem_gate.QUESTIONS,
         *head.QUESTIONS,
         *closing.QUESTIONS,
     ]

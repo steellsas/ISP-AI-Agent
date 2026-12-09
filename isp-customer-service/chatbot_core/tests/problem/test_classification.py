@@ -168,12 +168,19 @@ class TestPolitikaIngest:
         assert agent.state.intake.problem_type == "billing"
         assert agent.state.intake.boundary_problem is None
 
-    def test_boundary_reply_states_competence(self, db_connection):
+    def test_boundary_reply_states_competence(self, db_connection, monkeypatch):
         from agent.decide.rules.reply import scripted_words
 
+        monkeypatch.setenv("CLASSIFIER", "on")
         agent = _agent()
+        text = "Kiek kainuoja picos pristatymas?"
+        # The legacy gate takes the intake's one-shot; the layer reads this turn's label.
         agent.state.intake.boundary_problem = "not_ours"
-        reply = scripted_words(agent.state, agent.runtime, "Kiek kainuoja picos pristatymas?")
+        agent.state.turn.perception = {
+            "utterance": text,
+            "problem": {"label": "not_ours", "confidence": 0.9},
+        }
+        reply = scripted_words(agent.state, agent.runtime, text)
         assert reply and "nepadėsiu" in reply
         assert agent.state.intake.problem_type is None and not agent.state.closing.case_closed
 
@@ -327,9 +334,10 @@ class TestAccumulatedContext:
         monkeypatch.setattr(nlu, "classify_problem_llm", _fake)
         agent = _agent()
         agent.state.intake.heard_utterances.extend(["Labai diena.", "Ora šiandien kažkoks netoks."])
-        agent.state.intake.heard_utterances.append("gal dėl to neturiu interneto?")
-        scripted_words(agent.state, agent.runtime, "gal dėl to neturiu interneto?")
-        assert got and "netoks" in got[0] and "neturiu interneto" in got[0]
+        # No fragment names the problem by a trigger (one that did would be taken at intake).
+        agent.state.intake.heard_utterances.append("gal dėl to man niekas nebeatsidaro?")
+        scripted_words(agent.state, agent.runtime, "gal dėl to man niekas nebeatsidaro?")
+        assert got and "netoks" in got[0] and "nebeatsidaro" in got[0]
         assert agent.state.intake.problem_type == "internet_down"
 
 

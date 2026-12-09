@@ -2077,6 +2077,240 @@
         "kind": "yes"
       },
       "tag": "T24"
+    },
+    {
+      "id": "PG01",
+      "question_id": "problem",
+      "utterance": "Neveikia internetas nuo ryto",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG02",
+      "question_id": "problem",
+      "utterance": "Labai lėtas internetas vakarais",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_slow"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG03",
+      "question_id": "problem",
+      "utterance": "Problemų neturiu, viskas gerai",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG04",
+      "question_id": "problem",
+      "utterance": "Ne, interneto bėdų neturiu, tik dėl sąskaitos",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "billing"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG05",
+      "question_id": "problem",
+      "utterance": "Kas jūs tokie, kokia čia įmonė?",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG06",
+      "question_id": "problem",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG07",
+      "question_id": "problem",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG08",
+      "question_id": "problem",
+      "utterance": "Mendulija kadulija",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG09",
+      "question_id": "problem",
+      "utterance": "Niekas man nekrauna nuo pat ryto",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PG10",
+      "question_id": "problem",
+      "utterance": "gal dėl to man niekas nebeatsidaro?",
+      "context": {
+        "anchor": "Kuo galiu padėti?",
+        "heard": [
+          "Labai diena.",
+          "Oras šiandien kažkoks netoks."
+        ]
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC01",
+      "question_id": "problem_confirm",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC02",
+      "question_id": "problem_confirm",
+      "utterance": "Taip, teisingai",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC03",
+      "question_id": "problem_confirm",
+      "utterance": "Ne",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC04",
+      "question_id": "problem_confirm",
+      "utterance": "Mhm nu",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC05",
+      "question_id": "problem_confirm",
+      "utterance": "Ne, televizija neveikia",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "tv"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC06",
+      "question_id": "problem_confirm",
+      "utterance": "O kiek tai kainuos?",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC07",
+      "question_id": "problem_confirm",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T25"
+    },
+    {
+      "id": "PC08",
+      "question_id": "problem_confirm",
+      "utterance": "Nebenoriu",
+      "context": {
+        "anchor": "Ar gerai suprantu – neveikia internetas?",
+        "guess": "internet_down"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "tag": "T25"
     }
   ]
 }

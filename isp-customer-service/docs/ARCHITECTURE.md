@@ -545,6 +545,20 @@ rules found no kind (`rules_nothing`) the turn's perception call may add a QUEST
 (`understanding/free.py`) — it carries no quote, so it never gives a kind that acts. A question
 said with the fix's result („Gerai, ačiū, veikia. Alio, kada …?") keeps the Case's turn and is
 answered alongside (`stage._result_with_a_question`, eval S4b).
+Moved in T25: the problem gate — `problem` (what the call is about, before identification) and
+`problem_confirm` („Ar gerai suprantu – …?"). The rule reader is `understanding/rules/problem.py`
+(the catalog's triggers; a denied problem is a weak NO the model may read past; a yes / no read as
+words, both ways alike), the handlers are in `decide/rules/problem_gate.py` (named rules
+`problem_gate.guess`, `.boundary`, `.limit`, `.read`). The model's word on the problem is this
+turn's perception label when the merged call read this utterance (D2), else one classifier call
+(`classify_problem_llm`, its own prompt, over the last `problem_classifier_heard_tail`
+utterances) — the family's `model_read`, called by `read()` in place of the reader call. The
+validator turns the model's confidence into a kind (D1): at or above
+`problem_llm_commit_confidence` a value taken, at or above `problem_llm_confirm_confidence` a value
+with the note `confirm` (the type's confirm question is asked), below it UNCLEAR; a type outside
+the catalog is OTHER_ANSWER. An unclear answer to the confirm question is asked once more
+(`problem_confirm_max_asks`); a no lets the guess go and it is not asked to confirm again in the
+call (`intake.problem_denied`). Both questions are `lazy`: read when the turn reaches the gate.
 At start
 (`contract/loader._check_questions`) every question must have a handler for every kind, or the
 service does not start.
@@ -890,5 +904,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 217 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21, 222 before T23), 106 of them in the legacy files. Two paths for the ticket contacts, identification and the free turns until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, `head_legacy.py`, `closing_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: the problem gate before the phase (3), `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
+| `decide/` still reads caller text: 216 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21, 222 before T23, 217 before T25), 109 of them in the legacy files. Two paths for the ticket contacts, identification, the free turns and the problem gate until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, `head_legacy.py`, `closing_legacy.py`, `problem_gate_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |
