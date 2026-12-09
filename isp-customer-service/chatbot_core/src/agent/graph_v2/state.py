@@ -243,6 +243,8 @@ class TicketContext(BaseModel):
     cancel_confirm_asked: bool = False
     # The model alone read a no / cancel to it: asked once more before resuming.
     cancel_confirm_reasked: bool = False
+    # Cancel-confirm rounds opened so far (a model-only refusal opens no more past the limit).
+    cancel_confirm_rounds: int = 0
     # A said number that is not the caller ID waits here until „Užrašiau … — ar teisingai?" is
     # answered; due next reply / out / one unclear answer already repeated it.
     phone_pending: str | None = None

@@ -147,4 +147,5 @@ barge_echo_overlap: 0.9            # stricter than echo_overlap_threshold: an an
 
 # --- Contact record (D-14) ---------------------------------------------------------------
 audio_retention_days_unidentified: {value: 30, env: AUDIO_RETENTION_DAYS_UNIDENTIFIED}  # privacy: days an unidentified caller's audio is kept
+ticket_cancel_rounds_max: 2         # T24: model-only refusals open at most this many „Registruoti, ar tikrai nereikia?" rounds; later ones keep registering
 hidden_number_asks_max: 2          # #80: a hidden caller ID — the number is asked this many times, then the ticket says "nenurodytas"
