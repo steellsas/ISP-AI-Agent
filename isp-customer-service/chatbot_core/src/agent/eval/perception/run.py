@@ -184,6 +184,8 @@ def reading_state(case: dict):
     if q.startswith("ident_"):
         return _ident_state(state, rt, case, ctx)
     state.identity.customer_id = case.get("customer_id", "CUST009")
+    if q in FREE_QUESTIONS:
+        return _free_state(state, rt, case, ctx)
     state.identity.caller_name = ctx.get("name", "Tomas")
     if q == "name_confirm":
         state.identity.name_confirm_open = state.identity.name_confirm_asked = True
@@ -207,6 +209,41 @@ def reading_state(case: dict):
         if q == "ticket_cancel_confirm":
             tc.cancel_confirm_out = tc.cancel_confirm_asked = True
     t.context = tc
+    state.dialog.last_question = ctx.get("anchor") or ""
+    state.turn.user_input = state.dialog.last_heard = case["utterance"]
+    return state, rt
+
+
+FREE_QUESTIONS = (
+    "end_confirm",
+    "end_ticket_offer",
+    "reopen_confirm",
+    "caller_name",
+    "free_turn",
+    "closing_turn",
+)
+
+
+def _free_state(state, rt, case: dict, ctx: dict):
+    """An identified call at a free-turn question (`understanding/rules/free.py`): the end-confirm
+    or its registration offer out, the address-change confirm out, the name asked, a fault still
+    open (`free_turn`), or the case closed as solved (`closing_turn`)."""
+    from agent.graph_v2.state import ClosingState
+
+    q = case["question_id"]
+    state.identity.caller_name = None if q == "caller_name" else ctx.get("name", "Tomas")
+    if q in ("end_confirm", "end_ticket_offer"):
+        state.dialog.end_confirm_pending = True
+        state.dialog.end_ticket_offer = q == "end_ticket_offer"
+    elif q == "reopen_confirm":
+        state.identity.reopen_confirm_utterance = ctx.get("pending", "Skambinu dėl kito adreso")
+        state.identity.reopen_confirm_asked = True
+    elif q == "caller_name":
+        state.identity.result_pending = True
+    elif q == "free_turn":
+        state.diagnosis.verdicts = {"network": {"reason": ctx.get("verdict", "no_mac_observed")}}
+    else:
+        state.closing = ClosingState(case_closed=True, closed_reason="resolved")
     state.dialog.last_question = ctx.get("anchor") or ""
     state.turn.user_input = state.dialog.last_heard = case["utterance"]
     return state, rt
@@ -272,8 +309,8 @@ def read_legacy(case: dict):
     text = case["utterance"]
     if q.startswith("ident_"):
         return _read_ident_legacy(state, rt, text)
-    if q == "name_confirm":
-        return None  # the legacy name read-back acts as it reads: no reading to compare
+    if q == "name_confirm" or q in FREE_QUESTIONS:
+        return None  # the legacy path acts as it reads: no reading to compare
     if q in ("phone_readback", "post_registration_readback"):
         from agent.decide.rules.ticket_legacy import phone_confirm_answer
 
