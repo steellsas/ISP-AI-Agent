@@ -340,6 +340,23 @@ def _spelled(text: str) -> bool:
     return f" {vocab('spell_anchor')[0]} " in f" {text.lower()} "
 
 
+def spelled_unasked(text: str) -> bool:
+    """The caller spells without being asked: at least two letter pairs, each a short word
+    (the letter or its sound: „T", „taip", „ir") then „kaip" and an anchor word
+    („Taip kaip Tomas ir kaip Ieva"). „Kaip ir sakiau, kaip visada" or „Ne taip kaip
+    anksčiau" is speech, not spelling."""
+    toks = [t.strip(".,!?-").lower() for t in (text or "").split() if t.strip(".,!?-")]
+    anchor = vocab("spell_anchor")[0]
+    pairs = 0
+    for i, t in enumerate(toks):
+        if t != anchor or i == 0 or i + 1 >= len(toks):
+            continue
+        before, after = toks[i - 1], toks[i + 1]
+        if before.isalpha() and len(before) <= 4 and after.isalpha() and len(after) >= 3:
+            pairs += 1
+    return pairs >= 2
+
+
 def introduces_caller(text: str, names: list[str]) -> bool:
     """„Petras, nuomininkas", „Jonas, aš sutartį sudaręs": the caller says who they are."""
     low = text.lower()
@@ -423,8 +440,12 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
         if value not in (None, ""):
             parts.append(Part(key=key, value=str(value), quote=text.strip()))
 
-    spelling = bool(ctx.get("spell")) and _spelled(text)
-    heard = {} if spelling else dict(ctx.get("address_reading") or {})
+    asked_spelling = bool(ctx.get("spell")) and _spelled(text)
+    spelling = asked_spelling or (step == "ask_street" and spelled_unasked(text))
+    heard = {} if asked_spelling else dict(ctx.get("address_reading") or {})
+    if spelling:
+        # The letters are the street; a house or flat said with them unasked still counts.
+        heard = {k: v for k, v in heard.items() if k in ("house", "apartment")}
     if (
         step in ("ask_apartment", "apartment_again")
         and heard.get("house")

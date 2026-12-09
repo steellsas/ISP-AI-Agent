@@ -143,8 +143,14 @@ def _refuse_registration(state: Any, rt: Any, ctx: Any, *, by_model: bool = Fals
         _q_clear_owner(state, rt, "ticket")
         rt.tracer.emit("decision", intent="ticket_dialogue", action="cancelled")
         return
+    if by_model and ctx.cancel_confirm_rounds >= limits.get("ticket_cancel_rounds_max"):
+        # Only the model keeps hearing a refusal: no new round, the registration goes on.
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="cancel_confirm_spent")
+        return
+    ctx.cancel_confirm_rounds += 1
     ctx.cancel_confirm_asked = True
     ctx.ask_cancel_confirm = True
+    ctx.cancel_confirm_reasked = False  # a new round: its unclear answer may be asked once more
     rt.tracer.emit("decision", intent="ticket_dialogue", action="cancel_confirm")
 
 

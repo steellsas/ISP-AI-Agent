@@ -92,11 +92,10 @@
     {
       "id": "G1_context_classify_no_triggers",
       "phone": "+37060020101",
-      "desc": "L2 klasifikacija iš KONTEKSTO: 'niekas nekrauna' be trigger žodžių -> internet_down (commit arba patvirtinimas), toliau normalus billing-inform kelias",
+      "desc": "L2 klasifikacija iš KONTEKSTO: 'niekas nekrauna' be trigger žodžių -> internet_down (commit arba patvirtinimas), toliau normalus billing-inform kelias. 2 ėjimas atsako ne į adreso pasiūlymą – pasiūlymas išlieka, „Taip“ jį priima",
       "turns": [
         "Laba diena, niekas man nekrauna nuo pat ryto, nei telefone, nei kompiuteryje",
         "Nuo ryto neveikia, niekas nenutiko",
-        "Vakar vakare dar veikė",
         "Taip",
         "Petras, nuomininkas",
         "Taip",

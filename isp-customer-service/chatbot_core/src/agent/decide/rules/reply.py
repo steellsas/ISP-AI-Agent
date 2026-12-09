@@ -281,7 +281,13 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         if not s.intake.problem_type and user_input:
             from ...perceive.detectors import is_greeting
 
-            if is_greeting(user_input):
+            gate_max = limits.get("problem_gate_max_turns")
+            if is_greeting(user_input) and s.intake.ask_problem_count + 1 < gate_max:
+                # Only the first greeting is free: „Alio" said again and again counts toward
+                # the gate's limit, so it ends with the gate's goodbye instead of looping.
+                if s.intake.greeted:
+                    s.intake.ask_problem_count += 1
+                s.intake.greeted = True
                 return _words("identification.ask_problem", phrase("identification.ask_problem"))
             # A garbled opener („Atsikai, daro") goes to the gate, never to the LLM. Reaching a
             # problem never ends the call, only never reaching one does.

@@ -548,3 +548,18 @@ tik su `UNDERSTANDING=layer`; `ident_reader.md` – tik legacy (trinamas N4).
 adresas, auksinio rinkinio taisyklių dalis); auksinis rinkinys `run.py --reading`; eval `I*`/`S*`
 `--understanding legacy` ir `layer`, `--runs 3`, ir `latency_report.py` (paleidžia Andrius iš
 pagrindinio checkout'o).
+
+### T24 Bilieto atšaukimo patvirtinimas: sutikimas registruoti – reikšmė (2026-12-09, Andrius pritarė planui)
+
+**Kodėl:** golden R40 / R41 („Ne, registruokite“, „Registruokite“ į „Registruoti, ar tikrai
+nereikia?“) modelis grąžina `yes` su `register`, o laukiama `value register`. Handleris tas pats
+(`_resume`), bet „Ne, registruokite“ gali būti perskaitytas kaip `no` → nereikalingas perklausimas.
+Kvietimų skaičius nesikeičia.
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/reader/ticket_cancel_confirm.md` | value "register" / "cancel" be pavyzdžių | + „Agreeing to register („Registruokite“, „Ne, registruokite“ – the „ne“ answers „ar tikrai nereikia?“) is value "register", not yes or no.“ |
+
+**Matavimas:** golden `run.py --reading` (R40, R41) ir eval `--runs 3` (paleidžia Andrius).
