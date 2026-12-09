@@ -50,7 +50,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   answer combined with other content in one turn) and test each one plus the turn after it. A rule
   that vetoes or overrides an answer is tested with the mixed turn too („Ne, mano vardas Jonas,
   internetas neveikia“, „Ar gerai užrašėte? Taip, teisingai“). Tests go through `stage.plan`; every open state the
-  question creates has a named asker and closer.
+  question creates has a named asker, a closer and a cap: resetting a once-only flag (re-ask,
+  retry) for a new round needs a round limit in `limits.yaml`.
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
   review finding.
