@@ -28,6 +28,7 @@
 | T20 | Supratimo sluoksnis: pagrindas ir bilieto kontaktai | retro | feat/understanding-layer-core | ISP-T20 supratimo sluoksnis |
 | T21 | Identifikacija per supratimo sluoksnį | retro | feat/understanding-identification | ISP-T21 identifikacija per sluoksnį |
 | T22 | Supratimo sluoksnis numatytuoju ir likučiai | retro | claude/understanding-default-layer-179c31 | ISP-T22 sluoksnis numatytuoju |
+| T24 | Identifikacijos ir bilieto likučiai | vykdoma | claude/identification-leftovers-0d1a68 | ISP-T24 identifikacijos ir bilieto likučiai |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
