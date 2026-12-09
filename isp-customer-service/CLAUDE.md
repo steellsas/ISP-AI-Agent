@@ -31,7 +31,9 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 2. Use the main venv python with PYTHONPATH in Windows form:
    `W=$(cygpath -w "$PWD")`;
    `PYTHONPATH="$W\chatbot_core;$W\crm_service\src;$W\shared\src;$W\network_diagnostic_service\src"`.
-   Without it the two copies mix (`No module named repository.customer_repo`).
+   Without it the two copies mix (`No module named repository.customer_repo`). Quote every path
+   (the checkout path has a space), and before a long run check
+   `python -c "import repository; print(repository.__file__)"` prints the worktree's path.
    Run pytest with `-p no:cacheprovider -p no:warnings`: without the latter it can crash
    (segfault) while printing the warnings summary.
 3. The eval needs `.env` (API keys), which a worktree does not have; never copy or print it.
@@ -51,7 +53,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   that vetoes or overrides an answer is tested with the mixed turn too („Ne, mano vardas Jonas,
   internetas neveikia“, „Ar gerai užrašėte? Taip, teisingai“). Tests go through `stage.plan`; every open state the
   question creates has a named asker, a closer and a cap: resetting a once-only flag (re-ask,
-  retry) for a new round needs a round limit in `limits.yaml`.
+  retry) for a new round needs a round limit in `limits.yaml`; the closer also covers the turn
+  another rule takes (a goodbye, a greeting), tested with the answer after it.
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
   review finding.
