@@ -1,6 +1,6 @@
 # T23 – Laisvi ėjimai per supratimo sluoksnį (N2a)
 
-**Būsena:** vykdoma · **Šaka:** `claude/understanding-free-turns-bc39b7` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** peržiūra · **Šaka:** `claude/understanding-free-turns-bc39b7` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T22 (#190, `1de5abe`) · lygiagrečiai T24 (identifikacijos likučiai)
 
 ## Tikslas
@@ -34,13 +34,13 @@ labiausiai mažina netikėtas sąveikas. S4b (`declined` vietoj `ticket`) kyla b
 `dialog.py`. Promptai – tik pasiūlymas, suderinus su Andriumi įrašomi į `docs/review/PROMPTAI.md`.
 
 ## Atlikta, kai
-- [ ] teksto vietų `head.py` ir `closing.py` → 0 arba kiekviena likusi pagrįsta „Sprendimai eigoje“
-- [ ] startup handlerių patikra `[]`; suite žalias abiem režimais; ruff
+- [x] teksto vietų `head.py` ir `closing.py` → 0 arba kiekviena likusi pagrįsta „Sprendimai eigoje“
+- [x] startup handlerių patikra `[]`; suite žalias abiem režimais; ruff
 - [ ] S4b praeina (eval 3/3)
 - [ ] eval šakos kodu (Andrius, `git switch --detach`, p95 A/B toje pačioje sesijoje prieš `develop`):
       pass ≥ 156/162, flaky ≤, golden ≥ be naujų NO/REFUSAL/FAREWELL klaidų, p95 ≤ +10 %,
       LLM kvietimų ≤ 1751
-- [ ] ARCHITECTURE, STATUS, ROADMAP tame pačiame PR; `/code-review high`; būsena `peržiūra`
+- [x] ARCHITECTURE, STATUS, ROADMAP tame pačiame PR; `/code-review high`; būsena `peržiūra`
 
 ## Pastabos sesijai
 Šablonas T20–T22 (`tests/understanding_layer/`). Pamokos: Grep visas vietas, kurios skaito rūšį
@@ -87,8 +87,10 @@ NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) šaka ≤ b
     `asks_back` → QUESTION per validatorių. `not_now` / `refuses` neimami: perceive neturi citatos,
     validatorius veikiančios rūšies be citatos nepraleistų. Uždarytam skambučiui perceive nekviečiamas.
   - **Elgesio pokyčiai (layer):** (1) aukščiau; `end_ticket_offer` REFUSAL „Nebenoriu“ – uždaroma
-    (legacy perklausdavo); `caller_name` – perceive klausimas, kur taisyklės vardo nerado, praleidžia
-    ėjimą (legacy perklausdavo vardo). Kiti handleriai atkartoja legacy sprendimus.
+    (legacy perklausdavo). Kiti handleriai atkartoja legacy sprendimus (`caller_name` skaitytuvas
+    visada grąžina rūšį, todėl perceive klausimas jo nekeičia).
+  - **Laisvo rodmens raktas:** utterance + identifikuotas klientas ir adresas – pakartotinis
+    sprendimas (redecide) po identifikacijos tame pačiame ėjime skaito iš naujo.
   - **Likusios teksto vietos `head.py` / `closing.py`: 0 kliento teksto atitikimų.** Pagrįstos
     citatos perdavimo vietos (D-29 išimtis „quote moved without matching“): `reopen_confirm` „taip“
     su adresu – `prefill_slots_from_text(reading.utterance)` (adresą skaito identifikacijos mechanika,
@@ -109,3 +111,19 @@ NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) šaka ≤ b
     `closing.py` 0; legacy failuose +19 (`head_legacy.py` 15, `closing_legacy.py` 4).
 
 ## Rezultatas
+Commit'ai: `fe2acd9` (užduotis), `0a5bea8` (skaitytuvai, klausimai, legacy perkėlimas), `d6a24be`
+(S4b taisyklė + testai), `259e961` (golden F01–F34), `5a8da64` (docs); peržiūros pataisymai
+`865e113`, `7d6df57`, `43cdb55`. Suite žalias abiem režimais, ruff švarus, `dispatch.check() == []`.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-free-turns-bc39b7
+
+`/code-review high` (6 radiniai, visi smulkūs; Andrius patvirtino taisyti 1–3 ir 6):
+1. S4b taisyklė nustatydavo `also_asked` ir šalutinės temos ėjime – pataisyta (`865e113`; praktiškai
+   nepasiekiama, nes tą atvejį pirmiau paima šalutinės temos šaka – paliktas aiškus sargas).
+2. `ticket_demand` be `case.fault` – netaisyta: `case.in_progress` jau reikalauja `fault`.
+3. Laisvo rodmens podėlis per redecide nematė identifikacijos – pataisyta (`7d6df57`, testas).
+4. `caller_name` dalių nedeklaruoja expectation – netaisyta; galioja tol, kol klausimas tik taisyklėmis
+   (`use_llm=False`). Įjungiant modelį – deklaruoti `parts`.
+5. `end_ticket_offer` REFUSAL uždaro (legacy perklausdavo) – laukia Andriaus sprendimo.
+6. Istoriniai komentarai naujose eilutėse – pašalinti (`43cdb55`).
+
+Liko: Andriaus eval (S4b 3/3, p95 A/B, LLM ≤ 1751) pagal komandas aukščiau; sprendimas dėl 5.
