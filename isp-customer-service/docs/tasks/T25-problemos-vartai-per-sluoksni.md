@@ -1,6 +1,6 @@
 # T25 – Problemos vartai per supratimo sluoksnį (N2b)
 
-**Būsena:** vykdoma · **Šaka:** `claude/understanding-problem-gate-f4dfa1` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** peržiūra · **Šaka:** `claude/understanding-problem-gate-f4dfa1` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T23 (#192), T24
 
 ## Tikslas
@@ -99,3 +99,10 @@ veiksmai `guess_asked`, `guess_reasked`, `guess_denied`, `guess_not_asked`.
   `decide/` (109 legacy failuose).
 
 ## Rezultatas
+Commit'ai: `040dd2f` (užduotis), `7b5c8d2` (vartai per sluoksnį), `6cf68e6` (review radinys 1 ir
+testai). Suite abiem režimais žalias (layer 3863, legacy 3874), ruff švarus, startup handlerių
+patikra `[]`. `/code-review high`: 1 svarbus (pataisytas), 5 smulkūs (2 testų – pataisyti; 2, 5, 6 –
+palikti). Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-problem-gate-f4dfa1
+
+Liko: Andriaus eval pagal komandas aukščiau (pass, golden, p95 A/B, LLM kvietimai) – kol jis
+nepaleistas, eval kriterijus laikomas neįrodytu; šaka nesujungiama iki eval.
