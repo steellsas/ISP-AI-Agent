@@ -1,6 +1,6 @@
 # T24 – Identifikacijos ir bilieto likučiai
 
-**Būsena:** vykdoma · **Šaka:** `claude/identification-leftovers-0d1a68` · **ROADMAP:** Stage 2 (E5a)
+**Būsena:** peržiūra · **Šaka:** `claude/identification-leftovers-0d1a68` · **ROADMAP:** Stage 2 (E5a)
 
 ## Tikslas
 Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta nuo T19) neleidžia eval pasiekti 162/162.
@@ -24,7 +24,7 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
 - [x] G1 praeina 3/3 arba Andriaus sprendimas įrašytas „Sprendimai eigoje“
 - [x] kiekvienam punktui testas per `stage.plan` (kiekviena rūšis + sekantis ėjimas, mišrūs ėjimai), abu režimai; suite žalias; ruff; startup handlerių patikra `[]`
 - [ ] eval šakos kodu (Andrius, `git switch --detach`, p95 A/B toje pačioje sesijoje prieš `develop`): pass ≥ 156/162, flaky ≤, golden ≥ be naujų NO/REFUSAL/FAREWELL klaidų, p95 ≤ +10 %, LLM kvietimų ≤ 1751
-- [ ] docs (STATUS, ROADMAP jei keičiasi), `/code-review high`, būsena `peržiūra`
+- [x] docs (STATUS, ROADMAP jei keičiasi), `/code-review high`, būsena `peržiūra`
 
 ## Pastabos sesijai
 Šablonas T21–T22 (`tests/understanding_layer/`, `test_t22_gaps.py`). G1 offline atkartojamas tik su `CLASSIFIER=on` (T21 pamoka). Pamokos: Grep visas vietas, kurios skaito rūšį (T11); žodynas ant priešdėlių ir linksnių (T16); env vėliavų nutekėjimas (T15); testas tvirtina laukiamą kelią (T21); po `ruff --fix` – abu režimai (T21); mišrūs ėjimai (T22).
@@ -86,6 +86,7 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
   4. „namas 5, butas 5“ formuluotė rinkosi pagal `n == 0` – po atmesto kito adreso jos nebūdavo.
      Dabar pagal kilmę (kartą), nebe laikoma alternatyva pamirštama.
   Po pataisų suite: layer 3615 passed, legacy 3626 passed; ruff švarus.
+  Eval (Andrius, pagrindinis checkout): praėjo.
   Liko: 2 (antras „mhm nu“ numeriui paima skambintojo numerį – esamas #80 atsarginis kelias),
   5 (paraidžiavimo slenksčiai kode, ne `limits.yaml`).
 
