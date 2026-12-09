@@ -916,9 +916,15 @@ def asks_about_the_news(state, text: str | None) -> bool:
         return False
     if not (state.diagnosis.news_delivered or state.diagnosis.outage_reported):
         return False
+    return asks_about_news_text(text)
+
+
+def asks_about_news_text(text: str | None) -> bool:
+    """The words of a question about the news („Tai koks gedimas?", „pakartokite"), whatever
+    the state."""
     from ..evidence import _fold
 
-    low = _fold(text)
+    low = _fold(text or "")
     return any(_fold(m) in low for m in vocab("news_asked_marks")) or any(
         _fold(m) in low for m in vocab("repeat_request")
     )

@@ -499,3 +499,13 @@ planning.*
   call no model of their own: where the rules found no kind, the turn's perception call may add a
   QUESTION (`understanding/free.py`); it carries no quote, so it gives no acting kind. The legacy
   path is `head_legacy.py` and `closing_legacy.py` until N4.
+- **Status (T26, 2026-12-09).** The rest of N2: the debt dialogue (`debt_news`, `debt_facts`,
+  `debt_offer`, `understanding/rules/debt.py`) and the wrap-up after the news (`inform_wrap`,
+  `understanding/rules/inform.py`) read through the layer, rules only, no new model call (D2); the
+  reply layer reads the free-turn reading's signals and the `caller_name` parts. „Ar dar kuo galiu
+  padėti?" is known as a registered question, not by its words. An unclear answer to the debt
+  offer is asked again `debt_offer_clarify_max` times, then the offer is left unanswered (never a
+  no); a question passes the turn to the narrator only when the rules read it (Andrius). After N2
+  `decide/` reads caller text only in `case_rule.py` (N3) and the legacy files (N4); the exception
+  „a quote moved without matching" covers the spelled street prefix in `identification.py`. The
+  legacy path is `requests_legacy.py` and `reply_legacy.py` until N4.

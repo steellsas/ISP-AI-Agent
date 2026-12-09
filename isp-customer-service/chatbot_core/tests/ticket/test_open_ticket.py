@@ -1,6 +1,7 @@
 """Open tickets (M6, D-12): a repeat call is a note on the ticket, never a duplicate."""
 
 from agent.decide.rules import open_ticket
+from agent.perceive.slots import remember_utterance
 
 FUNCTION = "Atviri tiketai"
 
@@ -18,7 +19,7 @@ def _caller(make_state, said):
     state.identity.customer_id = "CUST307"
     state.identity.open_tickets = [dict(OPEN)]
     state.intake.problem_type = "internet_down"
-    state.intake.heard_utterances = [said]
+    remember_utterance(state, said)
     return state
 
 

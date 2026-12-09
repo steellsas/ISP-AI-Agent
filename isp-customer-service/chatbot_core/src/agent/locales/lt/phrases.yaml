@@ -45,6 +45,8 @@ identification:
   debt_cannot_answer: "Į tai atsakyti negaliu — galiu perduoti jūsų klausimą atsakingam asmeniui, jis paaiškins. Ar registruoti?"
   debt_dispute_ask_again: "Ar užregistruoti jūsų klausimą?"
   debt_declined: "Gerai, neregistruoju. Ar dar kuo galiu padėti?"
+  # Po kelių neaiškių atsakymų pasiūlymas paliekamas neatsakytas – nieko neregistruojama.
+  debt_unanswered: "Gerai, kol kas neregistruoju — jei norėsite, kad užregistruočiau, tiesiog pasakykite. Ar dar kuo galiu padėti?"
   # Neaiškus atsakymas į pasiūlymą — klausiama dar kartą, niekada nelaikoma atsisakymu.
   debt_dispute_clarify_short: "Užregistruoti jūsų klausimą atsakingam asmeniui — taip ar ne?"
   debt_dispute_clarify: "Atsiprašau, noriu įsitikinti — ar užregistruoti jūsų klausimą dėl sąskaitos, kad atsakingas žmogus su jumis susisiektų?"

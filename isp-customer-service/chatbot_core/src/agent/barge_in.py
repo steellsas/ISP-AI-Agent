@@ -95,8 +95,8 @@ def held_words_count(transcript: str, agent_asked: bool) -> bool:
     usual reading takes it, „ar teisingai?" included; over a statement, only a fact counts
     — a number, a payment, a dispute, a halt word („ne", „palaukit") — not a stray phrase
     (the TV, someone in the room)."""
-    from .decide.rules.requests import disputes_debt
     from .perceive.payment_claim import read_payment_claim
+    from .understanding.rules.debt import disputes_debt
 
     toks = _tokens(transcript)
     fillers = {*vocab("backchannel"), *vocab("held_words_fillers")}

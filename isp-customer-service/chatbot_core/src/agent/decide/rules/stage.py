@@ -103,7 +103,7 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
     from ...execute.diagnosis import ensure_diagnosed
 
     ensure_diagnosed(state, rt)
-    if _side_topic(s) and (carries_a_fix_answer(s) or _demands_a_ticket(s)):
+    if _side_topic(s) and (carries_a_fix_answer(s) or _demands_a_ticket(s, rt)):
         # „Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?" — the result of the fix
         # AND a question in one breath. Freezing the Case lost the result: the fault stayed
         # unregistered and the model filled the turn with a step of its own (eval S4b under 6a,
@@ -175,13 +175,19 @@ def _result_with_a_question(state: Any, rt: Any) -> bool:
     )
 
 
-def _demands_a_ticket(state: Any) -> bool:
+def _demands_a_ticket(state: Any, rt: Any) -> bool:
     """The caller asks for the registration in the same breath as a side question."""
     if not state.case.fault:
         return False
-    from ...perceive.detectors import detect_refuse_or_ticket
+    from ...understanding import layer_on
 
-    return detect_refuse_or_ticket(state.dialog.last_heard) == "demand"
+    if not layer_on():
+        from ...perceive.detectors import detect_refuse_or_ticket as legacy
+
+        return legacy(state.dialog.last_heard) == "demand"
+    from .head import free_reading
+
+    return free_reading(state, rt, state.dialog.last_heard).has("ticket_demand")
 
 
 def statements_only(text: str | None) -> str:

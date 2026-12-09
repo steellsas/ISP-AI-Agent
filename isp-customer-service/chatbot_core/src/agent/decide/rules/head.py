@@ -153,6 +153,14 @@ def _offer_declined(state: Any, rt: Any, reading: Reading) -> bool:
     return True
 
 
+def _offer_refused(state: Any, rt: Any, reading: Reading) -> bool:
+    """„Nebenoriu" to „Ar užregistruoti gedimą?" ends the call — but when the Case has found a fault
+    that needs a technician, it is asked once more first (Andrius, T26)."""
+    if case_owes_ticket(state) and not state.dialog.end_ticket_offer_repeated:
+        return _offer_unclear(state, rt, reading)
+    return _offer_declined(state, rt, reading)
+
+
 def _offer_unclear(state: Any, rt: Any, reading: Reading) -> bool:
     """An unclear answer is not a no: asked once more before the call ends."""
     if state.dialog.end_ticket_offer_repeated:
@@ -324,17 +332,29 @@ def address_correction(state: Any, rt: Any, user_input: str) -> bool:
 
 
 def _free_context(state: Any, rt: Any) -> dict[str, Any]:
-    """What the free-turn readers need to tell another address: the registry streets (folded)
-    and the identified address."""
+    """What the free-turn readers need to tell another address (the registry streets, folded, and
+    the identified address) and a question about the news told."""
+    news = news_out(state)
     if not state.identity.customer_id:
-        return {"identified": False}
+        return {"identified": False, "news_out": news}
     from ...perceive.slots import _registry_streets_fold
 
     return {
         "identified": True,
         "current_address": str(state.identity.customer_address or ""),
         "streets": _registry_streets_fold(state, rt),
+        "news_out": news,
     }
+
+
+def news_out(state: Any) -> bool:
+    """News (an outage, a debt) has been told: a question about it is answered with the news."""
+    from ...inform import is_news
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    return bool(
+        is_news(reason) and (state.diagnosis.news_delivered or state.diagnosis.outage_reported)
+    )
 
 
 # --- the name read-back and the caller's introduction ---------------------------------------------
@@ -551,7 +571,7 @@ QUESTIONS = [
             _K.NO: _offer_declined,
             _K.VALUE: _offer_unclear,
             _K.QUESTION: _offer_unclear,
-            _K.REFUSAL: _offer_declined,
+            _K.REFUSAL: _offer_refused,
             _K.FAREWELL: _offer_declined,
             _K.OTHER_ANSWER: _offer_unclear,
             _K.UNCLEAR: _offer_unclear,

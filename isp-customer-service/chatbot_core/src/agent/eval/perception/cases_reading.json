@@ -2311,6 +2311,489 @@
         "kind": "refusal"
       },
       "tag": "T25"
+    },
+    {
+      "id": "DN01",
+      "question_id": "debt_news",
+      "utterance": "Kaip tai skola, aš sumokėjau",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "dispute"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN02",
+      "question_id": "debt_news",
+      "utterance": "Nesutinku su ta skola",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "dispute"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN03",
+      "question_id": "debt_news",
+      "utterance": "Gerai, sujunkite su buhalterija",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "dispute"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN04",
+      "question_id": "debt_news",
+      "utterance": "Liepos mėnesį 40 eur",
+      "context": {},
+      "expect": {
+        "kind": "value",
+        "value": "dispute",
+        "parts": {
+          "when": "liepos mėn.",
+          "amount": "40 €"
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN05",
+      "question_id": "debt_news",
+      "utterance": "O kiek nemokėjau?",
+      "context": {},
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN06",
+      "question_id": "debt_news",
+      "utterance": "Aišku, ačiū, sumokėsiu",
+      "context": {},
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN07",
+      "question_id": "debt_news",
+      "utterance": "Viso gero",
+      "context": {},
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN08",
+      "question_id": "debt_news",
+      "utterance": "Ne",
+      "context": {},
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DN09",
+      "question_id": "debt_news",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {},
+      "expect": {
+        "kind": "refusal",
+        "value": "stop"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF01",
+      "question_id": "debt_facts",
+      "utterance": "Liepą, 40 eurų, pavedimu",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "when": "liepos mėn.",
+          "how": "banko pavedimu",
+          "amount": "40 €"
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF02",
+      "question_id": "debt_facts",
+      "utterance": "39 sol.",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "bare_amount": "39 €"
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF03",
+      "question_id": "debt_facts",
+      "utterance": "Taip, teisingai.",
+      "context": {
+        "anchor": "Ar teisingai supratau — 39 €?",
+        "amount_check": "39 €"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF04",
+      "question_id": "debt_facts",
+      "utterance": "Ne, 50.",
+      "context": {
+        "anchor": "Ar teisingai supratau — 39 €?",
+        "amount_check": "39 €"
+      },
+      "expect": {
+        "kind": "no",
+        "parts": {
+          "first_amount": "50 €"
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF05",
+      "question_id": "debt_facts",
+      "utterance": "Ne, 50, aš mokėjau liepą",
+      "context": {
+        "anchor": "Ar teisingai supratau — 39 €?",
+        "amount_check": "39 €"
+      },
+      "expect": {
+        "kind": "no",
+        "parts": {
+          "first_amount": "50 €",
+          "when": "liepos mėn."
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF06",
+      "question_id": "debt_facts",
+      "utterance": "Ar gerai užrašėte? Taip, teisingai",
+      "context": {
+        "anchor": "Ar teisingai supratau — 39 €?",
+        "amount_check": "39 €"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF07",
+      "question_id": "debt_facts",
+      "utterance": "Jūs to nematot?",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF08",
+      "question_id": "debt_facts",
+      "utterance": "Nežinau",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF09",
+      "question_id": "debt_facts",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF10",
+      "question_id": "debt_facts",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "stop"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DF11",
+      "question_id": "debt_facts",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Kada, kaip ir kiek mokėjote?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO01",
+      "question_id": "debt_offer",
+      "utterance": "Taip, užregistruokite",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO02",
+      "question_id": "debt_offer",
+      "utterance": "Pasižiūrėkit.",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO03",
+      "question_id": "debt_offer",
+      "utterance": "Gerai, sujunkite su buhalterija",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO04",
+      "question_id": "debt_offer",
+      "utterance": "Būtų ne. Būtinai, registruoju.",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO05",
+      "question_id": "debt_offer",
+      "utterance": "Ne, nereikia",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO06",
+      "question_id": "debt_offer",
+      "utterance": "O kodėl jūs nematote mokėjimo?",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO07",
+      "question_id": "debt_offer",
+      "utterance": "Per Svetbanką.",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "value",
+        "parts": {
+          "how": "per Swedbank"
+        }
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO08",
+      "question_id": "debt_offer",
+      "utterance": "Hmm, nežinau, kaip čia",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO09",
+      "question_id": "debt_offer",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "DO10",
+      "question_id": "debt_offer",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {
+        "anchor": "Ar registruoti?"
+      },
+      "expect": {
+        "kind": "refusal",
+        "value": "stop"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW01",
+      "question_id": "inform_wrap",
+      "utterance": "Tai koks gedimas?",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW02",
+      "question_id": "inform_wrap",
+      "utterance": "O kada sutvarkys?",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW03",
+      "question_id": "inform_wrap",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW04",
+      "question_id": "inform_wrap",
+      "utterance": "Ne, ačiū",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW05",
+      "question_id": "inform_wrap",
+      "utterance": "Taip, viso gero",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW06",
+      "question_id": "inform_wrap",
+      "utterance": "Vilma",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW07",
+      "question_id": "inform_wrap",
+      "utterance": "Noriu dar paklausti",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW08",
+      "question_id": "inform_wrap",
+      "utterance": "Mhm",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T26"
+    },
+    {
+      "id": "IW09",
+      "question_id": "inform_wrap",
+      "utterance": "Ne",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T26"
     }
   ]
 }

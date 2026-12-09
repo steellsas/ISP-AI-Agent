@@ -46,6 +46,55 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
     `inform/anything_else`, kai pats sako frazę ir kai `wrap_react` direktyva liepia vėl pasiūlyti;
     Expectation `context.asked_more` skaito žymenį. T23 `closing_turn` (agento žodžiai `anchor`)
     nekeičiamas.
+- Įgyvendinant (sesija):
+  - **Keturi klausimai** (`dispatch.questions()` gale, visi `lazy`, `use_llm=False`,
+    `replaces_perception=False`, skaitomi per `dispatch.read_free`): `debt_news`, `debt_facts`,
+    `debt_offer` (`understanding/rules/debt.py`, handleriai `requests.py`) ir `inform_wrap`
+    (`understanding/rules/inform.py`, handleriai `reply.py`). Visi 8 `AnswerKind` turi handlerį.
+  - **Atviros būsenos:** `facts` – klausėjas `_facts`, uždarymas `_offer`, riba `debt_claim_asks_max`;
+    sumos patikra – atsakoma tik kitame kliento ėjime (`closing.debt_check_asked_turn`, T25
+    šablonas su `len(heard_utterances)`), kitaip paleidžiama; riba `AMOUNT_CHECKS_MAX` (+1
+    pataisai); pasiūlymas – atsakymas skaitomas tik kitame ėjime (`debt_offer_asked_turn`), po
+    kitos taisyklės ėjimo pasiūlymas paklausiamas iš naujo (į tą pačią ribą), riba
+    `debt_offer_clarify_max` → `unanswered` (sprendimas A; nauja frazė `debt_unanswered`).
+    Atsisveikinimas po žinios skambutį uždaro iš karto (abu režimai, `closing.closed_this_turn`) –
+    tai realus visų skolos būsenų uždarymas; „ėjimas nuėjo kitur“ realiai – adreso klausimas
+    („Dėl kokio adreso?“), kurį reply atsako prieš skolą. Legacy kelyje vėlesnis „Taip“ po jo
+    registruodavo – layer perklausia (testas abiem režimais).
+  - **Elgsenos pokyčiai (layer):** (1) sprendimas A; (2) vėlyvas atsakymas į pasiūlymą / sumos
+    patikrą po kitos taisyklės ėjimo nebeskaitomas; (3) „Nebenoriu“ į skolos pasiūlymą – `declined`
+    (legacy – perklausdavo, jei sutikimo detektorius „ne“ nerasdavo); (4) D1.
+  - **C įgyvendinimas:** `reply.asked_anything_else` registruoja `inform/anything_else`, kai variklis
+    sako „Ar dar kuo galiu padėti?“ (šablonas, glosa, remind/finish, ask_more, declined,
+    unanswered) ir kai direktyva liepia narratoriui vėl pasiūlyti (`wrap_react`, `wants_more`).
+    Registruojama abiem režimais (legacy skaito tekstą, žymuo jam nieko nekeičia).
+  - **Reply signalai** `free_turn` rodmenyje (ne naujos rūšys): `asks_address`, `bare_negation`,
+    `question` (taisyklių klausimas, nepriklausomai nuo rūšies – B), `spelled`, `help_request`,
+    `asks_news` (Expectation `context.news_out`; `read_free` raktas apima ir žinios būseną).
+    T23 signalų testas filtruoja naujus reply signalus.
+  - **Vardas be klausimo:** `caller_name` skaitytuvas grąžina part `introduced` ir visada
+    `relation`; ankstesni sakiniai skaitomi `dispatch.read_quiet` (be trace, be podėlio).
+    `intake._apply_caller_relation` – tas pats rodmuo (`names_self`, part `name`).
+  - **„Niekas neatėjo“:** perceive (`slots.remember_utterance`) užrašo sakinio vietą
+    `intake.nobody_came_at`; `open_ticket.note_kind` – ar ji tarp paskutinių trijų (kaip legacy).
+    Testas rašo per `remember_utterance`, ne įšvirkščia `heard_utterances`.
+  - **`identification._looks_like_address`** išimta; `head_legacy` naudoja
+    `understanding/rules/free.looks_like_address`.
+  - **D1:** `head._offer_refused` – `case_owes_ticket` ir dar neperklausta → perklausti kartą
+    (`end_ticket_offer_repeated`), kitaip `declined`. Pastaba: `case_owes_ticket` reikalauja
+    `case.summarised`, o tada atsisveikinimas eina `ticket_first`, ne į end-confirm – šis kelias
+    pasiekiamas retai (testuota būsena tiesiogiai).
+  - **Pastebėta, nekeista (parity):** `inform_wants_more` stiebas „noriu“ pagauna „Nebenoriu
+    kalbėti“ – po žinios toks ėjimas eina narratoriui (abu režimai, kaip legacy).
+  - **Inventorius:** `decide/` 216 → 214; `reply.py` 0, `requests.py` 0, `open_ticket.py` 0,
+    `intake.py` 0; `stage.py` 2 (taisyklių vardai, ne tekstas), `identification.py` 2 (gatvės
+    prefikso mechanika – D-29 išimtis). Legacy failuose 147 (`requests_legacy.py` 19,
+    `reply_legacy.py` 18). Neskaičiuojama inventoriaus, bet skaito tekstą: `stage.carries_a_fix_answer`
+    (N3).
+  - **Golden:** +40 (DN01–DN09, DF01–DF11, DO01–DO10, IW01–IW09, tik failo gale), JSON validus.
+  - Pakeisti esami testai: `test_requests.py` (3-ias neaiškus atsakymas – sprendimas A, naujas
+    testas abiem režimams), `test_registry.py` (nauji klausimai), `test_free_turns.py` (signalų
+    filtras), `test_open_ticket.py` (tikras rašytojas). T07, T13 testai nekeisti.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

@@ -14,7 +14,18 @@ Signals (what the rules noticed that is no answer kind):
 - `goodbye` — a goodbye said along with a question (the kind is QUESTION);
 - `names_self` — the caller says „mano vardas …";
 - `address` — the reply names an address (a street word or a number);
-- `not_a_name` — a reply of waiting / consent words only („Taip", „Laukiu").
+- `not_a_name` — a reply of waiting / consent words only („Taip", „Laukiu");
+- `asks_address` — the caller asks which address the call is about („dėl kokio adreso?"), read
+  apart from the kind („Negaliu pasakyti, dėl kokio adreso?" is also a „not now");
+- `help_request` — „kaip galit padėt?": before identification, the problem said, not a question;
+- `spelled` — two „ kaip " pairs: a spelling answer („V kaip Vilnius, A kaip Antanas");
+- `bare_negation` — a bare „ne";
+- `asks_news` — after the news was told (`context["news_out"]`), a question about it;
+- `question` — a question by its form, read apart from the kind (a goodbye or a „not now" may
+  carry one).
+
+Parts of `caller_name`: `relation`, `holder`, `name`, and `introduced` — a name the caller gives
+of their own („čia Aldona"), read even where no name was asked.
 """
 
 from __future__ import annotations
@@ -31,6 +42,12 @@ SIGNALS = (
     "names_self",
     "address",
     "not_a_name",
+    "asks_address",
+    "help_request",
+    "spelled",
+    "bare_negation",
+    "asks_news",
+    "question",
 )
 REFUSALS = ["stop", "cannot_now", "no_name"]
 NOTHING = "rules_nothing"
@@ -131,6 +148,37 @@ def _common_signals(exp: Expectation, text: str) -> list[str]:
 # --- the readers -------------------------------------------------------------------------------
 
 
+def asks_which_address(text: str) -> bool:
+    """„Dėl kokio adreso skambinate?" — the caller asks which address the call is about."""
+    from ...perceive.detectors import is_real_question
+
+    low = text.lower()
+    return (
+        any(w in low for w in vocab("address_topic_words"))
+        and any(k in low for k in vocab("which_words"))
+        and is_real_question(text)
+    )
+
+
+def _turn_signals(exp: Expectation, text: str) -> list[str]:
+    """What the reply layer needs from a free turn besides its kind."""
+    from ...perceive.detectors import asks_about_news_text, is_bare_negation, is_real_question
+
+    low = text.lower()
+    signals = ["question"] if is_real_question(text) else []
+    if asks_which_address(text):
+        signals.append("asks_address")
+    if any(m in low for m in vocab("help_request")):
+        signals.append("help_request")
+    if low.count(" kaip ") >= 2:
+        signals.append("spelled")
+    if is_bare_negation(text):
+        signals.append("bare_negation")
+    if exp.context.get("news_out") and asks_about_news_text(text):
+        signals.append("asks_news")
+    return signals
+
+
 def read_free_turn(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     """A turn mid-process that no engine question owns: a goodbye, a wish to stop, „not now", a
     question — and what it says in passing (it works, another address, register it)."""
@@ -141,7 +189,7 @@ def read_free_turn(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
         refuses_to_continue,
     )
 
-    signals = _common_signals(exp, text)
+    signals = [*_common_signals(exp, text), *_turn_signals(exp, text)]
     if detect_farewell(text):
         return _reading(exp, text, _K.FAREWELL, signals=signals), True
     if refuses_to_continue(text):
@@ -226,6 +274,19 @@ def read_reopen_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | N
 def read_caller_name(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     """„Su kuo kalbu — koks jūsų vardas?" — the name (with whose the contract is, when said), a
     refusal to say it, another address, a question, „not now", a goodbye, or no name at all."""
+    from ...perceive.caller import detect_caller_relation, introduced_name
+
+    reading, final = _read_caller_name(exp, text)
+    parts = list(reading.parts)
+    if reading.part("relation") is None:
+        parts.append(Part(key="relation", value=detect_caller_relation(text), quote=text.strip()))
+    introduced = introduced_name(text)
+    if introduced:
+        parts.append(Part(key="introduced", value=introduced, quote=introduced))
+    return reading.model_copy(update={"parts": parts}), final
+
+
+def _read_caller_name(exp: Expectation, text: str) -> tuple[Reading, bool]:
     from ...perceive.caller import detect_caller_relation, extract_caller_name, holder_said
     from ...perceive.detectors import detect_cannot_now, detect_farewell, is_real_question
 

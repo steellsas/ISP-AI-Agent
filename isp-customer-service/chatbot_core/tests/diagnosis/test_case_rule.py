@@ -1266,8 +1266,8 @@ def test_the_conclusion_does_not_claim_an_untried_fix(make_state, make_runtime):
 def test_a_demand_with_a_question_goes_to_the_case(at_the_lights):
     from agent.decide.rules.stage import _demands_a_ticket
 
-    state, _rt, _ = at_the_lights
+    state, rt, _ = at_the_lights
     _hear(state, "Kur tas routeris? Registruokite gedimą")
-    assert _demands_a_ticket(state) is True
+    assert _demands_a_ticket(state, rt) is True
     _hear(state, "Kur tas routeris?")
-    assert _demands_a_ticket(state) is False
+    assert _demands_a_ticket(state, rt) is False

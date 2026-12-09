@@ -28,9 +28,10 @@ def classify_side_topic(state, rt, user_input: str | None) -> bool:
     if debt_dialogue_running(state):
         return False
     # A disputed debt answers our own news — the debt offer owns it (D-11).
-    from ..decide.rules.requests import debt_dispute_due
+    from ..decide.rules.requests import dispute_may_open
+    from ..understanding.rules.debt import disputes_debt, wants_handover
 
-    if debt_dispute_due(state, user_input):
+    if dispute_may_open(state) and (disputes_debt(user_input) or wants_handover(user_input)):
         return False
     # A question about the news just delivered is answered with the news (the wrap-up).
     from .detectors import asks_about_the_news

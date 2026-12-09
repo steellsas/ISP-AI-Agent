@@ -32,11 +32,10 @@ def same_problem_ticket(state: Any) -> dict[str, Any] | None:
 
 
 def note_kind(state: Any) -> str:
-    """What the repeat call is: nobody came, or the caller is checking on it."""
-    from ...contract.locale import vocab
-
-    heard = " ".join(state.intake.heard_utterances[-3:]).lower()
-    if any(m in heard for m in vocab("repeat_nobody_came")):
+    """What the repeat call is: nobody came (said in the last three sentences), or the caller is
+    checking on it."""
+    recent = len(state.intake.heard_utterances) - 3
+    if any(i >= recent for i in state.intake.nobody_came_at):
         return "nobody_came"
     return "just_checking"
 
