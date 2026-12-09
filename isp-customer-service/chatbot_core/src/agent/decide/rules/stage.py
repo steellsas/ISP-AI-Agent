@@ -113,7 +113,7 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
         # Same for a demand („Kur tas routeris… Registruokite gedimą", live 2026-10-14): the
         # demand is the Case's, the question gets its short answer alongside.
         rt.tracer.emit("decision", intent="side_topic", action="answer_with_the_fix")
-    elif _result_with_a_question(state, rt):
+    elif not _side_topic(s) and _result_with_a_question(state, rt):
         # The same breath when the perception call heard no side topic (eval S4b under the
         # layer: the question took the turn and the Case's conclusion was never said).
         s.turn.also_asked = True
