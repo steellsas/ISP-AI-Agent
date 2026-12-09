@@ -21,8 +21,8 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
 **Nedaroma:** S4b ir laisvi ėjimai, `head.py`, `closing.py`, nauja `open` Expectation (T23); I13 „nebe-“ (N4); balso dalykai (tekstas dukart, 5,5 s delsa, R5 vardo žingsnis – galima T25 po gyvų skambučių rato). Promptai – tik pasiūlymas, suderinus su Andriumi įrašomi į `docs/review/PROMPTAI.md`.
 
 ## Atlikta, kai
-- [ ] G1 praeina 3/3 arba Andriaus sprendimas įrašytas „Sprendimai eigoje“
-- [ ] kiekvienam punktui testas per `stage.plan` (kiekviena rūšis + sekantis ėjimas, mišrūs ėjimai), abu režimai; suite žalias; ruff; startup handlerių patikra `[]`
+- [x] G1 praeina 3/3 arba Andriaus sprendimas įrašytas „Sprendimai eigoje“
+- [x] kiekvienam punktui testas per `stage.plan` (kiekviena rūšis + sekantis ėjimas, mišrūs ėjimai), abu režimai; suite žalias; ruff; startup handlerių patikra `[]`
 - [ ] eval šakos kodu (Andrius, `git switch --detach`, p95 A/B toje pačioje sesijoje prieš `develop`): pass ≥ 156/162, flaky ≤, golden ≥ be naujų NO/REFUSAL/FAREWELL klaidų, p95 ≤ +10 %, LLM kvietimų ≤ 1751
 - [ ] docs (STATUS, ROADMAP jei keičiasi), `/code-review high`, būsena `peržiūra`
 
@@ -36,5 +36,62 @@ Uždaryti po T21–T22 likusias identifikacijos ir bilieto spragas; G1 (krenta n
   alternatyvos – adresas perklausiamas (pasirinkimo klausimas nekuriamas); `stuck_backstop` vartuose
   nebeveikia (vartų pabaiga `no_problem_goodbye`); R40 / R41 – prompto papildymas
   `ticket_cancel_confirm.md`.
+- 2026-12-09 · **G1 (D3) – Andrius: A, taisomas scenarijus.** Offline trasa (`CLASSIFIER=on`, 0,9,
+  layer): 1 → pasiūlymas (1); 2 „Nuo ryto neveikia, niekas nenutiko“ → pasiūlymas (2); 3 „Vakar
+  vakare dar veikė“ → limitas `ident_offer_asks_max: 2` išnaudotas → `ask_address`; 4 „Taip“ →
+  pasiūlymas (3, patvirtinti, ne spėti); 5 „Petras, nuomininkas“ → `ask_address_2`; 6 „Taip“ →
+  `give_up.no_progress` (`declined`). Ėjimai 2–3 atsakė į seną anamnezės klausimą, kurio T19 eiga
+  nebeklausia; 3 ėjimas išmestas – „Taip“ priima pasiūlymą, `inform.template` (sustabdyta dėl skolos).
+  Variklis nekeičiamas. Legacy G1 krenta abiem atvejais: „nenutiko“ (ne „neveikia“, kaip rašė T21)
+  atitinka `\bne\w*` → „ne“ – N4 (kaip I13).
+- Įgyvendinant (sesija):
+  - **„5 5“** (abu keliai, mechanika): priežastis patvirtinta – `perceive/slots.lookup_heard_address`
+    rasdavo 5-5, bet ėjimo skaitymas likdavo „namas 55“, o fazės `_apply_said` jį grąžindavo. Dabar
+    vienintelė registre rasta alternatyva pakeičia ir ėjimo skaitymą, `identify.other_reading`
+    įsimena; pirmas `address_confirm` sako `reading_confirm` „Ar teisingai supratau — Šiauliai,
+    Dainų g., namas 5, butas 5?“. Kelios rastos alternatyvos – nė viena neimama (`ambiguous`).
+    Tas pats mechanizmas dabar ima ir „Dainų gatvė 5, butas 55“ (registre tik 5-5): perklausiama
+    „namas 5, butas 5“ vietoj „Buto 55 neradau“ – abiem keliais (anksčiau legacy xfail). Testas
+    „plikas 5 po `apartment_again`“ perkeltas ant „butas 8“ (be alternatyvų), kad kelias liktų tikrinamas.
+  - **Paraidžiavimas be prašymo** (layer): `understanding/rules/identify.spelled_unasked` – gatvės
+    klausimui ≥ 2 poros „trumpas žodis + kaip + žodis ≥ 3 raidžių“; fazė ima paraidžiavimą pagal
+    skaitytuvo signalą `spelling` (ne pagal `asked.spell`). Legacy – strict xfail.
+  - **Problemos vartai:** `stuck_backstop` grąžina None, kol nėra kliento ir problemos. Rasta ir
+    tikra kilpa (buvo ir prieš T24): pakartotas „Alio“ vartuose nieko neskaičiavo (`stuck_count` 0,
+    `ask_problem_count` 0) – „Kuo galiu padėti?“ be galo. Pirmas pasisveikinimas lieka nemokamas,
+    kiekvienas kitas skaičiuojamas į `problem_gate_max_turns` (`intake.greeted`), pabaiga –
+    `no_problem_goodbye`, `not_a_customer`. `test_repeat_guard.py` backstop mechanikos testai
+    stato būseną po vartų (`problem_type`), ėjimo testai – identifikuotą klientą.
+  - **#4:** `cancel_confirm_reasked` atstatomas `_refuse_registration` (naujas raundas), ne
+    klausimo sakytojuje (ten ir perklausimas – būtų kilpa).
+  - **#5:** `says_same_number` ir `read_ticket_phone` (layer), legacy `ticket_capture` –
+    `is_hesitant_yes` → UNCLEAR → `ticket.retry_phone`. Golden R15 („mhm nu“ į `ticket_phone`)
+    lūkestis `yes` → `unclear` su `note`.
+  - **#6:** R57 `note` – kodėl `farewell`. Nauji golden failo gale: I86 (paraidžiavimas be
+    prašymo), I87 („Kaip ir sakiau, Tilžės gatvė“ – ne paraidžiavimas), T14 („Mhm“ – vis dar „taip“).
+  - **R40 / R41:** prompto papildymas `ticket_cancel_confirm.md` (sutikimas registruoti – `value
+    register`), įrašas `docs/review/PROMPTAI.md`.
+  - Testai: `tests/understanding_layer/test_t24_gaps.py` (G1 su klasifikatoriumi 0,9 ir 0,6; „5 5“ –
+    taip / mišrus taip / ne / pataisytas butas / klausimas / dvejonė / atsisveikinimas / atsisakymas
+    + sekantis ėjimas; alternatyvų vienetiniai; paraidžiavimas; vartai; bilietas), abu režimai, kur
+    taikoma. Suite: layer 3610 passed, legacy 3621 passed + `test_phase.py` pataisa (abu režimai
+    žali); ruff švarus; `dispatch.check()` → `[]`.
+
+## Kaip paleisti šakos eval (Andrius, pagrindinis checkout, A/B toje pačioje sesijoje)
+```powershell
+git stash push -u -m t24-eval          # tik jei checkout'as nešvarus
+git fetch origin
+git switch --detach origin/develop
+uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t24_base.json
+git switch --detach <T24 paskutinio commit'o sha>
+uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t24_branch.json
+uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t24_reading.json
+git switch develop
+git stash list                         # jei buvo: rasti t24-eval, apply ir drop
+```
+Šaka nepush'inta – `git switch --detach <sha>` veikia, nes worktree ir pagrindinis checkout'as
+dalijasi repo. Kriterijai: ≥ 156/162 (tikimasi G1 3/3), flaky ≤, golden ≥ 88 be naujų NO / REFUSAL /
+FAREWELL klaidų (R40 / R41 – su nauju promptu), p95 (`user_turn` → `agent_reply`) ≤ +10 % prieš
+`t24_base`, LLM kvietimų ≤ 1751.
 
 ## Rezultatas

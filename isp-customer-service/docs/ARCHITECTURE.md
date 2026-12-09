@@ -316,7 +316,10 @@ name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check
 
 **Who leads the turns around the phase.** Before it takes over (no problem and no address part
 yet) the problem gate leads (`identification.free_reply` → `ask_problem` / `problem_gate`, intake,
-D-26): it asks only for the problem; a name said meanwhile goes to the notes. The turn in which
+D-26): it asks only for the problem; a name said meanwhile goes to the notes. A greeting is answered
+once; one said again counts toward `problem_gate_max_turns`, so the gate ends with its own goodbye
+(`no_problem_goodbye`). The stuck backstop (row 18) stays silent while the gate leads: no address
+was asked, so it neither offers the account code nor says a contract was not found. The turn in which
 the gate commits the problem (the classifier's label, or a yes to its guess) is planned by the
 phase at once: its first step (`identify.offer` or `identify.ask_*`) goes out in that turn. A yes
 to „another address?" (row 3.4) reopens identification and leaves the turn to the phase, which
