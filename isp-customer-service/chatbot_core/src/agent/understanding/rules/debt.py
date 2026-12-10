@@ -52,13 +52,14 @@ def wants_handover(text: str | None) -> bool:
     """„Užregistruokit", „sujunkite su buhalterija" — the caller asks for a person.
 
     The request is a stem at the start of a word, so „nesujunkite" is none; a denial word
-    („nereikia", „nenoriu") cancels it, while a bare „ne" answering our last question does not
-    („Ne, aš noriu, kad sujungtumėt su žmogumi")."""
+    („nereikia", „nenoriu") cancels it, and so does a „ne" right before it („ne su žmogumi"),
+    while a bare „ne" answering our last question does not („Ne, aš noriu, kad sujungtumėt su
+    žmogumi")."""
     from ...perceive.detectors import denies_consent, starts_a_word
 
     if denies_consent(text):
         return False
-    return starts_a_word(text, vocab("debt_handover_request"))
+    return starts_a_word(text, vocab("debt_handover_request"), not_after=vocab("handover_negation"))
 
 
 def says_paid(text: str | None) -> bool:

@@ -10,7 +10,8 @@ Open states, each with its asker, its closer and its cap:
 - `handover_offer == "asked"` — asked by `offer` (a request for a person, or the cap); closed by a
   yes (the registration starts), a no or a wish to stop („declined"), a goodbye, or
   `handover_offer_clarify_max` unclear answers („unanswered"); a question is answered up to
-  `handover_offer_explain_max` times, then taken as unclear; an answer after a turn another rule
+  `handover_offer_explain_max` times (the news again only if the wrap-up has not repeated it), then
+  taken as unclear; an answer after a turn another rule
   took is not read — the offer is asked again (not counted: the caller was not unclear).
 - `handover_offers` — fresh offers after the news, debt and outage together, at most
   `news_handover_offers_max`; a later request is told it goes only through a registration.
@@ -60,21 +61,24 @@ def cap_plan(state: Any, rt: Any) -> TurnPlan:
 
     c = state.closing
     c.wrap_capped = True
-    turned_down = ("declined", "unanswered")
+    # „answered" with nothing registered: the caller took a registration and cancelled it.
+    turned_down = ("declined", "unanswered", "answered")
+    debt = _debt_news(state)
     may_offer = (
         offers_left(state)
         and c.handover_offer not in turned_down
         and c.debt_offer not in turned_down
         and not state.ticket.request_type
+        # After the debt news the offer is the debt dialogue's: it registers for accounting.
+        and (not debt or dispute_may_open(state))
     )
     rt.tracer.emit("decision", intent="wrap_up", action="cap", offer=bool(may_offer))
-    if may_offer and _debt_news(state):
-        if dispute_may_open(state):
-            from ...contract.locale import phrase
+    if may_offer and debt:
+        from ...contract.locale import phrase
 
-            _offer(state, rt)
-            return _words("inform.cap_offer", phrase("identification.cap_offer"))
-    elif may_offer:
+        _offer(state, rt)
+        return _words("inform.cap_offer", phrase("identification.cap_offer"))
+    if may_offer:
         return offer(state, rt, "identification.cap_offer")
     return wrap_goodbye(state, rt)
 
@@ -195,10 +199,14 @@ def _question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     register(state, rt, _OWNER, _KEY)
     c.handover_offer_asked_turn = _caller_turn(state)
     rt.tracer.emit("decision", intent="handover_offer", action="explain")
+    # The news is said again once in the wrap-up (`wrap_news_repeats`), never word for word again.
     reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
-    seen = inform_text(state, rt, reason, key="asked_again_key") or ""
+    seen = ""
+    if c.wrap_news_repeats < 1:
+        seen = inform_text(state, rt, reason, key="asked_again_key") or ""
     if not seen:
         return _words("inform.handover_explain", phrase("identification.debt_cannot_answer"))
+    c.wrap_news_repeats += 1
     return _words("inform.handover_explain", f"{seen} {phrase('identification.handover_clarify')}")
 
 

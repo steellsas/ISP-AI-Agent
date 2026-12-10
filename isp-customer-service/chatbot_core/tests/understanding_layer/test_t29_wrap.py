@@ -79,6 +79,12 @@ def _ask_person(diagnosing):
         ("Nenoriu, kad mane sujungtumėt", False),
         ("Ne, ačiū, viskas aišku", False),
         ("Noriu dar paklausti", False),
+        # A „ne" right before the request denies it; a comma after „ne" answers something else.
+        ("Ne, ne su žmogumi — su jumis kalbu", False),
+        ("Ne, sujunkite su žmogumi", True),
+        # A person named in passing is no request.
+        ("Čia mano žmogaus klaida", False),
+        ("Noriu žmogaus", True),
     ],
     ids=str,
 )
@@ -108,6 +114,11 @@ def test_a_request_for_a_person_is_read(said, handover):
 )
 def test_the_offer_reader(said, kind):
     assert _read("wrap_handover", said).kind.value == kind
+
+
+def test_a_no_with_a_person_named_in_passing_is_no_yes_to_the_debt_offer():
+    r = _read("debt_offer", "Ne, čia mano žmogaus klaida, sumokėsiu")
+    assert r.kind.value != "yes" and not r.has("handover")
 
 
 # --- #116: the request for a person after the news (layer) ---------------------------------------
@@ -195,6 +206,31 @@ def test_questions_to_the_offer_are_answered_up_to_the_cap(diagnosing, layer):
     assert c.state.closing.handover_offer_unclear == 1
 
 
+def test_the_offer_explains_with_the_news_once(diagnosing, layer):
+    """A question to the offer gets the news once; the next one is not the same paragraph again."""
+    from agent.contract.locale import phrase
+
+    c = _ask_person(diagnosing)
+    first = c.say("O kada sutvarkys?")
+    assert c.rule == "inform.handover_explain"
+    assert phrase("identification.handover_clarify") in first
+    second = c.say("O kodėl tiek ilgai?")
+    assert c.rule == "inform.handover_explain"
+    assert second.strip() == phrase("identification.debt_cannot_answer")
+
+
+def test_the_offer_explain_does_not_repeat_a_reminder_already_said(diagnosing, layer):
+    from agent.contract.locale import phrase
+
+    c = _outage(diagnosing)
+    c.say("Tai koks gedimas?")
+    assert c.rule == "inform.remind"
+    c.say("Sujunkite su žmogumi")
+    assert c.rule == "inform.handover_offer"
+    said = c.say("O kada sutvarkys?")
+    assert said.strip() == phrase("identification.debt_cannot_answer")
+
+
 def test_an_answer_after_a_turn_another_rule_took_is_asked_again(diagnosing, layer):
     """The offer is out; the caller asks which address the call is about (the reply layer answers
     that first). The „taip" after it answers that question, not the offer: asked again."""
@@ -257,6 +293,29 @@ def test_the_live_wrap_up_ends_at_the_cap_with_one_offer(diagnosing, layer):
     assert c.state.ticket.request_type is None
 
 
+@pytest.mark.parametrize("cancelled", ["debt_offer", "handover_offer"])
+def test_the_cap_after_a_cancelled_registration_says_goodbye(make_state, make_runtime, cancelled):
+    """The caller took the registration and cancelled it (the offer answered, nothing registered):
+    that is a no, so the cap ends the call — and the trace says no offer was made."""
+    import dataclasses
+
+    from agent.decide.rules.wrap_handover import cap_plan
+
+    from tests.phases import CaptureTracer
+
+    state, rt = make_state("+37060012353"), make_runtime()
+    rt = dataclasses.replace(rt, tracer=CaptureTracer())
+    state.identity.customer_id = "CUST009"
+    reason = "billing_suspended" if cancelled == "debt_offer" else "active_outage"
+    state.diagnosis.verdicts["network"] = {"reason": reason}
+    state.diagnosis.news_delivered = True
+    setattr(state.closing, cancelled, "answered")
+    plan = cap_plan(state, rt)
+    assert plan.rule == "inform.wrap_close" and plan.action.type == "close"
+    caps = [e for e in rt.tracer.events if e.get("action") == "cap"]
+    assert caps and caps[-1].get("offer") is False
+
+
 def test_the_call_never_ends_at_the_cap_without_an_offer(diagnosing, layer):
     """Andrius: no goodbye with nothing offered — at the cap the offer comes even when the caller
     asked for nothing; only an offer turned down before leads straight to the goodbye."""
@@ -310,6 +369,15 @@ def test_a_question_after_the_news_is_read_by_the_wrap_up_and_counted(diagnosing
     c.say("O kada sutvarkys?")
     assert c.rule == "inform.wants_more"
     assert c.state.closing.wrap_turns == 1
+
+
+def test_a_how_to_question_after_the_news_keeps_its_knowledge_answer(diagnosing, layer):
+    """„Kaip…?" after the news is passed through with its knowledge-base card, and still counted."""
+    c = _outage(diagnosing)
+    c.say("Kaip pakeisti wifi slaptažodį?")
+    assert c.rule == "dialog.question_passthrough"
+    assert c.state.closing.wrap_turns == 1
+    assert not c.session.is_complete
 
 
 def test_the_news_is_said_again_once(diagnosing, layer):
@@ -384,6 +452,58 @@ def test_the_restore_time_from_the_news_is_spoken(diagnosing, layer):
     assert c.say("O kada sutvarkys?", llm=said).strip() == said
 
 
+@pytest.mark.parametrize(
+    "said",
+    ["Šiandien iki {eta} ryšys atsistatys.", "Ryšys atsistatys šiandien iki {eta} valandos."],
+    ids=str,
+)
+def test_the_news_time_said_with_a_day_word_is_spoken(diagnosing, layer, said):
+    c = _outage(diagnosing)
+    eta = c.state.identity.held_outage["eta"]
+    said = said.format(eta=eta)
+    assert c.say("O kada sutvarkys?", llm=said).strip() == said
+
+
+def test_another_clock_time_than_the_news_is_not_spoken(diagnosing, layer):
+    c = _outage(diagnosing)
+    eta = c.state.identity.held_outage["eta"]
+    other = "23:59" if eta != "23:59" else "22:58"
+    reply = c.say("O kada sutvarkys?", llm=f"Meistrai dirba. Šiandien iki {other} atsistatys.")
+    assert reply.strip() == "Meistrai dirba."
+
+
+@pytest.mark.parametrize(
+    ("why", "safe"),
+    [
+        (["unbacked_contact"], True),
+        (["unbacked_time"], True),
+        (["unbacked_diagnosis"], False),
+        (["unbacked_promise"], False),
+    ],
+    ids=str,
+)
+def test_the_safe_sentence_stands_only_for_a_withheld_call_or_time(why, safe):
+    """A withheld finding or registration is not answered with the callback sentence: the reply
+    takes the empty-reply path as before."""
+    from types import SimpleNamespace
+
+    from agent.contract.locale import phrase
+    from agent.speak.node import _instead_of_withheld
+
+    guard = SimpleNamespace(text="", dropped=["x"] * len(why), dropped_why=why)
+    expected = phrase("system.no_promise") if safe else None
+    assert _instead_of_withheld(guard) == expected
+
+
+def test_an_open_ticket_for_another_matter_backs_no_call_promise(case_call):
+    from agent.execute.ticket import unbacked_contact
+
+    state, _ = case_call
+    state.case.fault, state.case.solution = None, None
+    state.identity.open_tickets = [{"ticket_id": "T-1", "problem_type": "tv"}]
+    assert unbacked_contact(state, "Buhalterija jums paskambins.")
+
+
 def test_a_device_wait_is_no_time_claim(case_call):
     from agent.execute.ticket import unbacked_time
 
@@ -391,7 +511,7 @@ def test_a_device_wait_is_no_time_claim(case_call):
     assert not unbacked_time(state, rt, "Palaukite apie 2 minutes, kol routeris įsijungs.")
 
 
-@pytest.mark.parametrize("backing", ["ticket_running", "open_ticket"])
+@pytest.mark.parametrize("backing", ["ticket_running", "noted_on_ticket"])
 def test_a_call_promise_with_a_ticket_behind_it_is_spoken(case_call, backing):
     from agent.execute.ticket import unbacked_contact
 
@@ -401,7 +521,7 @@ def test_a_call_promise_with_a_ticket_behind_it_is_spoken(case_call, backing):
     if backing == "ticket_running":
         state.ticket.stage = "phone"
     else:
-        state.identity.open_tickets = [{"ticket_id": "T-1"}]
+        state.closing.appended_ticket_id = "T-1"
     assert not unbacked_contact(state, "Kolega jums paskambins.")
 
 

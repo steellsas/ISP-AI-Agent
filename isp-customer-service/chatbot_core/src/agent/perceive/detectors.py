@@ -792,15 +792,31 @@ def denies_consent(text: str | None) -> bool:
     return _marked((text or "").lower(), vocab("consent_no"))
 
 
-def starts_a_word(text: str | None, stems: list[str]) -> bool:
+def starts_a_word(text: str | None, stems: list[str], not_after: list[str] = ()) -> bool:
     """A stem at the start of a word: „noriu" in „Noriu dar", not in „Nebenoriu" (a negation).
-    A stem of several words („su žmog") matches the words in a row; punctuation is ignored on
-    both sides („noriu, kad paskambint"); a stem that ends in a space is a whole word („dar ")."""
-    joined = " " + " ".join(re.findall(r"\w+", (text or "").lower())) + " "
+    A stem of several words („su žmog") matches the words in a row; punctuation is ignored inside
+    a stem („noriu, kad paskambint"); a stem that ends in a space is a whole word („dar "). A stem
+    right after a word of `not_after` („ne su žmogumi") does not count; a comma between them
+    („Ne, sujunkite") keeps it."""
+    tokens = re.findall(r"\w+|[^\w\s]", (text or "").lower())
+    at = [i for i, t in enumerate(tokens) if t[0].isalnum() or t[0] == "_"]
+    words = [tokens[i] for i in at]
+    banned = {w.lower() for w in not_after}
     for stem in stems:
-        words = re.findall(r"\w+", stem.lower())
-        end = " " if stem.endswith(" ") else ""
-        if words and " " + " ".join(words) + end in joined:
+        parts = re.findall(r"\w+", stem.lower())
+        if not parts:
+            continue
+        whole = stem.endswith(" ")
+        n = len(parts)
+        for k in range(len(words) - n + 1):
+            head, last = words[k : k + n - 1], words[k + n - 1]
+            if head != parts[:-1]:
+                continue
+            if not (last == parts[-1] if whole else last.startswith(parts[-1])):
+                continue
+            before = at[k] - 1
+            if before >= 0 and tokens[before] in banned:
+                continue
             return True
     return False
 
@@ -947,6 +963,14 @@ def asks_about_news_text(text: str | None) -> bool:
     return any(_fold(m) in low for m in vocab("news_asked_marks")) or any(
         _fold(m) in low for m in vocab("repeat_request")
     )
+
+
+def asks_when_fixed_text(text: str | None) -> bool:
+    """The words of a question about when the fault is fixed („O kada sutvarkys?", „kiek ilgai")."""
+    from ..evidence import _fold
+
+    low = _fold(text or "")
+    return any(_fold(m) in low for m in vocab("news_when_marks"))
 
 
 def _has_question_mark(low: str) -> bool:

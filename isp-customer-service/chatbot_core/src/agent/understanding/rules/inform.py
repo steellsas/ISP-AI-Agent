@@ -7,6 +7,8 @@ engine's last question was „Ar dar kuo galiu padėti?" — a registered questi
 
 Signals:
 - `asks_news` — a question about the news („Tai koks gedimas?", „pakartokite");
+- `asks_fault` — when the fault told is fixed („O kada sutvarkys?"): answered from the news, never
+  from the knowledge base;
 - `handover` — the caller asks for a person („sujunkite su žmogumi"): the turn's VALUE, the engine
   offers to register it (people are reached only through a ticket); it is no wish for more;
 - `wants_more` — „noriu dar paklausti": a stem that starts a word, so „Nebenoriu kalbėti" and
@@ -21,7 +23,7 @@ from __future__ import annotations
 from ...contract.locale import vocab
 from ..contracts import AnswerKind, Expectation, Reading, SideFact
 
-SIGNALS = ("asks_news", "handover", "wants_more", "content", "question")
+SIGNALS = ("asks_news", "asks_fault", "handover", "wants_more", "content", "question")
 REFUSALS = ["stop"]
 
 _K = AnswerKind
@@ -30,6 +32,7 @@ _K = AnswerKind
 def _signals(exp: Expectation, text: str) -> list[str]:
     from ...perceive.detectors import (
         asks_about_news_text,
+        asks_when_fixed_text,
         detect_farewell,
         detect_ticket_consent,
         is_backchannel,
@@ -42,6 +45,8 @@ def _signals(exp: Expectation, text: str) -> list[str]:
     signals = []
     if exp.context.get("news_out") and asks_about_news_text(text):
         signals.append("asks_news")
+    if exp.context.get("news_out") and asks_when_fixed_text(text):
+        signals.append("asks_fault")
     if wants_handover(text):
         signals.append("handover")
     elif starts_a_word(text, vocab("inform_wants_more")):

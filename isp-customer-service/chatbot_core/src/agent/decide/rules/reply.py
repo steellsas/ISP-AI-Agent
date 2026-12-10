@@ -855,17 +855,27 @@ def wrap_goodbye(state: Any, rt: Any) -> TurnPlan:
 
 
 def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
-    """A question about the news gets the news again once (or its cut end); a later one, and any
-    other question, goes to the narrator."""
+    """A question about the news gets the news again once (or its cut end); a later one, and one
+    about when the fault is fixed, goes to the narrator with the news; any other question is
+    passed through with its knowledge-base answer."""
     if reading.has("asks_news") and state.closing.wrap_news_repeats < 1:
         plan = wrap_news_answer(state, rt)
         if plan is not None:
             if plan.rule == "inform.remind":
                 state.closing.wrap_news_repeats += 1
             return plan
+    if reading.has("question") and not (reading.has("asks_news") or reading.has("asks_fault")):
+        return wrap_asked(state, rt)
     if reading.has("question") or reading.has("wants_more"):
         return wrap_wants_more(state, rt)
     return wrap_rest(state, rt, reading.has("content"))
+
+
+def wrap_asked(state: Any, rt: Any) -> TurnPlan:
+    """A question that is not about the news („Kaip pakeisti wifi slaptažodį?"): the narrator
+    answers it from the knowledge base, like any passed-through question, and offers more."""
+    asked_anything_else(state, rt)
+    return _plan("dialog.question_passthrough", None, directive=True)
 
 
 def _wrap_yes(state: Any, rt: Any, reading: Reading) -> TurnPlan:

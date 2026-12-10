@@ -566,8 +566,10 @@ is the VALUE), `debt_facts` („Kada, kaip ir kiek mokėjote?"; a yes or no answ
 checked, „Ar teisingai — 39 €?"), `debt_offer` („Ar užregistruoti?") and `inform_wrap` (the turns
 after the news). The rule readers are `understanding/rules/debt.py` (parts `when`, `how`, `amount`,
 `bare_amount`, `first_amount`, `said` — the caller's words for the ticket note; signals `dispute`,
-`handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `handover`,
-`wants_more`, `content`, `question`; reader `wrap_handover` for the outage offer). Each open state has its asker, its closer and its cap: the details are asked
+`handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `asks_fault`, `handover`,
+`wants_more`, `content`, `question`; reader `wrap_handover` for the outage offer). A question
+after the news that is not about the fault is passed through with its knowledge-base card
+(`dialog.question_passthrough`) and still counted toward `wrap_turns_max`. Each open state has its asker, its closer and its cap: the details are asked
 `debt_claim_asks_max` times; the sum check and the offer are answered only on the caller's next
 turn (`closing.debt_check_asked_turn`, `debt_offer_asked_turn`) — after a turn another rule took
 („Dėl kokio adreso?") the check is dropped and the offer asked again (not counted toward the
@@ -658,10 +660,13 @@ characters. Barge-in cancels the stream between tokens. It also drops a sentence
 diagnosis (`unbacked_diagnosis`) unless the caller is identified and a network check exists. A
 promise that someone will call or get in touch (`execute.ticket.unbacked_contact`) is dropped unless
 a registration is running or done, the Case summed up for one, the call was noted on an open
-ticket or a callback was taken down; a restore or contact time (`unbacked_time`) unless the same
-time is in the news told or the business facts the speaker was given (a time alone, „palaukite 2
-minutes", is no claim). The reasons are traced (`reply_guard`); when every sentence was dropped the
-caller hears `system.no_promise` instead of silence or a second generation (`speak.node.withheld`).
+ticket or a callback was taken down (an open ticket for another matter backs nothing); a restore
+or contact time (`unbacked_time`) unless the same time is in the news told or the business facts
+the speaker was given — a clock time is judged alone, and „šiandien" or „valandos" beside a
+clock-time ETA says it again (a time alone, „palaukite 2 minutes", is no claim). The reasons are
+traced (`reply_guard`); when every sentence was dropped for a callback or a time, the caller hears
+`system.no_promise` instead of silence or a second generation (`speak.node.withheld`); a dropped
+registration or finding keeps the empty-reply path.
 
 **Held replies.** When the plan carries written words as `say.fallback` (identify steps, guided
 Case steps), the reply is not streamed: `speak/step_check.lost` replaces it with the written words
