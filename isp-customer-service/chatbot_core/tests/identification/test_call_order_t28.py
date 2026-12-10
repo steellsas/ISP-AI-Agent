@@ -237,3 +237,28 @@ def test_live_0003_a_correction_turn_asks_the_holder_at_once(db_connection):
     said = scripted_words(agent.state, agent.runtime, "Ne, Rasa mano vardas")
     assert said == phrase("identification.holder_mismatch_clarify")
     assert agent.state.identity.result_pending
+
+
+# --- D-26: the problem said back before the step's own words ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("kind", "wrapper"),
+    [("refusal", "why_address"), ("question", "answer_question")],
+)
+def test_the_said_back_problem_comes_before_the_explanation(db_connection, kind, wrapper):
+    """„Supratau — neveikia televizija. Be adreso negaliu… Kokiu adresu…?" — the problem said back
+    first, then the explanation and the question (not inside the explanation)."""
+    from agent.decide.rules.identify_mech import _ask
+    from agent.identify.card import Step
+
+    from tests.identification.helpers import _agent
+
+    agent = _agent()
+    agent.state.intake.problem_type = "tv"
+    step = Step(kind="ask_address", part="street", goal="Ask the address.")
+    plan = _ask(agent.state, agent.runtime, step, {"kind": kind}, "Kam jums?", False)
+    said_back = phrase("problem.tv.said_back")
+    explanation = phrase(f"identification.phase.{wrapper}", ask="").strip()
+    assert plan.say.text.startswith(f"{said_back} {explanation}")
+    assert plan.say.text.count(said_back) == 1
