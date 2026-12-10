@@ -24,18 +24,18 @@ Užduotis: [T27](../tasks/T27-gyvu-skambuciu-ratas-T21-T26.md). Klientai – iš
 
 | # | Ką tikrinam | Iš kur | Klientas, numeris | Režimas | Rezultatas (ID, ✓/✗) |
 |---|---|---|---|---|---|
-| S4a | skolos ginčas: „jau sumokėjau“ → suma → „registruokite“ | T26 | Tomas, +37060020101 ♻ | naršyklė | |
-| S4b | klausimai pasiūlymui, „perjunkite žmogui“, 3× neaišku | T26 | Tomas, +37060020101 ♻ | telefonas | |
+| S4a | skolos ginčas: „jau sumokėjau“ → suma → „registruokite“ | T26 | Tomas, +37060020101 ♻ | naršyklė | `…115130…0001` (telefonas) ✓ – suma pataisyta, tiketas; žinia du kartus (#118, #119) |
+| S4b | klausimai pasiūlymui, „perjunkite žmogui“, 3× neaišku | T26 | Tomas, +37060020101 ♻ | telefonas | `…131248…0004` ✗ – „Lėviki“ vietoj pasiūlymo (#115); žmogaus prašymas po žinios → pažadas be tiketo (#116, #117) |
 | S6a | atsisveikinimas proceso viduryje, „Ar tikrai baigti?“ | T23 | Paulius, +37060020112 ♻ | naršyklė | |
 | S6b | „Nebenoriu“ registracijos pasiūlymui (D1) | T23, T26 | Vilma, +37060020104 ♻ | naršyklė | |
 | S2a | „Ne, mano vardas Jonas, internetas neveikia“ | T22 | Paulius, +37060020112 ♻ | naršyklė | |
-| S2b | „Ne, mano vardas Giedrius, ačiū, viso gero“ | T26 | Giedrius, +37060012353 ♻ | naršyklė | |
-| S1a | adresas diktuojant: „Dainų gatvė 5 5“ | T21, T24 | nežinomas → Rasa, Dainų g. 5-5 ♻ | telefonas | |
+| S2b | „Ne, mano vardas Giedrius, ačiū, viso gero“ | T26 | Giedrius, +37060012353 ♻ | naršyklė | `…132427…0005` (telefonas) ✓ – „Ar tikrai baigti?“ → „Taip“ → registracijos pasiūlymas → „Ne“ → `declined` |
+| S1a | adresas diktuojant: „Dainų gatvė 5 5“ | T21, T24 | nežinomas → Rasa, Dainų g. 5-5 ♻ | telefonas | `…115639…0003` (Vilniaus g. 29 vietoj Dainų) ✗ – namas per 5 ėjimus, vardas iš namo atsakymo (#113), rezultatas prieš savininko klausimą (#114), delsa iki 10,7 s (#119) |
 | S1b | raidės neprašius; abonento kodas | T21, T24 | nežinomas → Greta, Vilniaus g. 31-2 / AB-10106 | naršyklė | |
-| S3a | neaiški problema → spėjimas → „ne“ → tikroji | T25 | Kęstutis, +37060020110 | naršyklė | |
+| S3a | neaiški problema → spėjimas → „ne“ → tikroji | T25 | Kęstutis, +37060020110 | naršyklė | `…132746…0006`, `…133137…0007`, `…133426…0008` (telefonas, numeris su tarpu – #120) ✗ – „neveikia“ = internetas (#111), TV neperimama (#112) |
 | S3b | pasisveikinimo ciklas („Alio“ ×3) | T24 | Kęstutis, +37060020110 | naršyklė | |
 | S5a | „Nebenoriu kalbėti“ po žinios | T26 | Tomas, +37060020101 ♻ | naršyklė | |
-| S5b | „Taip“ į „Ar dar kuo galiu padėti?“ | T26 | Rasa, +37060020102 ♻ | naršyklė | |
+| S5b | „Taip“ į „Ar dar kuo galiu padėti?“ | T26 | Rasa, +37060020102 ♻ | naršyklė | `…115507…0002` (telefonas) ✓ iš dalies – atsakyta „Ne“, uždarė; „Taip“ kelias netikrintas |
 | S7 | „Veikia, o kodėl taip buvo?“ | T23 (S4b) | Paulius, +37060020112 ♻ | naršyklė | |
 | S8 | spraga B: „O kodėl taip yra?“ skolos pasiūlymui | T26 atidėta | Tomas, +37060020101 ♻ | naršyklė | |
 | S9 | balsas: dvigubas tekstas, ~5,5 s delsa, R5, fantomai | balso skola | visuose | – | (sesija iš `call_timeline.jsonl`) |
