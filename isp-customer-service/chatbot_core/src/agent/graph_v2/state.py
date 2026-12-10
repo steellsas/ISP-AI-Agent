@@ -144,6 +144,8 @@ class IntakeState(BaseModel):
     # Everything the caller said, verbatim — lets the LLM reconcile an address
     # split by VAD/STT into garbled fragments.
     heard_utterances: list[str] = Field(default_factory=list)
+    # The places in `heard_utterances` of the sentences that say nobody came („niekas neatėjo").
+    nobody_came_at: list[int] = Field(default_factory=list)
     # Raw tool observations.
     observations: list[str] = Field(default_factory=list)
     # Out-of-scope problem named by the caller (competence boundary), one-shot.
@@ -361,7 +363,8 @@ class ClosingState(BaseModel):
     # A repeat call's note went onto this open ticket instead of a new one (D-12).
     appended_ticket_id: str | None = None
     # A disputed debt (D-11): None | "facts" (asking when/how/how much they paid) | "asked"
-    # (the offer to register it is out) | "answered" (yes) | "declined" (a clear no).
+    # (the offer to register it is out) | "answered" (yes) | "declined" (a clear no) |
+    # "unanswered" (unclear past `debt_offer_clarify_max`: nothing registered).
     debt_offer: str | None = None
     # The caller's payment as they told it — {"when", "how", "amount"}; the ticket carries it.
     debt_claim: dict[str, str] = Field(default_factory=dict)
@@ -373,6 +376,12 @@ class ClosingState(BaseModel):
     # The caller's questions the agent could not answer — the responsible person answers them.
     debt_questions: list[str] = Field(default_factory=list)
     debt_offer_unclear: int = 0
+    # Questions explained / details noted while the offer stands (`debt_offer_explain_max`).
+    debt_offer_explained: int = 0
+    # The caller's turn (`len(intake.heard_utterances)`) when the offer / the sum check was asked:
+    # the answer is read only on the turn right after it.
+    debt_offer_asked_turn: int = 0
+    debt_check_asked_turn: int = 0
     # Why a call ended before the caller was identified ("stuck", "not_a_customer") —
     # the contact record's unidentified_reason (D-14).
     unidentified_reason: str | None = None

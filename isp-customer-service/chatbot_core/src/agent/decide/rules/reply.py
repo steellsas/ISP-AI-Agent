@@ -15,9 +15,14 @@ from __future__ import annotations
 from typing import Any
 
 from ...contract import limits
-from ...contract.locale import phrase_or, vocab
+from ...contract.locale import phrase_or
 from ...faults import verdict_flag
+from ...understanding import layer_on
+from ...understanding.contracts import AnswerKind, Expectation, Reading
+from ...understanding.questions import Question
 from ..plan import Action, Say, TurnPlan
+
+_K = AnswerKind
 
 
 def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
@@ -60,7 +65,6 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         return _plan("closing.closed_this_turn", None, directive=True)
     from ...contract.locale import phrase
     from ...identification import caller_question
-    from ...perceive.detectors import asks_about_the_news, is_real_question
 
     # Address CHANGE confirmation (reference dialogue №3, Andrius 2026-09-03): a
     # caller's mention of another address after identification NO longer switches
@@ -96,12 +100,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     # is not a secret; on the contrary, this is how the caller catches our
     # mistake. Deterministic scripted answer, never the LLM's whim; the
     # phrase itself invites a correction.
-    if (
-        user_input
-        and any(w in user_input.lower() for w in vocab("address_topic_words"))
-        and any(k in user_input.lower() for k in vocab("which_words"))
-        and is_real_question(user_input)
-    ):
+    if _asks_which_address(state, rt, user_input):
         if (
             s.identity.customer_id
             and state.identity.just_identified
@@ -233,10 +232,9 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     # A bare "ne" to the question the Case has out: say what the "ne" could mean instead of
     # acting on it (wave 3 — the wording is the card's `needs.<fact>.clarify`).
     from ...case import clarify_for
-    from ...perceive.detectors import is_bare_negation
 
     open_fact = state.case.awaiting
-    if open_fact and is_bare_negation(user_input):
+    if open_fact and _bare_negation(state, rt, user_input):
         clarify = clarify_for(state.case.fault, open_fact)
         if clarify:
             return _words("diagnosis.negation_clarify", clarify)
@@ -251,21 +249,11 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
             return _debt_words(state, rt, offer)
     if (
         user_input
-        and is_real_question(user_input)
         and (s.intake.problem_type or s.identity.customer_id)
         # "V KAIP Vilnius" is a spelling answer, not a question: a spelling turn
-        # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through,
-        # and two "kaip" pairs are spelling-shaped even without it.
+        # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through.
         and not state.identity.spell_mode
-        and user_input.lower().count(" kaip ") < 2
-        # „Tai koks gedimas?" after the news: the wrap-up repeats the news.
-        and not asks_about_the_news(state, user_input)
-        # „Neveikia internetas, kaip galit padėt?" is the problem, not a question to answer —
-        # live 2026-10-14 the agent replied „nesu tikras, ar supratau" instead of starting.
-        and not (
-            not s.identity.customer_id
-            and any(m in user_input.lower() for m in vocab("help_request"))
-        )
+        and _question_to_pass(state, rt, user_input)
     ):
         return _plan(
             "dialog.question_passthrough", None, directive=True
@@ -316,83 +304,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         and (state.diagnosis.news_delivered or s.diagnosis.outage_reported)
         and not state.identity.result_pending
     ):
-        from ...perceive.detectors import asks_about_the_news
-
-        if asks_about_the_news(state, user_input):
-            anything_else = phrase("identification.anything_else")
-            if state.voice.owed:
-                # The news was cut: the reply finishes it (the owed words go first) — that
-                # is the answer, not a repeat.
-                rt.tracer.emit("decision", intent="inform", action="finish")
-                return _plan("inform.finish", anything_else)
-            from ...inform import inform_text
-
-            reason = (s.diagnosis.verdicts.get("network") or {}).get("reason")
-            reminder = inform_text(state, rt, reason, key="asked_again_key") or inform_text(
-                state, rt, reason
-            )
-            if reminder:
-                rt.tracer.emit("decision", intent="inform", action="remind")
-                return _plan("inform.remind", f"{reminder} {anything_else}", required=reminder)
-        low = (user_input or "").lower()
-        wants_more = (
-            is_real_question(user_input)
-            or any(m in low for m in vocab("inform_wants_more"))
-            or _yes_to_more(state, user_input)
-        )
-        if wants_more:
-            return _plan(
-                "inform.wants_more", None, directive=True
-            )  # a question / wants something — the LLM handles it
-        # Closing wave block 2 (live 2026-09-08: "Vilma" — the caller's NAME —
-        # got a deaf goodbye): a content-bearing turn is NOT a goodbye. Up to
-        # two such turns get an LLM reaction (with a directive to react and
-        # re-offer the close); the cap keeps garbled goodbyes ("Nusigaro")
-        # from looping the wrap-up forever.
-        from ...perceive.detectors import detect_farewell as _df
-        from ...perceive.detectors import detect_ticket_consent as _no
-        from ...perceive.detectors import is_backchannel as _bc
-
-        # „Ne." to „Ar dar kuo galiu padėti?" is the answer that ends the call.
-        content = (
-            bool(user_input)
-            and not _df(user_input)
-            and not _bc(user_input)
-            and _no(user_input) != "no"
-        )
-        n = state.closing.wrap_content_turns
-        if content and n < limits.get("wrap_content_turns_max"):
-            state.closing.wrap_content_turns = n + 1
-            state.closing.wrap_react_note = True
-            rt.tracer.emit("decision", intent="wrap_up", action="react", turns=n + 1)
-            return _plan(
-                "inform.wrap_react", None, directive=True
-            )  # the narrator reacts to WHAT was said, then re-offers
-        if content:
-            # The caller is still talking: the call never ends because the reactions ran out
-            # (Andrius, 2026-10-30) — the engine asks, the caller's no or goodbye ends it.
-            rt.tracer.emit("decision", intent="wrap_up", action="ask_more")
-            return _plan("inform.anything_else", phrase("identification.anything_else"))
-        close_reason = "outage" if s.diagnosis.outage_reported else "inform"
-        # clarity requirements (declared in inform.yaml): the inform template
-        # spoke all its elements before this close — trace it for the audits.
-        from ...inform import clarity_declaration
-
-        _reason = (s.diagnosis.verdicts.get("network") or {}).get("reason")
-        _required = clarity_declaration(_reason)
-        if _required:
-            rt.tracer.emit(
-                "clarity",
-                reason=_reason,
-                required=_required,
-                told=state.diagnosis.news_delivered,
-            )
-        rt.tracer.emit("decision", intent="wrap_up", action="close", to=close_reason)
-        return _plan(
-            "inform.wrap_close",
-            phrase("identification.goodbye"),
-            action=Action(type="close", name=close_reason, args={"complete": True}),
-        )
+        return _inform_wrap(state, rt, user_input)
     if not state.identity.result_pending:
         return None
     if not s.identity.caller_name and _name_given_unasked(state, rt):
@@ -462,6 +374,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         state.identity.result_pending = False
         state.diagnosis.news_delivered = True
         rt.tracer.emit("decision", intent="inform", action="template", reason=reason)
+        asked_anything_else(state, rt)
         return _plan(
             "inform.template",
             " ".join([_thanks(state), inf, phrase("identification.anything_else")]),
@@ -484,6 +397,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     bits.append(phrase("identification.anything_else"))
     state.identity.result_pending = False
     state.diagnosis.news_delivered = True
+    asked_anything_else(state, rt)
     return _words("inform.verdict_gloss", " ".join(b for b in bits if b))
 
 
@@ -594,7 +508,11 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
             phrase("identification.debt_claim_noted", claim=debt_claim_text(state)),
         )
     if offer == "declined":
+        asked_anything_else(state, rt)
         return _words("inform.debt_declined", phrase("identification.debt_declined"))
+    if offer == "unanswered":
+        asked_anything_else(state, rt)
+        return _words("inform.debt_unanswered", phrase("identification.debt_unanswered"))
     if offer == "clarify":
         key = "debt_dispute_clarify" if c.debt_offer_unclear == 1 else "debt_dispute_clarify_short"
         return _words("inform.debt_offer", phrase(f"identification.{key}"))
@@ -653,7 +571,6 @@ def _name_given_unasked(state: Any, rt: Any) -> bool:
     """The caller introduced themselves before the name question („esu Paulius, neveikia
     internetas") — take it through the same intro path (holder check included)."""
     from ...identify import notes
-    from ...perceive.caller import introduced_name
     from .head import caller_intro
 
     noted = notes.latest(state, "name")
@@ -664,16 +581,26 @@ def _name_given_unasked(state: Any, rt: Any) -> bool:
         notes.settle(state, "name", "confirmed")
         return bool(state.identity.caller_name)
     for said in state.intake.heard_utterances or []:
-        name = introduced_name(said)
+        name, relation = _introduced(state, rt, said)
         if name:
             rt.tracer.emit("caller_intro", name=name, volunteered=True)
             caller_intro(state, rt, f"Mano vardas {name}")
             if state.identity.caller_name == name:
-                from ...perceive.caller import detect_caller_relation
-
-                state.identity.caller_relation = detect_caller_relation(said)
+                state.identity.caller_relation = relation
             return bool(state.identity.caller_name)
     return False
+
+
+def _introduced(state: Any, rt: Any, said: str) -> tuple[str | None, str]:
+    """(the name the caller gave of their own, their relation) in an earlier sentence."""
+    if not layer_on():
+        from .reply_legacy import introduced
+
+        return introduced(said)
+    from ..dispatch import read_quiet
+
+    reading = read_quiet(state, rt, "caller_name", said)
+    return reading.part("introduced"), reading.part("relation") or "unknown"
 
 
 def _name_confirm_plan(state: Any, rt: Any) -> TurnPlan:
@@ -755,19 +682,228 @@ def _backstop_plan(state: Any, rt: Any, backstop: tuple[str, bool]) -> TurnPlan:
     return _plan("dialog.stuck_backstop", text, action=action)
 
 
-def _yes_to_more(state: Any, user_input: str | None) -> bool:
-    """„Taip." answering OUR „Ar dar turite klausimų?" means they have one.
+# --- what the reply layer reads (D-29): the free-turn and inform-wrap readings ------------------
 
-    Live 2026-10-07 a bare yes is a backchannel to the wrap-up, so it closed the call on a
-    caller who had just said they wanted to ask something (wave 10, V1).
-    """
-    from ...contract.locale import vocab
-    from ...perceive.detectors import detect_farewell, detect_yes_no
-    from ...resolution import Outcome
 
-    asked = (state.dialog.last_question or "").lower()
+def _free(state: Any, rt: Any, user_input: str | None) -> Reading:
+    from .head import free_reading
+
+    return free_reading(state, rt, user_input)
+
+
+def _asks_which_address(state: Any, rt: Any, user_input: str | None) -> bool:
+    if not user_input:
+        return False
+    if not layer_on():
+        from .reply_legacy import asks_which_address
+
+        return asks_which_address(user_input)
+    return _free(state, rt, user_input).has("asks_address")
+
+
+def _bare_negation(state: Any, rt: Any, user_input: str | None) -> bool:
+    if not user_input:
+        return False
+    if not layer_on():
+        from .reply_legacy import bare_negation
+
+        return bare_negation(user_input)
+    return _free(state, rt, user_input).has("bare_negation")
+
+
+def _question_to_pass(state: Any, rt: Any, user_input: str | None) -> bool:
+    """An off-script question the narrator answers. Read by the rules only: the
+    perception call's question does not pass a turn here. Not one: a spelling answer („V kaip
+    Vilnius, A kaip Antanas"), a question about the news (the wrap-up repeats it) and, before
+    identification, „Neveikia internetas, kaip galit padėt?" — the problem, not a question."""
+    if not layer_on():
+        from .reply_legacy import question_to_pass
+
+        return question_to_pass(state, user_input)
+    reading = _free(state, rt, user_input)
     return (
-        detect_yes_no(user_input) is Outcome.YES
-        and not detect_farewell(user_input)  # „Taip, viso gero" is the goodbye
-        and any(m in asked for m in vocab("offer_more_markers"))
+        reading.has("question")
+        and not reading.has("spelled")
+        and not reading.has("asks_news")
+        and not (not state.identity.customer_id and reading.has("help_request"))
     )
+
+
+# --- the wrap-up after the news -------------------------------------------------------------------
+
+
+def asked_anything_else(state: Any, rt: Any) -> None:
+    """The engine asks „Ar dar kuo galiu padėti?" (or tells the narrator to): a yes to it is a wish
+    for more, not a backchannel.
+
+    Its owner is `wrap`, not `inform`: a question of the wrap-up does not make the contradiction
+    rule yield (`_CONFLICT_YIELDS_TO`). The legacy path reads the words of the last question, so
+    nothing is registered there."""
+    if not layer_on():
+        return
+    from ..question import register
+
+    register(state, rt, _WRAP_OWNER, "anything_else")
+
+
+_WRAP_OWNER = "wrap"
+
+
+def _anything_else_out(state: Any) -> bool:
+    q = state.dialog.active_question
+    return q is not None and q.owner == _WRAP_OWNER and q.key == "anything_else"
+
+
+def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
+    """A NEWS call's turn after the news: the business is done — a question or a wish for more
+    goes to the narrator, any other turn wraps up deterministically."""
+    if not layer_on():
+        from .reply_legacy import inform_wrap
+
+        return inform_wrap(state, rt, user_input)
+    from ..dispatch import dispatch, read_free
+
+    return dispatch("inform_wrap", read_free(state, rt, "inform_wrap", user_input), state, rt)
+
+
+def wrap_news_answer(state: Any, rt: Any) -> TurnPlan | None:
+    """„Tai koks gedimas?" after the news: the news again (or its cut end), then „anything else?"."""
+    from ...contract.locale import phrase
+
+    anything_else = phrase("identification.anything_else")
+    if state.voice.owed:
+        # The news was cut: the reply finishes it (the owed words go first) — that is the answer,
+        # not a repeat.
+        rt.tracer.emit("decision", intent="inform", action="finish")
+        asked_anything_else(state, rt)
+        return _plan("inform.finish", anything_else)
+    from ...inform import inform_text
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    reminder = inform_text(state, rt, reason, key="asked_again_key") or inform_text(
+        state, rt, reason
+    )
+    if reminder:
+        rt.tracer.emit("decision", intent="inform", action="remind")
+        asked_anything_else(state, rt)
+        return _plan("inform.remind", f"{reminder} {anything_else}", required=reminder)
+    return None
+
+
+def wrap_wants_more(state: Any, rt: Any) -> TurnPlan:
+    """A question / a wish for more — the narrator answers it and offers more."""
+    asked_anything_else(state, rt)
+    return _plan("inform.wants_more", None, directive=True)
+
+
+def wrap_rest(state: Any, rt: Any, content: bool) -> TurnPlan:
+    """Any other turn of the wrap-up. A content-bearing turn is NOT a goodbye: up to
+    `wrap_content_turns_max` get the narrator's reaction (it reacts and re-offers the close); then
+    the engine asks „anything else?" — the call never ends because the reactions ran out; the
+    caller's no or goodbye ends it. A goodbye, a „no", a backchannel close the call."""
+    from ...contract.locale import phrase
+
+    s = state
+    n = state.closing.wrap_content_turns
+    if content and n < limits.get("wrap_content_turns_max"):
+        state.closing.wrap_content_turns = n + 1
+        state.closing.wrap_react_note = True
+        rt.tracer.emit("decision", intent="wrap_up", action="react", turns=n + 1)
+        asked_anything_else(state, rt)
+        return _plan("inform.wrap_react", None, directive=True)
+    if content:
+        rt.tracer.emit("decision", intent="wrap_up", action="ask_more")
+        asked_anything_else(state, rt)
+        return _plan("inform.anything_else", phrase("identification.anything_else"))
+    close_reason = "outage" if s.diagnosis.outage_reported else "inform"
+    # clarity requirements (declared in inform.yaml): the inform template spoke all its elements
+    # before this close — trace it for the audits.
+    from ...inform import clarity_declaration
+
+    _reason = (s.diagnosis.verdicts.get("network") or {}).get("reason")
+    _required = clarity_declaration(_reason)
+    if _required:
+        rt.tracer.emit(
+            "clarity",
+            reason=_reason,
+            required=_required,
+            told=state.diagnosis.news_delivered,
+        )
+    rt.tracer.emit("decision", intent="wrap_up", action="close", to=close_reason)
+    return _plan(
+        "inform.wrap_close",
+        phrase("identification.goodbye"),
+        action=Action(type="close", name=close_reason, args={"complete": True}),
+    )
+
+
+def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    if reading.has("asks_news"):
+        plan = wrap_news_answer(state, rt)
+        if plan is not None:
+            return plan
+    if reading.has("question") or reading.has("wants_more"):
+        return wrap_wants_more(state, rt)
+    return wrap_rest(state, rt, reading.has("content"))
+
+
+def _wrap_yes(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Taip." answering OUR „Ar dar kuo galiu padėti?" means they have something more; a bare yes
+    otherwise is a backchannel to the wrap-up."""
+    if _anything_else_out(state) or reading.has("wants_more"):
+        return wrap_wants_more(state, rt)
+    return wrap_rest(state, rt, reading.has("content"))
+
+
+def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """A goodbye, a „no", a refusal, content or nothing: „noriu dar paklausti" still wants more."""
+    if reading.has("wants_more"):
+        return wrap_wants_more(state, rt)
+    return wrap_rest(state, rt, reading.has("content"))
+
+
+def _wrap_open(state: Any) -> bool:
+    from ...inform import is_news
+
+    s = state
+    return bool(
+        s.identity.customer_id
+        and not s.closing.case_closed
+        and is_news((s.diagnosis.verdicts.get("network") or {}).get("reason"))
+        and (s.diagnosis.news_delivered or s.diagnosis.outage_reported)
+        and not s.identity.result_pending
+    )
+
+
+def _wrap_expectation(state: Any, rt: Any) -> Expectation:
+    from .head import news_out
+
+    return Expectation(
+        question_id="inform_wrap",
+        expects="open",
+        anchor=state.dialog.last_question or "",
+        refusals=["stop"],
+        use_llm=False,
+        context={"news_out": news_out(state), "asked_more": _anything_else_out(state)},
+    )
+
+
+QUESTIONS = [
+    Question(
+        id="inform_wrap",
+        is_open=_wrap_open,
+        expectation=_wrap_expectation,
+        handlers={
+            _K.YES: _wrap_yes,
+            _K.NO: _wrap_other,  # „Ne." to „anything else?" ends the call
+            _K.VALUE: _wrap_other,
+            _K.QUESTION: _wrap_question,
+            _K.REFUSAL: _wrap_other,
+            _K.FAREWELL: _wrap_other,
+            _K.OTHER_ANSWER: _wrap_other,  # content: the narrator reacts, then „anything else?"
+            _K.UNCLEAR: _wrap_other,  # a backchannel or nothing: the wrap-up closes
+        },
+        replaces_perception=False,
+        lazy=True,
+    )
+]

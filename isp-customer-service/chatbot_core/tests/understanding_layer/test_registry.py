@@ -56,6 +56,10 @@ def test_the_engines_questions_are_complete():
         "caller_name",
         "free_turn",
         "closing_turn",
+        "debt_facts",
+        "debt_offer",
+        "debt_news",
+        "inform_wrap",
     }
 
 

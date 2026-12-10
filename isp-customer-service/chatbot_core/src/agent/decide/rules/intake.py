@@ -43,10 +43,9 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
     # The same answer often CORRECTS the name: live 2026-09-30 the caller said „Ne, mano vardu
     # Giedrius" and heard „Gedriau" for the rest of the call — the name question was already
     # closed, so nothing was listening. A name given here wins over what was misheard.
-    from ...perceive.caller import extract_caller_name, holder_spelling
+    from ...perceive.caller import holder_spelling
 
-    heard = state.dialog.last_heard or ""
-    corrected = extract_caller_name(heard)
+    corrected, own = _name_in_answer(state, rt)
     if corrected:
         # #85 (live 2026-11-23: „Tomo vardu sudaryta" → „Malonu, Tomo!"): the holder's own
         # spelling for an inflected or garbled form of the same name.
@@ -54,9 +53,6 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
     # Only a name the caller gives as THEIR OWN corrects the record. Live 2026-10-07:
     # „Taip, mano tėtis Gedrius yra vardu" renamed the caller Andrius to the HOLDER Gedrius,
     # and „Aršku ačių lauksu" renamed Rasa to „Aršku" (wave 10, V5).
-    from ...contract.locale import vocab
-
-    own = any(m in heard.lower() for m in vocab("caller_own_name_markers"))
     if corrected and own and corrected != s.identity.caller_name:
         rt.tracer.emit("caller_intro", name=corrected, was=s.identity.caller_name, corrected=True)
         s.identity.caller_name = corrected
@@ -65,6 +61,22 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
         rt.tracer.emit(
             "caller_intro", name=s.identity.caller_name, relation=relation, clarified=True
         )
+
+
+def _name_in_answer(state: Any, rt: Any) -> tuple[str | None, bool]:
+    """The name in the answer to the holder clarification, and whether the caller gives it as
+    their own („mano vardas …")."""
+    from ...understanding import layer_on
+
+    heard = state.dialog.last_heard or ""
+    if not layer_on():
+        from .head_legacy import name_in_answer
+
+        return name_in_answer(heard)
+    from ..dispatch import read_quiet
+
+    reading = read_quiet(state, rt, "caller_name", heard)
+    return reading.part("name"), reading.has("names_self")
 
 
 def _apply_problem(state: Any, rt: Any) -> None:

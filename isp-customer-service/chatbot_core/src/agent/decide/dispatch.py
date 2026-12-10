@@ -21,6 +21,8 @@ def questions() -> list[Question]:
         identify_phase,
         name_confirm,
         problem_gate,
+        reply,
+        requests,
         ticket,
         ticket_amend,
     )
@@ -33,6 +35,8 @@ def questions() -> list[Question]:
         *problem_gate.QUESTIONS,
         *head.QUESTIONS,
         *closing.QUESTIONS,
+        *requests.QUESTIONS,
+        *reply.QUESTIONS,
     ]
 
 
@@ -109,8 +113,14 @@ def read_free(state: Any, rt: Any, question_id: str, utterance: str | None) -> R
     from ..understanding.reader import read
 
     text = (utterance or "").strip()
-    # The readers see the identified address: a redecide hop after the identification reads again.
-    key = f"{state.identity.customer_id or ''}|{state.identity.customer_address or ''}|{text}"
+    # The readers see the identified address and the news told: a redecide hop after either reads
+    # again.
+    from .rules.head import news_out
+
+    key = (
+        f"{state.identity.customer_id or ''}|{state.identity.customer_address or ''}|"
+        f"{news_out(state)}|{text}"
+    )
     cached = state.turn.free_readings.get(question_id)
     if cached and cached.get("key") == key:
         return Reading.model_validate(cached["reading"])
@@ -123,6 +133,15 @@ def read_free(state: Any, rt: Any, question_id: str, utterance: str | None) -> R
     }
     _trace(rt, reading)
     return reading
+
+
+def read_quiet(state: Any, rt: Any, question_id: str, utterance: str | None) -> Reading:
+    """Read an utterance heard earlier against a question, rules only: not traced, not kept (the
+    reply layer looks back over the caller's earlier sentences for a name they gave)."""
+    from ..understanding.reader import read
+
+    expectation = get(question_id).expectation(state, rt).model_copy(update={"use_llm": False})
+    return read(expectation, (utterance or "").strip(), model=rt.config.model)
 
 
 def reading_for(state: Any, question_id: str) -> Reading | None:

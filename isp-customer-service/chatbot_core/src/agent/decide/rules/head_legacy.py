@@ -87,8 +87,8 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     # only then written off as "stay with the current address".
     if state.identity.reopen_confirm_utterance is not None and state.identity.reopen_confirm_asked:
         from ...perceive.detectors import DETECTORS
+        from ...understanding.rules.free import looks_like_address as _looks_like_address
         from ..question import clear as _q_clear
-        from .identification import _looks_like_address
 
         pending = state.identity.reopen_confirm_utterance
         verdict = DETECTORS["yes_no"](user_input)
@@ -318,3 +318,13 @@ def address_correction(state: Any, rt: Any, user_input: str) -> bool:
             state.identity.reopen_confirm_asked = False
             rt.tracer.emit("decision", intent="reopen_confirm", action="pending")
     return False
+
+
+def name_in_answer(heard: str) -> tuple[str | None, bool]:
+    """The name in the answer to the holder clarification, and whether the caller gives it as
+    their own (`intake._apply_caller_relation`)."""
+    from ...contract.locale import vocab
+    from ...perceive.caller import extract_caller_name
+
+    own = any(m in heard.lower() for m in vocab("caller_own_name_markers"))
+    return extract_caller_name(heard), own

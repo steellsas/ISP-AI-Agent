@@ -97,7 +97,7 @@ Modules the sections below do not otherwise name:
 | `agent/db_path.py` | the one source of the SQLite path (`DATABASE_PATH`) |
 | `agent/perceive/in_passing.py` | facts said in passing, only for needs a card marks `heard_anytime` |
 | `agent/perceive/payment_claim.py` | when, how and how much was paid, in a debt dispute |
-| `agent/decide/rules/requests.py` | D-11 `register` / `answer` intents and the debt-dispute dialogue (called from other rules, not a row in §5.2) |
+| `agent/decide/rules/requests.py` | D-11 `register` / `answer` intents and the debt-dispute dialogue (called from other rules, not a row in §5.2); its three questions read through the layer (T26), the legacy path `requests_legacy.py` |
 
 ---
 
@@ -559,6 +559,28 @@ with the note `confirm` (the type's confirm question is asked), below it UNCLEAR
 the catalog is OTHER_ANSWER. An unclear answer to the confirm question is asked once more
 (`problem_confirm_max_asks`); a no lets the guess go and it is not asked to confirm again in the
 call (`intake.problem_denied`). Both questions are `lazy`: read when the turn reaches the gate.
+Moved in T26 (the rest of N2): the debt dialogue (`decide/rules/requests.py`) and the reply
+layer (`decide/rules/reply.py`). Four questions, rules only, `lazy`, read through
+`dispatch.read_free`: `debt_news` (a turn after the debt news: a dispute or a request for a person
+is the VALUE), `debt_facts` („Kada, kaip ir kiek mokėjote?"; a yes or no answers the sum being
+checked, „Ar teisingai — 39 €?"), `debt_offer` („Ar užregistruoti?") and `inform_wrap` (the turns
+after the news). The rule readers are `understanding/rules/debt.py` (parts `when`, `how`, `amount`,
+`bare_amount`, `first_amount`, `said` — the caller's words for the ticket note; signals `dispute`,
+`handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `wants_more`,
+`content`, `question`). Each open state has its asker, its closer and its cap: the details are asked
+`debt_claim_asks_max` times; the sum check and the offer are answered only on the caller's next
+turn (`closing.debt_check_asked_turn`, `debt_offer_asked_turn`) — after a turn another rule took
+(„Dėl kokio adreso?") the check is dropped and the offer asked again (not counted toward the
+cap); questions and details to the offer are answered up to `debt_offer_explain_max`, then count as
+unclear; past `debt_offer_clarify_max` unclear answers the offer is left `unanswered` (nothing
+registered, the wrap-up goes on). A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
+registered question (`wrap/anything_else`, layer only; its owner is outside the contradiction
+rule's yield list), not by the words of the last question. The reply
+layer reads the free-turn reading's signals (`asks_address`, `bare_negation`, `question` — rules
+only, the perception call's question passes no turn to the narrator —, `spelled`, `help_request`,
+`asks_news`) and, for a name given unasked, the `caller_name` reading's parts `introduced` and
+`relation` (`dispatch.read_quiet`: earlier sentences, no trace). „Niekas neatėjo" is noted by
+perceive (`intake.nobody_came_at`). The legacy path is `requests_legacy.py` and `reply_legacy.py`.
 At start
 (`contract/loader._check_questions`) every question must have a handler for every kind, or the
 service does not start.
@@ -904,5 +926,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 216 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21, 222 before T23, 217 before T25), 109 of them in the legacy files. Two paths for the ticket contacts, identification, the free turns and the problem gate until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, `head_legacy.py`, `closing_legacy.py`, `problem_gate_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left in `identification.py`: `_looks_like_address` for the head's address change (2), the spelled prefix matched against registry names (2, mechanics) | `decide/rules/`, `perceive/understand.py` |
+| `decide/` still reads caller text: 214 places (`scripts/understanding_inventory.py`; 304 before T20, 241 before T21, 222 before T23, 217 before T25, 216 before T26), 147 of them in the legacy files; outside them mostly `case_rule.py` (N3). Two paths for the ticket contacts, identification, the free turns, the problem gate, the debt dialogue and the reply layer until N4 (the layer is the default since T22): `UNDERSTANDING=legacy` runs `ticket_legacy.py`, `identify_phase_legacy.py`, `name_confirm_legacy.py`, `head_legacy.py`, `closing_legacy.py`, `problem_gate_legacy.py`, `requests_legacy.py`, `reply_legacy.py`, the `ticket` section of the merged perception, `ticket_reader*.md` and `understand_identity`; the layer runs `understanding/`. Left outside the legacy files and `case_rule.py`: the spelled prefix matched against registry names in `identification.py` (2, mechanics); `stage.py` 2 (rule names, not text); `stage.carries_a_fix_answer` reads the fix's answer by detectors the inventory does not count (N3) | `decide/rules/`, `perceive/understand.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (legacy the same; `cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

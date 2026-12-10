@@ -106,7 +106,7 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
     from .node import raise_clarity
     from .perception import read_turn
     from .side_topic import classify_side_topic
-    from .slots import prefill_slots_from_text
+    from .slots import prefill_slots_from_text, remember_utterance
 
     if user_input is None:
         return
@@ -116,6 +116,7 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
     state.turn.progress_key_at_start = progress_key(state)
     raise_clarity(state, user_input)
     if user_input:
+        remember_utterance(state, user_input)
         prefill_slots_from_text(state, rt, user_input)
     # THE reading of this turn (facts, the step answer, the ticket answer, the problem
     # label) — everything below consumes it.

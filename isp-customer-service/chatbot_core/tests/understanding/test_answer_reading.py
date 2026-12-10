@@ -506,14 +506,14 @@ class TestV1YesToOurOffer:
         ],
     )
     def test_yes_means_they_have_more(self, case_call, said, more):
-        from agent.decide.rules.reply import _yes_to_more
+        from agent.decide.rules.reply_legacy import _yes_to_more
 
         state, _ = case_call
         state.dialog.last_question = "Ar turite kitų klausimų dėl savo interneto ryšio?"
         assert _yes_to_more(state, said) is more
 
     def test_yes_to_another_question_is_not_more(self, case_call):
-        from agent.decide.rules.reply import _yes_to_more
+        from agent.decide.rules.reply_legacy import _yes_to_more
 
         state, _ = case_call
         state.dialog.last_question = "Ar lemputė dega?"

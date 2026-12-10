@@ -10,7 +10,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from ...contract.locale import vocab
 from ...trace import trace_note
 from ...understanding.rules.identify import has_code_prefix as has_code_prefix
 from ...understanding.rules.identify import place_only
@@ -124,13 +123,6 @@ def _problem_gate_reply(state: Any, rt: Any, s: Any, user_input: str) -> str | N
     from .problem_gate import gate_reply
 
     return gate_reply(state, rt, user_input)
-
-
-def _looks_like_address(text: str | None) -> bool:
-    """A reply that itself NAMES an address (street word or a digit) — counts
-    as a yes to 'ar tikrai kitas adresas?'."""
-    low = (text or "").lower()
-    return any(ch.isdigit() for ch in low) or any(w in low for w in vocab("address_named_words"))
 
 
 def _speak_code(code: str) -> str:

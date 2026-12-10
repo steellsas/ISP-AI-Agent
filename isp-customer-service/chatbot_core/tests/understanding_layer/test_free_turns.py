@@ -105,7 +105,9 @@ def _rules(question_id, text, **context):
 def test_the_free_readers(question, said, kind, value, signals):
     r = _rules(question, said)
     assert (r.kind.value, r.value) == (kind, value)
-    assert [s for s in r.signals if s != "names_self"] == signals
+    # The reply layer's signals (T26) are tested with it (`test_t26_replies.py`).
+    reply = {"names_self", "question", "bare_negation", "asks_address", "help_request", "spelled"}
+    assert [s for s in r.signals if s not in reply] == signals
 
 
 def test_a_no_to_anything_else_is_not_still_down():

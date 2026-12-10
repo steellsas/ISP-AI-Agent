@@ -188,6 +188,8 @@ def reading_state(case: dict):
     state.identity.customer_id = case.get("customer_id", "CUST009")
     if q in FREE_QUESTIONS:
         return _free_state(state, rt, case, ctx)
+    if q in NEWS_QUESTIONS:
+        return _news_state(state, rt, case, ctx)
     state.identity.caller_name = ctx.get("name", "Tomas")
     if q == "name_confirm":
         state.identity.name_confirm_open = state.identity.name_confirm_asked = True
@@ -246,6 +248,31 @@ def _free_state(state, rt, case: dict, ctx: dict):
         state.diagnosis.verdicts = {"network": {"reason": ctx.get("verdict", "no_mac_observed")}}
     else:
         state.closing = ClosingState(case_closed=True, closed_reason="resolved")
+    state.dialog.last_question = ctx.get("anchor") or ""
+    state.turn.user_input = state.dialog.last_heard = case["utterance"]
+    return state, rt
+
+
+NEWS_QUESTIONS = ("debt_news", "debt_facts", "debt_offer", "inform_wrap")
+
+
+def _news_state(state, rt, case: dict, ctx: dict):
+    """An identified caller after the news: the debt told (`debt_news`), its payment details asked
+    (`debt_facts`, a sum being checked with `context.amount_check`), its registration offered
+    (`debt_offer`), or the outage told and the wrap-up running (`inform_wrap`)."""
+    q = case["question_id"]
+    state.identity.caller_name = ctx.get("name", "Tomas")
+    reason = "active_outage" if q == "inform_wrap" else "billing_suspended"
+    state.diagnosis.verdicts = {"network": {"reason": reason}}
+    state.diagnosis.news_delivered = True
+    state.intake.heard_utterances = [case["utterance"]]
+    c = state.closing
+    if q == "debt_facts":
+        c.debt_offer, c.debt_claim_asks = "facts", 1
+        if ctx.get("amount_check"):
+            c.debt_amount_check, c.debt_amount_checks = ctx["amount_check"], 1
+    elif q == "debt_offer":
+        c.debt_offer = "asked"
     state.dialog.last_question = ctx.get("anchor") or ""
     state.turn.user_input = state.dialog.last_heard = case["utterance"]
     return state, rt
@@ -325,7 +352,7 @@ def read_legacy(case: dict):
     text = case["utterance"]
     if q.startswith("ident_"):
         return _read_ident_legacy(state, rt, text)
-    if q == "name_confirm" or q in FREE_QUESTIONS:
+    if q == "name_confirm" or q in FREE_QUESTIONS or q in NEWS_QUESTIONS:
         return None  # the legacy path acts as it reads: no reading to compare
     if q in ("phone_readback", "post_registration_readback"):
         from agent.decide.rules.ticket_legacy import phone_confirm_answer
