@@ -243,3 +243,22 @@ def test_an_address_first_waits_for_the_problem(call):
     assert not c.state.identify.active and c.rule.startswith("identification.")
     c.say("Neveikia internetas")
     assert c.state.identify.active and c.rule == "identify.note_confirm"
+
+
+def test_a_read_again_answer_falls_through_to_the_problem_read(call, monkeypatch):
+    """A service handler that asks for the words to be read as a problem again is never spoken
+    as „read_again": the gate reads them like any other turn."""
+    from agent.decide.rules import problem_gate
+
+    c = _asked(call)
+    real = problem_gate._dispatch
+
+    def dispatch(state, rt, question_id, reading):
+        if question_id == "problem_service":
+            return problem_gate._READ_AGAIN
+        return real(state, rt, question_id, reading)
+
+    monkeypatch.setattr(problem_gate, "_dispatch", dispatch)
+    reply = c.say("Televizija")
+    assert problem_gate._READ_AGAIN not in reply
+    assert c.state.intake.problem_type == "tv"

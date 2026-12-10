@@ -61,7 +61,9 @@ def gate_reply(state: Any, rt: Any, user_input: str) -> str | None:
             return got
     if _service_live(state):
         reading = _read(state, rt, "problem_service", user_input)
-        return _dispatch(state, rt, "problem_service", reading)
+        got = _dispatch(state, rt, "problem_service", reading)
+        if got != _READ_AGAIN:
+            return got
     # The boundary type is read below from the same words (intake's one-shot is the legacy one).
     state.intake.boundary_problem = None
     ruled = _read(state, rt, "problem", user_input, rules_only=True, trace=False)
