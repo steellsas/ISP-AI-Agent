@@ -294,6 +294,22 @@ class TestDebtSignalsReachState:
         assert facts and "DEBT FACTS" in facts
         assert "49 eurai 98 centai" in facts and "liepą ir rugpjūtį" in facts
 
+    def test_debt_facts_wait_for_the_identification(self, db_connection):
+        """D-23: while the result waits (the name, the holder question) the card has no figures
+        the model could say before the engine's result."""
+        from agent.speak.context_card import context_card
+
+        agent = _agent()
+        agent.state.diagnosis.verdicts["network"] = {
+            "reason": "billing_suspended",
+            "signals": {"billing_debt": {"amount": 49.98, "months": ["2026-07"]}},
+        }
+        agent.state.identity.caller_name = "Ona"
+        agent.state.identity.holder_clarify_open = True
+        agent.state.identity.result_pending = True
+        facts = context_card(agent.state, agent.runtime) or ""
+        assert "DEBT FACTS" not in facts and "49 eurai" not in facts
+
 
 class TestCannotNowHearing:
     """N1-N3 (gyva 2026-09-09): klientui teko 3x kartoti „negaliu" — clarify
