@@ -36,6 +36,7 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 - [x] STATUS.md, ROADMAP (E7) ir ARCHITECTURE §5.3 atnaujinti tame pačiame PR
 
 ## Sprendimai eigoje
+- 2026-12-10 · Andrius: „Visus 1–7“ – taisyti visus peržiūros radinius (žr. Rezultatas).
 - 2026-12-09 · Andrius patvirtino planą ir tris sprendimus:
   - **A:** skolos pasiūlymo neaiškių atsakymų riba `debt_offer_clarify_max: 2` (`limits.yaml`);
     3-ias neaiškus atsakymas – pasiūlymas paleidžiamas kaip „neatsakytas“ (`debt_offer="unanswered"`),
@@ -43,7 +44,7 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
   - **B:** `reply.py` klausimo passthrough – tik taisyklių QUESTION (perceive QUESTION jo neįjungia),
     kaip legacy.
   - **C:** „Ar dar kuo galiu padėti?“ – struktūrinis žymuo: variklis registruoja klausimą
-    `inform/anything_else`, kai pats sako frazę ir kai `wrap_react` direktyva liepia vėl pasiūlyti;
+    `wrap/anything_else` (po peržiūros; pradžioje `inform/…`), kai pats sako frazę ir kai `wrap_react` direktyva liepia vėl pasiūlyti;
     Expectation `context.asked_more` skaito žymenį. T23 `closing_turn` (agento žodžiai `anchor`)
     nekeičiamas.
 - Įgyvendinant (sesija):
@@ -55,7 +56,7 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
     sumos patikra – atsakoma tik kitame kliento ėjime (`closing.debt_check_asked_turn`, T25
     šablonas su `len(heard_utterances)`), kitaip paleidžiama; riba `AMOUNT_CHECKS_MAX` (+1
     pataisai); pasiūlymas – atsakymas skaitomas tik kitame ėjime (`debt_offer_asked_turn`), po
-    kitos taisyklės ėjimo pasiūlymas paklausiamas iš naujo (į tą pačią ribą), riba
+    kitos taisyklės ėjimo pasiūlymas paklausiamas iš naujo (po peržiūros – ne į ribą), riba
     `debt_offer_clarify_max` → `unanswered` (sprendimas A; nauja frazė `debt_unanswered`).
     Atsisveikinimas po žinios skambutį uždaro iš karto (abu režimai, `closing.closed_this_turn`) –
     tai realus visų skolos būsenų uždarymas; „ėjimas nuėjo kitur“ realiai – adreso klausimas
@@ -64,10 +65,10 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
   - **Elgsenos pokyčiai (layer):** (1) sprendimas A; (2) vėlyvas atsakymas į pasiūlymą / sumos
     patikrą po kitos taisyklės ėjimo nebeskaitomas; (3) „Nebenoriu“ į skolos pasiūlymą – `declined`
     (legacy – perklausdavo, jei sutikimo detektorius „ne“ nerasdavo); (4) D1.
-  - **C įgyvendinimas:** `reply.asked_anything_else` registruoja `inform/anything_else`, kai variklis
+  - **C įgyvendinimas:** `reply.asked_anything_else` registruoja `wrap/anything_else`, kai variklis
     sako „Ar dar kuo galiu padėti?“ (šablonas, glosa, remind/finish, ask_more, declined,
     unanswered) ir kai direktyva liepia narratoriui vėl pasiūlyti (`wrap_react`, `wants_more`).
-    Registruojama abiem režimais (legacy skaito tekstą, žymuo jam nieko nekeičia).
+    Registruojama tik layer režime (po peržiūros radinio 3).
   - **Reply signalai** `free_turn` rodmenyje (ne naujos rūšys): `asks_address`, `bare_negation`,
     `question` (taisyklių klausimas, nepriklausomai nuo rūšies – B), `spelled`, `help_request`,
     `asks_news` (Expectation `context.news_out`; `read_free` raktas apima ir žinios būseną).
@@ -84,8 +85,8 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
     (`end_ticket_offer_repeated`), kitaip `declined`. Pastaba: `case_owes_ticket` reikalauja
     `case.summarised`, o tada atsisveikinimas eina `ticket_first`, ne į end-confirm – šis kelias
     pasiekiamas retai (testuota būsena tiesiogiai).
-  - **Pastebėta, nekeista (parity):** `inform_wants_more` stiebas „noriu“ pagauna „Nebenoriu
-    kalbėti“ – po žinios toks ėjimas eina narratoriui (abu režimai, kaip legacy).
+  - **„Nebenoriu kalbėti“:** `inform_wants_more` stiebas „noriu“ jį pagaudavo; po peržiūros
+    (radinys 7) layer skaitytuvas stiebą ima tik žodžio pradžioje, legacy – kaip buvo iki N4.
   - **Inventorius:** `decide/` 216 → 214; `reply.py` 0, `requests.py` 0, `open_ticket.py` 0,
     `intake.py` 0; `stage.py` 2 (taisyklių vardai, ne tekstas), `identification.py` 2 (gatvės
     prefikso mechanika – D-29 išimtis). Legacy failuose 147 (`requests_legacy.py` 19,
@@ -97,15 +98,36 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
     filtras), `test_open_ticket.py` (tikras rašytojas). T07, T13 testai nekeisti.
 
 ## Rezultatas
-- Commit'ai: `ac9d3de` (užduoties failas), `3535f6d` (įgyvendinimas), šis docs commit.
+- Commit'ai: `ac9d3de` (užduoties failas), `3535f6d` (įgyvendinimas), `cabdb11` (rezultatas),
+  peržiūros taisymai `ee1daf5`, `94a006a`, `7c73f25`, `c1b39ba`, `fd13e64`, `1eb5039`, `643688d`,
+  šis docs commit.
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/understanding-reply-requests-8dc6a7
-- Suite: `layer` 4036 passed, `legacy` 4047 passed (po dviejų mechaninių testų pataisų – `_demands_a_ticket(state, rt)` ir `_yes_to_more` importas iš `reply_legacy`; lūkesčiai nekeisti). Ruff švarus, `dispatch.check() == []`.
-- Inventorius: `reply.py`, `requests.py`, `open_ticket.py`, `intake.py` – 0; `stage.py` 2 ir `identification.py` 2 – išimtys (taisyklių vardai, gatvės prefikso mechanika). `decide/` 216 → 214.
-- `/code-review high`: 6 radiniai (3 important, 2 pre_existing, 1 nit) – laukia Andriaus sprendimo, netaisyti.
+- Suite: `layer` 4048 passed, `legacy` 4059 passed. Ruff švarus, `dispatch.check() == []`.
+  Du mechaniniai testų pataisymai (`_demands_a_ticket(state, rt)`, `_yes_to_more` importas iš
+  `reply_legacy`), lūkesčiai nekeisti.
+- Inventorius: `reply.py`, `requests.py`, `open_ticket.py`, `intake.py` – 0; `stage.py` 2 ir
+  `identification.py` 2 – išimtys (taisyklių vardai, gatvės prefikso mechanika). `decide/` 216 → 214.
+
+### Peržiūra (`/code-review high`) – visi radiniai pataisyti (Andrius: „Visus 1–7“)
+1. `ee1daf5` – pasiūlymas po kitos taisyklės ėjimo perklausiamas neskaičiuojant į
+   `debt_offer_clarify_max`: ties riba aiškus „taip“ nebepaverčia pasiūlymo „neatsakytu“.
+2. `94a006a` – `caller_name` rodmuo su atsisveikinimu išlaiko kliento paties vardą („Ne, mano
+   vardas Giedrius, ačiū, viso gero“) – holder pataisa veikia.
+3. `7c73f25` – žymuo `wrap/anything_else` (ne `inform`, kuris yra `_CONFLICT_YIELDS_TO`), tik layer:
+   po žinios prieštaravimai nebenumetami, legacy nepakeistas.
+4. `c1b39ba` – `debt_offer_explain_max: 3`: klausimai / detalės po pasiūlymo atsakomi iki ribos, po
+   jos skaitomi kaip neaiškūs → `unanswered` (ciklas uždarytas).
+5. `fd13e64` – sakinys į `heard_utterances` įrašomas vieną kartą (perceive), reopen keliuose
+   nebedubliuojamas.
+6. `1eb5039` – pašalintos datos ir „(Andrius, T26)“ prierašai naujuose komentaruose.
+7. `643688d` – layer `inform_wrap`: „noriu“ tik žodžio pradžioje („Nebenoriu kalbėti“ nebe
+   „noriu daugiau“); noras baigti nėra turinys – wrap-up uždaromas. Legacy – iki N4.
+
+Pastebėta, nekeista: „O kodėl taip yra?“ skolos pasiūlymui skaitoma kaip „taip“
+(`detect_ticket_consent` – ir legacy); „O niekada nebuvo taip“ po žinios – YES (`detect_yes_no`).
 
 ### Liko
-- **Eval neleistas – rezultatas neįrodytas.** Andriui, pagrindiniame checkout'e (švarus):
+- **Eval neleistas – rezultatas neįrodytas.** Andriui, pagrindiniame checkout'e (švarus), po push:
   1. `git fetch && git switch --detach origin/develop` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_base.json`
-  2. `git switch --detach origin/claude/understanding-reply-requests-8dc6a7` (po push) → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_branch.json` ir `uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t26_reading.json`
+  2. `git switch --detach origin/claude/understanding-reply-requests-8dc6a7` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_branch.json` ir `uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t26_reading.json`
   3. p95 (`user_turn` → `agent_reply`) A/B iš abiejų paleidimų trace; LLM kvietimų skaičius ≤ bazės.
-- Peržiūros radinių taisymai (atskiri commit'ai, tik su Andriaus pritarimu).

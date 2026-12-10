@@ -570,10 +570,12 @@ after the news). The rule readers are `understanding/rules/debt.py` (parts `when
 `content`, `question`). Each open state has its asker, its closer and its cap: the details are asked
 `debt_claim_asks_max` times; the sum check and the offer are answered only on the caller's next
 turn (`closing.debt_check_asked_turn`, `debt_offer_asked_turn`) — after a turn another rule took
-(„Dėl kokio adreso?") the check is dropped and the offer asked again; past
-`debt_offer_clarify_max` unclear answers the offer is left `unanswered` (nothing registered, the
-wrap-up goes on). A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
-registered question (`inform/anything_else`), not by the words of the last question. The reply
+(„Dėl kokio adreso?") the check is dropped and the offer asked again (not counted toward the
+cap); questions and details to the offer are answered up to `debt_offer_explain_max`, then count as
+unclear; past `debt_offer_clarify_max` unclear answers the offer is left `unanswered` (nothing
+registered, the wrap-up goes on). A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
+registered question (`wrap/anything_else`, layer only; its owner is outside the contradiction
+rule's yield list), not by the words of the last question. The reply
 layer reads the free-turn reading's signals (`asks_address`, `bare_negation`, `question` — rules
 only, the perception call's question passes no turn to the narrator —, `spelled`, `help_request`,
 `asks_news`) and, for a name given unasked, the `caller_name` reading's parts `introduced` and
