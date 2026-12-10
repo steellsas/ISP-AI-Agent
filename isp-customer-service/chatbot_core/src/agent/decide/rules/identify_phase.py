@@ -104,18 +104,22 @@ def _name_in_passing(state: Any, rt: Any) -> None:
         rt.tracer.emit("identify", action="name_noted", name=name)
 
 
-def _in_registry(state: Any, rt: Any, part: str, value: str) -> bool:
-    """A locality or a street the registry finds as said (a number is checked by the read)."""
+def _in_registry(state: Any, rt: Any, part: str, value: str, city: str | None = None) -> bool:
+    """A locality or a street the registry knows (a number is checked by the read). A street is
+    looked up in the locality heard with it; only one the registry does not know at all is
+    dropped — one in several localities, or in another, is the phase's to clarify."""
     if part not in ("city", "street"):
         return True
-    from ...identify.card import _FOUND
     from .identify_mech import _run
 
+    args = {part: value}
+    if part == "street" and city:
+        args["city"] = city
     try:
-        res = _run(state, rt, {part: value}, "identify_note_check")
+        res = _run(state, rt, args, "identify_note_check")
     except Exception:  # pragma: no cover - a registry that did not answer keeps the part
         return True
-    return ((res.get("resolution") or {}).get(part) or {}).get("status") in _FOUND
+    return ((res.get("resolution") or {}).get(part) or {}).get("status") != "not_found"
 
 
 def _phase_turn(state: Any) -> bool:
@@ -208,7 +212,8 @@ def _take_parts(state: Any, rt: Any, reading: Reading) -> None:
             # never replaced by a model reading — only the caller's own correction does that.
             rt.tracer.emit("identify", action="llm_part_ignored", part=part, value=value)
             continue
-        if not state.identify.active and not _in_registry(state, rt, part, value):
+        city = heard.get("city") or p.city.value
+        if not state.identify.active and not _in_registry(state, rt, part, value, city):
             # #115: heard by the model alone before the phase asked anything, and not in the
             # registry — no note, no question about it (the phone's offer keeps its place).
             rt.tracer.emit("identify", action="note_dropped", part=part, value=value)

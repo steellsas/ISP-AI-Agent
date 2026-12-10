@@ -194,6 +194,39 @@ def test_a_known_locality_the_model_heard_is_still_a_note(call):
     assert [n.value for n in c.state.notes.items if n.kind == "address"] == ["Šiauliai"]
 
 
+@pytest.mark.parametrize(
+    ("status", "kept"),
+    [
+        ("ok", True),
+        ("derived", True),
+        ("ambiguous", True),
+        ("not_in_city", True),
+        ("unclear", True),
+        ("not_found", False),
+    ],
+)
+def test_only_a_street_the_registry_does_not_know_is_dropped(db_connection, status, kept):
+    """A street in several localities, or in another one, is the phase's to clarify; the
+    street is looked up with the locality heard with it."""
+    from unittest.mock import patch
+
+    from agent.decide.rules.identify_phase import _in_registry
+
+    from tests.identification.helpers import _agent
+
+    agent = _agent()
+    asked = []
+
+    def run(state, rt, args, reason):
+        asked.append(args)
+        return {"resolution": {"street": {"status": status}}}
+
+    with patch("agent.decide.rules.identify_mech._run", run):
+        got = _in_registry(agent.state, agent.runtime, "street", "Vilniaus", "Šiauliai")
+    assert got is kept
+    assert asked == [{"street": "Vilniaus", "city": "Šiauliai"}]
+
+
 def test_live_0003_a_correction_turn_asks_the_holder_at_once(db_connection):
     """„Ne, … Rasa … mano vardas" read as a contradiction: before the result the holder is asked
     in that turn (it used to wait, and the result went out first)."""
