@@ -59,7 +59,12 @@ def short_address_part(state: Any, text: str | None) -> bool:
 
 def remember_utterance(state: Any, text: str | None) -> None:
     """Keep the caller's sentence verbatim, and the place of one that says nobody came
-    („niekas neatėjo") for a repeat call's note (`open_ticket.note_kind`)."""
+    („niekas neatėjo") for a repeat call's note (`open_ticket.note_kind`).
+
+    Once per caller turn (perceive): the rules count the caller's turns by this buffer
+    (`requests._answer_due`), and the decide rules that read an address again
+    (`prefill_slots_from_text`) must not add the sentence twice. It also keeps every turn when
+    VAD/STT splits an utterance into fragments (the speaker's context card)."""
     from ..contract.locale import vocab
 
     if not text or not text.strip():
@@ -80,12 +85,6 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
     RESOLVED. Best-effort: any failure (DB, import) silently no-ops the turn.
     """
     s = state
-    # Raw utterance buffer: keep every caller turn verbatim so nothing is lost
-    # when VAD/STT splits an utterance into fragments. Feeds the LLM
-    # reconciliation fact when the deterministic slots stall (see
-    # the speaker's context card), and the future async silent re-processing.
-    remember_utterance(s, text)
-
     # Problem classification (R1) — a READING: what this utterance sounds like. What
     # the call's problem IS (the primary never flips; later mentions become secondary)
     # is a policy, decided in decide/rules/intake.py (wave 1c).

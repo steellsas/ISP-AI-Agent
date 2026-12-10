@@ -559,3 +559,14 @@ def test_the_kinds_of_the_new_questions_all_have_handlers():
 
     for qid in ("debt_news", "debt_facts", "debt_offer", "inform_wrap"):
         assert set(get(qid).handlers) == set(AnswerKind)
+
+
+def test_a_turn_is_kept_once_even_when_its_address_is_read_again(make_state, make_runtime):
+    """Perceive keeps the caller's sentence; the decide rules that read its address again (a reopen)
+    do not add it twice — the caller's turns are counted by this buffer."""
+    from agent.perceive.slots import prefill_slots_from_text, remember_utterance
+
+    state, rt = make_state("+37060020101"), make_runtime()
+    remember_utterance(state, "Ne, skambinu dėl Dainų 5")
+    prefill_slots_from_text(state, rt, "Ne, skambinu dėl Dainų 5")
+    assert state.intake.heard_utterances == ["Ne, skambinu dėl Dainų 5"]
