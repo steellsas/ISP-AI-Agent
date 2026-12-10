@@ -376,6 +376,8 @@ class ClosingState(BaseModel):
     # The caller's questions the agent could not answer — the responsible person answers them.
     debt_questions: list[str] = Field(default_factory=list)
     debt_offer_unclear: int = 0
+    # Questions explained / details noted while the offer stands (`debt_offer_explain_max`).
+    debt_offer_explained: int = 0
     # The caller's turn (`len(intake.heard_utterances)`) when the offer / the sum check was asked:
     # the answer is read only on the turn right after it.
     debt_offer_asked_turn: int = 0

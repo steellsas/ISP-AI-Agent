@@ -230,6 +230,25 @@ def test_unclear_answers_past_the_cap_leave_the_offer_and_the_wrap_up_goes_on(di
     assert c.state.ticket.request_type is None
 
 
+def test_questions_to_the_offer_are_explained_up_to_the_cap(diagnosing, layer):
+    """Every question to the offer is explained and the offer asked again — up to
+    `debt_offer_explain_max`; after that a question counts as unclear, so the open offer closes."""
+    from agent.contract import limits
+
+    c = _debt(diagnosing)
+    c.say("Nesutinku su ta skola")
+    asks = ["O kodėl jūs nematote mokėjimo?", "O kur jis dingo?", "Kada jūs tai patikrinsite?"]
+    for said in asks[: limits.get("debt_offer_explain_max")]:
+        c.say(said)
+        assert c.rule == "inform.debt_explain"
+    for _ in range(limits.get("debt_offer_clarify_max")):
+        c.say("Kodėl jūs nematote mano mokėjimo?")
+        assert c.rule == "inform.debt_offer" and c.state.closing.debt_offer == "asked"
+    c.say("Kodėl tokia didelė suma?")
+    assert c.state.closing.debt_offer == "unanswered"
+    assert c.state.ticket.request_type is None
+
+
 def test_an_answer_after_the_address_question_does_not_register(diagnosing, mode):
     """The offer is out; the caller asks which address the call is about (the reply layer answers
     it first, „…jei skambinate dėl kito adreso — pasakykite"). The „taip" after it answers that,

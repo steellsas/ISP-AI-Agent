@@ -17,7 +17,9 @@ Open states, each with its asker, its closer and its cap:
   caller's next turn (`debt_check_asked_turn`), else dropped; at most `AMOUNT_CHECKS_MAX` (+1 for a
   correction);
 - `debt_offer == "asked"` — asked by `_offer`; closed by a yes, a no or `debt_offer_clarify_max`
-  unclear answers („unanswered"); an answer after a turn another rule took is not read — the offer
+  unclear answers („unanswered"); a question or more details are answered up to
+  `debt_offer_explain_max` times, then taken as unclear; an answer after a turn another rule took is
+  not read — the offer
   is asked again (not counted toward the cap: the caller was not unclear).
 """
 
@@ -287,9 +289,23 @@ def _offer_no(state: Any, rt: Any, reading: Reading) -> str:
     return "declined"
 
 
+def _explained_enough(state: Any) -> bool:
+    """The offer has stood through `debt_offer_explain_max` questions and details: the next one is
+    taken as an unclear answer (asked again, then left unanswered), so the offer cannot loop."""
+    from ...contract import limits
+
+    c = state.closing
+    if c.debt_offer_explained >= limits.get("debt_offer_explain_max"):
+        return True
+    c.debt_offer_explained += 1
+    return False
+
+
 def _offer_question(state: Any, rt: Any, reading: Reading) -> str:
     from ..question import register
 
+    if _explained_enough(state):
+        return _offer_unclear(state, rt, reading)
     _note(state, reading)
     register(state, rt, "inform", "debt_offer")
     state.closing.debt_offer_asked_turn = _caller_turn(state)
@@ -301,6 +317,8 @@ def _offer_noted(state: Any, rt: Any, reading: Reading) -> str:
     """„Per Swedbank." after the offer adds to the details: noted, the offer stands."""
     from ..question import register
 
+    if _explained_enough(state):
+        return _offer_unclear(state, rt, reading)
     _note(state, reading)
     register(state, rt, "inform", "debt_offer")
     state.closing.debt_offer_asked_turn = _caller_turn(state)
