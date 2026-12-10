@@ -63,6 +63,10 @@ priezastys:
     kada: "klausimas ne agento srities (sąskaita, sutartis) — atsakingam žmogui"
     sutikimas: taip
     tiketui: "klausimas atsakingam žmogui"
+  zmogaus_prasymas:
+    kada: "po žinios (gedimas tinkle) klientas prašo žmogaus — sujungti negalima, perduodama tik per registraciją"
+    sutikimas: taip
+    tiketui: "po žinios klientas paprašė, kad su juo susisiektų žmogus"
   padejo_rageli:
     kada: "klientas padėjo ragelį po to, kai variklis jau nusprendė meistrą"
     sutikimas: ne

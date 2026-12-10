@@ -165,3 +165,61 @@ def unbacked_promise(state: Any, sentence: str) -> bool:
     s = state
     decided = bool(s.ticket.ticket_id or s.ticket.stage) or case_owes_ticket(s)
     return not decided
+
+
+def unbacked_contact(state: Any, sentence: str) -> bool:
+    """A promise that someone will call or get in touch, with nothing registered behind it —
+    the sentence is not spoken. People are reached only through a ticket: the promise stands
+    when a registration is running or done, the Case has summed up for one, the call was
+    noted on an open ticket, or the caller's callback was taken down."""
+    low = (sentence or "").lower()
+    if not any(m in low for m in vocab("contact_claim")):
+        return False
+    return not _contact_backed(state)
+
+
+def _contact_backed(state: Any) -> bool:
+    from ..decide.rules.head import case_owes_ticket
+
+    s = state
+    return bool(
+        s.ticket.ticket_id
+        or s.ticket.stage
+        or s.closing.appended_ticket_id
+        or s.identity.open_tickets
+        or s.closing.unidentified_reason == "callback_requested"
+        or case_owes_ticket(s)
+    )
+
+
+def unbacked_time(state: Any, rt: Any, sentence: str) -> bool:
+    """A time something will be fixed or done („atsistatys per valandą", „paskambins rytoj")
+    that the engine's facts do not hold — the sentence is not spoken. A time alone is no claim
+    („palaukite 2 minutes" is a step); a time with a restore or contact word is, and it stands
+    only when the same time is in the news told or the business facts the speaker was given."""
+    low = (sentence or "").lower()
+    if not any(m in low for m in vocab("time_claim_subject")):
+        return False
+    said = _time_marks(low)
+    if not said:
+        return False
+    return not said <= _time_marks(_time_facts(state, rt).lower())
+
+
+def _time_marks(low: str) -> set[str]:
+    marks = {m for m in vocab("time_claim") if m in low}
+    return marks | set(re.findall(r"\d{1,2}[:.]\d{2}", low))
+
+
+def _time_facts(state: Any, rt: Any) -> str:
+    """The times the engine itself gave the speaker: the news told (an outage's restore time)
+    and, after the debt news, what a payment means for the service."""
+    from ..contract.locale import phrase_or
+    from ..faults import verdict_flag
+    from ..speak.context_card import _news_facts
+
+    facts = [_news_facts(state, rt)]
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    if verdict_flag(reason, "inform") == "debt":
+        facts.append(phrase_or("inform.billing_suspended.paid_just_now", ""))
+    return " ".join(f for f in facts if f)

@@ -20,11 +20,11 @@ T27 gyvi skambučiai (`…131248…0004`):
 **Nedaroma:** T28 sritis (intake, identifikacija, vardas); #112 (su N3); balsas (#119); „taip“ klausimo viduje (B, atidėta po balso testų); legacy kelias; promptų keitimai (jei prireiktų – sustoti ir klausti).
 
 ## Atlikta, kai
-- [ ] #116, #117 atkartoti testais pagal `…0004` eigą ir pataisyti
-- [ ] sargas atmeta pažadus be tiketo (testas)
-- [ ] testai abiem režimais žali, ruff švarus, `dispatch.check() == []`
+- [x] #116, #117 atkartoti testais pagal `…0004` eigą ir pataisyti (`tests/understanding_layer/test_t29_wrap.py`)
+- [x] sargas atmeta pažadus be tiketo (testas)
+- [x] testai abiem režimais žali (layer 4117 passed; legacy – žali po `test_phase` režimo šakos), ruff švarus, `dispatch.check() == []`
 - [ ] eval: Andrius leidžia tik šakos paleidimą, lyginama su T26 (`c6ff008`: 162/162, LLM 1742, golden 205/222); būsena `peržiūra` tik su eval rezultatu šiame faile
-- [ ] STATUS, ARCHITECTURE atnaujinti tame pačiame PR
+- [x] STATUS, ARCHITECTURE atnaujinti tame pačiame PR
 - [ ] gyvas pakartojimas S4b (Andrius)
 
 ## Sprendimai eigoje
@@ -33,6 +33,10 @@ T27 gyvi skambučiai (`…131248…0004`):
 - **Pasiekus `wrap_turns_max`** (Andrius): registracija siūloma vieną kartą, jei wrap'e buvo poreikis (prašymas, klausimas, ginčas) ir ji dar nesiūlyta / neatmesta; kitaip – atsisveikinimas ir pabaiga.
 - **Sargas** (Andrius): kai atmetus pažadus atsakyme nieko nelieka – neutrali frazė (`guard.no_promise`), ne pakartotinis LLM kvietimas.
 - Promptas nekeičiamas; LLM gramatika ir perfrazuoti žinios pakartojimai `wants_more` viduje riboja tik riba (likutis).
+- **Įgyvendinimo eigoje (Andrius):** variklio priminimas („Primenu — …“) – tik kartą; toliau į klausimą apie žinią atsakoma iš konteksto (LLM su žinios faktais), ne tuo pačiu tekstu. Pasiekus ribą **neatsisveikinama be pasiūlymo**: registracija siūloma visada, nebent pasiūlymas jau atmestas ar išnaudotas (`news_handover_offers_max`). Ankstesnė sąlyga „jei buvo poreikis“ atsisakyta.
+- **Sargo laikas:** laikas sakinyje yra pažadas tik su atsistatymo / skambučio žodžiu (`time_claim_subject`); minutės neįtrauktos („palaukite 2 minutes“ – žingsnis). `paid_just_now` („per valandą po apmokėjimo“) yra verslo faktas, kurį variklis pats duoda LLM, todėl „atsistatys per valandą“ po skolos žinios leidžiama.
+- **„taip“ klausimo viduje** („O kodėl taip ilgai?“) naujame pasiūlyme skaitoma kaip sutikimas, kaip ir skolos pasiūlyme – tai atidėtas B, ne šios užduoties dalis.
+- **Likučiai (Andrius, ne šioje užduotyje):** po žinios klientas sako, kad neveikia kažkas kita – agentas turėtų patikslinti, kas neveikia, ir nuspręsti, kokia problema (nauja problema po žinios); klausimas ne apie mūsų paslaugas – „neturime žinių, konsultuojame apie mūsų teikiamas paslaugas“ (prompto / FAQ sritis).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

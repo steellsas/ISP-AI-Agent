@@ -356,6 +356,22 @@ class ClosingState(BaseModel):
     # Wrap-up: real content said after "Ar dar kuo padėti?" (capped) + its one-shot note.
     wrap_content_turns: int = 0
     wrap_react_note: bool = False
+    # Every caller turn after the news that did not end the call (`wrap_turns_max`), whether
+    # the speaker reacted, answered a question or the engine asked „anything else?".
+    wrap_turns: int = 0
+    # The cap was reached: the next „no" or unclear answer to the offer ends the call.
+    wrap_capped: bool = False
+    # The news said again on „Tai koks gedimas?" (once; then the question goes to the speaker).
+    wrap_news_repeats: int = 0
+    # Offers to register the caller's wish for a person after the news, debt or outage
+    # (`news_handover_offers_max`).
+    handover_offers: int = 0
+    # After the OUTAGE news the caller asked for a person: None | "asked" (the offer to register
+    # is out) | "answered" (yes) | "declined" | "unanswered" (unclear past the cap).
+    handover_offer: str | None = None
+    handover_offer_unclear: int = 0
+    handover_offer_explained: int = 0
+    handover_offer_asked_turn: int = 0
     # A callback was agreed — the next reply is the callback goodbye.
     callback_goodbye_due: bool = False
     # The caller's secondary problems were asked about at the end.

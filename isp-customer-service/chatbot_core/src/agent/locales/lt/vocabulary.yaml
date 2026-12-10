@@ -1519,6 +1519,14 @@ polarity_yes: ["turiu", "turim", "taip", "yra"]
 registration_claim: ["registracija atlikta", "registracija jau atlikta", "užregistruota", "uzregistruota", "užregistrav", "uzregistrav", "užregistruoj", "uzregistruoj", "registruoju gedim", "užregistruosiu", "uzregistruosiu", "registruosiu", "užregistruosim", "uzregistruosim"]
 # ... about the ticket/technician (not a MAC bind "užregistravau routerį").
 registration_claim_subject: ["gedim", "meistr", "tiket", "koleg", "technik", "klausim", "prašym", "prasym", "atsaking", "kreipim"]
+# Someone will call or get in touch (`execute.ticket.unbacked_contact`): spoken only with a
+# registration behind it — people are reached only through a ticket.
+contact_claim: ["paskambins", "perskambins", "susisieks", "paskambinsim", "perskambinsim", "susisieksim", "jums paskambint", "su jumis susisiekt", "jums skambins", "jums perskambint"]
+# A time with a restore or contact word is a claim (`execute.ticket.unbacked_time`); a time alone
+# („palaukite 2 minutes") is a step. Minutes are left out: a router starting up „per kelias
+# minutes" is a step's wording, not a promise.
+time_claim_subject: ["atsistat", "atstat", "sutvark", "pataisys", "įsijung", "isijung", "veiks", "pašalin", "pasalin", "paskambin", "susisiek", "skambins"]
+time_claim: ["per valand", "valandų", "valandos", "per dien", "dienų", "artimiausiu metu", "šiandien", "rytoj", "poryt", "savaitės", "iki vakaro"]
 # "ne aš sudariau sutartį" — explicitly not the contract holder.
 caller_not_holder: ["ne sutart", "nesu sudar", "ne aš sudar", "ne as sudar"]
 # A plain yes to "ar jūs sutartį sudaręs asmuo?".
@@ -1669,7 +1677,9 @@ debt_objection_asked: ["nematot", "nematai", "nerandat", "nerandi", "neužskait"
 payment_methods_vague: ["bank"]
 debt_consent_extra: ["žinoma", "zinoma", "pasižiūrėk", "pasiziurek", "patikrink", "išsiaiškink", "issiaiskink", "perduok", "sujunk", "perjunk"]
 # Aiškus prašymas perduoti žmogui, kai agentas pats nebeklausia.
-debt_handover_request: ["užregistruok", "uzregistruok", "registruok", "sujunk", "perjunk", "su žmogumi", "su zmogumi", "su operator", "su buhalter", "noriu, kad paskambint", "noriu kad paskambint", "noriu, kad pasakyt", "noriu kad pasakyt", "perduok"]
+# Word-start stems (`perceive.detectors.starts_a_word`): „nesujunkite" is no request; „sujung"
+# and „su žmog" keep „sujungtumėt su žmogu" as the phone line delivers it.
+debt_handover_request: ["užregistruok", "uzregistruok", "registruok", "sujunk", "sujung", "perjunk", "perjung", "su žmog", "su zmog", "su gyv", "gyvo žmog", "gyvo zmog", "žmogaus", "zmogaus", "su operator", "su konsultant", "su vadybinink", "su buhalter", "ne su robot", "noriu, kad paskambint", "noriu kad paskambint", "noriu, kad pasakyt", "noriu kad pasakyt", "perduok"]
 # „Kiek…?" after the news asks for the amount, not a dispute — unless a clear objection is there too.
 debt_amount_question: ["kiek"]
 debt_dispute_strong: ["mokiau", "sumokiau", "mokėjom", "mokejom", "sumokėjom", "sumokejom", "pervedžiau", "pervedziau", "nematot", "neužskait", "neuzskait", "nesutink", "neteising", "klaid", "sumokėjau", "sumokejau", "apmokėjau", "apmokejau", "aš mokėjau", "as mokejau", "per didel", "ne mano skola", "neturiu skol", "iš kur skola", "is kur skola", "kaip tai skola", "kodėl tiek", "kodel tiek", "kodėl tokia", "kodel tokia"]

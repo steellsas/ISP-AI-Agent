@@ -327,8 +327,9 @@ def _outage(diagnosing):
         # A goodbye is closed by the turn head before the wrap-up reads it.
         ("Ne, ačiū", "closing.closed_this_turn", True),
         ("Taip, viso gero", "closing.closed_this_turn", True),
-        # A question by its form is passed to the narrator before the wrap-up.
-        ("O kada sutvarkys?", "dialog.question_passthrough", False),
+        # A question by its form: the legacy path passes it to the narrator before the wrap-up;
+        # the layer's wrap-up reads it (and counts it, T29).
+        ("O kada sutvarkys?", "question", False),
         ("Noriu dar paklausti", "inform.wants_more", False),
         ("Tai koks gedimas?", "inform.remind", False),
         ("Vilma", "inform.wrap_react", False),
@@ -339,6 +340,8 @@ def _outage(diagnosing):
 def test_the_wrap_up_and_the_turn_after(diagnosing, mode, said, rule, ends):
     c = _outage(diagnosing)
     c.say(said)
+    if rule == "question":
+        rule = "dialog.question_passthrough" if mode == "legacy" else "inform.wants_more"
     assert c.rule == rule
     assert c.session.is_complete is ends
     if not ends:
@@ -354,7 +357,8 @@ def test_content_turns_get_reactions_then_the_question(diagnosing, mode):
     c.say("Vilma Petraitė")
     assert c.rule == "inform.anything_else"
     c.say("Taip")
-    assert c.rule == "inform.wants_more"
+    # The layer counts every wrap-up turn (T29): the fourth brings the offer to register.
+    assert c.rule == ("inform.wants_more" if mode == "legacy" else "inform.handover_offer")
 
 
 def test_the_anything_else_marker_does_not_silence_a_contradiction(diagnosing, mode):

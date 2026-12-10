@@ -786,6 +786,25 @@ def _marked(low: str, marks: tuple[str, ...] | list[str]) -> bool:
     return False
 
 
+def denies_consent(text: str | None) -> bool:
+    """A denial word in the reply („nereikia", „nenoriu", „neregistruokit") — not a bare „ne",
+    which may answer an earlier question in the same breath („Ne, noriu, kad sujungtumėt")."""
+    return _marked((text or "").lower(), vocab("consent_no"))
+
+
+def starts_a_word(text: str | None, stems: list[str]) -> bool:
+    """A stem at the start of a word: „noriu" in „Noriu dar", not in „Nebenoriu" (a negation).
+    A stem of several words („su žmog") matches the words in a row; punctuation is ignored on
+    both sides („noriu, kad paskambint"); a stem that ends in a space is a whole word („dar ")."""
+    joined = " " + " ".join(re.findall(r"\w+", (text or "").lower())) + " "
+    for stem in stems:
+        words = re.findall(r"\w+", stem.lower())
+        end = " " if stem.endswith(" ") else ""
+        if words and " " + " ".join(words) + end in joined:
+            return True
+    return False
+
+
 def detect_farewell(text: str | None) -> bool:
     """True when, after the case is closed, the caller signals they are done — a
     goodbye or a plain 'no' to 'anything else?'. Used to end the call so the agent

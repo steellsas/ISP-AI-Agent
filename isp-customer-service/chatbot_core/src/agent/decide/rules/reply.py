@@ -253,6 +253,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         # "V KAIP Vilnius" is a spelling answer, not a question: a spelling turn
         # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through.
         and not state.identity.spell_mode
+        # After the news the wrap-up reads the question itself: its turns are counted there.
+        and not (layer_on() and wrap_open(state))
         and _question_to_pass(state, rt, user_input)
     ):
         return _plan(
@@ -507,6 +509,9 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
             "inform.debt_offer",
             phrase("identification.debt_claim_noted", claim=debt_claim_text(state)),
         )
+    if offer in ("declined", "unanswered") and c.wrap_capped:
+        # The cap made this offer: turning it down ends the call.
+        return wrap_goodbye(state, rt)
     if offer == "declined":
         asked_anything_else(state, rt)
         return _words("inform.debt_declined", phrase("identification.debt_declined"))
@@ -762,8 +767,12 @@ def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
 
         return inform_wrap(state, rt, user_input)
     from ..dispatch import dispatch, read_free
+    from . import wrap_handover
 
-    return dispatch("inform_wrap", read_free(state, rt, "inform_wrap", user_input), state, rt)
+    if state.closing.handover_offer == "asked":
+        return wrap_handover.offer_turn(state, rt, user_input)
+    reading = read_free(state, rt, "inform_wrap", user_input)
+    return wrap_handover.counted(state, rt, dispatch("inform_wrap", reading, state, rt))
 
 
 def wrap_news_answer(state: Any, rt: Any) -> TurnPlan | None:
@@ -815,6 +824,14 @@ def wrap_rest(state: Any, rt: Any, content: bool) -> TurnPlan:
         rt.tracer.emit("decision", intent="wrap_up", action="ask_more")
         asked_anything_else(state, rt)
         return _plan("inform.anything_else", phrase("identification.anything_else"))
+    return wrap_goodbye(state, rt)
+
+
+def wrap_goodbye(state: Any, rt: Any) -> TurnPlan:
+    """The goodbye that ends a news call."""
+    from ...contract.locale import phrase
+
+    s = state
     close_reason = "outage" if s.diagnosis.outage_reported else "inform"
     # clarity requirements (declared in inform.yaml): the inform template spoke all its elements
     # before this close — trace it for the audits.
@@ -838,9 +855,13 @@ def wrap_rest(state: Any, rt: Any, content: bool) -> TurnPlan:
 
 
 def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
-    if reading.has("asks_news"):
+    """A question about the news gets the news again once (or its cut end); a later one, and any
+    other question, goes to the narrator."""
+    if reading.has("asks_news") and state.closing.wrap_news_repeats < 1:
         plan = wrap_news_answer(state, rt)
         if plan is not None:
+            if plan.rule == "inform.remind":
+                state.closing.wrap_news_repeats += 1
             return plan
     if reading.has("question") or reading.has("wants_more"):
         return wrap_wants_more(state, rt)
@@ -862,7 +883,17 @@ def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return wrap_rest(state, rt, reading.has("content"))
 
 
-def _wrap_open(state: Any) -> bool:
+def _wrap_handover(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Sujunkite su žmogumi" after the news: the engine offers to register it. A value read by
+    the perception call alone is no request: the wrap-up treats it as content."""
+    if not reading.has("handover"):
+        return _wrap_other(state, rt, reading)
+    from .wrap_handover import handover_request
+
+    return handover_request(state, rt, reading)
+
+
+def wrap_open(state: Any) -> bool:
     from ...inform import is_news
 
     s = state
@@ -891,12 +922,12 @@ def _wrap_expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="inform_wrap",
-        is_open=_wrap_open,
+        is_open=wrap_open,
         expectation=_wrap_expectation,
         handlers={
             _K.YES: _wrap_yes,
             _K.NO: _wrap_other,  # „Ne." to „anything else?" ends the call
-            _K.VALUE: _wrap_other,
+            _K.VALUE: _wrap_handover,  # a request for a person
             _K.QUESTION: _wrap_question,
             _K.REFUSAL: _wrap_other,
             _K.FAREWELL: _wrap_other,

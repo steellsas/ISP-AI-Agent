@@ -184,13 +184,19 @@ def test_a_hang_up_after_veikia_before_the_end_is_resolved(diagnosing):
     "asked", ["Tai koks gedimas?", "O koks šiek gėdimas?", "Kodas nevyk internetas.", "Nesupratau"]
 )
 def test_a_question_about_the_fault_gets_a_short_reminder(diagnosing, asked):
-    """Klausimas apie gedimą po žinios — trumpas priminimas, neatsisveikina"""
+    """Klausimas apie gedimą po žinios — trumpas priminimas vieną kartą, toliau atsakoma iš
+    konteksto (ne tas pats tekstas), neatsisveikina"""
     c = diagnosing("active_outage")
     c.say("Gerai")
-    for _ in range(3):
-        reply = c.say(asked)
-        assert c.rule == "inform.remind" and reply.startswith("Primenu — tai tinklo avarija")
-        assert "paskambinkite mums" in reply and reply.endswith("Ar dar kuo galiu padėti?")
+    from agent.understanding import layer_on
+
+    reply = c.say(asked)
+    assert c.rule == "inform.remind" and reply.startswith("Primenu — tai tinklo avarija")
+    assert "paskambinkite mums" in reply and reply.endswith("Ar dar kuo galiu padėti?")
+    for _ in range(2):
+        c.say(asked)
+        # The legacy path (until N4) still says the reminder every time.
+        assert (c.rule != "inform.remind") is layer_on()
     assert not c.state.closing.case_closed
 
 
@@ -217,8 +223,13 @@ def test_name_fragments_do_not_use_up_the_reminder(diagnosing):
     c.say("Rasam anavardas.")
     c.say("Tai koks gedimas?")
     assert c.rule == "inform.remind"
+    from agent.understanding import layer_on
+
+    # The fourth wrap-up turn is the cap's (T29): the offer to register, not a goodbye. The legacy
+    # path (until N4) has no cap.
     c.say("Kodas nevyk internetas.")
-    assert c.rule == "inform.remind" and not c.state.closing.case_closed
+    want = "inform.handover_offer" if layer_on() else "inform.remind"
+    assert c.rule == want and not c.state.closing.case_closed
 
 
 def test_a_disputed_payment_goes_to_the_accounting_with_its_details(diagnosing):

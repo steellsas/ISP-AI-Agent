@@ -7,6 +7,8 @@ engine's last question was „Ar dar kuo galiu padėti?" — a registered questi
 
 Signals:
 - `asks_news` — a question about the news („Tai koks gedimas?", „pakartokite");
+- `handover` — the caller asks for a person („sujunkite su žmogumi"): the turn's VALUE, the engine
+  offers to register it (people are reached only through a ticket); it is no wish for more;
 - `wants_more` — „noriu dar paklausti": a stem that starts a word, so „Nebenoriu kalbėti" and
   „niekada" are not one;
 - `content` — the turn says something: not a goodbye, not a backchannel, not a „no", not a wish
@@ -16,12 +18,10 @@ Signals:
 
 from __future__ import annotations
 
-import re
-
 from ...contract.locale import vocab
 from ..contracts import AnswerKind, Expectation, Reading, SideFact
 
-SIGNALS = ("asks_news", "wants_more", "content", "question")
+SIGNALS = ("asks_news", "handover", "wants_more", "content", "question")
 REFUSALS = ["stop"]
 
 _K = AnswerKind
@@ -35,12 +35,16 @@ def _signals(exp: Expectation, text: str) -> list[str]:
         is_backchannel,
         is_real_question,
         refuses_to_continue,
+        starts_a_word,
     )
+    from .debt import wants_handover
 
     signals = []
     if exp.context.get("news_out") and asks_about_news_text(text):
         signals.append("asks_news")
-    if _starts_a_word(text, vocab("inform_wants_more")):
+    if wants_handover(text):
+        signals.append("handover")
+    elif starts_a_word(text, vocab("inform_wants_more")):
         signals.append("wants_more")
     if is_real_question(text):
         signals.append("question")
@@ -52,13 +56,6 @@ def _signals(exp: Expectation, text: str) -> list[str]:
     ):
         signals.append("content")
     return signals
-
-
-def _starts_a_word(text: str, stems: list[str]) -> bool:
-    """A stem at the start of a word: „noriu" in „Noriu dar", not in „Nebenoriu" (a negation)."""
-    words = re.findall(r"\w+", text.lower())
-    joined = " " + " ".join(words) + " "
-    return any(" " + stem.lower() in joined for stem in stems)
 
 
 def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
@@ -84,6 +81,8 @@ def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None
             utterance=text,
         ), True
 
+    if "handover" in signals:
+        return reading(_K.VALUE, "handover")
     if "asks_news" in signals or "question" in signals:
         return reading(_K.QUESTION)
     if detect_farewell(text):
@@ -99,7 +98,45 @@ def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None
     return reading(_K.UNCLEAR)
 
 
-READERS = {"inform_wrap": read_inform_wrap}
+def read_handover_offer(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
+    """„Su žmogumi sujungti negaliu … Ar registruoti?" after the outage news — a yes (a request
+    for a person included), a no, a question (answered, the offer stands), a goodbye, a wish to
+    stop, or unclear."""
+    from ...perceive.detectors import (
+        detect_farewell,
+        detect_ticket_consent,
+        is_real_question,
+        refuses_to_continue,
+    )
+    from .debt import wants_handover
+
+    def reading(kind: AnswerKind, value: str | None = None) -> tuple[Reading, bool]:
+        return Reading(
+            question_id=exp.question_id,
+            kind=kind,
+            value=value,
+            quote=text.strip(),
+            source="rule",
+            confidence=1.0,
+            signals=["handover"] if wants_handover(text) else [],
+            utterance=text,
+        ), True
+
+    answer = detect_ticket_consent(text)
+    if answer == "yes" or (answer is None and wants_handover(text)):
+        return reading(_K.YES)
+    if answer == "no":
+        return reading(_K.NO)
+    if is_real_question(text):
+        return reading(_K.QUESTION)
+    if detect_farewell(text):
+        return reading(_K.FAREWELL)
+    if refuses_to_continue(text):
+        return reading(_K.REFUSAL, "stop")
+    return reading(_K.UNCLEAR)
+
+
+READERS = {"inform_wrap": read_inform_wrap, "wrap_handover": read_handover_offer}
 
 
 def side_facts(exp: Expectation, text: str) -> list[SideFact]:

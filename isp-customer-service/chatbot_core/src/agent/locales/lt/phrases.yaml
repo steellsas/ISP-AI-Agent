@@ -50,6 +50,13 @@ identification:
   # Neaiškus atsakymas į pasiūlymą — klausiama dar kartą, niekada nelaikoma atsisakymu.
   debt_dispute_clarify_short: "Užregistruoti jūsų klausimą atsakingam asmeniui — taip ar ne?"
   debt_dispute_clarify: "Atsiprašau, noriu įsitikinti — ar užregistruoti jūsų klausimą dėl sąskaitos, kad atsakingas žmogus su jumis susisiektų?"
+  # Po žinios klientas prašo žmogaus: sujungti negalima, žmogus pasiekiamas tik per registraciją.
+  handover_offer: "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+  handover_clarify: "Užregistruoti jūsų kreipimąsi, kad kolega jums paskambintų — taip ar ne?"
+  # Pasiūlymai jau išnaudoti (`news_handover_offers_max`).
+  handover_offered_before: "Su žmogumi sujungti negaliu, o registruoti jau siūliau. Ar dar kuo galiu padėti?"
+  # Pasiekta uždarymo ėjimų riba (`wrap_turns_max`), klientas kažko norėjo.
+  cap_offer: "Daugiau telefonu padėti negaliu. Ar užregistruoti jūsų klausimą, kad atsakingas žmogus su jumis susisiektų?"
   outage_eta: "Numatomas atstatymas iki {eta}."
   anything_else: "Ar dar kuo galiu padėti?"
   thanks: "Ačiū!"
@@ -651,6 +658,9 @@ system:
   stuck_register: "Atsiprašau, telefonu susikalbėti nepavyksta — todėl užregistruosiu jūsų problemą, ir mūsų specialistas su jumis susisieks. Geros dienos!"
   stuck_unidentified_close: "Atsiprašau, nepavyksta jūsų išgirsti ir rasti jūsų sutarties. Paskambinkite dar kartą, kai bus patogu — mielai padėsime. Geros dienos!"
   default_anchor: "Ar tęsiame gedimo sprendimą?"
+  # Every sentence of the speaker's reply promised a call, a time or a registration nothing
+  # backs (`speak.node.withheld`): this is said instead.
+  no_promise: "Kada ir kas su jumis susisieks, pasakyti negaliu — žmogų galiu pasiekti tik užregistravęs jūsų kreipimąsi."
   filler: "Sekundėlę, tikrinu."
 
 # What the caller hears when a system we depend on does not answer (knowledge/tools/*.yaml
