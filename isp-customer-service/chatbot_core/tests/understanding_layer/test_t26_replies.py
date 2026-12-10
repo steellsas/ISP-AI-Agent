@@ -103,6 +103,20 @@ def test_the_free_turn_tells_the_reply_layer(said, signals):
     assert all(r.has(s) for s in signals), r.signals
 
 
+def test_an_own_name_with_a_goodbye_keeps_the_name():
+    """The holder clarification reads a correction from the caller_name reading: a goodbye in the
+    same breath must not lose the name the caller gave as their own."""
+    from agent.understanding.contracts import AnswerKind, Expectation
+    from agent.understanding.rules.free import read_caller_name
+
+    exp = Expectation(question_id="caller_name", expects="value", anchor="", use_llm=False)
+    reading, _ = read_caller_name(exp, "Ne, mano vardas Giedrius, ačiū, viso gero")
+    assert reading.kind == AnswerKind.FAREWELL
+    assert reading.part("name") == "Giedrius" and reading.has("names_self")
+    reading, _ = read_caller_name(exp, "Ačiū, viso gero")
+    assert reading.part("name") is None
+
+
 def test_a_name_given_unasked_is_a_part_of_the_name_reading():
     r = _rules("caller_name", "Čia Aldona, internetas neveikia")
     assert r.part("introduced") == "Aldona"

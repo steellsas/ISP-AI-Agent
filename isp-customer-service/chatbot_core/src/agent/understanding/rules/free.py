@@ -274,10 +274,16 @@ def read_reopen_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | N
 def read_caller_name(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     """„Su kuo kalbu — koks jūsų vardas?" — the name (with whose the contract is, when said), a
     refusal to say it, another address, a question, „not now", a goodbye, or no name at all."""
-    from ...perceive.caller import detect_caller_relation, introduced_name
+    from ...perceive.caller import detect_caller_relation, extract_caller_name, introduced_name
 
     reading, final = _read_caller_name(exp, text)
     parts = list(reading.parts)
+    if reading.part("name") is None and reading.has("names_self"):
+        # „Ne, mano vardas Giedrius, ačiū, viso gero": the goodbye is the kind, the name is still
+        # the caller's own (the holder clarification reads it as a correction).
+        name = extract_caller_name(text)
+        if name:
+            parts.append(Part(key="name", value=name, quote=name))
     if reading.part("relation") is None:
         parts.append(Part(key="relation", value=detect_caller_relation(text), quote=text.strip()))
     introduced = introduced_name(text)
