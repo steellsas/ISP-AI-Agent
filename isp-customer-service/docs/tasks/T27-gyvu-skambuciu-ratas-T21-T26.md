@@ -43,6 +43,14 @@ Kodo, promptų, eval keitimai; taisymai (radiniai tampa užduotimis); „kaip ag
 - 2026-12-10 · Andrius patvirtino skambučių planą (S1–S9 sukonkretinti į 14 skambučių,
   klientai iš `database/isp_database.db`). Šaka – worktree šaka `claude/live-round-t21-t26-089d43`
   (kaip T22–T26), ne `docs/live-round-T21-T26`.
+- 2026-12-10 · Pirmi 8 skambučiai (`…115130…0001` – `…133426…0008`, visi telefono linija), radiniai
+  #111–#120. Andrius renkasi kryptį A ir nustato pokalbio eilę:
+  1. **Pirma – pirminė priežastis:** kas neveikia (internetas, televizija, telefonija ar kita) turi būti
+     aiškiai suprasta prieš identifikaciją; neaiškiai pasakyta – patikslinti, ne spėti iš „neveikia“.
+  2. **Tada identifikacija iki galo:** adresas → vardas (+ savininkas). Vardas yra identifikacijos dalis;
+     rezultatas ir diagnozė – tik pasibaigus identifikacijai.
+  3. **Po identifikacijos agentas reaguoja į kontekstą ir neskuba su veiksmais** (problemos pokytis
+     pokalbio viduryje, prašymas žmogaus – ne pažadas be tiketo).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
