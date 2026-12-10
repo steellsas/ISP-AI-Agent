@@ -129,8 +129,9 @@ klausėjas, uždarytojas, riba `limits.yaml`.
      klausiama dar kartą, nebent savas tipas („Internetas lėtai veikia“). Golden +4 (PS16–PS19).
   4. `_in_registry`: gatvė tikrinama su išgirstu miestu; atmetama tik `not_found` (daugiaprasmė ar kito
      miesto gatvė lieka fazei).
-  - Nepataisyti (smulkūs): `problem_service` šaka netikrina `_READ_AGAIN`; pakartojimas atsiduria
-    „Klausiu, nes…“ apvalkalo viduje.
+  5. Smulkūs (Andrius: „Taip, visus“): `problem_service` šaka, gavusi `_READ_AGAIN`, skaito žodžius
+     kaip problemą; pakartojimas „Supratau — …“ eina pirmas, tada paaiškinimas ir klausimas (ir
+     `keep_wording` klausimo kelyje jo nebepameta).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
