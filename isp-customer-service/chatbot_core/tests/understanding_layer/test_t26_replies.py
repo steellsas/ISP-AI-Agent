@@ -338,6 +338,21 @@ def test_content_turns_get_reactions_then_the_question(diagnosing, mode):
     assert c.rule == "inform.wants_more"
 
 
+def test_the_anything_else_marker_does_not_silence_a_contradiction(diagnosing, mode):
+    """„Ar dar kuo galiu padėti?" is a wrap-up question: the contradiction rule does not yield to it
+    (only safety, identification, inform and ticket questions do). The legacy path registers
+    nothing."""
+    from agent.decide.rules.reply import _CONFLICT_YIELDS_TO
+
+    c = _debt(diagnosing)
+    q = c.state.dialog.active_question
+    if mode == "layer":
+        assert q is not None and q.key == "anything_else"
+        assert q.owner not in _CONFLICT_YIELDS_TO
+    else:
+        assert q is None or q.key != "anything_else"
+
+
 def test_a_yes_means_more_only_to_our_anything_else(make_state, make_runtime, layer):
     """The yes means „more" only while our „Ar dar kuo galiu padėti?" is the question out (a
     registered question, not its words); otherwise it is content the narrator reacts to."""

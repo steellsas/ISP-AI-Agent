@@ -734,15 +734,24 @@ def _question_to_pass(state: Any, rt: Any, user_input: str | None) -> bool:
 
 def asked_anything_else(state: Any, rt: Any) -> None:
     """The engine asks „Ar dar kuo galiu padėti?" (or tells the narrator to): a yes to it is a wish
-    for more, not a backchannel."""
+    for more, not a backchannel.
+
+    Its owner is `wrap`, not `inform`: a question of the wrap-up does not make the contradiction
+    rule yield (`_CONFLICT_YIELDS_TO`). The legacy path reads the words of the last question, so
+    nothing is registered there."""
+    if not layer_on():
+        return
     from ..question import register
 
-    register(state, rt, "inform", "anything_else")
+    register(state, rt, _WRAP_OWNER, "anything_else")
+
+
+_WRAP_OWNER = "wrap"
 
 
 def _anything_else_out(state: Any) -> bool:
     q = state.dialog.active_question
-    return q is not None and q.owner == "inform" and q.key == "anything_else"
+    return q is not None and q.owner == _WRAP_OWNER and q.key == "anything_else"
 
 
 def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
