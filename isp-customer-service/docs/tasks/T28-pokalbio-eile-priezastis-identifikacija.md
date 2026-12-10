@@ -1,6 +1,6 @@
 # T28 – Pokalbio eilė: aiški priežastis, tada identifikacija su vardu
 
-**Būsena:** planuojama · **Šaka:** `feat/call-order-intake-identify` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** vykdoma · **Šaka:** `claude/call-order-intake-identify-46be30` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Skambutis eina eile: **pirminė priežastis** (internetas / TV / kita) aiški ir pakartota klientui →
@@ -72,6 +72,19 @@ klausėjas, uždarytojas, riba `limits.yaml`.
 ## Sprendimai eigoje
 - 2026-12-10 · Andrius (planuojant): telefonija – „tik numatykit, jei ateityje įtrauktume tokią
   paslaugą“ (6 punktas).
+- 2026-12-10 · Andrius patvirtino patarėjo planą po T27 – apimties pataisos:
+  - **6 punktas sumažintas:** pasirinkimo klausimo variantai ir trigeriai – YAML (`intents.yaml`,
+    `vocabulary.yaml`, `phrases.yaml`), kad nauja paslauga būtų pridedama failais; naujos paslaugų
+    katalogo struktūros nekurti (telefonijos paslaugos nėra).
+  - **Pridėtas #120:** numerio su tarpais normalizavimas („+ 37060020110“ → `+37060020110`)
+    `find_customer` paieškoje ir ten, kur numeris patenka į tiketą; testas.
+- 2026-12-10 · Andrius patvirtino įgyvendinimo planą ir keturis sprendimus:
+  - **S1:** pasirinkimo klausimo riba (`problem_service_asks_max`) išnaudota → `internet_down`,
+    „Patikrinsiu jūsų liniją“, identifikacija (linijos patikra apima ir TV).
+  - **S2:** gedimo veiksmažodis be paslaugos objekto („dėžutė neveikia“) → modelio etiketė
+    nepriimama, klausiama „Kas neveikia — internetas ar televizija?“ (ne T25 spėjimas).
+  - **S3:** „abu“ → pirminė `internet_down`, TV – antrinė problema.
+  - **S4:** `reply.py` rezultato paleidimo sekcija keičiama (ne wrap / uždarymas); T29 sesijai pranešta.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
