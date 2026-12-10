@@ -120,6 +120,17 @@ klausėjas, uždarytojas, riba `limits.yaml`.
     neveikia“) → `PURPOSES` su `None`; du laukiami pakartojimai priekyje (`test_phase_owned`,
     `test_phase_code_house_loop`); registras – `problem_service`.
   - **Golden:** +17 (PS01–PS15 `problem_service`, PG11–PG12 `problem`), JSON validus.
+- **`/code-review high` (Andrius pritarė taisyti 4 svarbius, atskiri commit'ai):**
+  1. Kol rezultatas laukia (`result_pending`), skolos skaičiai neina į LLM kortelę (`_debt_facts`) –
+     modelis negali jų pasakyti anksčiau už savininko klausimą.
+  2. `holder_clarify_defer_max` taikomas tik prieš rezultatą; po rezultato ginčas („Bet aš sumokėjau“)
+     laukia kaip anksčiau, be ribos.
+  3. `problem_service`: „tik X“ – X; paslauga su „ne“ / „veikia“ (`service_choice_negations`) – neaišku,
+     klausiama dar kartą, nebent savas tipas („Internetas lėtai veikia“). Golden +4 (PS16–PS19).
+  4. `_in_registry`: gatvė tikrinama su išgirstu miestu; atmetama tik `not_found` (daugiaprasmė ar kito
+     miesto gatvė lieka fazei).
+  - Nepataisyti (smulkūs): `problem_service` šaka netikrina `_READ_AGAIN`; pakartojimas atsiduria
+    „Klausiu, nes…“ apvalkalo viduje.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
