@@ -234,6 +234,24 @@ def test_an_answer_after_the_address_question_does_not_register(diagnosing, mode
         assert c.state.ticket.request_type == "billing_request"
 
 
+def test_a_yes_after_another_turn_at_the_cap_is_asked_again_not_dropped(diagnosing, layer):
+    """Two unclear answers used the cap; another rule then took a turn. The caller's yes after it
+    is not read (it may answer that rule), but it does not leave the offer unanswered either: the
+    offer is asked again and the next yes registers."""
+    c = _debt(diagnosing)
+    c.say("Nesutinku su ta skola")
+    c.say("Hmm, nežinau, kaip čia")
+    c.say("Nu, kažkaip keista")
+    assert c.state.closing.debt_offer_unclear == 2
+    c.say("O dėl kokio adreso jūs kalbate?")
+    assert c.rule == "identification.address_info"
+    c.say("Taip, registruokite")
+    assert c.state.closing.debt_offer == "asked" and c.rule == "inform.debt_offer"
+    assert c.state.closing.debt_offer_unclear == 2
+    c.say("Taip")
+    assert c.state.ticket.request_type == "billing_request"
+
+
 def test_a_sum_check_answered_after_another_turn_is_dropped(diagnosing, layer):
     c = _debt(diagnosing)
     c.say("Kaip tai skola, aš sumokėjau")

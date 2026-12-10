@@ -18,7 +18,7 @@ Open states, each with its asker, its closer and its cap:
   correction);
 - `debt_offer == "asked"` — asked by `_offer`; closed by a yes, a no or `debt_offer_clarify_max`
   unclear answers („unanswered"); an answer after a turn another rule took is not read — the offer
-  is asked again (counted toward the same cap).
+  is asked again (not counted toward the cap: the caller was not unclear).
 """
 
 from __future__ import annotations
@@ -131,7 +131,7 @@ def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
             # Another rule took the turn after the offer (a goodbye, a greeting): a late answer
             # may answer that question — the offer is asked again.
             rt.tracer.emit("decision", intent="debt_offer", action="stale")
-            return _clarify(state, rt, again=True)
+            return _reask(state, rt)
         return _dispatch(state, rt, "debt_offer", user_input)
     if dispute_may_open(state):
         return _dispatch(state, rt, "debt_news", user_input)
@@ -313,7 +313,19 @@ def _offer_unclear(state: Any, rt: Any, reading: Reading) -> str:
     return _clarify(state, rt)
 
 
-def _clarify(state: Any, rt: Any, again: bool = False) -> str:
+def _reask(state: Any, rt: Any) -> str:
+    """The offer asked again after a turn another rule took. The caller gave no unclear answer, so
+    it does not count toward `debt_offer_clarify_max` and never leaves the offer unanswered: a yes
+    the caller says now is taken on the next turn."""
+    from ..question import register
+
+    register(state, rt, "inform", "debt_offer")
+    state.closing.debt_offer_asked_turn = _caller_turn(state)
+    rt.tracer.emit("decision", intent="debt_offer", action="reask")
+    return "clarify"
+
+
+def _clarify(state: Any, rt: Any) -> str:
     """An unclear answer is never a no: the offer is asked again, up to the cap; then it is left
     unanswered — nothing registered, the call goes on to its wrap-up (Andrius, T26)."""
     from ...contract import limits
@@ -328,8 +340,7 @@ def _clarify(state: Any, rt: Any, again: bool = False) -> str:
     c.debt_offer_unclear += 1
     register(state, rt, "inform", "debt_offer")
     c.debt_offer_asked_turn = _caller_turn(state)
-    action = "reask" if again else "clarify"
-    rt.tracer.emit("decision", intent="debt_offer", action=action, n=c.debt_offer_unclear)
+    rt.tracer.emit("decision", intent="debt_offer", action="clarify", n=c.debt_offer_unclear)
     return "clarify"
 
 
