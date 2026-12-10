@@ -570,3 +570,45 @@ def test_a_turn_is_kept_once_even_when_its_address_is_read_again(make_state, mak
     remember_utterance(state, "Ne, skambinu dėl Dainų 5")
     prefill_slots_from_text(state, rt, "Ne, skambinu dėl Dainų 5")
     assert state.intake.heard_utterances == ["Ne, skambinu dėl Dainų 5"]
+
+
+@pytest.mark.parametrize(
+    ("said", "wants_more"),
+    [
+        ("Nebenoriu kalbėti", False),
+        ("Nenoriu daugiau nieko", False),
+        ("Noriu dar paklausti", True),
+        ("Ne, bet noriu dar paklausti", True),
+    ],
+    ids=str,
+)
+def test_a_negated_want_is_not_a_wish_for_more(said, wants_more):
+    from agent.understanding.contracts import Expectation
+    from agent.understanding.rules.inform import read_inform_wrap
+
+    exp = Expectation(
+        question_id="inform_wrap",
+        expects="open",
+        anchor="",
+        use_llm=False,
+        context={"news_out": True},
+    )
+    reading, _ = read_inform_wrap(exp, said)
+    assert reading.has("wants_more") is wants_more
+
+
+def test_no_wish_to_talk_closes_the_wrap_up(diagnosing, layer):
+    """„Nebenoriu kalbėti" after the news is a wish to stop: the wrap-up closes, the narrator is
+    not asked to answer more (the legacy reading keeps its stem match until N4)."""
+    c = _outage(diagnosing)
+    c.say("Nebenoriu kalbėti")
+    assert c.rule == "inform.wrap_close"
+    assert c.session.is_complete
+
+
+def test_a_no_with_a_wish_for_more_goes_on_and_the_turn_after(diagnosing, layer):
+    c = _outage(diagnosing)
+    c.say("Ne, bet noriu dar paklausti")
+    assert c.rule == "inform.wants_more" and not c.session.is_complete
+    c.say("Ne, ačiū")
+    assert c.session.is_complete

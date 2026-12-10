@@ -7,12 +7,16 @@ engine's last question was „Ar dar kuo galiu padėti?" — a registered questi
 
 Signals:
 - `asks_news` — a question about the news („Tai koks gedimas?", „pakartokite");
-- `wants_more` — „noriu dar paklausti";
-- `content` — the turn says something: not a goodbye, not a backchannel, not a „no";
+- `wants_more` — „noriu dar paklausti": a stem that starts a word, so „Nebenoriu kalbėti" and
+  „niekada" are not one;
+- `content` — the turn says something: not a goodbye, not a backchannel, not a „no", not a wish
+  to stop;
 - `question` — a question by its form.
 """
 
 from __future__ import annotations
+
+import re
 
 from ...contract.locale import vocab
 from ..contracts import AnswerKind, Expectation, Reading, SideFact
@@ -30,13 +34,13 @@ def _signals(exp: Expectation, text: str) -> list[str]:
         detect_ticket_consent,
         is_backchannel,
         is_real_question,
+        refuses_to_continue,
     )
 
-    low = text.lower()
     signals = []
     if exp.context.get("news_out") and asks_about_news_text(text):
         signals.append("asks_news")
-    if any(m in low for m in vocab("inform_wants_more")):
+    if _starts_a_word(text, vocab("inform_wants_more")):
         signals.append("wants_more")
     if is_real_question(text):
         signals.append("question")
@@ -44,9 +48,17 @@ def _signals(exp: Expectation, text: str) -> list[str]:
         not detect_farewell(text)
         and not is_backchannel(text)
         and detect_ticket_consent(text) != "no"
+        and not refuses_to_continue(text)
     ):
         signals.append("content")
     return signals
+
+
+def _starts_a_word(text: str, stems: list[str]) -> bool:
+    """A stem at the start of a word: „noriu" in „Noriu dar", not in „Nebenoriu" (a negation)."""
+    words = re.findall(r"\w+", text.lower())
+    joined = " " + " ".join(words) + " "
+    return any(" " + stem.lower() in joined for stem in stems)
 
 
 def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
