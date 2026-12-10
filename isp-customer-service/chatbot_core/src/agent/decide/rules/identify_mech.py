@@ -570,6 +570,11 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
     state.identify.missing = {}
     if no_house:
         words = phrase("identification.phase.house_none", ask=words, **no_house)
+    from .problem_gate import say_back
+
+    lead = say_back(state)
+    if lead:
+        words = f"{lead} {words}"
     if answer["kind"] == "refusal":
         words = phrase("identification.phase.why_address", ask=words)
     elif answer["kind"] == "question" and answer.get("keep_wording"):

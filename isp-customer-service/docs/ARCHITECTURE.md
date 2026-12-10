@@ -201,8 +201,19 @@ speak prompt block, and the hang-up note.
 old ladder and its `PHASE_OWNED` flag are gone). It is policy row 3.5, ahead of the head guards.
 The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
 
-- **Takes over** on the first caller turn with a known problem or any address part (city, street,
-  house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
+- **Takes over** on the first caller turn with a known problem (T28: an address part alone no
+  longer starts it — it waits in the profile and becomes a note on entry), while no customer is
+  committed, the case is open and no ticket dialogue runs. Its first step is led by the problem
+  said back (D-26, `problem_gate.say_back`: „Supratau — neveikia internetas.", „abu" names both,
+  a line check says so).
+- **Goal (D-23 refined, T28):** the address, then the caller's name and — when the name is not the
+  holder's — whose the contract is. The address commit hands the name to the reply layer; the
+  result (`result_to_procedure`, `inform.*`) waits while `name_confirm_open` or
+  `holder_clarify_open` (`identification.result_waits`). The holder question waits only for a
+  caller's question, at most `holder_clarify_defer_max` turns. Nothing about the check is said
+  before the name: the result opens with „Patikrinau…". A model-only locality or street the
+  registry does not find, heard before the phase asked anything, is dropped (`note_dropped`), so
+  the phone's offer keeps its place; a model's name part needs a name marker in the sentence.
 - **Ends** with the commit (a yes to the whole address, or to the phone-address offer, and a
   successful registry resolve), with a give-up, or when the case is closed otherwise.
 
@@ -316,7 +327,15 @@ name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check
 
 **Who leads the turns around the phase.** Before it takes over (no problem and no address part
 yet) the problem gate leads (`identification.free_reply` → `ask_problem` / `problem_gate`, intake,
-D-26): it asks only for the problem; a name said meanwhile goes to the notes. A greeting is answered
+D-26): it asks only for the problem; a name said meanwhile goes to the notes. A fault said
+without its service („dėžutė neveikia", vocabulary `problem_fault_verbs`; bare „neveikia" is no
+internet trigger) asks the choice `problem_service` „Kas neveikia — internetas ar televizija?"
+(options: the `service` of the catalogue's solve types, words `problem.service.*`; the type taken:
+`service_default`). The model's service guess for such words is set aside. A service named is
+taken; „abu" takes the first and files the others as secondary; anything else (a yes, „nežinau",
+an address — noted —, a name) asks once more, then after `problem_service_asks_max` the line is
+checked (`internet_down`, „Gerai — žiūrėsime visą jūsų liniją."). The choice is answered only on
+the turn right after it; a goodbye or a refusal goes to the end-confirm. A greeting is answered
 once; one said again counts toward `problem_gate_max_turns`, so the gate ends with its own goodbye
 (`no_problem_goodbye`). The stuck backstop (row 18) stays silent while the gate leads: no address
 was asked, so it neither offers the account code nor says a contract was not found. The turn in which

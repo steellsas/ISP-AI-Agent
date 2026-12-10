@@ -2794,6 +2794,216 @@
         "kind": "no"
       },
       "tag": "T26"
+    },
+    {
+      "id": "PS01",
+      "question_id": "problem_service",
+      "utterance": "Internetas",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS02",
+      "question_id": "problem_service",
+      "utterance": "Televizija",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "tv"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS03",
+      "question_id": "problem_service",
+      "utterance": "Televizorius nerodo",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "tv"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS04",
+      "question_id": "problem_service",
+      "utterance": "Abu",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS05",
+      "question_id": "problem_service",
+      "utterance": "Ir internetas, ir televizija",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_down"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS06",
+      "question_id": "problem_service",
+      "utterance": "Ne internetas, o televizija",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS07",
+      "question_id": "problem_service",
+      "utterance": "Dėl sąskaitos skambinu",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "billing"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS08",
+      "question_id": "problem_service",
+      "utterance": "Nežinau",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS09",
+      "question_id": "problem_service",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS10",
+      "question_id": "problem_service",
+      "utterance": "Aušros gatvė 8",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS11",
+      "question_id": "problem_service",
+      "utterance": "Čia Jonas",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "other_answer"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS12",
+      "question_id": "problem_service",
+      "utterance": "O kodėl klausiate?",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS13",
+      "question_id": "problem_service",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS14",
+      "question_id": "problem_service",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS15",
+      "question_id": "problem_service",
+      "utterance": "Ne",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PG11",
+      "question_id": "problem",
+      "utterance": "Neveikia tas jūsų daiktas.",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PG12",
+      "question_id": "problem",
+      "utterance": "Dėžutė neveikia kažkokia",
+      "context": {
+        "anchor": "Kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
     }
   ]
 }

@@ -308,7 +308,8 @@ def test_code_go_then_a_name_is_noted(call):
 
 def test_code_with_letters_at_the_start_offers_its_address(call):
     c = call("unknown")
-    assert c.say(f"Neveikia internetas, mano kodas {CODE_103}") == OFFER_103
+    said_back = phrase("problem.internet_down.said_back")
+    assert c.say(f"Neveikia internetas, mano kodas {CODE_103}") == f"{said_back} {OFFER_103}"
 
 
 def test_code_digits_leave_no_other_reading(call):

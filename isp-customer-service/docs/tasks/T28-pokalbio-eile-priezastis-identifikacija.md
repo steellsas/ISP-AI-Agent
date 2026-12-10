@@ -85,6 +85,41 @@ klausėjas, uždarytojas, riba `limits.yaml`.
     nepriimama, klausiama „Kas neveikia — internetas ar televizija?“ (ne T25 spėjimas).
   - **S3:** „abu“ → pirminė `internet_down`, TV – antrinė problema.
   - **S4:** `reply.py` rezultato paleidimo sekcija keičiama (ne wrap / uždarymas); T29 sesijai pranešta.
+- Įgyvendinant (sesija):
+  - **Katalogas be naujos struktūros:** `intents.yaml` gavo du laukus solve tipams –
+    `said_back_key` (D-26 frazė) ir `service_default` (tipas, kai įvardyta tik paslauga);
+    pasirinkimo variantai – solve tipų `service`, žodžiai `phrases.yaml` `problem.service.*`.
+    Telefonija ateityje = intents įrašas + trigeriai + frazės.
+  - **Žodynas:** iš `problem_triggers_internet_down` išimtas `"neveikia"`, pridėtas `"inter net"`
+    (ASR „inter netas“ – anksčiau jį gaudė plikas „neveikia“); nauji `problem_fault_verbs`,
+    `service_choice_both`.
+  - **`problem_service` – tik taisyklės** (`use_llm=False`): ir perceive etiketė neskaitoma, nes ji
+    yra būtent tas spėjimas, kurį S2 atmeta. ASR iškraipytas „internetas“ → perklausimas → S1.
+  - „Ne internetas, o televizija“ (dvi paslaugos ir „ne“) → UNCLEAR, perklausiama (ne spėjama).
+  - Riba skaičiuoja kiekvieną klausimą (ir po klausimo / atsisveikinimo); į `problem_gate_max_turns`
+    paslaugos atsakymai neįeina.
+  - **S1 frazė:** „Gerai — žiūrėsime visą jūsų liniją.“ (kad nesikartotų „patikrinsiu… patikrinčiau“).
+  - **Pakartojimas (D-26):** `problem_gate.say_back` dedamas prieš pirmo identify žingsnio žodžius
+    (`identify_mech._ask`), vieną kartą; patvirtintas T25 spėjimas jo nebekartoja; „corrected“
+    (`intake._apply_problem`) – pakartojama iš naujo.
+  - **#114:** savininko klausimas prieš rezultatą laukia tik kliento klausimo, ne daugiau
+    `holder_clarify_defer_max: 1`; po žinios (rezultatas jau pasakytas) laukia ir prieštaravimo, kaip
+    anksčiau, bet dabar irgi su riba (anksčiau – be ribos). Rezultatas nepaleidžiamas, kol atviri
+    `name_confirm_open` / `holder_clarify_open` (`identification.result_waits`).
+  - **„Tuoj patikrinsiu ryšį“** išimta visur (frazė `checking_note` ištrinta); `address_offer` –
+    „Ar skambinate dėl {address}?“. T25 griežtas xfail `test_a_request_is_not_promised_a_line_check`
+    dabar praeina – žymė nuimta.
+  - **#113:** modelio `name` dalis priimama tik su vardo žymeniu (`check_part`, `has_name_marker`:
+    `caller_intro_markers` + `caller_own_name_markers`, žymuo – žodžio pradžia); plikas „aš X“ nepridėtas.
+  - **#115:** fazės įėjimo ėjime modelio vietovė / gatvė tikrinama registre (`_in_registry`); nerasta –
+    `note_dropped`, užrašu netampa. Taisyklių dalys nekeičiamos.
+  - **#120:** `utils.normalize_phone` (shared) – CRM `lookup_customer_by_phone` ir `new_call`.
+  - **Pakeisti esami testai:** T25 spėjimo testų pradžia „Kažkas namuose nebeveikia gerai“ →
+    „Kažkas namuose ne taip“ (S2 dabar klausia paslaugos; spėjimo kelias tikrinamas sakiniu be
+    gedimo veiksmažodžio); `test_classification` griežti xfail („neveikia elektra“, „telefonas
+    neveikia“) → `PURPOSES` su `None`; du laukiami pakartojimai priekyje (`test_phase_owned`,
+    `test_phase_code_house_loop`); registras – `problem_service`.
+  - **Golden:** +17 (PS01–PS15 `problem_service`, PG11–PG12 `problem`), JSON validus.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

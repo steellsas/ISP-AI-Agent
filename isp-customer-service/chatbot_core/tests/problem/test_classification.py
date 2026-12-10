@@ -45,14 +45,13 @@ PURPOSES = [
     pytest.param("kada atvyks meistras", "ticket_status", id="kada atvyks meistras"),
     pytest.param("laba diena", None, id="pasisveikinimas — ne problema"),
     pytest.param("alio, ar girdit", None, id="alio — ne problema"),
+    # A fault without its service is no type: the gate asks which service (T28, #111).
+    pytest.param("neveikia elektra", None, id="elektra — ne mūsų"),
+    pytest.param("telefonas neveikia", None, id="telefonas — ne mūsų"),
+    pytest.param("neveikia tas jūsų daiktas", None, id="daiktas — be paslaugos"),
+    pytest.param("dėžutė neveikia kažkokia", None, id="dėžutė — be paslaugos"),
+    pytest.param("nebeveikia", None, id="plikas nebeveikia"),
     # --- known gaps: a WRONG class (a miss is the model's job, below) ---
-    gap("neveikia elektra", None, "elektra — ne mūsų", "bendras „neveikia“ paverčia internet_down"),
-    gap(
-        "telefonas neveikia",
-        None,
-        "telefonas — ne mūsų",
-        "bendras „neveikia“ paverčia internet_down",
-    ),
     gap(
         "vaizdas stringa per televizorių",
         "tv",
@@ -235,7 +234,7 @@ class TestGateL2:
             nlu, "classify_problem_llm", lambda t, model=None: ("internet_down", 0.6)
         )
         agent = _agent()
-        reply = self._gate(agent, "Kažkas namuose nebeveikia gerai")
+        reply = self._gate(agent, "Kažkas namuose ne taip")
         assert agent.state.intake.problem_type is None
         assert agent.state.intake.problem_guess == "internet_down"
         assert reply and "Ar gerai suprantu" in reply

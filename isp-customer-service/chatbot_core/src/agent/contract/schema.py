@@ -56,6 +56,10 @@ class Intent(_Model):
     confirm_question_key: str | None = None
     boundary_reply_key: str | None = None
     triggers_vocab: str | None = None  # a vocabulary list name
+    # The problem said back when it is taken (D-26, „Supratau — …").
+    said_back_key: str | None = None
+    # The type taken when the caller names only the service („Kas neveikia — …?", T28).
+    service_default: bool = False
 
 
 class IntentsCatalog(_Model):
@@ -763,6 +767,7 @@ def phrase_refs(k: Knowledge) -> list[tuple[str, str]]:
         for name, intent in k.intents.intents.items():
             add(f"intents.yaml: intents.{name}.confirm_question_key", intent.confirm_question_key)
             add(f"intents.yaml: intents.{name}.boundary_reply_key", intent.boundary_reply_key)
+            add(f"intents.yaml: intents.{name}.said_back_key", intent.said_back_key)
     if k.faq:
         for i, entry in enumerate(k.faq.faq):
             add(f"faq.yaml: faq.{i}.answer_key", entry.answer_key)
