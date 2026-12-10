@@ -2982,6 +2982,56 @@
       "tag": "T28"
     },
     {
+      "id": "PS16",
+      "question_id": "problem_service",
+      "utterance": "Internetas tai veikia",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS17",
+      "question_id": "problem_service",
+      "utterance": "Ne internetas",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS18",
+      "question_id": "problem_service",
+      "utterance": "Ne abu, tik televizija",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "tv"
+      },
+      "tag": "T28"
+    },
+    {
+      "id": "PS19",
+      "question_id": "problem_service",
+      "utterance": "Internetas lėtai veikia",
+      "context": {
+        "anchor": "Kas neveikia — internetas ar televizija?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "internet_slow"
+      },
+      "tag": "T28"
+    },
+    {
       "id": "PG11",
       "question_id": "problem",
       "utterance": "Neveikia tas jūsų daiktas.",

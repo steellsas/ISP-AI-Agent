@@ -24,6 +24,7 @@ such words is not taken, the service is asked (T28); `both` — every service na
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ...contract import limits
@@ -114,12 +115,18 @@ def read_problem_service(exp: Expectation, text: str) -> tuple[Reading, bool]:
     from .free import looks_like_address
 
     named = services_named(text)
-    low = f" {text.lower()} ".replace(",", " ").replace(".", " ")
     signals = _asked(text)
-    if len(named) > 1 and " ne " in low:
-        # „Ne internetas, o televizija", „internetas veikia, televizija ne": which one is not
-        # read from the order of the words — asked again.
-        return _reading(exp, text, _K.UNCLEAR, signals=signals), True
+    only = _only_service(text)
+    if only:
+        # „Tik televizija", „Ne abu, tik televizija": the one service after „tik".
+        return _reading(exp, text, _K.VALUE, service_problem(only), signals=signals), True
+    if named and _says_works_or_not(text):
+        # „Internetas tai veikia", „Ne internetas", „Televizija, internetas veikia": which one
+        # fails is not read from the order of the words — asked again. A type of its own
+        # („Internetas lėtai veikia") is still taken.
+        label = classify_problem(text)
+        if len(named) > 1 or not label or label == service_problem(named[0]):
+            return _reading(exp, text, _K.UNCLEAR, signals=signals), True
     both = len(named) > 1 or any(m in f" {text.lower()} " for m in vocab("service_choice_both"))
     if both:
         first = services()[0] if services() else None
@@ -140,6 +147,29 @@ def read_problem_service(exp: Expectation, text: str) -> tuple[Reading, bool]:
     if introduced_name(text):
         return _reading(exp, text, _K.OTHER_ANSWER, signals=[*signals, "name"]), True
     return _reading(exp, text, _K.UNCLEAR, signals=signals), True
+
+
+def _words_in(text: str, words: tuple[str, ...]) -> bool:
+    low = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", low) for w in words if w)
+
+
+def _says_works_or_not(text: str) -> bool:
+    return _words_in(text, vocab("service_choice_negations"))
+
+
+def _only_service(text: str) -> str | None:
+    """The one service named after „tik" („Ne abu, tik televizija"), else None."""
+    from ...intents import services_named
+
+    low = text.lower()
+    for word in vocab("service_choice_only"):
+        m = re.search(rf"(?<!\w){re.escape(word)}(?!\w)", low)
+        if m:
+            after = services_named(low[m.end() :])
+            if len(after) == 1 and not _says_works_or_not(low[m.end() :]):
+                return after[0]
+    return None
 
 
 def read_problem_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
