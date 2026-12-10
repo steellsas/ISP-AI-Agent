@@ -37,6 +37,9 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 
 ## Sprendimai eigoje
 - 2026-12-10 · Andrius: „Visus 1–7“ – taisyti visus peržiūros radinius (žr. Rezultatas).
+- 2026-12-10 · Andrius po taisymų: **A** – „Nebenoriu kalbėti“ po žinios uždaro skambutį – palikti;
+  **B** – „taip“ klausimo viduje skaitomas kaip sutikimas / YES – dabar netaisyti, atidėta po gyvų
+  (balso) skambučių rato („dabar netaisome, įsirašome į galimus keitimus po balso testų“).
 - 2026-12-09 · Andrius patvirtino planą ir tris sprendimus:
   - **A:** skolos pasiūlymo neaiškių atsakymų riba `debt_offer_clarify_max: 2` (`limits.yaml`);
     3-ias neaiškus atsakymas – pasiūlymas paleidžiamas kaip „neatsakytas“ (`debt_offer="unanswered"`),
@@ -123,11 +126,16 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 7. `643688d` – layer `inform_wrap`: „noriu“ tik žodžio pradžioje („Nebenoriu kalbėti“ nebe
    „noriu daugiau“); noras baigti nėra turinys – wrap-up uždaromas. Legacy – iki N4.
 
-Pastebėta, nekeista: „O kodėl taip yra?“ skolos pasiūlymui skaitoma kaip „taip“
-(`detect_ticket_consent` – ir legacy); „O niekada nebuvo taip“ po žinios – YES (`detect_yes_no`).
+Pastebėta, nekeista (B, atidėta – žr. Liko): „O kodėl taip yra?“ skolos pasiūlymui skaitoma kaip
+„taip“ (`detect_ticket_consent` – ir legacy); „O niekada nebuvo taip“ po žinios – YES (`detect_yes_no`).
 
 ### Liko
 - **Eval neleistas – rezultatas neįrodytas.** Andriui, pagrindiniame checkout'e (švarus), po push:
   1. `git fetch && git switch --detach origin/develop` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_base.json`
   2. `git switch --detach origin/claude/understanding-reply-requests-8dc6a7` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_branch.json` ir `uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t26_reading.json`
   3. p95 (`user_turn` → `agent_reply`) A/B iš abiejų paleidimų trace; LLM kvietimų skaičius ≤ bazės.
+- **B – galimas keitimas po balso testų:** „taip“ klausimo ar neiginio viduje skaitomas kaip
+  sutikimas. Pavyzdžiai: „O kodėl taip yra?“ į „Ar užregistruoti?“ → `start` (registruojama);
+  „O niekada nebuvo taip“ po žinios → YES (`inform.wants_more`, jei žymuo atviras). Pasiūlymas:
+  layer skaitytuvuose (`debt.read_debt_offer`, `inform.read_inform_wrap`) klausimą
+  (`asks_a_question` / `is_real_question`) ir neiginį tikrinti prieš taip/ne; legacy – iki N4.
