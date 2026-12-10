@@ -51,6 +51,9 @@ Kodo, promptų, eval keitimai; taisymai (radiniai tampa užduotimis); „kaip ag
      rezultatas ir diagnozė – tik pasibaigus identifikacijai.
   3. **Po identifikacijos agentas reaguoja į kontekstą ir neskuba su veiksmais** (problemos pokytis
      pokalbio viduryje, prašymas žmogaus – ne pažadas be tiketo).
+- 2026-12-10 · Andrius patvirtino patarėjo planą: likę skambučiai S6a, S6b, S5a, S7, S8 – ant dabartinio
+  `develop`; **S2a, S1b, S3b atidedami** gyvam pakartojimui po T28/T29 (juos keičia T28 eilė). T28 ir
+  T29 sesijas paleidžia patarėjas, ne ši sesija.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
