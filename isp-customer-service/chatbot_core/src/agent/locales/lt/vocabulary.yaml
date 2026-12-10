@@ -1527,6 +1527,9 @@ contact_claim: ["paskambins", "perskambins", "susisieks", "paskambinsim", "persk
 # minutes" is a step's wording, not a promise.
 time_claim_subject: ["atsistat", "atstat", "sutvark", "pataisys", "įsijung", "isijung", "veiks", "pašalin", "pasalin", "paskambin", "susisiek", "skambins"]
 time_claim: ["per valand", "valandų", "valandos", "per dien", "dienų", "artimiausiu metu", "šiandien", "rytoj", "poryt", "savaitės", "iki vakaro"]
+# A restore time told by the clock („iki 18:00") is a same-day time: „šiandien" or „iki
+# aštuonioliktos valandos" says it again, not a new promise.
+time_claim_same_day: ["šiandien", "valandos"]
 # "ne aš sudariau sutartį" — explicitly not the contract holder.
 caller_not_holder: ["ne sutart", "nesu sudar", "ne aš sudar", "ne as sudar"]
 # A plain yes to "ar jūs sutartį sudaręs asmuo?".

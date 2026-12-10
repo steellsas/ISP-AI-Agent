@@ -312,8 +312,11 @@ def withheld(state: Any, rt: Any, sentence: str) -> str | None:
 
 def _instead_of_withheld(guard) -> str | None:
     """Everything the speaker said was withheld: the caller hears the engine's plain sentence
-    instead of silence or a second generation that may promise again."""
+    instead of silence or a second generation that may promise again. Only a withheld callback
+    or time has this answer; a withheld registration or finding takes the empty-reply path."""
     if guard.text.strip() or not guard.dropped:
+        return None
+    if not set(guard.dropped_why) & {"unbacked_contact", "unbacked_time"}:
         return None
     from ..contract.locale import phrase
 

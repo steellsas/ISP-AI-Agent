@@ -170,8 +170,9 @@ def unbacked_promise(state: Any, sentence: str) -> bool:
 def unbacked_contact(state: Any, sentence: str) -> bool:
     """A promise that someone will call or get in touch, with nothing registered behind it —
     the sentence is not spoken. People are reached only through a ticket: the promise stands
-    when a registration is running or done, the Case has summed up for one, the call was
-    noted on an open ticket, or the caller's callback was taken down."""
+    when a registration is running or done, the Case has summed up for one, this call was
+    noted on an open ticket, or the caller's callback was taken down. An open ticket for another
+    matter backs nothing said about this one."""
     low = (sentence or "").lower()
     if not any(m in low for m in vocab("contact_claim")):
         return False
@@ -186,7 +187,6 @@ def _contact_backed(state: Any) -> bool:
         s.ticket.ticket_id
         or s.ticket.stage
         or s.closing.appended_ticket_id
-        or s.identity.open_tickets
         or s.closing.unidentified_reason == "callback_requested"
         or case_owes_ticket(s)
     )
@@ -196,19 +196,28 @@ def unbacked_time(state: Any, rt: Any, sentence: str) -> bool:
     """A time something will be fixed or done („atsistatys per valandą", „paskambins rytoj")
     that the engine's facts do not hold — the sentence is not spoken. A time alone is no claim
     („palaukite 2 minutes" is a step); a time with a restore or contact word is, and it stands
-    only when the same time is in the news told or the business facts the speaker was given."""
+    only when the same time is in the news told or the business facts the speaker was given.
+    A clock time is the claim itself: the words around it („šiandien iki 18:00") only say it."""
     low = (sentence or "").lower()
     if not any(m in low for m in vocab("time_claim_subject")):
         return False
-    said = _time_marks(low)
-    if not said:
+    said_clock, said_words = _clock_times(low), _time_words(low)
+    if not (said_clock or said_words):
         return False
-    return not said <= _time_marks(_time_facts(state, rt).lower())
+    facts = _time_facts(state, rt).lower()
+    fact_clock = _clock_times(facts)
+    if said_clock:
+        return not said_clock <= fact_clock
+    same_day = set(vocab("time_claim_same_day")) if fact_clock else set()
+    return not said_words <= _time_words(facts) | same_day
 
 
-def _time_marks(low: str) -> set[str]:
-    marks = {m for m in vocab("time_claim") if m in low}
-    return marks | set(re.findall(r"\d{1,2}[:.]\d{2}", low))
+def _clock_times(low: str) -> set[str]:
+    return {t.replace(".", ":") for t in re.findall(r"\b\d{1,2}[:.]\d{2}\b", low)}
+
+
+def _time_words(low: str) -> set[str]:
+    return {m for m in vocab("time_claim") if m in low}
 
 
 def _time_facts(state: Any, rt: Any) -> str:
