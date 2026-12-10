@@ -19,9 +19,8 @@ def disputes_debt(text: str | None) -> bool:
         claim = read_payment_claim(text)
         return bool(claim.get("amount") and claim.get("when"))
     # „O kiek nemokėjau?" asks for the amount we have just said — it is answered from the news,
-    # not offered to the responsible person. Live 2026-10-07 the bare „mokėjau" inside
-    # „ne mokėjau" read as „aš mokėjau", and the caller heard „sąskaitų detalių aš nematau"
-    # right after being told 49,98 € (wave 9, T5). A real objection still wins.
+    # not offered to the responsible person. The bare „mokėjau" inside „ne mokėjau" is no
+    # „aš mokėjau". A real objection still wins.
     if any(m in low for m in vocab("debt_amount_question")):
         return any(m in low for m in vocab("debt_dispute_strong"))
     return True
@@ -105,7 +104,7 @@ def _asks_a_question(text: str | None) -> bool:
 
 
 def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
-    """After the debt news (Andrius, 2026-10-30): the agent explains what it sees; what it
+    """After the debt news: the agent explains what it sees; what it
     cannot answer, and a disputed debt, go to the responsible person — with the caller's own
     payment details (when, how, how much: the payment is searched by them).
 
@@ -206,12 +205,10 @@ def _settle_amount(state: Any, user_input: str | None) -> bool:
 
 def _amount_to_check(state: Any, user_input: str | None, corrected: bool = False) -> bool:
     """A bare number after the sum was asked („39 sol." — the phone line lost „eurų") is
-    the sum the agent heard — asked back, never taken on a guess (Andrius: patikslinti,
-    ne spėti; live 2026-11-16 the sum was lost and the ticket went without it).
+    the sum the agent heard — asked back, never taken on a guess.
 
-    #81 (live 2026-11-20: „Ne, 50." after two checks — the sum was dropped): a correction is
-    not a guess. „Ne, X" is asked back once more even at the limit, and its number is the
-    first one said („Ne, 50. 5 0." repeats it digit by digit)."""
+    A correction („Ne, 50." after two checks) is not a guess. „Ne, X" is asked back once more
+    even at the limit, and its number is the first one said („Ne, 50. 5 0." repeats it digit by digit)."""
     from ...perceive.payment_claim import bare_amount, first_amount, missing_parts
 
     c = state.closing

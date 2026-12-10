@@ -155,7 +155,7 @@ def _offer_declined(state: Any, rt: Any, reading: Reading) -> bool:
 
 def _offer_refused(state: Any, rt: Any, reading: Reading) -> bool:
     """„Nebenoriu" to „Ar užregistruoti gedimą?" ends the call — but when the Case has found a fault
-    that needs a technician, it is asked once more first (Andrius, T26)."""
+    that needs a technician, it is asked once more first."""
     if case_owes_ticket(state) and not state.dialog.end_ticket_offer_repeated:
         return _offer_unclear(state, rt, reading)
     return _offer_declined(state, rt, reading)

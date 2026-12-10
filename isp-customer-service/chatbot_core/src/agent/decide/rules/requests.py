@@ -202,7 +202,7 @@ def _settle_amount(state: Any, reading: Reading) -> bool:
 
 def _amount_to_check(state: Any, reading: Reading, corrected: bool) -> bool:
     """A bare number after the sum was asked („39 sol." — the phone line lost „eurų") is the sum
-    the agent heard — asked back, never taken on a guess (Andrius: patikslinti, ne spėti).
+    the agent heard — asked back, never taken on a guess.
     A correction („Ne, 50.") is not a guess: asked back once more even at the limit, by the first
     number said („Ne, 50. 5 0.")."""
     from ...perceive.payment_claim import missing_parts
@@ -345,7 +345,7 @@ def _reask(state: Any, rt: Any) -> str:
 
 def _clarify(state: Any, rt: Any) -> str:
     """An unclear answer is never a no: the offer is asked again, up to the cap; then it is left
-    unanswered — nothing registered, the call goes on to its wrap-up (Andrius, T26)."""
+    unanswered — nothing registered, the call goes on to its wrap-up."""
     from ...contract import limits
     from ..question import clear, register
 

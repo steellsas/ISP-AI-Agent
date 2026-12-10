@@ -712,7 +712,7 @@ def _bare_negation(state: Any, rt: Any, user_input: str | None) -> bool:
 
 
 def _question_to_pass(state: Any, rt: Any, user_input: str | None) -> bool:
-    """An off-script question the narrator answers. Read by the rules only (Andrius, T26): the
+    """An off-script question the narrator answers. Read by the rules only: the
     perception call's question does not pass a turn here. Not one: a spelling answer („V kaip
     Vilnius, A kaip Antanas"), a question about the news (the wrap-up repeats it) and, before
     identification, „Neveikia internetas, kaip galit padėt?" — the problem, not a question."""
