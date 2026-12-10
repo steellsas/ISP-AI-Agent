@@ -86,11 +86,11 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         return _name_confirm_plan(state, rt)
     holder_waits = False
     if state.identity.holder_clarify_open and not state.identity.holder_clarify_asked:
-        waits_for = (
-            ("question",) if state.identity.result_pending else ("contradiction", "question")
-        )
+        before_result = state.identity.result_pending
+        waits_for = ("question",) if before_result else ("contradiction", "question")
         holder_waits = _turn_type in waits_for and (
-            state.identity.holder_clarify_deferred < limits.get("holder_clarify_defer_max")
+            not before_result
+            or state.identity.holder_clarify_deferred < limits.get("holder_clarify_defer_max")
         )
         if holder_waits:
             state.identity.holder_clarify_deferred += 1

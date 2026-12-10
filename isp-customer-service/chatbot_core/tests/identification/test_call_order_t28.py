@@ -112,6 +112,20 @@ def test_a_question_waits_once_and_the_result_waits_with_it(db_connection):
     assert said == phrase("identification.holder_mismatch_clarify")
 
 
+def test_after_the_result_a_dispute_keeps_the_holder_question_waiting(db_connection):
+    """The cap holds only before the result: after the news a dispute („Bet aš sumokėjau")
+    goes on as long as it lasts, the holder question waits for a turn about nothing else."""
+    from agent.decide.rules.reply import scripted_words
+
+    agent = _mismatch_open(question_turn=False)
+    agent.state.identity.result_pending = False
+    for text in ("Bet aš sumokėjau", "Tikrai sumokėjau praeitą savaitę", "Aš turiu kvitą"):
+        agent.state.turn.understanding = {"type": "contradiction"}
+        said = scripted_words(agent.state, agent.runtime, text)
+        assert not agent.state.identity.holder_clarify_asked
+        assert not said or "kitu vardu" not in said
+
+
 def test_the_result_is_not_released_while_the_holder_is_open(db_connection):
     from agent.decide.rules.reply import reply_plan
 
