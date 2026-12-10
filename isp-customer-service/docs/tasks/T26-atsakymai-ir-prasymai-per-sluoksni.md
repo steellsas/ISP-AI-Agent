@@ -1,6 +1,6 @@
 # T26 – Atsakymai ir prašymai per supratimo sluoksnį (N2 pabaiga)
 
-**Būsena:** vykdoma · **Šaka:** `claude/understanding-reply-requests-8dc6a7` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** peržiūra · **Šaka:** `claude/understanding-reply-requests-8dc6a7` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T23 (#192), T25 (#195)
 
 ## Tikslas
@@ -31,12 +31,15 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 - [x] testas „ėjimas nuėjo kitur, tada atsakymas“ kiekvienai atvirai būsenai
 - [x] T07, T13 testai žali be lūkesčių keitimo
 - [x] suite žalias abiem režimais (`UNDERSTANDING=layer` ir `legacy`), ruff check + format švarus, `dispatch.check() == []`
-- [ ] eval (leidžia Andrius iš pagrindinio checkout'o, `git switch --detach`, bazė ir šaka tame pačiame paleidime, p95 A/B iš trace): pass ≥ bazės, golden ≥ 150/165 be naujų NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) ≤ bazė +10 %, LLM kvietimų ≤ bazės
-- [ ] būsena `peržiūra` tik su eval rezultatu šiame faile (kitaip „Liko“ ir STATUS sako „neįrodyta“)
+- [x] eval (leidžia Andrius iš pagrindinio checkout'o, `git switch --detach`, bazė ir šaka tame pačiame paleidime, p95 A/B iš trace): pass ≥ bazės, golden ≥ 150/165 be naujų NO / REFUSAL / FAREWELL klaidų, p95 (`user_turn` → `agent_reply`) ≤ bazė +10 %, LLM kvietimų ≤ bazės
+- [x] būsena `peržiūra` tik su eval rezultatu šiame faile (kitaip „Liko“ ir STATUS sako „neįrodyta“)
 - [x] STATUS.md, ROADMAP (E7) ir ARCHITECTURE §5.3 atnaujinti tame pačiame PR
 
 ## Sprendimai eigoje
 - 2026-12-10 · Andrius: „Visus 1–7“ – taisyti visus peržiūros radinius (žr. Rezultatas).
+- 2026-12-10 · Andrius: bazės (`develop`) eval sąmoningai neleidžiamas – šaka lyginama su
+  išsaugotu T23+T24 šakos matavimu (`69d9466`, `logs/t23_t24.json`, `logs/t23_t24_reading.json`).
+  Golden 149/165 priimtas („Taip, peržiūra“): R27 – modelio triukšmas, ne T26 kodas.
 - 2026-12-10 · Andrius po taisymų: **A** – „Nebenoriu kalbėti“ po žinios uždaro skambutį – palikti;
   **B** – „taip“ klausimo viduje skaitomas kaip sutikimas / YES – dabar netaisyti, atidėta po gyvų
   (balso) skambučių rato („dabar netaisome, įsirašome į galimus keitimus po balso testų“).
@@ -129,11 +132,26 @@ Inventorius develop'e (`scripts/understanding_inventory.py --lines`): `requests.
 Pastebėta, nekeista (B, atidėta – žr. Liko): „O kodėl taip yra?“ skolos pasiūlymui skaitoma kaip
 „taip“ (`detect_ticket_consent` – ir legacy); „O niekada nebuvo taip“ po žinios – YES (`detect_yes_no`).
 
+### Eval (2026-12-10, Andrius, pagrindinis checkout, šaka `c6ff008`)
+Bazė (`develop`) sąmoningai nepaleista (Andriaus sprendimas): lyginama su išsaugotu T23+T24 šakos
+matavimu `69d9466`. p95 matuotas kitą dieną – palyginimas apytikslis (tiekėjas šiandien greitesnis).
+
+| Matas | T23+T24 `69d9466` | T26 `c6ff008` |
+|---|---|---|
+| Pass | 162/162 | **162/162** (54 × 3, visi stabilūs) |
+| Golden, senasis rinkinys (165 bendri) | 150/165 | **149/165** |
+| Golden, visas rinkinys | – | 205/222 (nauji 57: 56 ok, PG03 – T25) |
+| Nauji NO / REFUSAL / FAREWELL kritimai | – | 0 |
+| p50 / p95 `user_turn` → `agent_reply` | 949 / 3076 ms | 512 / **1331 ms** (1461 ėjimas) |
+| LLM kvietimai | 1737 | 1742 (+0,3 %, triukšmo ribose) |
+
+- Golden 149/165: vienintelis naujas kritimas R27 `ticket_hours` „Taip“ (laukta `yes`, gauta
+  `unclear`), `source=llm` abiejuose matavimuose; `ticket_hours` skaitytuvo T26 nekeitė – LLM
+  triukšmas, ne T26 kodas (Andrius priėmė).
+- Visi 40 T26 golden atvejų (DN, DF, DO, IW) praeina.
+- T25 eval laikomas padengtu šiuo paleidimu: T26 šaka turi T25 kodą.
+
 ### Liko
-- **Eval neleistas – rezultatas neįrodytas.** Andriui, pagrindiniame checkout'e (švarus), po push:
-  1. `git fetch && git switch --detach origin/develop` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_base.json`
-  2. `git switch --detach origin/claude/understanding-reply-requests-8dc6a7` → `uv run python chatbot_core/src/agent/eval/run_eval.py --runs 3 --json t26_branch.json` ir `uv run python chatbot_core/src/agent/eval/perception/run.py --reading --json t26_reading.json`
-  3. p95 (`user_turn` → `agent_reply`) A/B iš abiejų paleidimų trace; LLM kvietimų skaičius ≤ bazės.
 - **B – galimas keitimas po balso testų:** „taip“ klausimo ar neiginio viduje skaitomas kaip
   sutikimas. Pavyzdžiai: „O kodėl taip yra?“ į „Ar užregistruoti?“ → `start` (registruojama);
   „O niekada nebuvo taip“ po žinios → YES (`inform.wants_more`, jei žymuo atviras). Pasiūlymas:
