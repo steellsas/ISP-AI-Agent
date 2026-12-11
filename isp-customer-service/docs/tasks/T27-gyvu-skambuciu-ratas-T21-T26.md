@@ -78,16 +78,17 @@ Keisti tik `docs/` (kodo nėra, eval nereikia).
   raidžių diktavimas → miestas (#129), balsas (#128).
 - Neskambinta: R6 (S6a) ir R2 savininko kelias – perkelti į gyvą ratą po T31.
 
-**Rekomendacija** (Andrius patvirtino eilę: „Taip, ši eilė“):
+**Rekomendacija** (Andrius patvirtino eilę: „Taip, ši eilė“; T30 = pokalbio kontraktas: „Tvirtinu, paleisk“):
 
 | Eilė | Darbas | Radiniai |
 |---|---|---|
 | 1 | Uždaryti T27 | – |
-| 2 | Pokalbio kontraktas (kas klausia, kas skaito atsakymą) | pagrindas T31 |
-| 3 | T31 „klausimo savininkas“ | #121, #122, #123, #124, #126, #130, B |
-| 4 | T32 „pasakojimas iš Case“ | #131 |
-| 5 | Smulkūs pataisymai | #125, #127, #129, #132, „koks“ (#122) |
-| 6 | T30 balsas | #128 (ir #119) |
-| 7 | Gyvas ratas po T31 | R6, R2 savininko kelias + #121–#132 pakartotinai |
+| 2 | T30 pokalbio kontraktas (kas klausia, kas skaito atsakymą) | pagrindas T31 |
+| 3 | N4a – senojo kelio pašalinimas | – |
+| 4 | T31 „klausimo savininkas“ | #121, #122, #123, #124, #126, #130, B |
+| 5 | T32 „pasakojimas iš Case“ | #131 |
+| 6 | Smulkūs pataisymai | #125, #127, #129, #132, „koks“ (#122) |
+| 7 | Balso užduotis (numeris vėliau) | #128 (ir #119) |
+| 8 | Gyvas ratas po T31 | R6, R2 savininko kelias + #121–#132 pakartotinai |
 
 Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/live-round-t21-t26-089d43
