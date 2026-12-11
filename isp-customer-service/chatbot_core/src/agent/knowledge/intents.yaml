@@ -13,6 +13,10 @@
 #            chat      - a social call: a warm reply naming the area, no identification
 #   confirm_question_key: the explicit confirmation when the LLM guesses from
 #            context with medium confidence ("Ar gerai suprantu — …?").
+#   said_back_key: the problem said back when it is taken (D-26, „Supratau — …").
+#   service_default: the type taken when the caller names only the service, answering
+#            „Kas neveikia — internetas ar televizija?" (the choice lists the `service` of
+#            the solve types; each service has its word in the phrases, `problem.service.*`).
 #
 # COMPETENCE (Andrius 2026-09-02): the agent is an IT support assistant and solves
 # ONLY internet and TV technical faults. It does not handle bills/services (not a
@@ -26,6 +30,7 @@ intents:
     examples_key: problems/internet_slow
     policy: solve
     confirm_question_key: "problem.internet_slow.confirm"
+    said_back_key: "problem.internet_slow.said_back"
     triggers_vocab: problem_triggers_internet_slow
   tv:
     service: tv
@@ -33,6 +38,8 @@ intents:
     examples_key: problems/tv
     policy: solve
     confirm_question_key: "problem.tv.confirm"
+    said_back_key: "problem.tv.said_back"
+    service_default: true
     triggers_vocab: problem_triggers_tv
   internet_down:
     service: internet
@@ -40,6 +47,8 @@ intents:
     examples_key: problems/internet_down
     policy: solve
     confirm_question_key: "problem.internet_down.confirm"
+    said_back_key: "problem.internet_down.said_back"
+    service_default: true
     triggers_vocab: problem_triggers_internet_down
   # Outside the agent's knowledge but the provider's business (owner 2026-09-16): the
   # agent does NOT answer it — after identification the caller's own words go onto a

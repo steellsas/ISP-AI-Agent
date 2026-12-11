@@ -79,13 +79,26 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     # 2026-09-29 (debt): „Bet aš sumokėjau" was answered with „Sutartis registruota kitu vardu
     # — gal šeimos nario?" The dispute is what the caller is waiting for; the clarification
     # keeps until a turn that is not about something else.
+    # Before the result (D-23, T28) the clarification is part of the identification: only a
+    # question waits for it, and only `holder_clarify_defer_max` turns.
     _turn_type = str((getattr(state.turn, "understanding", None) or {}).get("type") or "")
     if state.identity.name_confirm_open and not state.identity.name_confirm_asked:
         return _name_confirm_plan(state, rt)
+    holder_waits = False
+    if state.identity.holder_clarify_open and not state.identity.holder_clarify_asked:
+        before_result = state.identity.result_pending
+        waits_for = ("question",) if before_result else ("contradiction", "question")
+        holder_waits = _turn_type in waits_for and (
+            not before_result
+            or state.identity.holder_clarify_deferred < limits.get("holder_clarify_defer_max")
+        )
+        if holder_waits:
+            state.identity.holder_clarify_deferred += 1
+            rt.tracer.emit("decision", intent="holder_name", action="clarify_deferred")
     if (
         state.identity.holder_clarify_open
         and not state.identity.holder_clarify_asked
-        and _turn_type not in ("contradiction", "question")
+        and not holder_waits
     ):
         state.identity.holder_clarify_asked = True
         from ..question import register as _q_register
@@ -116,11 +129,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
 
             _q_register(state, rt, "ident", "caller_name")
             rt.tracer.emit("decision", intent="address_info", action="from_number")
-            parts = [
-                phrase("identification.address_from_number"),
-                phrase("identification.checking_note") if not s.ticket.request_type else "",
-                caller_question(),
-            ]
+            parts = [phrase("identification.address_from_number"), caller_question()]
             return _words("identification.caller_name", " ".join(p for p in parts if p))
         if s.identity.customer_id and s.identity.customer_address:
             state.identity.reopen_reask_due = False  # the info answer replaces the re-ask
@@ -319,22 +328,17 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
                 parts.append(
                     phrase("identification.echo_address", address=s.identity.customer_address)
                 )
-                if not s.ticket.request_type:
-                    parts.append(phrase("identification.checking_note"))
             state.identity.just_identified = False
             confirm = _name_confirm_plan(state, rt)
             confirm.say.text = " ".join([*parts, confirm.say.text or ""]).strip()
             return confirm
     if not s.identity.caller_name:
-        # The caller-intro question turn (with the address echo on a fresh
-        # commit) + the CHECKING cue — the engine resolves/diagnoses silently
-        # here, and without the cue the caller thinks nothing started
-        # (live 2026-08-07: "nepasako, kad patikrins").
+        # The caller-intro question turn (with the address echo on a fresh commit). The line is
+        # checked silently; nothing about the check is said before the name (D-23, T28): the
+        # result opens with „Patikrinau…" once the identification is complete.
         parts = []
         if state.identity.just_identified and s.identity.customer_address:
             parts.append(phrase("identification.echo_address", address=s.identity.customer_address))
-            if not s.ticket.request_type:  # a request is registered, not checked
-                parts.append(phrase("identification.checking_note"))
         state.identity.just_identified = False
         from ..question import register as _q_register
 
@@ -344,6 +348,11 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         else:
             parts.append(caller_question())
         return _words("identification.caller_name", " ".join(p for p in parts if p))
+    if state.identity.name_confirm_open or state.identity.holder_clarify_open:
+        # D-23 (T28): the identification is the address, the name and — when the name is not the
+        # holder's — whose the contract is. The result waits until all of them are closed.
+        rt.tracer.emit("decision", intent="identification", action="result_waits")
+        return None
     # The caller introduced themselves — deliver the deferred result. INFORM
     # verdicts are fully mechanical; a strategy result (finding + step question)
     # stays with the LLM (returns None; the REZULTATO facts directive drives it).

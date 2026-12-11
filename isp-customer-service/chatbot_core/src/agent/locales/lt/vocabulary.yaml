@@ -1560,7 +1560,17 @@ held_words_fillers: ["va", "labas", "laba", "o", "ė", "ee", "ėė"]
 # ORDER of the catalog matters (a specific purpose before a broader one).
 problem_triggers_internet_slow: ["lėtas", "lėtai", "lėta", "stringa", "lūžinėja", "buferiuoja"]
 problem_triggers_tv: ["televizij", "televizor", " tv ", " tv,", " tv.", " tv?", " tv!", "kanalai", "kanalų"]
-problem_triggers_internet_down: ["internet", "ryši", "ryšys", "neveikia", "nėra interneto", "wifi", "wi-fi"]
+problem_triggers_internet_down: ["internet", "inter net", "ryši", "ryšys", "nėra interneto", "wifi", "wi-fi"]
+# A fault said without the service („neveikia tas jūsų daiktas", „dėžutė neveikia"): the gate asks
+# „Kas neveikia — internetas ar televizija?" (substrings of " <utterance> ").
+problem_fault_verbs: ["neveik", "nebeveik", "nevyk", "nebevyk", "sugedo", "sugedę", "sugedus", "nerodo", "nebrodo", "dingo", "nustojo veikti", "nesijungia", "neįsijungia", "neisijungia", "nebesijungia", "nedega", "streikuoja", "lūžo"]
+# An answer to that choice naming every service („abu", „ir tas, ir tas").
+service_choice_both: [" abu ", " abu,", " abu.", " abu!", "abudu", " abi ", " abi,", " abi.", "abiej", "ir tas, ir tas", "ir tas ir tas", "ir tą, ir tą", "viskas neveikia", "niekas neveikia", "visos paslaugos"]
+# Whole words in that answer saying a service named works or is not the one („Internetas tai
+# veikia", „Ne internetas"): which one fails is not read from them — asked again.
+service_choice_negations: ["ne", "veikia"]
+# Whole words before the one service chosen („Ne abu, tik televizija").
+service_choice_only: ["tik"]
 problem_triggers_billing: ["sąskait", "saskait", "mokė", "skola", "kaina", "tarif"]
 problem_triggers_disconnection: ["nutraukti sutart", "atjungti paslaug", "atsisakyti paslaug", "atsijungti nuo"]
 problem_triggers_relocation: ["persikraust", "kraustaus", "perkelti sutart", "perrašyti sutart"]

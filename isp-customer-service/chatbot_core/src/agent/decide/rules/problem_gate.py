@@ -11,7 +11,15 @@ No identification until an in-scope problem is reached. The caller's turn arrive
   caller's words gets its boundary reply (no identification);
 - `problem_gate.limit`   — after `problem_gate_max_turns` fruitless turns a polite close;
 - `problem_gate.read`    — a type taken as said, a guess asked to confirm, a boundary reply,
-  or the ladder: three scripted asks, then the narrator.
+  or the ladder: three scripted asks, then the narrator;
+- `problem_gate.service` — a fault said without its service („dėžutė neveikia"): „Kas neveikia —
+  internetas ar televizija?" (the options are the catalog's services). A service named takes its
+  type, „abu" takes the first and files the others as secondary problems; anything else asks
+  once more (`problem_service_asks_max`), then the line is checked (`internet_down`, S1). The
+  model's guess for such words is set aside (S2). The question is answered only on the turn
+  right after it; a turn taken by another rule between asks it again.
+
+A problem taken is said back with the identify phase's first step (D-26, `say_back`).
 
 With `UNDERSTANDING=legacy` the gate reads the text (`problem_gate_legacy.py`).
 """
@@ -51,6 +59,11 @@ def gate_reply(state: Any, rt: Any, user_input: str) -> str | None:
         got = _dispatch(state, rt, "problem_confirm", reading)
         if got != _READ_AGAIN:
             return got
+    if _service_live(state):
+        reading = _read(state, rt, "problem_service", user_input)
+        got = _dispatch(state, rt, "problem_service", reading)
+        if got != _READ_AGAIN:
+            return got
     # The boundary type is read below from the same words (intake's one-shot is the legacy one).
     state.intake.boundary_problem = None
     ruled = _read(state, rt, "problem", user_input, rules_only=True, trace=False)
@@ -71,11 +84,11 @@ def _expectation(state: Any, rt: Any, question_id: str, text: str | None) -> Exp
 
     return Expectation(
         question_id=question_id,
-        expects="value" if question_id == "problem" else "yes_no_or_value",
+        expects="yes_no_or_value" if question_id == "problem_confirm" else "value",
         value_type="problem",
         anchor=last_agent_question(state) or state.dialog.last_question or "",
         refusals=list(problem_rules.REFUSALS),
-        # The confirm answer is read by the rules only: no model call (D2).
+        # The confirm and the service answers are read by the rules only: no model call (D2).
         use_llm=question_id == "problem",
         context=problem_rules.context_for(state, text),
     )
@@ -185,6 +198,10 @@ def _problem_value(state: Any, rt: Any, reading: Reading) -> str | None:
             value=label,
             reason=f"{policy}:{reading.confidence:.2f}",
         )
+    if reading.source == "llm" and reading.has("fault_no_object") and policy == "solve":
+        # S2: the words name no service; the model's service is a guess — the caller chooses.
+        rt.tracer.emit("decision", intent="problem_gate", action="guess_set_aside", value=label)
+        return _ask_service(state, rt, reading)
     if not _solvable(label):
         return problem_boundary_reply(label) or phrase("identification.ask_problem")
     if not problem_rules.is_guess(reading):
@@ -210,6 +227,8 @@ def _problem_none(state: Any, rt: Any, reading: Reading) -> str | None:
         rt.tracer.emit(
             "decision", intent="problem_gate", action="llm_label_unknown", value=reading.value
         )
+    if reading.has("fault_no_object"):
+        return _ask_service(state, rt, reading)
     return _ladder(state, rt, reading.has("asked"))
 
 
@@ -251,6 +270,7 @@ def _guess_confirmed(state: Any, rt: Any, reading: Reading) -> str | None:
     """`problem_gate.guess`: a yes takes the type; the intake goes on this very turn."""
     guess = _let_go(state)
     state.intake.problem_type = guess
+    state.intake.problem_said_back = True  # the guess said it already
     rt.tracer.emit("decision", intent="problem_gate", action="guess_confirmed", value=guess)
     return None
 
@@ -308,6 +328,96 @@ def _guess_unclear(state: Any, rt: Any, reading: Reading) -> str | None:
     return _guess_denied(state, rt, reading)
 
 
+# --- `problem_service`: „Kas neveikia — internetas ar televizija?" ------------------------------
+
+
+def _service_live(state: Any) -> bool:
+    """The choice is out and this is the turn right after it was asked."""
+    s = state.intake
+    return (
+        s.service_asks > 0
+        and not s.problem_type
+        and not state.identity.customer_id
+        and not state.closing.case_closed
+        and _caller_turn(state) <= s.service_asked_turn + 1
+    )
+
+
+def _ask_service(state: Any, rt: Any, reading: Reading, key: str | None = None) -> str | None:
+    """`problem_gate.service`: ask which service fails; after `problem_service_asks_max` asks
+    the line is checked (S1)."""
+    from ...intents import service_options
+
+    s = state.intake
+    if s.service_asks >= limits.get("problem_service_asks_max"):
+        return _line_check(state, rt)
+    if key is None:
+        key = "identification.ask_service_2" if s.service_asks else "identification.ask_service"
+    s.service_asks += 1
+    s.service_asked_turn = _caller_turn(state)
+    rt.tracer.emit("decision", intent="problem_gate", action="service_asked", value=s.service_asks)
+    return phrase(key, options=service_options())
+
+
+def _line_check(state: Any, rt: Any) -> None:
+    """S1: the service stays unclear — the line is checked (it carries both services)."""
+    from ...intents import service_problem, services
+
+    first = services()[0] if services() else None
+    state.intake.problem_type = service_problem(first)
+    state.intake.problem_line_check = True
+    rt.tracer.emit(
+        "decision", intent="problem_gate", action="line_check", value=state.intake.problem_type
+    )
+    return None
+
+
+def _service_value(state: Any, rt: Any, reading: Reading) -> str | None:
+    """A service named: its type is taken; „abu" files the other services as secondary."""
+    from ...intents import service_problem, services
+
+    label = str(reading.value)
+    if not _solvable(label):
+        return _problem_value(state, rt, reading)
+    state.intake.problem_type = label
+    if reading.has("both"):
+        for service in services()[1:]:
+            other = service_problem(service)
+            if other and other != label:
+                state.intake.secondary_problems.append(
+                    {"type": other, "text": reading.quote[:120], "turn": state.dialog.turn_count}
+                )
+    rt.tracer.emit(
+        "decision",
+        intent="problem_gate",
+        action="service_taken",
+        value=label,
+        reason="both" if reading.has("both") else None,
+    )
+    return None
+
+
+def _service_again(state: Any, rt: Any, reading: Reading) -> str | None:
+    """No service in the answer („nežinau", a yes, an address, a name): asked once more in
+    other words, then the line is checked."""
+    key = "identification.ask_service_address" if reading.has("address") else None
+    return _ask_service(state, rt, reading, key)
+
+
+def _service_question(state: Any, rt: Any, reading: Reading) -> str | None:
+    return _ask_service(state, rt, reading, "identification.ask_service_why")
+
+
+def _service_end(state: Any, rt: Any, reading: Reading) -> str | None:
+    """A goodbye or a refusal to the choice: the end is confirmed first (T23); else asked
+    again."""
+    from .head import _wants_to_end, confirm_end_key
+
+    if _wants_to_end(state, rt, reading) and state.dialog.end_confirm_pending:
+        return phrase(confirm_end_key(state))
+    return _ask_service(state, rt, reading)
+
+
 def _open(guess: bool):
     def is_open(s: Any) -> bool:
         return (
@@ -315,6 +425,7 @@ def _open(guess: bool):
             and not s.intake.problem_type
             and not s.closing.case_closed
             and (s.intake.problem_guess is not None) == guess
+            and not _service_live(s)
         )
 
     return is_open
@@ -355,4 +466,47 @@ QUESTIONS = [
         replaces_perception=False,
         lazy=True,
     ),
+    Question(
+        id="problem_service",
+        is_open=_service_live,
+        expectation=_expectation_for("problem_service"),
+        handlers={
+            _K.YES: _service_again,
+            _K.NO: _service_again,
+            _K.VALUE: _service_value,
+            _K.QUESTION: _service_question,
+            _K.REFUSAL: _service_end,
+            _K.FAREWELL: _service_end,
+            _K.OTHER_ANSWER: _service_again,
+            _K.UNCLEAR: _service_again,
+        },
+        replaces_perception=False,
+        lazy=True,
+    ),
 ]
+
+
+# --- D-26: the problem said back -------------------------------------------------------------
+
+
+def say_back(state: Any) -> str | None:
+    """The problem taken, said back once with the next words (D-26): „Supratau — neveikia
+    internetas."; „abu" names every service; a line check says so. None when it was said."""
+    from ...intents import intent_service, problem_said_back, service_word
+
+    s = state.intake
+    if s.problem_said_back or not s.problem_type:
+        return None
+    s.problem_said_back = True
+    if s.problem_line_check:
+        return phrase("problem.line_check")
+    main = intent_service(s.problem_type)
+    others = [
+        intent_service(x.get("type"))
+        for x in s.secondary_problems
+        if intent_service(x.get("type")) and intent_service(x.get("type")) != main
+    ]
+    if main and others:
+        words = [service_word(main), *(service_word(o) for o in dict.fromkeys(others))]
+        return phrase("problem.said_back_both", services=" ir ".join(words))
+    return problem_said_back(s.problem_type)

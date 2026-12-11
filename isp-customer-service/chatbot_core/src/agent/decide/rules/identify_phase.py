@@ -104,15 +104,33 @@ def _name_in_passing(state: Any, rt: Any) -> None:
         rt.tracer.emit("identify", action="name_noted", name=name)
 
 
+def _in_registry(state: Any, rt: Any, part: str, value: str, city: str | None = None) -> bool:
+    """A locality or a street the registry knows (a number is checked by the read). A street is
+    looked up in the locality heard with it; only one the registry does not know at all is
+    dropped — one in several localities, or in another, is the phase's to clarify."""
+    if part not in ("city", "street"):
+        return True
+    from .identify_mech import _run
+
+    args = {part: value}
+    if part == "street" and city:
+        args["city"] = city
+    try:
+        res = _run(state, rt, args, "identify_note_check")
+    except Exception:  # pragma: no cover - a registry that did not answer keeps the part
+        return True
+    return ((res.get("resolution") or {}).get(part) or {}).get("status") != "not_found"
+
+
 def _phase_turn(state: Any) -> bool:
-    """The phase holds this turn: no customer yet, the call open, a problem or an address part
-    heard, nobody else owns the turn."""
+    """The phase holds this turn: no customer yet, the call open, the reason for the call clear
+    (an address said before it waits as notes, D-25), nobody else owns the turn."""
     s = state
     if s.identity.customer_id or s.closing.case_closed:
         return False
     if not s.turn.user_input or s.turn.head_owner or s.ticket.stage:
         return False
-    return bool(s.identify.active or s.intake.problem_type or _address_heard(state))
+    return bool(s.identify.active or s.intake.problem_type)
 
 
 # --- the answer as the phase reads it ----------------------------------------------------------
@@ -193,6 +211,12 @@ def _take_parts(state: Any, rt: Any, reading: Reading) -> None:
             # A part the caller confirmed (or the registry found, away from a read-back) is
             # never replaced by a model reading — only the caller's own correction does that.
             rt.tracer.emit("identify", action="llm_part_ignored", part=part, value=value)
+            continue
+        city = heard.get("city") or p.city.value
+        if not state.identify.active and not _in_registry(state, rt, part, value, city):
+            # #115: heard by the model alone before the phase asked anything, and not in the
+            # registry — no note, no question about it (the phone's offer keeps its place).
+            rt.tracer.emit("identify", action="note_dropped", part=part, value=value)
             continue
         if slot.value != value:
             setattr(p, part, Slot())
