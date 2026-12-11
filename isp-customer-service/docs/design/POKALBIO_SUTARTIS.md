@@ -470,3 +470,36 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 | Pasakojimas iš Case (2.5) | **iš dalies**; T32 |
 | Fazių rėmas (fazė = YAML su tikslu, išėjimu, reakcijų lentele) | **trūksta**; tik identifikacija yra tikra fazė |
 | Supratimo metrika pagal fazę | **trūksta** |
+
+---
+
+## 7. Radinys → sutarties eilutė
+
+Gyvų skambučių radiniai #111–#132 (`docs/demo/DERINIMO_RADINIAI.md`; #121–#132 iš T27 antro rato) ir B:
+kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
+
+| # | Kas atsitiko | Laužoma eilutė | Uždaro |
+|---|---|---|---|
+| 111 | „Neveikia tas jūsų daiktas“ → iškart internetas | 2.3.7, 3.1 | T28 ✓ |
+| 112 | TV laikomas įrenginiu, problema nepasikeičia | 3.3 (problema pasikeitė), 6.6 | N3 |
+| 113 | vardas paimtas iš atsakymo apie namą | 3.2 (vardas tik su vardo žymeniu) | T28 ✓ |
+| 114 | rezultatas pasakytas prieš savininko klausimą | 2.3.4, 6.3 | T28 ✓ |
+| 115 | spėta adreso dalis vedė klausimą, telefono adresas nepasiūlytas | 3.2 (spėta neveda; žinomas numeris pirmas) | T28 ✓ |
+| 116 | „vadybininkas paskambins“ be tiketo, išgalvotas laikas | 2.3.1, 2.3.2, 3.4 | T29 ✓ |
+| 117 | 10 uždarymo ėjimų, skola ×4, „Geros dienos!“ ir tęsiama | 2.3.5, 2.3.6, 3.5 | T29 ✓ |
+| 118 | ASR iškraipyti skaičiai („Penkisdešimt“) | 2.1 VALUE (spėta → „ar teisingai?“; veikė) | nepriskirta, mažas prioritetas |
+| 119 | ėjimas perdaromas, atsakymas kartojamas; delsa | 2.3.5 | balso užduotis |
+| 120 | numeris su tarpu → nežinomas klientas | 3.2 (kelias 1: žinomas numeris) | T28 ✓ |
+| 121 | kortelės įrodymų skaitytuvas perėmė identifikacijos „Ne“ → tiketas | 2.4.1, 2.4.4 | T31 |
+| 122 | tiketo dialogas perėmė vardo pataisymą; „koks“ paimtas vardu | 2.4.1; 3.2 | T31; „koks“ – smulkių paketas |
+| 123 | „Nebenoriu meistro“ prarastas, tiketas užregistruotas | 2.1 REFUSAL, 2.4.2 | T31 |
+| 124 | „Ne, Tomas“ uždarymo metu laikytas atsisakymu | 2.1 mišrus ėjimas, 2.4.2 | T31 (ėjimo skilimas – balso užduotis) |
+| 125 | „vakare“ neperskaitytas, tikete „bet kada“ | 2.1 VALUE (po ribos rašoma, ką sakė) | smulkių paketas |
+| 126 | „Galiu, einu prie routerio“ nepaleido žingsnio | 2.4.2, 6.4 (žingsnio ciklas: atlikau / dar darau) | T31 |
+| 127 | vardas „Net“ vietoj „Paulius“ | 3.2 (vardas iš vardo žymens) | smulkių paketas |
+| 128 | delsa ir pakartotiniai ėjimai telefono linijoje | 2.3.5 | balso užduotis |
+| 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | smulkių paketas |
+| 130 | klausimas po „Ar dar kuo?“ → atsisveikinta | 2.1 QUESTION, 2.2.2, 6.8 | T31 |
+| 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 |
+| 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | smulkių paketas |
+| B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 |
