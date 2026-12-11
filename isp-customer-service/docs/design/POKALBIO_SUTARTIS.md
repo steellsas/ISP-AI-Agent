@@ -56,6 +56,7 @@ klientas kalba
 1. **Pakartoja tai, ką suprato**, kai tai lemia tolesnę eigą: problemą, adresą, vardą, sumą. Nepaneigta laikoma priimta. Spėta tikslinama atskiru klausimu.
 2. **Atsako į kliento klausimą** prieš grįždamas prie savojo.
 3. **Pasako, kas bus toliau**, kai keičiasi fazė („Dabar patikrinsiu jūsų liniją.“). Tai sakoma tik tada, kai darbas tikrai prasideda.
+   **[trūksta]** fazės perėjimo frazės (K1) kode nėra; šiandien yra tik modulių `announce` frazės (pvz. prievado perkrovimas).
 4. **Pastebi progresą:** nauja informacija atstato skaitiklius. Agentas nepasiduoda anksčiau už klientą (D-23, T21).
 5. **Baigia aiškiai:** klientas žino, kas padaryta, kas bus toliau ir kada (jei laikas yra faktuose).
 
@@ -320,7 +321,7 @@ klientas pasako problemą
                                ↺ problem_gate_scripted_asks 3, 4-as tuščias     │
                                ėjimas (problem_gate_max_turns) → uždarymas     │
                                                                                ▼
-                              ▶ pasakoma atgal (D-26) + K1 „Dabar surasiu jūsų sutartį“ → IDENTIFIKACIJA
+                              ▶ pasakoma atgal (D-26) + K1 „Dabar surasiu jūsų sutartį“ [trūksta] → IDENTIFIKACIJA
 ```
 
 Dvi problemos (K2): imama pirma pasakyta, antra užrašoma ir pasiūloma uždaryme.
@@ -345,7 +346,7 @@ Dvi problemos (K2): imama pirma pasakyta, antra užrašoma ir pasiūloma uždary
   ├─ taip ──► identifikuota
   └─ ne ───► ▶ „Ar jūs sutarties savininkas?“ (holder_clarify) → identifikuota / pastaba tikete
   ▼
-▶ K1: „Dabar patikrinsiu jūsų liniją“ (K6: vardu vieną kartą)   → ANALIZĖ
+▶ K1: „Dabar patikrinsiu jūsų liniją“ [trūksta] (K6: „Malonu, X!“ vieną kartą, `reply.py`)   → ANALIZĖ
 ```
 
 Niekada šioje fazėje: sąskaitos duomenų prieš identifikaciją, analizės rezultato prieš vardą ir
