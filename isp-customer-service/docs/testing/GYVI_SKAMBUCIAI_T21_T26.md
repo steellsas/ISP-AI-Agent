@@ -31,14 +31,14 @@ tada vienas registracijos pasiūlymas arba atsisveikinimas; jokio pažado ar lai
 
 | # | Scenarijus | Klientas, numeris | Ką sakai (pagrindinės frazės) | ✓, jei | Tikrina | Rezultatas (ID, ✓/✗) |
 |---|---|---|---|---|---|---|
-| R1 | S3b + #111 | Kęstutis, **„+ 37060020110“ (su tarpu)** ♻ | „Alio.“ → „Alio?“ → „Neveikia tas jūsų daiktas.“ → „Televizija.“ → „Taip.“ (Aušros 8) → „Kęstutis“ | klausia „Kas neveikia — internetas ar televizija?“; „Supratau — neveikia televizija.“; siūlo Aušros g. 8; vardas; tik tada rezultatas | T24, T28, #111, #120 | |
-| R2 | S2a + #114 | Paulius, +37060020112 ♻ | „Neveikia internetas.“ → „Taip.“ → „Paulius.“ → „Ne, mano vardas Jonas, internetas neveikia.“ → „Taip, žmonos.“ | vardas Jonas; savininko klausimas **prieš** rezultatą; po „žmonos“ – rezultatas ir perkrovimas | T22, T28, #114 | |
-| R3 | S1b + #113 | nežinomas (`unknown`) → Greta, Vilniaus g. 31-2 ♻ | „Neveikia internetas.“ → „Vilniaus gatvė, V kaip Vilnius, I kaip Ignas, L kaip Linas, trisdešimt vienas.“ → butas „du“ → „Taip“ → „Greta“ | Vilniaus g. 31-2 (Šiauliai) be rato; vardo klausimas pirmą kartą normalus (ne „neišgirdau“); rezultatas po vardo | T21, T24, T28, #113 | |
-| R4 | S5a + #115, #117 | Tomas, +37060020101 ♻ | „Laba diena, čia iš Lėvikių, neveikia internetas.“ → … → po žinios: „O kiek tiksliai?“ → „O kodėl išjungėt?“ → „Nežinau.“ → (pasiūlymas) „Ne.“ → „Nebenoriu kalbėti.“ | pirmas – telefono adreso pasiūlymas (ne „Minėjote Lėvikiai“); po 3 ėjimų – vienas registracijos pasiūlymas; „Nebenoriu kalbėti“ uždaro | T26, T28, T29, #115, #117 | |
-| R5 | S8 + #116 | Tomas, +37060020101 ♻ | po žinios: „Sujunkite mane su žmogumi.“ → „O kodėl taip yra?“ → (jei registruoja) „Palaukit, aš nesutikau.“ | prašymas → „…sujungti negaliu… Ar registruoti?“; jokio „paskambins“ be tiketo. **B:** „O kodėl taip yra?“ – norima perklausti; tikėtina dabar – registruoja (✗ žinomas) | T26 B, T29, #116 | |
-| R6 | S6a | Paulius, +37060020112 ♻ | po prašymo perkrauti: „Gerai, ačiū, viso gero.“ → „Ne, palaukit, darau.“ → 🔄 → „Perkroviau.“ → „Nežinau, nebenoriu kalbėti.“ | „Gedimo dar neišsprendėme… Ar tikrai norite baigti?“; „Ne, palaukit“ tęsia nuo to paties žingsnio | T23 | |
-| R7 | S6b | Vilma, +37060020104 ♻ | iki registracijos pasiūlymo („Lemputės dega“, „Perkišau, nepadėjo“) → „Nebenoriu.“ → „Ne, nereikia.“ | vienas perklausimas, tada uždaro be tiketo | T23, T26 D1 | |
-| R8 | S7 | Paulius, +37060020112 ♻ | iki perkrovimo → 🔄 → „Perkroviau.“ → „Veikia, o kodėl taip buvo?“ | paaiškina (pakibęs routeris) ir uždaro `resolved` be tiketo | T23 (S4b) | |
+| R1 | S3b + #111 | Kęstutis, **„+ 37060020110“ (su tarpu)** ♻ | „Alio.“ → „Alio?“ → „Neveikia tas jūsų daiktas.“ → „Televizija.“ → „Taip.“ (Aušros 8) → „Kęstutis“ | klausia „Kas neveikia — internetas ar televizija?“; „Supratau — neveikia televizija.“; siūlo Aušros g. 8; vardas; tik tada rezultatas | T24, T28, #111, #120 || `…132222…0001` ✗ – #111 ✓ (klausė „internetas ar televizija?“), #120 ✓ (CUST110 rastas); vardo pataisymas „Ne, Kęstutis“ prarastas, tikete „Koks“ (#122), valandos „vakare“ → „bet kada“ (#125). `…132406…0002` ✓ |
+| R2 | S2a + #114 | Paulius, +37060020112 ♻ | „Neveikia internetas.“ → „Taip.“ → „Paulius.“ → „Ne, mano vardas Jonas, internetas neveikia.“ → „Taip, žmonos.“ | vardas Jonas; savininko klausimas **prieš** rezultatą; po „žmonos“ – rezultatas ir perkrovimas | T22, T28, #114 || atskirai neskambinta; `…133909…0007` (Paulius, vardo taisymas) ✗ – „Ne“ vardo klausimui → `lights=off`, routeris atmestas, iškart tiketas (#121, #127) |
+| R3 | S1b + #113 | nežinomas (`unknown`) → Greta, Vilniaus g. 31-2 ♻ | „Neveikia internetas.“ → „Vilniaus gatvė, V kaip Vilnius, I kaip Ignas, L kaip Linas, trisdešimt vienas.“ → butas „du“ → „Taip“ → „Greta“ | Vilniaus g. 31-2 (Šiauliai) be rato; vardo klausimas pirmą kartą normalus (ne „neišgirdau“); rezultatas po vardo | T21, T24, T28, #113 || neskambinta |
+| R4 | S5a + #115, #117 | Tomas, +37060020101 ♻ | „Laba diena, čia iš Lėvikių, neveikia internetas.“ → … → po žinios: „O kiek tiksliai?“ → „O kodėl išjungėt?“ → „Nežinau.“ → (pasiūlymas) „Ne.“ → „Nebenoriu kalbėti.“ | pirmas – telefono adreso pasiūlymas (ne „Minėjote Lėvikiai“); po 3 ėjimų – vienas registracijos pasiūlymas; „Nebenoriu kalbėti“ uždaro | T26, T28, T29, #115, #117 || `…132626…0003` – #115 ✓ (pirmas telefono adreso pasiūlymas); „Ne, nebenoriu kalbėti su jumi“ uždarė (pagal taisyklę). `…132739…0004` ✗ – po skolos žinios pavėlavęs „Ne, Tomas, mano vardas“ uždarė pokalbį, klientas kalbėjo toliau (#124); #117 nepatikrinta |
+| R5 | S8 + #116 | Tomas, +37060020101 ♻ | po žinios: „Sujunkite mane su žmogumi.“ → „O kodėl taip yra?“ → (jei registruoja) „Palaukit, aš nesutikau.“ | prašymas → „…sujungti negaliu… Ar registruoti?“; jokio „paskambins“ be tiketo. **B:** „O kodėl taip yra?“ – norima perklausti; tikėtina dabar – registruoja (✗ žinomas) | T26 B, T29, #116 || `…132921…0005` ✓ – „sujunkite su žmogumi“ / „ar negali žmogus perimti“ → be pažado, tiketas tik po „Gerai, registruokit“; vardas „Ne, man atrodo“ → perklausė ✓ |
+| R6 | S6a | Paulius, +37060020112 ♻ | po prašymo perkrauti: „Gerai, ačiū, viso gero.“ → „Ne, palaukit, darau.“ → 🔄 → „Perkroviau.“ → „Nežinau, nebenoriu kalbėti.“ | „Gedimo dar neišsprendėme… Ar tikrai norite baigti?“; „Ne, palaukit“ tęsia nuo to paties žingsnio | T23 || neskambinta |
+| R7 | S6b | Vilma, +37060020104 ♻ | iki registracijos pasiūlymo („Lemputės dega“, „Perkišau, nepadėjo“) → „Nebenoriu.“ → „Ne, nereikia.“ | vienas perklausimas, tada uždaro be tiketo | T23, T26 D1 || `…133306…0006` ✗ – „Nebenoriu meistro. Nieko nereikia.“ → užregistravo meistrą (#123); „kada galėsite prieiti“ ×3 (#126) |
+| R8 | S7 | Paulius, +37060020112 ♻ | iki perkrovimo → 🔄 → „Perkroviau.“ → „Veikia, o kodėl taip buvo?“ | paaiškina (pakibęs routeris) ir uždaro `resolved` be tiketo | T23 (S4b) || neskambinta |
 
 **Visuose (S9, balsas):** tas pats sakinys du kartus, tyla > 4 s, atsakymas į tai, ko nesakei (#119) –
 pažymėk pastaboje; sesija matuoja `call_timeline.jsonl`.
@@ -56,6 +56,22 @@ Eilė: R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8. Jei laiko mažai: **
 - R5: `handover_offer`, priežastis (`billing_request` / `zmogaus_prasymas`), sargas `no_promise`;
   B – `detect_ticket_consent` ant „O kodėl taip yra?“.
 - R6–R8: `end_confirm`, `end_ticket_offer(_repeated)`, `stage._result_with_a_question`.
+
+### Antro rato rezultatai (2026-12-11, kodas `3849f78`, telefono linija)
+
+7 skambučiai (`20261211-132222…0001` – `…133909…0007`). Veikia: priežasties klausimas (#111), telefono
+adreso pasiūlymas pirmas (#115), jokio pažado be tiketo (#116), vardo perklausimas po „Ne“, delsa
+(mediana 1,6 s, p90 3,1 s; buvo 2,0 / 4,8 s). Neveikia – keturi „Ne“ skaitymai ne tam klausimui:
+- **#121** (`…0007`) – „Ne“ į „Išgirdau — Povalas. Ar teisingai?“ gedimo kortelė perskaitė kaip
+  „lemputės nedega“ → `router_hung` atmesta → iškart tiketas, perkrovimo nebuvo. Tai Andriaus
+  „tikslinau vardą – vėl greitai perėjo į gedimą“.
+- **#124** (`…0004`) – vėluojantis „Ne, Tomas, mano vardas“ perskaitytas kaip „ne“ į „Ar dar kuo galiu
+  padėti?“ → uždarė; klientas toliau kalbėjo apie mokėjimą ir žmogų. Tai „užbaigė pokalbį“.
+- **#123** (`…0006`) – „Nebenoriu meistro“ → užregistravo meistrą.
+- **#122** (`…0001`) – vardo pataisymas nuėjo į tiketo telefono klausimą, tikete liko „Koks“.
+
+Neskambinta: R3, R6, R8 (ir R2 savininko kelias). Juos verta skambinti po #121 pataisymo – R6/R8 eina
+per Paulių, o jo vardo taisymas dabar numuša kortelę.
 
 ## Pirmas ratas (2026-12-10, `develop` `43b3b03`)
 
