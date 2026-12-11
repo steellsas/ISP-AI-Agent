@@ -1,6 +1,6 @@
 # T27 – Gyvų skambučių ratas po T21–T26
 
-**Būsena:** peržiūra · **Šaka:** `claude/live-round-t21-t26-089d43` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** retro · **Šaka:** `claude/live-round-t21-t26-089d43` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Gyvai (balsu) patikrinti, ką T21–T26 pakeitė agento elgesyje, ir surinkti radinius tolesniems sprendimams: balso užduotis ar N3, ir medžiaga „kaip agentas turi bendrauti“ aprašui.
@@ -33,11 +33,11 @@ Eilė: S4 → S6 → S2 → S1 → S3 → S5 → S7 → S8; jei laiko mažai –
 Kodo, promptų, eval keitimai; taisymai (radiniai tampa užduotimis); „kaip agentas turi bendrauti“ aprašas (kita užduotis – T27 tik surenka medžiagą: tikras frazes ir agento atsakymus).
 
 ## Atlikta, kai
-- [ ] skambučių sąrašas `docs/testing/` su realiais klientais / numeriais iš DB
-- [ ] kiekvienas atliktas scenarijus – skambučio ID, ✓/✗, trace išvada
-- [ ] radiniai `DERINIMO_RADINIAI.md`, kiekvienam pasiūlyta užduotis ar sprendimas
-- [ ] rekomendacija: balso užduotis, N3 ar abu – ir eilė
-- [ ] testai / ruff nekeisti (kodo neliečiama)
+- [x] skambučių sąrašas `docs/testing/` su realiais klientais / numeriais iš DB
+- [x] kiekvienas atliktas scenarijus – skambučio ID, ✓/✗, trace išvada
+- [x] radiniai `DERINIMO_RADINIAI.md`, kiekvienam pasiūlyta užduotis ar sprendimas
+- [x] rekomendacija: balso užduotis, N3 ar abu – ir eilė
+- [x] testai / ruff nekeisti (kodo neliečiama)
 
 ## Sprendimai eigoje
 - 2026-12-10 · Andrius patvirtino skambučių planą (S1–S9 sukonkretinti į 14 skambučių,
@@ -92,3 +92,5 @@ Keisti tik `docs/` (kodo nėra, eval nereikia).
 | 8 | Gyvas ratas po T31 | R6, R2 savininko kelias + #121–#132 pakartotinai |
 
 Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/live-round-t21-t26-089d43
+
+PR #203 sujungtas (`0e56cee`). Retro 2026-12-11: pamokos `docs/lessons.md` (fazių atsakymų nutekėjimas, natūralūs nukrypimai skambučių sąraše).
