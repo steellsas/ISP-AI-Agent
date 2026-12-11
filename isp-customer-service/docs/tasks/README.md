@@ -36,6 +36,7 @@
 | T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | planuojama | feat/call-order-intake-identify | ISP-T28 pokalbio eilė |
 | T29 | Po žinios: žmogaus prašymas ir uždarymo riba | peržiūra | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
 | T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | peržiūra | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
+| T29 | Po žinios: žmogaus prašymas ir uždarymo riba | retro | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

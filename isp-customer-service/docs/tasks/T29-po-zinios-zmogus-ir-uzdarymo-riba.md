@@ -1,6 +1,6 @@
 # T29 – Po žinios: žmogaus prašymas ir uždarymo riba
 
-**Būsena:** peržiūra · **Šaka:** `claude/inform-wrap-handover-cap-ab4324` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** retro · **Šaka:** `claude/inform-wrap-handover-cap-ab4324` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Po žinios (skola / gedimas) žmogaus prašymą sprendžia variklis (siūlo registraciją), LLM nežada skambučių ir neišgalvoja laikų; uždarymas baigiasi per ribotą ėjimų skaičių.
@@ -60,6 +60,8 @@ T27 gyvi skambučiai (`…131248…0004`):
 | Sargas `unbacked_*` | – | 0 (scenarijai pažadų neprovokuoja; dengia unit testai) |
 
 `error` įrašai (24) – `hangup_net` įspėjimai skambučiuose, kurie baigiasi padėtu rageliu (8 × 3), ne T29.
+
+**Sujungta:** PR #200 (`3c43d9e`). Konflikto sprendimas su T28 sugadino `cases_reading.json` (atvejai susimaišė, JSON nebeparsinamas) ir paliko dvi T28 eilutes README; ištaisyta retro šakoje `docs/retro-T29`, ten pat pridėtas `check-json` hook'as ir testas, tikrinantis golden failus ir užduočių lentelę.
 
 ### Liko
 - Gyvas pakartojimas S4b ir `…0004` eiga balsu (Andrius).
