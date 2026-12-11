@@ -33,9 +33,6 @@
 | T25 | Problemos vartai per supratimo sluoksnį | retro | claude/understanding-problem-gate-f4dfa1 | ISP-T25 problemos vartai per sluoksnį |
 | T26 | Atsakymai ir prašymai per supratimo sluoksnį | peržiūra | claude/understanding-reply-requests-8dc6a7 | ISP-T26 atsakymai ir prašymai per sluoksnį |
 | T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | retro | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
-| T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | planuojama | feat/call-order-intake-identify | ISP-T28 pokalbio eilė |
-| T29 | Po žinios: žmogaus prašymas ir uždarymo riba | peržiūra | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
-| T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | peržiūra | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
 | T29 | Po žinios: žmogaus prašymas ir uždarymo riba | retro | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
 | T30 | Pokalbio sutartis: dokumentas ir D-30 | vykdoma | claude/conversation-contract-5c6018 | ISP-T30 pokalbio sutartis |
 
