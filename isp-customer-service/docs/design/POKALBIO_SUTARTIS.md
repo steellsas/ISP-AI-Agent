@@ -167,7 +167,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Tikslas** | Klientas turi vieną iš trijų: **veikia** (patikrinta), **užregistruota** (tiketas su kontaktais) arba **žino** (skola, avarija: kas ir kas toliau) |
 | **Keliai** | 1) vedamas pataisymas („perkraukite maršrutizatorių“) → patikra telemetrija; 2) tiketas: tinklo gedimas automatiškai, vizitas tik su sutikimu (D-28); 3) pranešimas: skola (ginčas → faktai → pasiūlymas, T26), avarija (ETA iš faktų) |
 | **Baigta, kai** | patikra rodo, kad veikia, tiketas užregistruotas ir perskaitytas atgal, arba žinia pasakyta ir suprasta |
-| **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`; klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` |
+| **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`, kurį variklis keičia: kartu nueitos visos kopėčios → `visi_veiksmai`, linija rodo „veikia“, o klientas sako „ne“ (perskambinimo kortelė) → `nebaigtas` (`case_rule._escalate`); klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` |
 | **Specifinė reakcija** | prašo žmogaus → „Perduoti galiu tik per registraciją — užregistruoti?“ (#116); klausimas į pasiūlymą → atsakyti ir paklausti dar kartą, bet ne kaip sutikimas (B) |
 | **Užduotis** | T26 ✓ (skola), T29 ✓ (#116, pažadų sargas); T31 (#123 atsisakymas registracijai, #126 „galiu dabar“) |
 
@@ -386,7 +386,7 @@ flowchart TD
   V -->|"neveikia"| OF{"on_fail dar nebandytas?"}
   OF -->|"taip (pvz. perkrovimo flap nematytas)"| H2["▶ Patikslinama ir kartojama 1 kartą"] --> V
   OF -->|"ne"| RE["Kortelė išnaudota → teismas iš naujo"] --> F
-  RE -.->|"nieko neliko"| T2["TIKETAS(sprendimas_baigtas /<br/>telefonu_nepataisoma)"]
+  RE -.->|"nieko neliko"| T2["TIKETAS(sprendimas_baigtas /<br/>telefonu_nepataisoma)<br/>kopėčios nueitos → visi_veiksmai<br/>linija veikia, klientas sako ne → nebaigtas"]
 ```
 
 Kiekvienas sprendimo žingsnis yra tas pats mažas ciklas:
