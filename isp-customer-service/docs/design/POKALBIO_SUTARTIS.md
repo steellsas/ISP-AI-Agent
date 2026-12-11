@@ -1,9 +1,10 @@
-# Pokalbio sutartis – kaip agentas kalba su klientu (JUODRAŠTIS v0.3)
+# Pokalbio sutartis – kaip agentas kalba su klientu (v1.0)
 
-> Juodraštis aptarimui (patarėjas, 2026-12-10). Kai jį patvirtinsi, jis taps dokumentu `docs/` ir
-> sprendimu D-30. Jis nieko nekeičia: sujungia D-23 (fazė turi tikslą), D-25 (bendras sluoksnis),
-> D-26 (problema pakartojama), D-27 (reakcijų vykdytojas) ir D-28 (vizitas tik su sutikimu)
-> į vieną standartą. Pavyzdžiai paimti iš T27 gyvų skambučių (2026-12-10).
+> Vieta: `docs/design/POKALBIO_SUTARTIS.md`. Sprendimas **D-30** (`docs/DECISIONS.md`).
+> Sutartis sujungia D-23 (fazė turi tikslą), D-24 (fazės forma), D-25 (bendras sluoksnis),
+> D-26 (problema pakartojama), D-27 (reakcijų vykdytojas), D-28 (vizitas tik su sutikimu) ir
+> D-29 (variklis skaito Reading) į vieną standartą. Pavyzdžiai paimti iš T27 gyvų skambučių.
+> Ribos, priežastys ir kortelės sutikrintos su `develop` po T28/T29.
 
 **Kam jis skirtas:**
 - **užduotims:** kiekviena užduotis nurodo, kurią eilutę įgyvendina;
@@ -41,11 +42,11 @@ klientas kalba
 | YES | aiškus „taip“ į klausimą, į kurį atsakoma taip arba ne | priimti, kitas žingsnis | – |
 | NO | aiškus „ne“ | priimti; jei klausimas tikslino reikšmę, paklausti teisingos | – |
 | VALUE | reikšmė laukiamam laukui | tikra (registre arba aiški) – pakartojama kitame klausime; spėta – „… — ar teisingai?“ | perklausimų riba |
-| QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba vienai temai |
-| REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas |
+| QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba vienai temai (pvz. `side_topic_streak_max` 3, `debt_offer_explain_max` 3) |
+| REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas (pvz. `ident_refusals_max` 2) |
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
-| UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas |
+| UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
 | *padėjo ragelį* | – | registracija pagal `padejo_rageli`, jei to reikia | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 
@@ -84,6 +85,8 @@ klientas kalba
    klausimų neatidaro ir kliento atsakymų neperima, kol kita fazė dar atvira (#121, #122).
 2. **Kiekvienas klausimas turi handler'į** visoms rūšims iš 2.1, būtinai QUESTION, FAREWELL ir mišriam
    ėjimui („Ne, Tomas“). Tai tikrina testas (`dispatch.check()`), o ne peržiūra (#124, #130).
+   Šiandien `dispatch.check()` tikrina handler'į kiekvienai rūšiai; **[trūksta]** mišraus ėjimo patikra
+   ir Case klausimai (`case_rule.py`, N3), kurie dar neregistruoti `dispatch` sąraše.
 3. **Ėjimo pabaigoje žinoma, ar atsakyta.** Neatsakytas klausimas perklausiamas, kol pasiekiama riba;
    tada fazės išėjimas su pavadinta priežastimi.
 4. **Faktas, išgirstas atsakant į kitą klausimą, yra „nugirstas“.** Jis gali tik pakeisti klausimų eilę,
@@ -103,7 +106,8 @@ Formulė: `[ką patikrinau] + [ką tai reiškia / ką manau] + [ką darysime ir 
 | Prieš kiekvieną naują žingsnį | kodėl šis žingsnis (`needs.why`, modulio paaiškinimas) |
 | Prieš tiketą | ką patikrinome, ko telefonu nepavyko, ką darys meistras |
 
-- Pasakojimą sudaro **variklis** iš Case (faktai, kortelės, `explain`, `why`). LLM tik suformuluoja.
+- Pasakojimą sudaro **variklis** iš Case (faktai, kortelės, `explain`, `needs.<faktas>.why` per `case.reason_for`). LLM tik suformuluoja.
+  **[trūksta]** pasakojimas iš Case ties hipotezės pasikeitimu ir prieš tiketą (T32, #131).
 - Priežastis visada imama iš faktų, ne iš šablono, kuris jai netinka (#131: „pasirinkote specialistą“).
 - Ilgis toks pat kaip ėjimo formoje: ne daugiau 2 trumpų sakinių prieš klausimą.
 
@@ -124,10 +128,10 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Renka (pastabos)** | kada prasidėjo, kas tai sukėlė, simptomai, įranga, ką klientas jau bandė, kitos problemos |
 | **Keliai** | 1) aiški frazė su objektu → pakartojimas („Supratau — neveikia internetas.“); 2) neaiškus daiktas → pasirinkimas („Kas neveikia — internetas ar televizija?“); 3) neaiški istorija → spėjimas su „ar teisingai?“ (T25) |
 | **Baigta, kai** | priežastis pakartota ir klientas jos nepaneigė |
-| **Išėjimas** | po ribos neaišku → `neaiskus_gedimas` kelias: identifikacija, tada tiketas su tuo, kas išgirsta (D-23) |
+| **Išėjimas** | neaiški tik paslauga → po `problem_service_asks_max` (2) tikrinama linija (`internet_down`); problemos nėra → po `problem_gate_max_turns` (4) tuščių ėjimų mandagus uždarymas (`no_problem_goodbye`). Paslauga be kortelės (TV) → identifikacija, tada `TIKETAS(neaiskus_gedimas)` |
 | **Specifinė reakcija** | adresas ar vardas → pastabos, klausimas lieka tas pats; dvi problemos → abi į pastabas, pirma ta, kurią klientas pasakė pirmą (žr. K2) |
 | **Pavyzdys ✗** | #111: „Neveikia tas jūsų daiktas“ → iškart „internetas“, klausiamas adresas |
-| **Užduotis** | T25 ✓, T28 (trigeriai, pasirinkimas, pakartojimas); likę: simptomų pastabos, kad analizė neklaustų iš naujo |
+| **Užduotis** | T25 ✓, T28 ✓ (trigeriai, pasirinkimas, pakartojimas, #111); **[trūksta]** simptomų pastabos, kad analizė neklaustų iš naujo (fazių rėmas) |
 
 ### 3.2 Kas klientas (identifikacija)
 
@@ -140,7 +144,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Išėjimas** | variantas A: atgalinio skambučio įrašas su tuo, kas išgirsta (D-14, D-23) |
 | **Specifinė reakcija** | tikra dalis pakartojama kitame klausime; spėta (tik iš modelio, ne registre) neveda klausimo (#115); vardas imamas tik iš sakinio su vardo žymeniu (#113) |
 | **Pavyzdys ✗** | #114: rezultatas ir „ar galite prieiti prie routerio?“ pasakyti prieš savininko klausimą |
-| **Užduotis** | T19–T24 ✓, T28 (vardas ir savininkas į tikslą, #113, #115, #120) |
+| **Užduotis** | T19–T24 ✓, T28 ✓ (vardas ir savininkas į tikslą, #113–#115, #120); T31 (atsakymą skaito tik identifikacijos klausimas, #121, #122) |
 
 ### 3.3 Analizė (kodėl neveikia)
 
@@ -162,9 +166,9 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Tikslas** | Klientas turi vieną iš trijų: **veikia** (patikrinta), **užregistruota** (tiketas su kontaktais) arba **žino** (skola, avarija: kas ir kas toliau) |
 | **Keliai** | 1) vedamas pataisymas („perkraukite maršrutizatorių“) → patikra telemetrija; 2) tiketas: tinklo gedimas automatiškai, vizitas tik su sutikimu (D-28); 3) pranešimas: skola (ginčas → faktai → pasiūlymas, T26), avarija (ETA iš faktų) |
 | **Baigta, kai** | patikra rodo, kad veikia, tiketas užregistruotas ir perskaitytas atgal, arba žinia pasakyta ir suprasta |
-| **Išėjimas** | pataisymas nepadėjo → tiketas (`unresolved_after_fix`); klientas negali dabar → `homework` arba atgalinis skambutis |
+| **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`; klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` |
 | **Specifinė reakcija** | prašo žmogaus → „Perduoti galiu tik per registraciją — užregistruoti?“ (#116); klausimas į pasiūlymą → atsakyti ir paklausti dar kartą, bet ne kaip sutikimas (B) |
-| **Užduotis** | T26 ✓ (skola), T29 (#116, pažadų sargas) |
+| **Užduotis** | T26 ✓ (skola), T29 ✓ (#116, pažadų sargas); T31 (#123 atsisakymas registracijai, #126 „galiu dabar“) |
 
 ### 3.5 Uždarymas
 
@@ -173,10 +177,10 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Tikslas** | Pokalbis baigiasi aiškiai: santrauka, kitos problemos iš pastabų, atsisveikinimas |
 | **Keliai** | 1) kitos problemos pastabose → „Minėjote dar televiziją — patikrinti?“; 2) „Ar dar kuo galiu padėti?“ **vieną kartą**; 3) atsisveikinimas |
 | **Baigta, kai** | atsisveikinta |
-| **Išėjimas** | uždarymo ėjimų riba (`wrap_turns_max`) → registracijos pasiūlymas (jei Case jos reikia) arba atsisveikinimas |
+| **Išėjimas** | po sprendimo: `closing_max_turns` (2) ėjimai, tada ragelis; po žinios (skola, avarija): `wrap_turns_max` (3) ėjimai, tada vienas registracijos pasiūlymas, atsisveikinimas tik po atsisakymo ar išnaudotų pasiūlymų (`news_handover_offers_max` 2) |
 | **Specifinė reakcija** | „Nežinau“ į „Ar dar kuo?“ → trumpas uždarymas, ne žinios kartojimas; „Nebenoriu kalbėti“ → baigti |
 | **Pavyzdys ✗** | #117: 10 ėjimų, skola ×4, „Geros dienos!“ ir pokalbis tęsiasi |
-| **Užduotis** | T23 ✓, T29 (#117 riba) |
+| **Užduotis** | T23 ✓, T29 ✓ (#117 riba); T31 (#124 „Ne, <vardas>“ nėra atsisakymas, #130 klausimas po „Ar dar kuo?“) |
 
 ---
 
@@ -192,17 +196,21 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
    └─ kiekviena eilutė ─► testas per stage.plan + gyvo skambučio scenarijus
 ```
 
-**Siūlomas darbų eiliškumas pagal sutartį:**
-1. T28 (3.1 + 3.2) ir T29 (3.4 + 3.5): jau vyksta, atitinka sutartį.
-2. **Fazių karkasas:** vienas fazės YAML formatas (D-24) ir bendra 2.1 lentelė kaip kodas; ant to perkeliamas intake (3.1 su simptomų pastabomis).
-3. **N3 = analizės fazė (3.3):** D-27 etapai; #112 čia.
-4. Sprendimas ir uždarymas (3.4, 3.5) kaip fazės YAML.
-5. Gyvų skambučių ratas pagal šias lenteles, po kiekvieno etapo.
-6. T30 balsas (#119): lygiagrečiai, nesusijęs.
+**Darbų eilė pagal sutartį** (ta pati kaip `docs/ROADMAP.md` Stage 2):
+1. T28 (3.1 + 3.2) ir T29 (3.4 + 3.5) ✓.
+2. **T30** – ši sutartis ir D-30.
+3. **N4a** – legacy kelio ir `UNDERSTANDING` jungiklio šalinimas.
+4. **T31 „klausimo savininkas“** (2.4): #121–#124, #126, #130, B.
+5. **T32 „pasakojimas iš Case“** (2.5): #131.
+6. Lygiagrečiai: smulkių pataisų paketas (#125, #127, #129, #132, „koks“) ir balso užduotis (#128, #119; numeris vėliau).
+7. Gyvų skambučių ratas pagal šias lenteles.
+8. **Fazių rėmas:** vienas fazės YAML formatas (D-24) ir bendra 2.1 lentelė kaip kodas; ant to intake (3.1 su simptomų pastabomis), sprendimas ir uždarymas (3.4, 3.5).
+9. **N3 = analizės fazė (3.3):** D-27 etapai; TV ir #112 čia.
+10. **N4b:** lemos ir CI patikra, kad `decide/` neskaito teksto.
 
 ---
 
-## 5. Klausimai K1–K7 — PRITARTA (Andrius, 2026-12-10, visos rekomendacijos)
+## 5. Sprendimai K1–K7 (Andrius pritarė visoms rekomendacijoms)
 
 | # | Klausimas | Sprendimas |
 |---|---|---|
@@ -216,7 +224,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 
 ---
 
-## 6. Pokalbio srautai pagal fazes (v0.2)
+## 6. Pokalbio srautai pagal fazes
 
 Žymėjimas schemose: `{…}` – sąlyga (if), `↺` – ciklas su riba iš `limits.yaml`,
 `▶` – agento veiksmas, `TIKETAS(priežastis)` – registracija su priežastimi iš `registracija.yaml`.
@@ -259,7 +267,7 @@ KALBĖTOJAS (LLM): tik suformuluoja, ką nusprendė variklis; sargas (guard) iš
 |---|---|---|
 | Pokalbio metu | agentas pasako atgal (D-26 „Supratau – …“), abejonė → „… – ar teisingai?“; klientas gali pataisyti | pats pokalbis |
 | Po skambučio | kiekvienas skaitymas trace'e `understanding_reading`: rūšis, šaltinis (rule/llm), citata, pasitikėjimas | dashboard, `logs/` |
-| Testais | golden rinkinys (`perception/run.py --reading`, dabar 205/222), eval scenarijai (162/162), gyvų skambučių ratai (T27) | `logs/eval/history.jsonl` |
+| Testais | golden rinkinys (`perception/run.py --reading`, T29: 215/232), eval scenarijai (162/162), gyvų skambučių ratai (T27) | `logs/eval/history.jsonl` |
 
 **[trūksta]** metrika pagal fazę: kiek ėjimų baigėsi UNCLEAR, kiek kartų klientas taisė („Ne, aš sakiau…“),
 kiek sprendimų rėmėsi vien LLM. Tai parodytų, kurioje fazėje supratimas silpniausias.
@@ -280,7 +288,7 @@ flowchart TD
   R -->|"tik pasikalbėti"| CH["▶ Šiltas atsakymas,<br/>pasakoma sritis"]
 
   SOLVE["solve"] --> ID1["IDENTIFIKACIJA"] --> AN["ANALIZĖ"] --> SO["SPRENDIMAS"] --> CL
-  REG["register"] --> ID2["IDENTIFIKACIJA"] --> T1["▶ Kliento žodžiai į tiketą<br/>su sutikimu → TIKETAS(ne_musu_klausimas)"] --> CL
+  REG["register"] --> ID2["IDENTIFIKACIJA"] --> T1["▶ Kliento žodžiai į tiketą,<br/>kontaktai → TIKETAS(ne_musu_klausimas)"] --> CL
   ANS["answer"] --> ID3["IDENTIFIKACIJA"] --> A1["▶ Atsakymas iš duomenų<br/>(būsena, laikas)"] --> CL
   NO --> CL
   CH --> CL
@@ -305,9 +313,12 @@ klientas pasako problemą
   │              ├─ taip ──────────────────────────────────────────────────────►│
   │              ├─ ne / kita problema ─► ▶ „Papasakokite, kas neveikia?“ ↺     │
   │              └─ neaišku ─► ↺ problem_confirm_max_asks 2                     │
-  └─ <0.5 / tik „neveikia“ ─► ▶ „Kas neveikia – internetas ar televizija?“ ↺   │
-                               (#111: be paslaugos nespėjama)                  │
-                               ↺ 3 klausimai, 4-as tuščias ėjimas → uždarymas  │
+  ├─ tik „neveikia“ / neaiškus daiktas ─► ▶ „Kas neveikia – internetas ar      │
+  │     televizija?“ (#111: be paslaugos nespėjama)                            │
+  │     ↺ problem_service_asks_max 2 → tikrinama linija (internet_down) ───────►│
+  └─ <0.5 / problemos nėra ─► ▶ klausimas, kiekvieną kartą paaiškinant daugiau │
+                               ↺ problem_gate_scripted_asks 3, 4-as tuščias     │
+                               ėjimas (problem_gate_max_turns) → uždarymas     │
                                                                                ▼
                               ▶ pasakoma atgal (D-26) + K1 „Dabar surasiu jūsų sutartį“ → IDENTIFIKACIJA
 ```
@@ -360,7 +371,7 @@ flowchart TD
   E -->|"mazgo / komutatoriaus gedimas"| E3["TIKETAS(musu_tinklo_gedimas) automatiškai<br/>▶ „Meistrai užregistruoti“"]
   E -->|"ne"| F{"Kortelių teismas:<br/>kiek tinka?"}
   F -->|"kelios galimos"| F1["▶ Klausiama faktas, kuris<br/>geriausiai jas atskiria (needs)<br/>↺ case_fact_asks_max 2 → assume"] --> F
-  F -->|"nė viena"| U["TIKETAS(neaiskus_gedimas)<br/>▶ pasakoma, kas patikrinta"]
+  F -->|"nė viena"| U["unclear_fault kortelė → TIKETAS(sprendimas_baigtas)<br/>▶ pasakoma, kas patikrinta"]
   F -->|"linija nukritusi / CRC klaidos"| L["▶ Kabelio kopėčios:<br/>patikrinti, perkišti kabelį"]
   F -->|"įrenginio linijoje nematyti"| M["▶ Lemputės, maitinimas,<br/>įjungti routerį"]
   F -->|"routeris matomas, srauto nėra"| H["▶ Prieiti prie routerio →<br/>perkrauti iš maitinimo"]
@@ -423,10 +434,10 @@ identifikuota → tie patys patikrinimai: paslauga sutartyje? → atviras tiketa
 
 ```
 identifikuota → ▶ „Papasakokite, ko norėtumėte“ (kliento žodžiai)
-  → ▶ „Užregistruoti atsakingam žmogui, kuris jums paskambins?“
-      ├─ taip ─► kontaktai (telefonas, laikas; perklausiama) ─► TIKETAS(ne_musu_klausimas, tipas pagal intents.yaml)
-      ├─ ne ──► ▶ kur galima kreiptis pačiam → uždarymas
-      └─ klausimas apie sumą/tarifą ─► ▶ „Į tai atsakys kolega“, nespėliojama
+  → kontaktai (telefonas, laikas; perklausiama) ─► TIKETAS(ne_musu_klausimas, ticket_type pagal intents.yaml)
+  klausimas apie sumą/tarifą ─► ▶ „Į tai atsakys kolega“, nespėliojama
+[trūksta] sutikimo klausimas „Užregistruoti atsakingam žmogui?“ ir kelias „ne → kur kreiptis pačiam“:
+          `ne_musu_klausimas` turi `sutikimas: taip`, bet kodas sutikimo neklausia (D-28 „Not built“)
 Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS naujiena (6.4), ne šis kelias.
 ```
 
@@ -435,22 +446,27 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 ```
 ▶ santrauka: kas padaryta / kas užregistruota (tik tai, kas tikrai įvyko – be pažadų be tiketo, #116)
 ▶ „Ar dar kuo galiu padėti?“
-  ├─ antra problema (K2) ─► atgal į intake su jau žinomu klientu (identifikacija nekartojama)
-  ├─ klausimas ─► atsakymas ↺ wrap_turns_max 3 (T29), tada atsisveikinimas
-  ├─ prašo žmogaus ─► TIKETAS(klientas_praso / zmogaus_prasymas, T29)
+  ├─ antra problema (K2; pastabose `intake.secondary_problems`) ─► uždarymas jos paklausia vieną kartą;
+  │     [trūksta] grįžimas į intake su jau žinomu klientu (identifikacija nekartojama)
+  ├─ klausimas ─► atsakymas, tada vėl „Ar dar kuo?“ [trūksta: šiandien atsisveikinama, #130 → T31]
+  │              ↺ po sprendimo closing_max_turns 2 → ragelis;
+  │                po žinios wrap_turns_max 3 → vienas registracijos pasiūlymas (T29)
+  ├─ prašo žmogaus ─► sprendžiant TIKETAS(klientas_praso); po žinios TIKETAS(zmogaus_prasymas) su sutikimu (T29)
   ├─ ne / ačiū ─► ▶ atsisveikinimas (K6: vardu) → ragelis
-  └─ tyla 5 s ─► atsisveikinimas → ragelis
+  └─ tyla closing_silence_s 5 s ─► atsisveikinimas → ragelis
 ```
 
 ### 6.9 Kas iš šių srautų jau veikia, o kas ne
 
 | Srautas | Būsena |
 |---|---|
-| Intake su patikslinimu | veikia; #111 (tik „neveikia“) – T28 |
-| Identifikacija | veikia; #113, #114, #115, #120 – T28 |
+| Intake su patikslinimu | veikia; #111 (tik „neveikia“) ✓ T28 |
+| Identifikacija | veikia; #113–#115, #120 ✓ T28; kitų klausimų įsikišimas (#121, #122) – T31 |
 | Analizė internetui (kortelės, naujienos, kopėčios) | veikia |
 | TV analizė | **tik tiketas**; N3 |
-| Register keliai | veikia |
-| Uždarymas | veikia; #116, #117 – T29 |
+| Register keliai | veikia; sutikimo klausimas **trūksta** |
+| Uždarymas | veikia; #116, #117 ✓ T29; klausimas po „Ar dar kuo?“ (#130) – T31 |
+| Vienas klausimas – vienas savininkas (2.4) | **trūksta**; T31 |
+| Pasakojimas iš Case (2.5) | **iš dalies**; T32 |
 | Fazių rėmas (fazė = YAML su tikslu, išėjimu, reakcijų lentele) | **trūksta**; tik identifikacija yra tikra fazė |
 | Supratimo metrika pagal fazę | **trūksta** |

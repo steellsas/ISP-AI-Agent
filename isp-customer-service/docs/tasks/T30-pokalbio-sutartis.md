@@ -25,7 +25,17 @@ Kodo, promptų, testų ir eval keitimų; T31, T32 ar N4a įgyvendinimo.
 - [ ] Andrius peržiūrėjo; būsena `peržiūra` (docs užduotis, eval nereikia)
 
 ## Sprendimai eigoje
-(pildoma eigoje)
+- Planas patvirtintas (Andrius). Šaka jau buvo lygi `origin/develop` (`3849f78`), `reset` nereikėjo.
+- Juodraštis sutikrintas su `develop`; ištaisyta pagal kodą:
+  - 3.1 / 6.2: neaiški tik paslauga → po `problem_service_asks_max` (2) tikrinama linija (`internet_down`), ne uždarymas; uždarymas tik po `problem_gate_max_turns` (4) tuščių ėjimų; `neaiskus_gedimas` – paslaugai be kortelės (TV).
+  - 3.4: `unresolved_after_fix` yra verdikto vėliava (`verdicts.yaml`), ne registracijos priežastis; `homework` – modulis.
+  - 3.5 / 6.8: `wrap_turns_max` galioja tik po žinios; po sprendimo – `closing_max_turns` (2). Tyla – `closing_silence_s` (5 s).
+  - 6.4: kai netinka nė viena kortelė, `unclear_fault` registruoja `sprendimas_baigtas` (ne `neaiskus_gedimas`, žr. #121).
+  - 6.0: golden 215/232 (T29 eval), ne 205/222.
+  - 4: darbų eilė pakeista ROADMAP eile; „T30 balsas“ → balso užduotis be numerio.
+  - T28/T29 pažymėti ✓ (3.1–3.5, 6.9).
+- Pažymėta **[trūksta]**: mišraus ėjimo ir Case klausimų patikra `dispatch.check()` (2.4); pasakojimas iš Case (2.5, T32); simptomų pastabos intake (3.1); register kelio sutikimo klausimas ir „ne“ kelias (6.7, D-28 „Not built“); klausimas po „Ar dar kuo?“ (6.8, #130); grįžimas į intake dėl antros problemos (6.8).
+- Repo `develop` `docs/tasks/README.md` turi dubliuotas T28 ir T29 eilutes (iš sujungimų), todėl `test_each_task_has_one_row` krenta ir be T30. Sprendžia Andrius.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)
