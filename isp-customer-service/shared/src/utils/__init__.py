@@ -7,6 +7,7 @@ from .logger import (
     redact_phone,
     setup_logger,
 )
+from .phone import normalize_phone
 
 __all__ = [
     "setup_logger",
@@ -15,4 +16,5 @@ __all__ = [
     "load_env",
     "redact_phone",
     "install_pii_redaction",
+    "normalize_phone",
 ]

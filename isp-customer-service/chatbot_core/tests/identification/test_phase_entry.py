@@ -65,7 +65,7 @@ def test_the_gate_label_hands_the_turn_to_the_phase(call, monkeypatch):
 def test_a_yes_to_the_gates_guess_hands_the_turn_to_the_phase(call, monkeypatch):
     _classifier(monkeypatch, 0.6)
     c = call(UNKNOWN)
-    c.say("Kažkas namuose nebeveikia gerai")
+    c.say("Kažkas namuose ne taip")
     assert c.rule == "identification.problem_gate"  # „Ar gerai suprantu — …?"
     c.say("Taip")
     assert c.state.intake.problem_type == "internet_down"

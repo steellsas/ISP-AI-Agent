@@ -586,6 +586,11 @@ def _ask(state: Any, rt: Any, step: Step, answer: dict, text: str, progressed: b
         and step.kind in ("ask_address", "ask_street")
     ):
         words = phrase("identification.phase.repeat_heard", heard=text.strip()[:60])
+    from .problem_gate import say_back
+
+    lead = say_back(state)  # D-26: the problem said back first, then the step's own words
+    if lead:
+        words = f"{lead} {words}"
     idf.asked = {
         "step": step.kind,
         "part": step.part,

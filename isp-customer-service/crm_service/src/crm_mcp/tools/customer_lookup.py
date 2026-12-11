@@ -218,8 +218,9 @@ def lookup_customer_by_phone(db: DatabaseConnection, args: dict[str, Any]) -> di
         Customer data or error
     """
     from repository.customer_repo import CustomerRepository
+    from utils import normalize_phone
 
-    phone = args.get("phone_number", "").strip()
+    phone = normalize_phone(args.get("phone_number", "")) or ""
 
     logger.info(f"tools :Looking up customer by phone: {phone}")
 

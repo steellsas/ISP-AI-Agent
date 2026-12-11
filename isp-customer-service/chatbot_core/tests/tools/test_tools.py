@@ -33,6 +33,17 @@ class TestFindCustomer:
         assert result["success"] == False
         assert "error" in result
 
+    def test_find_customer_by_phone_with_spaces(self, db_connection):
+        """#120: a number typed with a space („+ 37060020110“) finds the same customer."""
+        from agent.tools import find_customer
+
+        clean = find_customer(phone="+37060020110")
+        assert clean["success"] is True
+        for typed in ("+ 37060020110", "+370 600 20110", "860020110", "370-600-20110"):
+            result = find_customer(phone=typed)
+            assert result["success"] is True, typed
+            assert result["customer_id"] == clean["customer_id"], typed
+
     def test_find_customer_no_params(self, db_connection):
         """Should return error when no params provided."""
         from agent.tools import find_customer

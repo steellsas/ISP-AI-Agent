@@ -650,5 +650,17 @@ def check_part(exp: Expectation, text: str, part: Part) -> Part | None:
         digits = re.sub(r"\D", "", code)
         return part.model_copy(update={"value": code}) if digits in _digits_said(text) else None
     if part.key == "name":
+        # A name in passing only from a sentence that introduces one („mano vardas", „čia …",
+        # „aš esu"): „D. Devinis." to the house question is no name (#113).
+        if not has_name_marker(text):
+            return None
         return part.model_copy(update={"value": part.value.strip().capitalize()})
     return part
+
+
+def has_name_marker(text: str | None) -> bool:
+    """The words introduce the speaker (`caller_intro_markers`, `caller_own_name_markers`; a
+    marker starts a word, a stem such as „mano pavard" may go on)."""
+    low = (text or "").lower()
+    markers = {*vocab("caller_intro_markers"), *vocab("caller_own_name_markers")}
+    return any(re.search(rf"(?<!\w){re.escape(m.strip())}", low) for m in markers if m.strip())

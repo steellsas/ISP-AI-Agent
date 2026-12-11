@@ -39,6 +39,7 @@ def test_the_engines_questions_are_complete():
         "ticket_hours",
         "problem",
         "problem_confirm",
+        "problem_service",
         "phone_readback",
         "ticket_cancel_confirm",
         "post_registration_readback",

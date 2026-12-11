@@ -27,8 +27,8 @@ network, in the browser, with cloud LLM and ASR.
 
 | Area | Can do today | Not yet |
 |---|---|---|
-| **Call flow** | greeting as an AI, reason for the call, identification, diagnosis, fix, ticket, conclusion, goodbye; hang-up handled at any point | phases owned by one place (still derived, §4) |
-| **Identification** | caller-ID candidate, address by parts, village search, two contracts at one address, tenant vs owner, wrong-house correction; tools locked until confirmed | — |
+| **Call flow** | greeting as an AI, reason for the call, identification, diagnosis, fix, ticket, conclusion, goodbye; hang-up handled at any point; the order is a clear reason (said back; „Kas neveikia — internetas ar televizija?" when a fault names no service) → address + name (+ holder) → result (T28, D-23 refined; branch, eval not run yet) | phases owned by one place (still derived, §4); the T28 order not checked in live calls |
+| **Identification** | caller-ID candidate (a number with spaces normalized, T28), address by parts, village search, two contracts at one address, tenant vs owner, wrong-house correction; tools locked until confirmed | — |
 | **Internet faults** | 7 fault cards: hung router, CRC/cable, DHCP silent, changed router (MAC), problem behind a healthy router, local link down, dead router (+ bridge offer) | slow internet (no card → “unclear” ticket) |
 | **News** | area outage, debt suspension, node fault, switch unreachable, no port data, open ticket status | — |
 | **TV / phone** | IPTV that depends on broken internet: fix internet, then re-check TV | TV and phone faults of their own (no cards) |

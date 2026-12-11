@@ -25,7 +25,12 @@ identification:
   # paskutinis pasako, kas bus, jei jo nebus.
   ask_problem_why: "Kad galėčiau padėti, turiu žinoti, kas neveikia — internetas ar televizija? Papasakokite trumpai."
   ask_problem_last: "Padedu dėl interneto ir televizijos gedimų. Jei nepasakysite, kas neveikia, negalėsiu padėti ir turėsiu baigti pokalbį. Tai kas neveikia?"
-  address_offer: "Gerai — patikrinsiu ryšį. Ar skambinate dėl {address}?"
+  # A fault said without its service: the choice from the catalog's services (T28).
+  ask_service: "Kas neveikia — {options}?"
+  ask_service_2: "Kad žinočiau, ką tikrinti — neveikia {options}?"
+  ask_service_why: "Klausiu, kad žinočiau, ką tikrinti. Kas neveikia — {options}?"
+  ask_service_address: "Adresą užsirašiau. O kas neveikia — {options}?"
+  address_offer: "Ar skambinate dėl {address}?"
   echo_address: "Supratau — {address}."
   check_result: "Patikrinau ryšį iki jūsų buto. {news}"
   billing_extra: "Apmokėjus sąskaitą, paslauga bus įjungta."
@@ -98,7 +103,6 @@ identification:
   evidence_conflict: "Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?"
   back_to_issue: "Grįžkime prie jūsų gedimo. {anchor}"
   solve_or_ticket: "Grįžkime prie gedimo — ar bandome išspręsti kartu dabar, ar registruoju meistrą?"
-  checking_note: "Tuoj patikrinsiu ryšį iki jūsų buto."
   findings_announce: "Ką patikrinome: {facts}. Panašu — {reason}. Galime: {solutions}."
   negation_clarify: "Norėjau patikslinti — išgirdau „ne“. {question}"
   done_report_clarify: "Supratau — patikrinote. {question}"
@@ -570,10 +574,21 @@ pack:
 problem:
   internet_slow:
     confirm: "Ar gerai suprantu — internetas veikia, bet per lėtai?"
+    said_back: "Supratau — internetas veikia lėtai."
   tv:
     confirm: "Ar gerai suprantu — bėda su televizija?"
+    said_back: "Supratau — neveikia televizija."
   internet_down:
     confirm: "Ar gerai suprantu — dingo internetas?"
+    said_back: "Supratau — neveikia internetas."
+  # The caller's word for each service of the catalog (knowledge/intents.yaml `service`).
+  service:
+    internet: "internetas"
+    tv: "televizija"
+  # „Abu" to the choice: every service named said back.
+  said_back_both: "Supratau — neveikia {services}."
+  # The service stayed unclear after the choice was asked: the line shows both.
+  line_check: "Gerai — žiūrėsime visą jūsų liniją."
   chat:
     boundary_reply: "Ačiū, kad paskambinote! Aš padedu dėl interneto ir televizijos gedimų — ar tokių bėdų turite?"
   not_ours:

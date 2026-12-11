@@ -7,17 +7,24 @@ identification, and the answer to „Ar gerai suprantu – …?".
   ran on this utterance (D2), else one classifier call over the recent utterances.
 - `problem_confirm` — a yes or a no said as a word (`identify.yes_no`), another type named, a
   question, a goodbye; rules only (no model call).
+- `problem_service` — the answer to „Kas neveikia — internetas ar televizija?": a service named
+  (its type from the triggers; every service named — „abu" — is the value of the first, with the
+  signal `both`), another type, an address or a name instead, a question, a goodbye; rules only.
 
 `check_value` turns the model's confidence into a kind (D1): at or above
 `problem_llm_commit_confidence` a value taken as said, at or above `problem_llm_confirm_confidence`
 a value with the note `confirm` (the engine asks first), below it UNCLEAR; a type the catalog does
 not know is OTHER_ANSWER.
 
-Signals: `asked` — the turn also asks something (by its words, or a „?" after it).
+Signals: `asked` — the turn also asks something (by its words, or a „?" after it);
+`fault_no_object` — a fault said without the service („dėžutė neveikia"): the model's type for
+such words is not taken, the service is asked (T28); `both` — every service named; `address`,
+`name` — an address or the caller's name given instead of the service.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ...contract import limits
@@ -25,7 +32,7 @@ from ...contract.locale import vocab
 from ..contracts import AnswerKind, Expectation, Reading, SideFact
 from ..validate import unclear
 
-SIGNALS = ("asked",)
+SIGNALS = ("asked", "fault_no_object", "both", "address", "name")
 REFUSALS = ["stop"]
 # The model's value is a guess the caller confirms first.
 CONFIRM = "confirm"
@@ -66,6 +73,14 @@ def denies_problem(text: str) -> bool:
     return any(m in low for m in vocab("no_problem_marks"))
 
 
+def fault_without_service(text: str) -> bool:
+    """A fault said with no service named („Neveikia tas jūsų daiktas", „dėžutė neveikia")."""
+    from ...intents import services_named
+
+    low = f" {text.lower()} "
+    return any(v in low for v in vocab("problem_fault_verbs")) and not services_named(text)
+
+
 def read_problem(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     from ...perceive.detectors import detect_farewell, is_real_question, refuses_to_continue
     from ...perceive.nlu import classify_problem
@@ -82,8 +97,78 @@ def read_problem(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
         return _reading(exp, text, _K.NO, signals=signals), False
     if is_real_question(text):
         return _reading(exp, text, _K.QUESTION, signals=signals), False
+    if fault_without_service(text):
+        # The model may still name a type the words do not carry (a boundary one, billing);
+        # a service it guesses is set aside by the gate (S2).
+        return _reading(exp, text, _K.UNCLEAR, signals=[*signals, "fault_no_object"]), False
     if signals:
         return _reading(exp, text, _K.UNCLEAR, signals=signals), False
+    return None
+
+
+def read_problem_service(exp: Expectation, text: str) -> tuple[Reading, bool]:
+    """The answer to the choice „Kas neveikia — internetas ar televizija?"."""
+    from ...intents import service_problem, services, services_named
+    from ...perceive.caller import introduced_name
+    from ...perceive.detectors import detect_farewell, is_real_question, refuses_to_continue
+    from ...perceive.nlu import classify_problem
+    from .free import looks_like_address
+
+    named = services_named(text)
+    signals = _asked(text)
+    only = _only_service(text)
+    if only:
+        # „Tik televizija", „Ne abu, tik televizija": the one service after „tik".
+        return _reading(exp, text, _K.VALUE, service_problem(only), signals=signals), True
+    if named and _says_works_or_not(text):
+        # „Internetas tai veikia", „Ne internetas", „Televizija, internetas veikia": which one
+        # fails is not read from the order of the words — asked again. A type of its own
+        # („Internetas lėtai veikia") is still taken.
+        label = classify_problem(text)
+        if len(named) > 1 or not label or label == service_problem(named[0]):
+            return _reading(exp, text, _K.UNCLEAR, signals=signals), True
+    both = len(named) > 1 or any(m in f" {text.lower()} " for m in vocab("service_choice_both"))
+    if both:
+        first = services()[0] if services() else None
+        return _reading(
+            exp, text, _K.VALUE, service_problem(first), signals=[*signals, "both"]
+        ), True
+    label = classify_problem(text)
+    if label:
+        return _reading(exp, text, _K.VALUE, label, signals=signals), True
+    if detect_farewell(text):
+        return _reading(exp, text, _K.FAREWELL, signals=signals), True
+    if refuses_to_continue(text):
+        return _reading(exp, text, _K.REFUSAL, "stop", signals=signals), True
+    if is_real_question(text):
+        return _reading(exp, text, _K.QUESTION, signals=signals), True
+    if looks_like_address(text):
+        return _reading(exp, text, _K.OTHER_ANSWER, signals=[*signals, "address"]), True
+    if introduced_name(text):
+        return _reading(exp, text, _K.OTHER_ANSWER, signals=[*signals, "name"]), True
+    return _reading(exp, text, _K.UNCLEAR, signals=signals), True
+
+
+def _words_in(text: str, words: tuple[str, ...]) -> bool:
+    low = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", low) for w in words if w)
+
+
+def _says_works_or_not(text: str) -> bool:
+    return _words_in(text, vocab("service_choice_negations"))
+
+
+def _only_service(text: str) -> str | None:
+    """The one service named after „tik" („Ne abu, tik televizija"), else None."""
+    from ...intents import services_named
+
+    low = text.lower()
+    for word in vocab("service_choice_only"):
+        m = re.search(rf"(?<!\w){re.escape(word)}(?!\w)", low)
+        if m:
+            after = services_named(low[m.end() :])
+            if len(after) == 1 and not _says_works_or_not(low[m.end() :]):
+                return after[0]
     return None
 
 
@@ -117,6 +202,7 @@ def read_problem_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | 
 READERS = {
     "problem": read_problem,
     "problem_confirm": read_problem_confirm,
+    "problem_service": read_problem_service,
 }
 
 
