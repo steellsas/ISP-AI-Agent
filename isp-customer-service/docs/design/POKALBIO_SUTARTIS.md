@@ -42,7 +42,7 @@ klientas kalba
 | YES | aiškus „taip“ į klausimą, į kurį atsakoma taip arba ne | priimti, kitas žingsnis | – |
 | NO | aiškus „ne“ | priimti; jei klausimas tikslino reikšmę, paklausti teisingos | – |
 | VALUE | reikšmė laukiamam laukui | tikra (registre arba aiški) – pakartojama kitame klausime; spėta – „… — ar teisingai?“ | perklausimų riba |
-| QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba vienai temai (pvz. `side_topic_streak_max` 3, `debt_offer_explain_max` 3) |
+| QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba (pvz. `debt_offer_explain_max` 3, `handover_offer_explain_max` 2); šalutinių temų iš eilės – `side_topic_streak_max` 3, tada grįžtama prie reikalo |
 | REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas (pvz. `ident_refusals_max` 2) |
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
