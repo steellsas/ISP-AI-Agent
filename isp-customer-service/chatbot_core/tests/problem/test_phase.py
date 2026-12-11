@@ -83,9 +83,6 @@ def test_a_billing_question_is_registered_not_diagnosed(call):
     assert "diagnose_connection" not in c.tools
 
 
-@pytest.mark.xfail(
-    strict=True, reason="prašymui sakoma „patikrinsiu ryšį“, nors linija netikrinama"
-)
 def test_a_request_is_not_promised_a_line_check(call):
     """Prašymui nežadama patikrinti ryšio"""
     c = call("+37060020112")

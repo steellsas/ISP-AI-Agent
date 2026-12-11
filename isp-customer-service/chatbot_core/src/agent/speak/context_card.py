@@ -986,6 +986,10 @@ def _debt_facts(state, rt) -> list[str]:
     DISPUTES go to customer service."""
     from ..faults import verdict_flag
 
+    if state.identity.result_pending:
+        # The result is said by the engine once the identification is complete (D-23): the
+        # name, its confirmation and the holder question come first, and the figures wait.
+        return []
     net = state.diagnosis.verdicts.get("network") or {}
     if verdict_flag(net.get("reason"), "inform") != "debt":
         return []

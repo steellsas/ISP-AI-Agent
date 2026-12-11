@@ -79,13 +79,26 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     # 2026-09-29 (debt): „Bet aš sumokėjau" was answered with „Sutartis registruota kitu vardu
     # — gal šeimos nario?" The dispute is what the caller is waiting for; the clarification
     # keeps until a turn that is not about something else.
+    # Before the result (D-23, T28) the clarification is part of the identification: only a
+    # question waits for it, and only `holder_clarify_defer_max` turns.
     _turn_type = str((getattr(state.turn, "understanding", None) or {}).get("type") or "")
     if state.identity.name_confirm_open and not state.identity.name_confirm_asked:
         return _name_confirm_plan(state, rt)
+    holder_waits = False
+    if state.identity.holder_clarify_open and not state.identity.holder_clarify_asked:
+        before_result = state.identity.result_pending
+        waits_for = ("question",) if before_result else ("contradiction", "question")
+        holder_waits = _turn_type in waits_for and (
+            not before_result
+            or state.identity.holder_clarify_deferred < limits.get("holder_clarify_defer_max")
+        )
+        if holder_waits:
+            state.identity.holder_clarify_deferred += 1
+            rt.tracer.emit("decision", intent="holder_name", action="clarify_deferred")
     if (
         state.identity.holder_clarify_open
         and not state.identity.holder_clarify_asked
-        and _turn_type not in ("contradiction", "question")
+        and not holder_waits
     ):
         state.identity.holder_clarify_asked = True
         from ..question import register as _q_register
@@ -116,11 +129,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
 
             _q_register(state, rt, "ident", "caller_name")
             rt.tracer.emit("decision", intent="address_info", action="from_number")
-            parts = [
-                phrase("identification.address_from_number"),
-                phrase("identification.checking_note") if not s.ticket.request_type else "",
-                caller_question(),
-            ]
+            parts = [phrase("identification.address_from_number"), caller_question()]
             return _words("identification.caller_name", " ".join(p for p in parts if p))
         if s.identity.customer_id and s.identity.customer_address:
             state.identity.reopen_reask_due = False  # the info answer replaces the re-ask
@@ -253,6 +262,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         # "V KAIP Vilnius" is a spelling answer, not a question: a spelling turn
         # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through.
         and not state.identity.spell_mode
+        # After the news the wrap-up reads the question itself: its turns are counted there.
+        and not (layer_on() and wrap_open(state))
         and _question_to_pass(state, rt, user_input)
     ):
         return _plan(
@@ -317,22 +328,17 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
                 parts.append(
                     phrase("identification.echo_address", address=s.identity.customer_address)
                 )
-                if not s.ticket.request_type:
-                    parts.append(phrase("identification.checking_note"))
             state.identity.just_identified = False
             confirm = _name_confirm_plan(state, rt)
             confirm.say.text = " ".join([*parts, confirm.say.text or ""]).strip()
             return confirm
     if not s.identity.caller_name:
-        # The caller-intro question turn (with the address echo on a fresh
-        # commit) + the CHECKING cue — the engine resolves/diagnoses silently
-        # here, and without the cue the caller thinks nothing started
-        # (live 2026-08-07: "nepasako, kad patikrins").
+        # The caller-intro question turn (with the address echo on a fresh commit). The line is
+        # checked silently; nothing about the check is said before the name (D-23, T28): the
+        # result opens with „Patikrinau…" once the identification is complete.
         parts = []
         if state.identity.just_identified and s.identity.customer_address:
             parts.append(phrase("identification.echo_address", address=s.identity.customer_address))
-            if not s.ticket.request_type:  # a request is registered, not checked
-                parts.append(phrase("identification.checking_note"))
         state.identity.just_identified = False
         from ..question import register as _q_register
 
@@ -342,6 +348,11 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         else:
             parts.append(caller_question())
         return _words("identification.caller_name", " ".join(p for p in parts if p))
+    if state.identity.name_confirm_open or state.identity.holder_clarify_open:
+        # D-23 (T28): the identification is the address, the name and — when the name is not the
+        # holder's — whose the contract is. The result waits until all of them are closed.
+        rt.tracer.emit("decision", intent="identification", action="result_waits")
+        return None
     # The caller introduced themselves — deliver the deferred result. INFORM
     # verdicts are fully mechanical; a strategy result (finding + step question)
     # stays with the LLM (returns None; the REZULTATO facts directive drives it).
@@ -507,6 +518,9 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
             "inform.debt_offer",
             phrase("identification.debt_claim_noted", claim=debt_claim_text(state)),
         )
+    if offer in ("declined", "unanswered") and c.wrap_capped:
+        # The cap made this offer: turning it down ends the call.
+        return wrap_goodbye(state, rt)
     if offer == "declined":
         asked_anything_else(state, rt)
         return _words("inform.debt_declined", phrase("identification.debt_declined"))
@@ -762,8 +776,12 @@ def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
 
         return inform_wrap(state, rt, user_input)
     from ..dispatch import dispatch, read_free
+    from . import wrap_handover
 
-    return dispatch("inform_wrap", read_free(state, rt, "inform_wrap", user_input), state, rt)
+    if state.closing.handover_offer == "asked":
+        return wrap_handover.offer_turn(state, rt, user_input)
+    reading = read_free(state, rt, "inform_wrap", user_input)
+    return wrap_handover.counted(state, rt, dispatch("inform_wrap", reading, state, rt))
 
 
 def wrap_news_answer(state: Any, rt: Any) -> TurnPlan | None:
@@ -815,6 +833,14 @@ def wrap_rest(state: Any, rt: Any, content: bool) -> TurnPlan:
         rt.tracer.emit("decision", intent="wrap_up", action="ask_more")
         asked_anything_else(state, rt)
         return _plan("inform.anything_else", phrase("identification.anything_else"))
+    return wrap_goodbye(state, rt)
+
+
+def wrap_goodbye(state: Any, rt: Any) -> TurnPlan:
+    """The goodbye that ends a news call."""
+    from ...contract.locale import phrase
+
+    s = state
     close_reason = "outage" if s.diagnosis.outage_reported else "inform"
     # clarity requirements (declared in inform.yaml): the inform template spoke all its elements
     # before this close — trace it for the audits.
@@ -838,13 +864,27 @@ def wrap_rest(state: Any, rt: Any, content: bool) -> TurnPlan:
 
 
 def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
-    if reading.has("asks_news"):
+    """A question about the news gets the news again once (or its cut end); a later one, and one
+    about when the fault is fixed, goes to the narrator with the news; any other question is
+    passed through with its knowledge-base answer."""
+    if reading.has("asks_news") and state.closing.wrap_news_repeats < 1:
         plan = wrap_news_answer(state, rt)
         if plan is not None:
+            if plan.rule == "inform.remind":
+                state.closing.wrap_news_repeats += 1
             return plan
+    if reading.has("question") and not (reading.has("asks_news") or reading.has("asks_fault")):
+        return wrap_asked(state, rt)
     if reading.has("question") or reading.has("wants_more"):
         return wrap_wants_more(state, rt)
     return wrap_rest(state, rt, reading.has("content"))
+
+
+def wrap_asked(state: Any, rt: Any) -> TurnPlan:
+    """A question that is not about the news („Kaip pakeisti wifi slaptažodį?"): the narrator
+    answers it from the knowledge base, like any passed-through question, and offers more."""
+    asked_anything_else(state, rt)
+    return _plan("dialog.question_passthrough", None, directive=True)
 
 
 def _wrap_yes(state: Any, rt: Any, reading: Reading) -> TurnPlan:
@@ -862,7 +902,17 @@ def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return wrap_rest(state, rt, reading.has("content"))
 
 
-def _wrap_open(state: Any) -> bool:
+def _wrap_handover(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Sujunkite su žmogumi" after the news: the engine offers to register it. A value read by
+    the perception call alone is no request: the wrap-up treats it as content."""
+    if not reading.has("handover"):
+        return _wrap_other(state, rt, reading)
+    from .wrap_handover import handover_request
+
+    return handover_request(state, rt, reading)
+
+
+def wrap_open(state: Any) -> bool:
     from ...inform import is_news
 
     s = state
@@ -891,12 +941,12 @@ def _wrap_expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="inform_wrap",
-        is_open=_wrap_open,
+        is_open=wrap_open,
         expectation=_wrap_expectation,
         handlers={
             _K.YES: _wrap_yes,
             _K.NO: _wrap_other,  # „Ne." to „anything else?" ends the call
-            _K.VALUE: _wrap_other,
+            _K.VALUE: _wrap_handover,  # a request for a person
             _K.QUESTION: _wrap_question,
             _K.REFUSAL: _wrap_other,
             _K.FAREWELL: _wrap_other,

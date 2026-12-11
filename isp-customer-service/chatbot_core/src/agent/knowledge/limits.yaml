@@ -16,6 +16,8 @@ problem_classifier_heard_tail: 3    # recent utterances given to the LLM problem
 problem_llm_commit_confidence: 0.8  # an LLM problem guess at or above this is taken without asking
 problem_llm_confirm_confidence: 0.5 # at or above this the guess gets a confirm question
 problem_confirm_max_asks: 2        # „Ar gerai suprantu – …?" asked, then once more on an unclear answer
+problem_service_asks_max: 2        # „Kas neveikia — internetas ar televizija?" asked, then once more; still unclear -> the line is checked (internet_down)
+holder_clarify_defer_max: 1         # D-23 (T28): turns the holder clarification waits for a caller's question before the result; then it is asked
 ident_reader_min_confidence: 0.6   # D-23: an address part from the identification reader (LLM) below this is not taken
 ident_offer_asks_max: 2              # D-23: asks of the phone address offer when the answers are about something else
 ident_no_progress_max: {value: 6, env: IDENT_NO_PROGRESS_MAX}  # D-23: turns in a row with no new or confirmed address part before the callback request
@@ -74,6 +76,10 @@ reply_repeat_window: 3
 reply_stop_chars: 200               # past this, a streamed reply ends at its next sentence end
 side_topic_streak_max: 3            # side-topic turns in a row before the fixed "back to the issue" reply
 wrap_content_turns_max: 2           # content turns in the inform wrap-up that still get an LLM reaction
+wrap_turns_max: 3                   # caller turns after the news that do not end the call; the next one offers to register once (goodbye only after an offer was turned down or the offers are spent)
+news_handover_offers_max: 2         # offers to register a wish for a person after the news (debt or outage); later requests are told it goes only through a registration
+handover_offer_clarify_max: 2       # unclear answers to the outage handover offer asked again; then it is left unanswered
+handover_offer_explain_max: 2       # questions answered while the outage handover offer stands; then each counts as unclear
 required_redeliver_max: 2           # times a cut required sentence (news, disclosure) is said again before the narrator takes over
 debt_claim_asks_max: 2              # times the agent asks when/how/how much the caller paid before offering anyway
 debt_offer_clarify_max: 2           # unclear answers to the debt offer asked again; then it is left unanswered

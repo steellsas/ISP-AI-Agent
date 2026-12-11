@@ -15,6 +15,7 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
+      - id: check-json     # golden cases appended by parallel tasks meet in merges
       - id: check-toml
       - id: check-merge-conflict
       - id: check-added-large-files

@@ -346,6 +346,15 @@ Refactor first, presentation preparation afterwards.
     (`more_info`, at most `ident_more_info_max`); something new resets the counters (progress, not
     counts), nothing new ends. The ending says what was tried and that help is for subscribers
     only; variant A (the callback record, D-14) stays.
+- **Refined 2026-12-10 (T28, Andrius).** The call order is: a clear reason → identification →
+  result. Intake keeps the turn until the reason is clear; a fault without a named service asks
+  „Kas neveikia — internetas ar televizija?" (options from the catalogue's services); after
+  `problem_service_asks_max` unclear answers the line is checked (`internet_down`). An address
+  heard before that is kept as a note. The clear reason is said back (D-26). **Identify's goal is
+  the address + the caller's name (+ the holder clarification when the name is not the
+  holder's)**; the result and the diagnosis are said only after all of them are closed. A silent
+  telemetry check may run earlier. A name is taken in passing only from a sentence with a name
+  marker. An address part read only by the model and not found in the registry is not a note.
 - **Direction added 2026-12-04 (for now).** Rules common to all phases, plus per-phase rules
   for how the agent talks, behaves and takes knowledge; the shape is proved on intake
   (D-24, D-25).

@@ -201,8 +201,19 @@ speak prompt block, and the hang-up note.
 old ladder and its `PHASE_OWNED` flag are gone). It is policy row 3.5, ahead of the head guards.
 The phase's numeric limits are `ident_*` in `knowledge/limits.yaml`.
 
-- **Takes over** on the first caller turn with a known problem or any address part (city, street,
-  house, apartment), while no customer is committed, the case is open and no ticket dialogue runs.
+- **Takes over** on the first caller turn with a known problem (T28: an address part alone no
+  longer starts it — it waits in the profile and becomes a note on entry), while no customer is
+  committed, the case is open and no ticket dialogue runs. Its first step is led by the problem
+  said back (D-26, `problem_gate.say_back`: „Supratau — neveikia internetas.", „abu" names both,
+  a line check says so).
+- **Goal (D-23 refined, T28):** the address, then the caller's name and — when the name is not the
+  holder's — whose the contract is. The address commit hands the name to the reply layer; the
+  result (`result_to_procedure`, `inform.*`) waits while `name_confirm_open` or
+  `holder_clarify_open` (`identification.result_waits`). The holder question waits only for a
+  caller's question, at most `holder_clarify_defer_max` turns. Nothing about the check is said
+  before the name: the result opens with „Patikrinau…". A model-only locality or street the
+  registry does not find, heard before the phase asked anything, is dropped (`note_dropped`), so
+  the phone's offer keeps its place; a model's name part needs a name marker in the sentence.
 - **Ends** with the commit (a yes to the whole address, or to the phone-address offer, and a
   successful registry resolve), with a give-up, or when the case is closed otherwise.
 
@@ -316,7 +327,15 @@ name (`ident_offgoal_words`) is replaced by the written words (`speak/step_check
 
 **Who leads the turns around the phase.** Before it takes over (no problem and no address part
 yet) the problem gate leads (`identification.free_reply` → `ask_problem` / `problem_gate`, intake,
-D-26): it asks only for the problem; a name said meanwhile goes to the notes. A greeting is answered
+D-26): it asks only for the problem; a name said meanwhile goes to the notes. A fault said
+without its service („dėžutė neveikia", vocabulary `problem_fault_verbs`; bare „neveikia" is no
+internet trigger) asks the choice `problem_service` „Kas neveikia — internetas ar televizija?"
+(options: the `service` of the catalogue's solve types, words `problem.service.*`; the type taken:
+`service_default`). The model's service guess for such words is set aside. A service named is
+taken; „abu" takes the first and files the others as secondary; anything else (a yes, „nežinau",
+an address — noted —, a name) asks once more, then after `problem_service_asks_max` the line is
+checked (`internet_down`, „Gerai — žiūrėsime visą jūsų liniją."). The choice is answered only on
+the turn right after it; a goodbye or a refusal goes to the end-confirm. A greeting is answered
 once; one said again counts toward `problem_gate_max_turns`, so the gate ends with its own goodbye
 (`no_problem_goodbye`). The stuck backstop (row 18) stays silent while the gate leads: no address
 was asked, so it neither offers the account code nor says a contract was not found. The turn in which
@@ -566,8 +585,10 @@ is the VALUE), `debt_facts` („Kada, kaip ir kiek mokėjote?"; a yes or no answ
 checked, „Ar teisingai — 39 €?"), `debt_offer` („Ar užregistruoti?") and `inform_wrap` (the turns
 after the news). The rule readers are `understanding/rules/debt.py` (parts `when`, `how`, `amount`,
 `bare_amount`, `first_amount`, `said` — the caller's words for the ticket note; signals `dispute`,
-`handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `wants_more`,
-`content`, `question`). Each open state has its asker, its closer and its cap: the details are asked
+`handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `asks_fault`, `handover`,
+`wants_more`, `content`, `question`; reader `wrap_handover` for the outage offer). A question
+after the news that is not about the fault is passed through with its knowledge-base card
+(`dialog.question_passthrough`) and still counted toward `wrap_turns_max`. Each open state has its asker, its closer and its cap: the details are asked
 `debt_claim_asks_max` times; the sum check and the offer are answered only on the caller's next
 turn (`closing.debt_check_asked_turn`, `debt_offer_asked_turn`) — after a turn another rule took
 („Dėl kokio adreso?") the check is dropped and the offer asked again (not counted toward the
@@ -575,7 +596,21 @@ cap); questions and details to the offer are answered up to `debt_offer_explain_
 unclear; past `debt_offer_clarify_max` unclear answers the offer is left `unanswered` (nothing
 registered, the wrap-up goes on). A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
 registered question (`wrap/anything_else`, layer only; its owner is outside the contradiction
-rule's yield list), not by the words of the last question. The reply
+rule's yield list), not by the words of the last question. After the news (T29,
+`decide/rules/wrap_handover.py`, layer only) a request for a person („sujunkite su žmogumi", the
+`inform_wrap` VALUE with the `handover` signal, ahead of a question or a wish for more) is the
+engine's: after the debt news the debt dialogue offers to register it, after the outage news the
+`wrap_handover` question does (yes → registration reason `zmogaus_prasymas`, ticket
+`call_unfinished`; no, unclear, a question and a turn another rule took handled as in the debt
+offer, with `handover_offer_clarify_max` and `handover_offer_explain_max`); fresh offers after the
+news are capped by `news_handover_offers_max`, a later request is told a person is reached only
+through a registration. Every wrap-up turn that does not end the call is counted
+(`closing.wrap_turns`) — the narrator's reaction, a question (no longer passed to the narrator
+ahead of the wrap-up), a wish for more, „anything else?" and the news said again (the engine's
+reminder once; a later question about the news is answered by the narrator from the facts); past
+`wrap_turns_max` the engine offers to register once — goodbye only after an offer was turned down
+or the offers are spent — and turning that offer down ends the call. A silence goodbye
+the caller spoke over leaves the wrap-up one turn. The reply
 layer reads the free-turn reading's signals (`asks_address`, `bare_negation`, `question` — rules
 only, the perception call's question passes no turn to the narrator —, `spelled`, `help_request`,
 `asks_news`) and, for a name given unasked, the `caller_name` reading's parts `introduced` and
@@ -641,7 +676,16 @@ question: nothing about the fault, the equipment or the account), `ask_fact`, `i
 after the first question or ~200 characters, **drops a promise nothing backs** (“I'll register…”
 with no ticket decided), fixes Lithuanian words from `locales/lt/kalba.yaml`, trims to 280
 characters. Barge-in cancels the stream between tokens. It also drops a sentence that claims a
-diagnosis (`unbacked_diagnosis`) unless the caller is identified and a network check exists.
+diagnosis (`unbacked_diagnosis`) unless the caller is identified and a network check exists. A
+promise that someone will call or get in touch (`execute.ticket.unbacked_contact`) is dropped unless
+a registration is running or done, the Case summed up for one, the call was noted on an open
+ticket or a callback was taken down (an open ticket for another matter backs nothing); a restore
+or contact time (`unbacked_time`) unless the same time is in the news told or the business facts
+the speaker was given — a clock time is judged alone, and „šiandien" or „valandos" beside a
+clock-time ETA says it again (a time alone, „palaukite 2 minutes", is no claim). The reasons are
+traced (`reply_guard`); when every sentence was dropped for a callback or a time, the caller hears
+`system.no_promise` instead of silence or a second generation (`speak.node.withheld`); a dropped
+registration or finding keeps the empty-reply path.
 
 **Held replies.** When the plan carries written words as `say.fallback` (identify steps, guided
 Case steps), the reply is not streamed: `speak/step_check.lost` replaces it with the written words
@@ -679,7 +723,7 @@ caller model in `eval/fuzz.py`.
 | `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
 | `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored, its yes commits nothing, its refusal is not counted | the answer kind needs no quote; a value is not compared with its quote |
 | `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes |
-| `speak` | per sentence: word fixes, unbacked promise or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
+| `speak` | per sentence: word fixes, unbacked promise, call, time or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
 
 **Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
 

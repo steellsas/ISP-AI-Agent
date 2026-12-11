@@ -16,6 +16,8 @@ Open states, each with its asker, its closer and its cap:
 - `debt_amount_check` — „Ar teisingai — 39 €?", asked by `_amount_to_check`; answered only on the
   caller's next turn (`debt_check_asked_turn`), else dropped; at most `AMOUNT_CHECKS_MAX` (+1 for a
   correction);
+- the dispute opens again after a no only while offers after the news are left
+  (`news_handover_offers_max`, shared with the outage offer in `wrap_handover.py`);
 - `debt_offer == "asked"` — asked by `_offer`; closed by a yes, a no or `debt_offer_clarify_max`
   unclear answers („unanswered"); a question or more details are answered up to
   `debt_offer_explain_max` times, then taken as unclear; an answer after a turn another rule took is
@@ -72,8 +74,15 @@ def _debt_news_open(state: Any) -> bool:
 
 
 def dispute_may_open(state: Any) -> bool:
-    """The debt news is out and no dispute runs: a dispute or a request for a person opens one."""
-    return state.closing.debt_offer in (None, "declined", "unanswered") and _debt_news_open(state)
+    """The debt news is out and no dispute runs: a dispute or a request for a person opens one —
+    while offers after the news are left (`news_handover_offers_max`)."""
+    from .wrap_handover import offers_left
+
+    return (
+        state.closing.debt_offer in (None, "declined", "unanswered")
+        and _debt_news_open(state)
+        and offers_left(state)
+    )
 
 
 def debt_dialogue_running(state: Any) -> bool:
@@ -163,6 +172,7 @@ def _offer(state: Any, rt: Any) -> str:
 
     state.closing.debt_offer = "asked"
     state.closing.debt_offer_asked_turn = _caller_turn(state)
+    state.closing.handover_offers += 1
     register(state, rt, "inform", "debt_offer")
     rt.tracer.emit("decision", intent="debt_offer", action="ask")
     return "offer"

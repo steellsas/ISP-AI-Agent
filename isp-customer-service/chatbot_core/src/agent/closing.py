@@ -50,10 +50,13 @@ def reopen_call(state: Any, rt: Any, why: str) -> None:
 
 def reopen_after_silence(state: Any, rt: Any, was_closed: bool) -> None:
     """The silence goodbye was a guess — the caller spoke over it (#82): the call goes on, the
-    case as it was before the goodbye."""
+    case as it was before the goodbye; a news call's wrap-up gets one more turn, not a new round."""
+    from .decide.rules.wrap_handover import after_silence_goodbye
+
     s = state
     s.closing.is_complete = False
     s.closing.case_closed = was_closed
+    after_silence_goodbye(s)
     rt.tracer.emit("decision", intent="closing_silence", action="reopened")
 
 

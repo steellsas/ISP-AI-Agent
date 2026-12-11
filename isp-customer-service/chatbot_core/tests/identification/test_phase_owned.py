@@ -39,8 +39,11 @@ def _before_identified(c) -> str:
 
 def test_live_call_1130_address_first_then_name(call):
     c = call(UNKNOWN)
-    assert c.say("Ne iki internetos Dainų gatvė.") == phrase(
-        "identification.phase.note_confirm", heard="Dainų g., Šiauliai"
+    assert c.say("Ne iki internetos Dainų gatvė.") == " ".join(
+        [
+            phrase("problem.internet_down.said_back"),
+            phrase("identification.phase.note_confirm", heard="Dainų g., Šiauliai"),
+        ]
     )
     assert c.rule == "identify.note_confirm"
     c.say("Taip.")

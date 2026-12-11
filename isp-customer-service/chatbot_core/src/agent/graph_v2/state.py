@@ -87,6 +87,9 @@ class IdentityState(BaseModel):
     # Holder-name clarification (privacy: the DB name is never spoken).
     holder_clarify_open: bool = False
     holder_clarify_asked: bool = False
+    # Turns the clarification waited for a caller's question to be answered
+    # (`holder_clarify_defer_max`); the result waits with it (D-23, T28).
+    holder_clarify_deferred: int = 0
     # Patikslinimas, kuris NEPASIIMA ėjimo: klientas nesakė, kad sutartis jo — tik vardas
     # nesutampa. Tokiu atveju klausimas prisideda prie to atsakymo, kurį stato kita taisyklė
     # (avarijos žinia, „televizijos paslaugos sutartyje nėra", atviras tiketas), o ne jį
@@ -162,6 +165,16 @@ class IntakeState(BaseModel):
     ask_problem_count: int = 0
     # A greeting before any problem was answered once; another one counts toward the gate.
     greeted: bool = False
+    # „Kas neveikia — internetas ar televizija?" (a fault named without its service): how many
+    # times it was asked (`problem_service_asks_max`) and the caller turn it was last asked on —
+    # it is answered only on the turn right after.
+    service_asks: int = 0
+    service_asked_turn: int = 0
+    # The problem taken was said back to the caller (D-26), or needs no saying back (a confirmed
+    # guess said it already). A corrected problem is said back again.
+    problem_said_back: bool = False
+    # The service stayed unclear after `problem_service_asks_max` asks: the line is checked.
+    problem_line_check: bool = False
 
 
 class DiagnosisState(BaseModel):
@@ -356,6 +369,22 @@ class ClosingState(BaseModel):
     # Wrap-up: real content said after "Ar dar kuo padėti?" (capped) + its one-shot note.
     wrap_content_turns: int = 0
     wrap_react_note: bool = False
+    # Every caller turn after the news that did not end the call (`wrap_turns_max`), whether
+    # the speaker reacted, answered a question or the engine asked „anything else?".
+    wrap_turns: int = 0
+    # The cap was reached: the next „no" or unclear answer to the offer ends the call.
+    wrap_capped: bool = False
+    # The news said again on „Tai koks gedimas?" (once; then the question goes to the speaker).
+    wrap_news_repeats: int = 0
+    # Offers to register the caller's wish for a person after the news, debt or outage
+    # (`news_handover_offers_max`).
+    handover_offers: int = 0
+    # After the OUTAGE news the caller asked for a person: None | "asked" (the offer to register
+    # is out) | "answered" (yes) | "declined" | "unanswered" (unclear past the cap).
+    handover_offer: str | None = None
+    handover_offer_unclear: int = 0
+    handover_offer_explained: int = 0
+    handover_offer_asked_turn: int = 0
     # A callback was agreed — the next reply is the callback goodbye.
     callback_goodbye_due: bool = False
     # The caller's secondary problems were asked about at the end.

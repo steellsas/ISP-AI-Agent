@@ -117,8 +117,10 @@ def _apply_problem(state: Any, rt: Any) -> None:
         rt.tracer.emit("decision", intent="problem", action="kept", value=problem)
         return
     if not s.identity.customer_id:
-        # Early self-correction, before anything was checked, is fine.
+        # Early self-correction, before anything was checked, is fine; it is said back again.
         s.intake.problem_type = problem
+        s.intake.problem_said_back = False
+        s.intake.problem_line_check = False
         rt.tracer.emit("decision", intent="problem", action="corrected", value=problem)
 
 

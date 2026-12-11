@@ -133,7 +133,7 @@ def test_the_validator_turns_confidence_into_a_kind(label, confidence, kind, con
     from agent.understanding.rules.problem import is_guess
     from agent.understanding.validate import validate
 
-    text = "Kažkas namuose nebeveikia gerai"
+    text = "Kažkas namuose ne taip"
     llm = Reading(
         question_id="problem",
         kind=AnswerKind.VALUE,
@@ -259,7 +259,7 @@ def test_the_gate_closes_after_its_limit(call, monkeypatch, mode):
 def _guessed(call, monkeypatch):
     _model(monkeypatch, "internet_down", 0.6)
     c = call()
-    reply = c.say("Kažkas namuose nebeveikia gerai")
+    reply = c.say("Kažkas namuose ne taip")
     assert CONFIRM_Q in reply and c.state.intake.problem_guess == "internet_down"
     return c
 

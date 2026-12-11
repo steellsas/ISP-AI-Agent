@@ -400,6 +400,7 @@ def _clarify_if_not_holder(state: Any, rt: Any) -> None:
     state.identity.holder_clarify_open = True
     state.identity.holder_clarify_asked = False
     state.identity.holder_clarify_soft = False
+    state.identity.holder_clarify_deferred = 0
     rt.tracer.emit("decision", intent="holder_name", action="mismatch_clarify", soft=False)
 
 

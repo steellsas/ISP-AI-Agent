@@ -25,6 +25,7 @@ def questions() -> list[Question]:
         requests,
         ticket,
         ticket_amend,
+        wrap_handover,
     )
 
     return [
@@ -36,6 +37,7 @@ def questions() -> list[Question]:
         *head.QUESTIONS,
         *closing.QUESTIONS,
         *requests.QUESTIONS,
+        *wrap_handover.QUESTIONS,
         *reply.QUESTIONS,
     ]
 
