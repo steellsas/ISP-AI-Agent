@@ -58,6 +58,9 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
   review finding.
+- **What the engine holds back stays off the LLM card.** A rule that withholds a result or a
+  fact (the result waits for the name, a holder's name) also checks what the context card gives
+  the model: what the model sees, it can say.
 - **Code = mechanics, files = behaviour.** Cards, modules, equipment and phrases are YAML.
 - **Prompt changes** are proposed with what and why, agreed with the owner, then logged in
   `docs/review/PROMPTAI.md`.

@@ -1,6 +1,6 @@
 # T28 – Pokalbio eilė: aiški priežastis, tada identifikacija su vardu
 
-**Būsena:** peržiūra · **Šaka:** `claude/call-order-intake-identify-46be30` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** retro · **Šaka:** `claude/call-order-intake-identify-46be30` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Skambutis eina eile: **pirminė priežastis** (internetas / TV / kita) aiški ir pakartota klientui →
@@ -146,4 +146,8 @@ klausėjas, uždarytojas, riba `limits.yaml`.
   `develop` (S9c ×5 abiem – Andriaus sprendimas). LLM kvietimų skaičius neužfiksuotas.
 - **Golden (`perception/run.py --reading`):** layer 227/243 (T26 205/222). Visi 21 nauji (PS01–PS19,
   PG11–PG12) praeina; naujų klaidų nėra; R27 dabar praeina. Likę 16 – tie patys kaip T26.
+- PR #199 sujungtas į `develop` (`95ffaf6`). Retro: 2 pamokos `docs/lessons.md`, taisyklė
+  „What the engine holds back stays off the LLM card“ → ISP CLAUDE.md.
+- „Atlikta, kai“: eval be bazės ir p95 A/B (tik šaka, 161/162); gyvas T27 skambučių pakartojimas –
+  Andriaus; S9c nestabilumas nepalygintas su `develop`.
 - Liko: #112 (problema keičiasi viduryje), #116/#117 (T29), balsas (#119).
