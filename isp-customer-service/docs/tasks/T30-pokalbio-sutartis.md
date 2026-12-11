@@ -1,6 +1,6 @@
 # T30 – Pokalbio sutartis: dokumentas ir D-30
 
-**Būsena:** vykdoma · **Šaka:** `claude/conversation-contract-5c6018` · **ROADMAP:** Stage 2
+**Būsena:** peržiūra · **Šaka:** `claude/conversation-contract-5c6018` · **ROADMAP:** Stage 2
 
 ## Tikslas
 Sutartą juodraštį paversti projekto standartu: kaip agentas kalba kiekvienoje fazėje, kaip reaguoja į kiekvieną atsakymo rūšį, ko niekada nedaro, ir kaip atrodo srautai bei bylos medžiai kiekvienoje fazėje.
@@ -19,10 +19,10 @@ T27 parodė, kad dauguma klaidų kartojasi dėl to paties: atsakymą perima ne t
 Kodo, promptų, testų ir eval keitimų; T31, T32 ar N4a įgyvendinimo.
 
 ## Atlikta, kai
-- [ ] `docs/design/POKALBIO_SUTARTIS.md` atitinka v0.3, nukrypimai nuo kodo ištaisyti arba pažymėti **[trūksta]**
-- [ ] D-30 įrašyta; `CLAUDE.md` ir ROADMAP atnaujinti
-- [ ] radinių susiejimo lentelė
-- [ ] Andrius peržiūrėjo; būsena `peržiūra` (docs užduotis, eval nereikia)
+- [x] `docs/design/POKALBIO_SUTARTIS.md` atitinka v0.3, nukrypimai nuo kodo ištaisyti arba pažymėti **[trūksta]**
+- [x] D-30 įrašyta; `CLAUDE.md` ir ROADMAP atnaujinti
+- [x] radinių susiejimo lentelė
+- [x] Andrius peržiūrėjo; būsena `peržiūra` (docs užduotis, eval nereikia)
 
 ## Sprendimai eigoje
 - Planas patvirtintas (Andrius). Šaka jau buvo lygi `origin/develop` (`3849f78`), `reset` nereikėjo.
@@ -38,4 +38,9 @@ Kodo, promptų, testų ir eval keitimų; T31, T32 ar N4a įgyvendinimo.
 - Repo `develop` `docs/tasks/README.md` turi dubliuotas T28 ir T29 eilutes (iš sujungimų), todėl `test_each_task_has_one_row` krenta ir be T30. Sprendžia Andrius.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `6298211` (užduotis, juodraštis), `4e70c63` (v1.0 pagal kodą), `f804a53` (radinių lentelė),
+  `191d14f` (D-30, CLAUDE.md, ROADMAP); peržiūros pataisos `94e8001`, `74dade2`, `1de5a48`, `522cbd5`,
+  `26ad5c4`, `fec64ca` (README dubliai T28/T29, Andriaus pritarimu).
+- `/code-review high`: 6 radiniai, visi ištaisyti. Contract testai 32/32, ruff ir check-json žali. Eval nevykdytas (tik docs).
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/conversation-contract-5c6018
+- Liko: viskas, kas pažymėta **[trūksta]**, – N4a, T31, T32, fazių rėmas, N3 (ROADMAP E8).
