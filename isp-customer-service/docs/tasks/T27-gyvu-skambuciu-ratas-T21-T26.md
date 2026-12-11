@@ -1,6 +1,6 @@
 # T27 – Gyvų skambučių ratas po T21–T26
 
-**Būsena:** vykdoma · **Šaka:** `claude/live-round-t21-t26-089d43` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** peržiūra · **Šaka:** `claude/live-round-t21-t26-089d43` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Gyvai (balsu) patikrinti, ką T21–T26 pakeitė agento elgesyje, ir surinkti radinius tolesniems sprendimams: balso užduotis ar N3, ir medžiaga „kaip agentas turi bendrauti“ aprašui.
@@ -56,4 +56,38 @@ Kodo, promptų, eval keitimai; taisymai (radiniai tampa užduotimis); „kaip ag
   T29 sesijas paleidžia patarėjas, ne ši sesija.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+
+**Commit'ai:** `48e61f7` užduotis · `93a1f2d` pirmo rato sąrašas · `4c9f3b6` radiniai #111–#120 ·
+`56ada2e` pokalbio eilės sprendimas · `40efbd4` atidėti scenarijai · `9a08938` `develop` sujungimas ·
+`5b1337a` antras ratas R1–R8 · `70c8256` radiniai #121–#128 · `789a7cc` radiniai #129–#132.
+Keisti tik `docs/` (kodo nėra, eval nereikia).
+
+**Pirmas ratas** (2026-12-10, `43b3b03`, 8 skambučiai): eilės problemos (vardas po analizės, plikas
+„neveikia“ = internetas, pažadas be tiketo, wrap kilpa) → #111–#120 → T28 (pokalbio eilė) ir T29
+(perdavimas / wrap riba), abi sujungtos.
+
+**Antras ratas** (2026-12-11, `3849f78`, 9 skambučiai `20261211-132222…0001` – `…135451…0009`):
+- Veikia: priežasties klausimas (#111), numeris su tarpu (#120), telefono adreso pasiūlymas pirmas
+  (#115), jokio pažado be tiketo (#116 / R5), perkrovimas ir `resolved` (R8), delsa mediana 1,6 s,
+  p90 3,1 s (buvo 2,0 / 4,8 s).
+- Neveikia – pagrindinė spraga: atsakymą skaito ne tas klausimas, kurį agentas ką tik uždavė.
+  „Ne“ vardo patvirtinimui → gedimo faktas `lights=off` → kortelė atmesta, tiketas (#121); vardo
+  pataisymą perima tiketo klausimas (#122); „Nebenoriu meistro“ → meistras (#123); „Ne, Tomas“ ir
+  „Kodėl tai buvo?“ uždaro pokalbį (#124, #130); `reachable` atsakymas nepaleidžia žingsnio (#126).
+- Kita: pasakojimas ne iš Case (#131), vardų ir valandų skaitymas (#125, #127, #132, „koks“),
+  raidžių diktavimas → miestas (#129), balsas (#128).
+- Neskambinta: R6 (S6a) ir R2 savininko kelias – perkelti į gyvą ratą po T31.
+
+**Rekomendacija** (Andrius patvirtino eilę: „Taip, ši eilė“):
+
+| Eilė | Darbas | Radiniai |
+|---|---|---|
+| 1 | Uždaryti T27 | – |
+| 2 | Pokalbio kontraktas (kas klausia, kas skaito atsakymą) | pagrindas T31 |
+| 3 | T31 „klausimo savininkas“ | #121, #122, #123, #124, #126, #130, B |
+| 4 | T32 „pasakojimas iš Case“ | #131 |
+| 5 | Smulkūs pataisymai | #125, #127, #129, #132, „koks“ (#122) |
+| 6 | T30 balsas | #128 (ir #119) |
+| 7 | Gyvas ratas po T31 | R6, R2 savininko kelias + #121–#132 pakartotinai |
+
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/live-round-t21-t26-089d43
