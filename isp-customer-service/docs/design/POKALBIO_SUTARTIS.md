@@ -47,7 +47,7 @@ klientas kalba
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
 | UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
-| *padėjo ragelį* | – | registracija pagal `padejo_rageli`, jei to reikia | – |
+| *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė meistrą → `TIKETAS(padejo_rageli)` (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 
 **Mišrus ėjimas** („Ne, mano vardas Jonas, internetas neveikia“): visos dalys skaitomos ir užrašomos. Reaguojama į svarbiausią dalį, kitos lieka pastabose ir nedingsta.
