@@ -1,6 +1,6 @@
 # T29 – Po žinios: žmogaus prašymas ir uždarymo riba
 
-**Būsena:** vykdoma · **Šaka:** `claude/inform-wrap-handover-cap-ab4324` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** peržiūra · **Šaka:** `claude/inform-wrap-handover-cap-ab4324` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Po žinios (skola / gedimas) žmogaus prašymą sprendžia variklis (siūlo registraciją), LLM nežada skambučių ir neišgalvoja laikų; uždarymas baigiasi per ribotą ėjimų skaičių.
@@ -23,7 +23,7 @@ T27 gyvi skambučiai (`…131248…0004`):
 - [x] #116, #117 atkartoti testais pagal `…0004` eigą ir pataisyti (`tests/understanding_layer/test_t29_wrap.py`)
 - [x] sargas atmeta pažadus be tiketo (testas)
 - [x] testai abiem režimais žali (layer 4117 passed; legacy – žali po `test_phase` režimo šakos), ruff švarus, `dispatch.check() == []`
-- [ ] eval: Andrius leidžia tik šakos paleidimą, lyginama su T26 (`c6ff008`: 162/162, LLM 1742, golden 205/222); būsena `peržiūra` tik su eval rezultatu šiame faile
+- [x] eval: Andrius leidžia tik šakos paleidimą, lyginama su T26 (`c6ff008`: 162/162, LLM 1742, golden 205/222); būsena `peržiūra` tik su eval rezultatu šiame faile
 - [x] STATUS, ARCHITECTURE atnaujinti tame pačiame PR
 - [ ] gyvas pakartojimas S4b (Andrius)
 
@@ -39,4 +39,29 @@ T27 gyvi skambučiai (`…131248…0004`):
 - **Likučiai (Andrius, ne šioje užduotyje):** po žinios klientas sako, kad neveikia kažkas kita – agentas turėtų patikslinti, kas neveikia, ir nuspręsti, kokia problema (nauja problema po žinios); klausimas ne apie mūsų paslaugas – „neturime žinių, konsultuojame apie mūsų teikiamas paslaugas“ (prompto / FAQ sritis).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+**Commit'ai:** `453a99f` (užduotis), `3b4b35f` (įgyvendinimas), `a1b2ed6` ir `c40418c` (peržiūros pataisos).
+**Compare:** https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/inform-wrap-handover-cap-ab4324
+
+### Peržiūra (`/code-review high`, 8 radiniai, visi ištaisyti)
+- Sargas: `system.no_promise` – tik išmetus skambučio ar laiko pažadą (išvada ar registracijos pažadas eina senu tuščio atsakymo keliu); atviras tiketas kitu reikalu pažado nebepateisina (tik šio skambučio pastaba, `appended_ticket_id`); laikrodžio laikas vertinamas atskirai, „šiandien“ / „valandos“ šalia ETA leidžiami. Laikrodžio regex'e buvo sugadinti `\b` (backspace simboliai) – „18:00“ niekada nebuvo atpažįstamas, ištaisyta.
+- Po žinios klausimas ne apie gedimą vėl eina per `dialog.question_passthrough` su žinių bazės kortele (ir skaičiuojamas į ribą); klausimas, kada sutvarkys (signalas `asks_fault`), lieka su žinios faktais (#59).
+- Pasiūlymo paaiškinimas žinią kartoja tik kartą per uždarymą (`wrap_news_repeats`), vėliau – `debt_cannot_answer`.
+- „ne“ prieš pat prašymo stiebą („ne su žmogumi“) prašymą neigia; platus „žmogaus“ pakeistas „noriu / reikia žmog…“.
+- Riba: atšaukta registracija (`answered`, nieko neužregistruota) – atsisakymas; po skolos žinios siūloma tik per skolos dialogą (`dispute_may_open`).
+- Dashboard: LT etiketės naujoms sargo priežastims.
+
+### Eval (2026-12-11, Andrius, pagrindinis checkout, šaka `c40418c`)
+| Matas | T26 `c6ff008` | T29 `c40418c` |
+|---|---|---|
+| Pass | 162/162 | **162/162** (54 × 3, visi stabilūs) |
+| Golden (layer) | 205/222 | **215/232** – kritimų sąrašas sutampa su T26, visi 10 naujų (IW10–IW13, HO01–HO06) praeina |
+| LLM kvietimai | 1742 | 1739 (−0,2 %) |
+| p50 / p95 `user_turn` → `agent_reply` | 512 / 1331 ms | 597 / 1497 ms (1461 ėjimas; tiekėjo greitis tarp dienų svyruoja) |
+| Sargas `unbacked_*` | – | 0 (scenarijai pažadų neprovokuoja; dengia unit testai) |
+
+`error` įrašai (24) – `hangup_net` įspėjimai skambučiuose, kurie baigiasi padėtu rageliu (8 × 3), ne T29.
+
+### Liko
+- Gyvas pakartojimas S4b ir `…0004` eiga balsu (Andrius).
+- Po žinios „neveikia kažkas kita“ – patikslinti naują problemą; klausimas ne apie mūsų paslaugas (prompto / FAQ sritis).
+- „taip“ klausimo viduje (B, po balso testų); LLM gramatika `wants_more` viduje (promptas).
