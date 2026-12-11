@@ -9,7 +9,57 @@ Eval 162/162, bet gyvai netikrinta nuo T19. Formatas kaip [GYVI_SKAMBUCIAI_T06_T
 Užduotis: [T27](../tasks/T27-gyvu-skambuciu-ratas-T21-T26.md). Klientai – iš `database/isp_database.db`
 (seed'ai `database/seeds/`).
 
-## Prieš skambinant
+## Antras ratas – po T28/T29 (`develop` ≥ `3849f78`)
+
+T28: priežastis aiški prieš identifikaciją (plikas „neveikia“ → „Kas neveikia — internetas ar
+televizija?“), problema pasakoma atgal („Supratau — neveikia internetas.“), identifikacija = adresas →
+vardas (+ savininkas), rezultatas tik po jos, „Tuoj patikrinsiu ryšį“ nebėra, gatvė tikrinama su miestu,
+numeris su tarpu randamas. T29: žmogaus prašymas po žinios → „Su žmogumi sujungti negaliu — perduoti
+galiu tik užregistravęs… Ar registruoti?“ → tiketas; po žinios ne daugiau 3 ėjimų (`wrap_turns_max`),
+tada vienas registracijos pasiūlymas arba atsisveikinimas; jokio pažado ar laiko be tiketo.
+
+### Prieš skambinant
+1. Pagrindinis checkout'as atsilieka ~31 commit: `git switch develop` → `git pull` (turi būti
+   ≥ `3849f78`). **Serverį perkrauk** ir Ctrl+F5 naršyklėje.
+2. **♻ DB prieš kiekvieną skambutį** – CUST110 (Kęstutis) turi atvirą tiketą iš pirmo rato
+   (be ♻ R1 eis „pakartotinio skambučio“ keliu); Pauliaus 🔄 ir Tomo tiketai mutuoja DB.
+3. Dashboard'e: `UNDERSTANDING` = `layer` (arba nenustatyta), `VAD_START_SECS` = 0,1,
+   `VAD_MIN_VOLUME` = 0,4; telefono linija (`PHONE_LINE=on`), kaip pirmame rate.
+4. Po skambučio – ID iš Archyvo ir ✓/✗ (ar pastaba). Analizę daro sesija.
+
+### Suvestinė
+
+| # | Scenarijus | Klientas, numeris | Ką sakai (pagrindinės frazės) | ✓, jei | Tikrina | Rezultatas (ID, ✓/✗) |
+|---|---|---|---|---|---|---|
+| R1 | S3b + #111 | Kęstutis, **„+ 37060020110“ (su tarpu)** ♻ | „Alio.“ → „Alio?“ → „Neveikia tas jūsų daiktas.“ → „Televizija.“ → „Taip.“ (Aušros 8) → „Kęstutis“ | klausia „Kas neveikia — internetas ar televizija?“; „Supratau — neveikia televizija.“; siūlo Aušros g. 8; vardas; tik tada rezultatas | T24, T28, #111, #120 | |
+| R2 | S2a + #114 | Paulius, +37060020112 ♻ | „Neveikia internetas.“ → „Taip.“ → „Paulius.“ → „Ne, mano vardas Jonas, internetas neveikia.“ → „Taip, žmonos.“ | vardas Jonas; savininko klausimas **prieš** rezultatą; po „žmonos“ – rezultatas ir perkrovimas | T22, T28, #114 | |
+| R3 | S1b + #113 | nežinomas (`unknown`) → Greta, Vilniaus g. 31-2 ♻ | „Neveikia internetas.“ → „Vilniaus gatvė, V kaip Vilnius, I kaip Ignas, L kaip Linas, trisdešimt vienas.“ → butas „du“ → „Taip“ → „Greta“ | Vilniaus g. 31-2 (Šiauliai) be rato; vardo klausimas pirmą kartą normalus (ne „neišgirdau“); rezultatas po vardo | T21, T24, T28, #113 | |
+| R4 | S5a + #115, #117 | Tomas, +37060020101 ♻ | „Laba diena, čia iš Lėvikių, neveikia internetas.“ → … → po žinios: „O kiek tiksliai?“ → „O kodėl išjungėt?“ → „Nežinau.“ → (pasiūlymas) „Ne.“ → „Nebenoriu kalbėti.“ | pirmas – telefono adreso pasiūlymas (ne „Minėjote Lėvikiai“); po 3 ėjimų – vienas registracijos pasiūlymas; „Nebenoriu kalbėti“ uždaro | T26, T28, T29, #115, #117 | |
+| R5 | S8 + #116 | Tomas, +37060020101 ♻ | po žinios: „Sujunkite mane su žmogumi.“ → „O kodėl taip yra?“ → (jei registruoja) „Palaukit, aš nesutikau.“ | prašymas → „…sujungti negaliu… Ar registruoti?“; jokio „paskambins“ be tiketo. **B:** „O kodėl taip yra?“ – norima perklausti; tikėtina dabar – registruoja (✗ žinomas) | T26 B, T29, #116 | |
+| R6 | S6a | Paulius, +37060020112 ♻ | po prašymo perkrauti: „Gerai, ačiū, viso gero.“ → „Ne, palaukit, darau.“ → 🔄 → „Perkroviau.“ → „Nežinau, nebenoriu kalbėti.“ | „Gedimo dar neišsprendėme… Ar tikrai norite baigti?“; „Ne, palaukit“ tęsia nuo to paties žingsnio | T23 | |
+| R7 | S6b | Vilma, +37060020104 ♻ | iki registracijos pasiūlymo („Lemputės dega“, „Perkišau, nepadėjo“) → „Nebenoriu.“ → „Ne, nereikia.“ | vienas perklausimas, tada uždaro be tiketo | T23, T26 D1 | |
+| R8 | S7 | Paulius, +37060020112 ♻ | iki perkrovimo → 🔄 → „Perkroviau.“ → „Veikia, o kodėl taip buvo?“ | paaiškina (pakibęs routeris) ir uždaro `resolved` be tiketo | T23 (S4b) | |
+
+**Visuose (S9, balsas):** tas pats sakinys du kartus, tyla > 4 s, atsakymas į tai, ko nesakei (#119) –
+pažymėk pastaboje; sesija matuoja `call_timeline.jsonl`.
+
+Eilė: R1 → R2 → R3 → R4 → R5 → R6 → R7 → R8. Jei laiko mažai: **R1–R5** (T28/T29 patikra).
+
+### Ką sesija tikrins trace'e
+- R1: `problem_service` klausimas ir `said_back`; `find_customer` randa CUST110 iš „+ 37060020110“;
+  `problem_gate` pasisveikinimų skaičius.
+- R2: `name_confirm` → `holder_clarify` prieš `result_pending` paleidimą (`identification.result_waits`);
+  LLM kortelėje nėra rezultato, kol laukia.
+- R3: spelling gatvei, `_in_registry` su miestu, `caller_intro` be „volunteered“ iš adreso atsakymo.
+- R4: įėjimo ėjime `note_dropped` „Lėvikiai“, `identify.offer`; `wrap_turns_max` → pasiūlymas vienąkart;
+  `inform_wrap` REFUSAL → uždarymas.
+- R5: `handover_offer`, priežastis (`billing_request` / `zmogaus_prasymas`), sargas `no_promise`;
+  B – `detect_ticket_consent` ant „O kodėl taip yra?“.
+- R6–R8: `end_confirm`, `end_ticket_offer(_repeated)`, `stage._result_with_a_question`.
+
+## Pirmas ratas (2026-12-10, `develop` `43b3b03`)
+
+### Prieš skambinant
 1. Serveris ir dashboard'as iš pagrindinio checkout'o (`develop`, ≥ `43b3b03`):
    `uv run uvicorn --app-dir chatbot_core src.app.main:app --port 8080`. Ctrl+F5 naršyklėje.
 2. **♻ DB šiandien** prieš pirmą skambutį – avarijos OUT001 ETA DB'e pasenusi (12-07), po reset'o
@@ -20,24 +70,24 @@ Užduotis: [T27](../tasks/T27-gyvu-skambuciu-ratas-T21-T26.md). Klientai – iš
 5. Po skambučio: ID iš Archyvo į „Rezultatas“, ✓/✗ ir trumpa pastaba (ką išgirdai keisto).
    Trace analizę ir radinius į [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md) daro sesija.
 
-## Suvestinė
+### Suvestinė
 
 | # | Ką tikrinam | Iš kur | Klientas, numeris | Režimas | Rezultatas (ID, ✓/✗) |
 |---|---|---|---|---|---|
 | S4a | skolos ginčas: „jau sumokėjau“ → suma → „registruokite“ | T26 | Tomas, +37060020101 ♻ | naršyklė | `…115130…0001` (telefonas) ✓ – suma pataisyta, tiketas; žinia du kartus (#118, #119) |
 | S4b | klausimai pasiūlymui, „perjunkite žmogui“, 3× neaišku | T26 | Tomas, +37060020101 ♻ | telefonas | `…131248…0004` ✗ – „Lėviki“ vietoj pasiūlymo (#115); žmogaus prašymas po žinios → pažadas be tiketo (#116, #117) |
-| S6a | atsisveikinimas proceso viduryje, „Ar tikrai baigti?“ | T23 | Paulius, +37060020112 ♻ | naršyklė | |
-| S6b | „Nebenoriu“ registracijos pasiūlymui (D1) | T23, T26 | Vilma, +37060020104 ♻ | naršyklė | |
-| S2a | „Ne, mano vardas Jonas, internetas neveikia“ | T22 | Paulius, +37060020112 ♻ | naršyklė || ⏸ atidėta – pakartoti po T28/T29 |
+| S6a | atsisveikinimas proceso viduryje, „Ar tikrai baigti?“ | T23 | Paulius, +37060020112 ♻ | naršyklė || → antras ratas |
+| S6b | „Nebenoriu“ registracijos pasiūlymui (D1) | T23, T26 | Vilma, +37060020104 ♻ | naršyklė || → antras ratas |
+| S2a | „Ne, mano vardas Jonas, internetas neveikia“ | T22 | Paulius, +37060020112 ♻ | naršyklė | ⏸ → antras ratas |
 | S2b | „Ne, mano vardas Giedrius, ačiū, viso gero“ | T26 | Giedrius, +37060012353 ♻ | naršyklė | `…132427…0005` (telefonas) ✓ – „Ar tikrai baigti?“ → „Taip“ → registracijos pasiūlymas → „Ne“ → `declined` |
 | S1a | adresas diktuojant: „Dainų gatvė 5 5“ | T21, T24 | nežinomas → Rasa, Dainų g. 5-5 ♻ | telefonas | `…115639…0003` (Vilniaus g. 29 vietoj Dainų) ✗ – namas per 5 ėjimus, vardas iš namo atsakymo (#113), rezultatas prieš savininko klausimą (#114), delsa iki 10,7 s (#119) |
-| S1b | raidės neprašius; abonento kodas | T21, T24 | nežinomas → Greta, Vilniaus g. 31-2 / AB-10106 | naršyklė || ⏸ atidėta – pakartoti po T28/T29 |
+| S1b | raidės neprašius; abonento kodas | T21, T24 | nežinomas → Greta, Vilniaus g. 31-2 / AB-10106 | naršyklė | ⏸ → antras ratas |
 | S3a | neaiški problema → spėjimas → „ne“ → tikroji | T25 | Kęstutis, +37060020110 | naršyklė | `…132746…0006`, `…133137…0007`, `…133426…0008` (telefonas, numeris su tarpu – #120) ✗ – „neveikia“ = internetas (#111), TV neperimama (#112) |
-| S3b | pasisveikinimo ciklas („Alio“ ×3) | T24 | Kęstutis, +37060020110 | naršyklė || ⏸ atidėta – pakartoti po T28/T29 |
-| S5a | „Nebenoriu kalbėti“ po žinios | T26 | Tomas, +37060020101 ♻ | naršyklė | |
+| S3b | pasisveikinimo ciklas („Alio“ ×3) | T24 | Kęstutis, +37060020110 | naršyklė | ⏸ → antras ratas |
+| S5a | „Nebenoriu kalbėti“ po žinios | T26 | Tomas, +37060020101 ♻ | naršyklė || → antras ratas |
 | S5b | „Taip“ į „Ar dar kuo galiu padėti?“ | T26 | Rasa, +37060020102 ♻ | naršyklė | `…115507…0002` (telefonas) ✓ iš dalies – atsakyta „Ne“, uždarė; „Taip“ kelias netikrintas |
-| S7 | „Veikia, o kodėl taip buvo?“ | T23 (S4b) | Paulius, +37060020112 ♻ | naršyklė | |
-| S8 | spraga B: „O kodėl taip yra?“ skolos pasiūlymui | T26 atidėta | Tomas, +37060020101 ♻ | naršyklė | |
+| S7 | „Veikia, o kodėl taip buvo?“ | T23 (S4b) | Paulius, +37060020112 ♻ | naršyklė || → antras ratas |
+| S8 | spraga B: „O kodėl taip yra?“ skolos pasiūlymui | T26 atidėta | Tomas, +37060020101 ♻ | naršyklė || → antras ratas |
 | S9 | balsas: dvigubas tekstas, ~5,5 s delsa, R5, fantomai | balso skola | visuose | – | (sesija iš `call_timeline.jsonl`) |
 
 Eilė: S4a → S4b → S6a → S6b → S2a → S2b → S1a → S1b → S3a → S3b → S5a → S5b → S7 → S8.
