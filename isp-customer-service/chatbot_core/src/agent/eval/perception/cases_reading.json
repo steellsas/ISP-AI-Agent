@@ -2796,98 +2796,6 @@
       "tag": "T26"
     },
     {
-      "id": "IW10",
-      "question_id": "inform_wrap",
-      "utterance": "Ne, aš noriu, kad įmeni sujungtumėt su žmogu, nes su robotu.",
-      "context": {
-        "anchor": "Ar dar kuo galiu padėti?"
-      },
-      "expect": {
-        "kind": "value",
-        "value": "handover"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "IW11",
-      "question_id": "inform_wrap",
-      "utterance": "Gal galite sujungti su žmogumi?",
-      "context": {
-        "anchor": "Ar dar kuo galiu padėti?"
-      },
-      "expect": {
-        "kind": "value",
-        "value": "handover"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "IW12",
-      "question_id": "inform_wrap",
-      "utterance": "Noriu kalbėti su gyvu žmogumi",
-      "context": {
-        "anchor": "Ar dar kuo galiu padėti?"
-      },
-      "expect": {
-        "kind": "value",
-        "value": "handover"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "IW13",
-      "question_id": "inform_wrap",
-      "utterance": "Nesujunkite, nereikia",
-      "context": {
-        "anchor": "Ar dar kuo galiu padėti?"
-      },
-      "expect": {
-        "kind": "no"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "HO01",
-      "question_id": "wrap_handover",
-      "utterance": "Taip",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
-      },
-      "expect": {
-        "kind": "yes"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "HO02",
-      "question_id": "wrap_handover",
-      "utterance": "Taip, ir kada paskambinsit?",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
-      },
-      "expect": {
-        "kind": "yes"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "HO03",
-      "question_id": "wrap_handover",
-      "utterance": "Ne, nereikia",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
-      },
-      "expect": {
-        "kind": "no"
-      },
-      "tag": "T29"
-    },
-    {
-      "id": "HO04",
-      "question_id": "wrap_handover",
-      "utterance": "O kada sutvarkys?",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
       "id": "PS01",
       "question_id": "problem_service",
       "utterance": "Internetas",
@@ -3035,14 +2943,6 @@
       "expect": {
         "kind": "question"
       },
-      "tag": "T29"
-    },
-    {
-      "id": "HO05",
-      "question_id": "wrap_handover",
-      "utterance": "Nebenoriu kalbėti",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
       "tag": "T28"
     },
     {
@@ -3067,14 +2967,6 @@
       "expect": {
         "kind": "refusal"
       },
-      "tag": "T29"
-    },
-    {
-      "id": "HO06",
-      "question_id": "wrap_handover",
-      "utterance": "Hmm, nežinau",
-      "context": {
-        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
       "tag": "T28"
     },
     {
@@ -3162,6 +3054,129 @@
         "kind": "unclear"
       },
       "tag": "T28"
+    },
+    {
+      "id": "IW10",
+      "question_id": "inform_wrap",
+      "utterance": "Ne, aš noriu, kad įmeni sujungtumėt su žmogu, nes su robotu.",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "handover"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "IW11",
+      "question_id": "inform_wrap",
+      "utterance": "Gal galite sujungti su žmogumi?",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "handover"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "IW12",
+      "question_id": "inform_wrap",
+      "utterance": "Noriu kalbėti su gyvu žmogumi",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "handover"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "IW13",
+      "question_id": "inform_wrap",
+      "utterance": "Nesujunkite, nereikia",
+      "context": {
+        "anchor": "Ar dar kuo galiu padėti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO01",
+      "question_id": "wrap_handover",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO02",
+      "question_id": "wrap_handover",
+      "utterance": "Taip, ir kada paskambinsit?",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO03",
+      "question_id": "wrap_handover",
+      "utterance": "Ne, nereikia",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO04",
+      "question_id": "wrap_handover",
+      "utterance": "O kada sutvarkys?",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO05",
+      "question_id": "wrap_handover",
+      "utterance": "Nebenoriu kalbėti",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "tag": "T29"
+    },
+    {
+      "id": "HO06",
+      "question_id": "wrap_handover",
+      "utterance": "Hmm, nežinau",
+      "context": {
+        "anchor": "Su žmogumi sujungti negaliu — perduoti galiu tik užregistravęs jūsų kreipimąsi, tada kolega jums paskambins. Ar registruoti?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T29"
     }
   ]
 }
