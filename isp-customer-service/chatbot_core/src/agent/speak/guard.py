@@ -11,7 +11,9 @@ out, so what is cut is never spoken or recorded:
 - Sentence rules (wave 10): the reply is let out a SENTENCE at a time, so a sentence the
   engine forbids (`drop`, e.g. a registration promise nothing backs) is never heard, and
   a sentence can be repaired first (`fix`, e.g. Cyrillic look-alike letters). The voice
-  path speaks per sentence anyway, so holding one costs no audio time.
+  path speaks per sentence anyway, so holding one costs no audio time. `drop` returns why
+  (a reason name, or True for the plain registration promise); the reasons are kept beside
+  the withheld sentences.
 """
 
 from __future__ import annotations
@@ -27,11 +29,12 @@ _CLOSERS = "\"'”“»)"
 @dataclass
 class ReplyGuard:
     stop_chars: int
-    drop: Callable[[str], bool] | None = None
+    drop: Callable[[str], bool | str | None] | None = None
     fix: Callable[[str], str] | None = None
     text: str = ""  # what went out
     stopped: str | None = field(default=None)  # why the reply ended early
     dropped: list[str] = field(default_factory=list)  # sentences the engine withheld
+    dropped_why: list[str] = field(default_factory=list)  # why each was withheld
     _pending: str = ""
 
     def feed(self, token: str) -> str:
@@ -72,8 +75,10 @@ class ReplyGuard:
     def _release(self, sentence: str, *, question: bool) -> str:
         if self.fix is not None:
             sentence = self.fix(sentence)
-        if self.drop is not None and self.drop(sentence):
+        why = self.drop(sentence) if self.drop is not None else None
+        if why:
             self.dropped.append(sentence.strip())
+            self.dropped_why.append(why if isinstance(why, str) else "unbacked_promise")
             return ""
         if question:
             self.stopped = "one_question"

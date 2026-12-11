@@ -76,6 +76,10 @@ reply_repeat_window: 3
 reply_stop_chars: 200               # past this, a streamed reply ends at its next sentence end
 side_topic_streak_max: 3            # side-topic turns in a row before the fixed "back to the issue" reply
 wrap_content_turns_max: 2           # content turns in the inform wrap-up that still get an LLM reaction
+wrap_turns_max: 3                   # caller turns after the news that do not end the call; the next one offers to register once (goodbye only after an offer was turned down or the offers are spent)
+news_handover_offers_max: 2         # offers to register a wish for a person after the news (debt or outage); later requests are told it goes only through a registration
+handover_offer_clarify_max: 2       # unclear answers to the outage handover offer asked again; then it is left unanswered
+handover_offer_explain_max: 2       # questions answered while the outage handover offer stands; then each counts as unclear
 required_redeliver_max: 2           # times a cut required sentence (news, disclosure) is said again before the narrator takes over
 debt_claim_asks_max: 2              # times the agent asks when/how/how much the caller paid before offering anyway
 debt_offer_clarify_max: 2           # unclear answers to the debt offer asked again; then it is left unanswered

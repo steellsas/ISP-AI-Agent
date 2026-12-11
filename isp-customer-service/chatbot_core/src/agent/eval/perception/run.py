@@ -253,16 +253,17 @@ def _free_state(state, rt, case: dict, ctx: dict):
     return state, rt
 
 
-NEWS_QUESTIONS = ("debt_news", "debt_facts", "debt_offer", "inform_wrap")
+NEWS_QUESTIONS = ("debt_news", "debt_facts", "debt_offer", "inform_wrap", "wrap_handover")
 
 
 def _news_state(state, rt, case: dict, ctx: dict):
     """An identified caller after the news: the debt told (`debt_news`), its payment details asked
     (`debt_facts`, a sum being checked with `context.amount_check`), its registration offered
-    (`debt_offer`), or the outage told and the wrap-up running (`inform_wrap`)."""
+    (`debt_offer`), or the outage told and the wrap-up running (`inform_wrap`) or the offer to
+    register a request for a person out (`wrap_handover`)."""
     q = case["question_id"]
     state.identity.caller_name = ctx.get("name", "Tomas")
-    reason = "active_outage" if q == "inform_wrap" else "billing_suspended"
+    reason = "active_outage" if q in ("inform_wrap", "wrap_handover") else "billing_suspended"
     state.diagnosis.verdicts = {"network": {"reason": reason}}
     state.diagnosis.news_delivered = True
     state.intake.heard_utterances = [case["utterance"]]
@@ -273,6 +274,8 @@ def _news_state(state, rt, case: dict, ctx: dict):
             c.debt_amount_check, c.debt_amount_checks = ctx["amount_check"], 1
     elif q == "debt_offer":
         c.debt_offer = "asked"
+    elif q == "wrap_handover":
+        c.handover_offer = "asked"
     state.dialog.last_question = ctx.get("anchor") or ""
     state.turn.user_input = state.dialog.last_heard = case["utterance"]
     return state, rt

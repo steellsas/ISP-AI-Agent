@@ -15,7 +15,7 @@ const Monitoring = (() => {
   const GOOD = new Set(["resolved", "informed", "informed_debt", "informed_outage", "callback"]);
   const HANDED = new Set(["ticket", "ticket_appended", "unfinished"]);
   const PHASE_LT = { greeting: "Pasisveikinimas", intake: "Kodėl skambina", identify: "Identifikacija", investigate: "Tyrimas", ticket: "Tiketas", closing: "Pabaiga" };
-  const GUARD_LT = { one_question: "nukirptas antras klausimas", length: "per ilgas atsakymas", unbacked_promise: "pažadas be veiksmo" };
+  const GUARD_LT = { one_question: "nukirptas antras klausimas", length: "per ilgas atsakymas", unbacked_promise: "pažadas be veiksmo", unbacked_contact: "skambučio pažadas be tiketo", unbacked_time: "laikas be fakto", unbacked_diagnosis: "išvada be patikros" };
 
   const tile = (label, value, note = "") =>
     `<div class="m-tile"><div class="m-l">${esc(label)}</div><div class="m-v">${value}</div>${note ? `<div class="m-n">${note}</div>` : ""}</div>`;
