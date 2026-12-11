@@ -13,6 +13,7 @@ with fault cards, guides fixes, registers tickets. Simulated CRM and network; Pi
 | `docs/ROADMAP.md` | current stage and what is next |
 | `docs/ARCHITECTURE.md` | before touching the engine, perceive, speak or tools |
 | `docs/DECISIONS.md` | D-xx decisions; if a change contradicts one, stop and ask |
+| `docs/design/POKALBIO_SUTARTIS.md` | before changing what the agent says or asks, or how it reacts to an answer (D-30) |
 | `docs/tasks/` | the task this session was started for |
 | `docs/review/PROMPTAI.md` | prompt and LLM-parameter change log |
 
@@ -41,6 +42,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
    To measure a branch's own code, ask Andrius how to run it.
 
 ## Design rules
+- **The conversation contract is the standard** (D-30, `docs/design/POKALBIO_SUTARTIS.md`): a task names
+  the row it implements, and a change that breaks a row is a review finding.
 - **The engine decides, the LLM only speaks.** Every action (register, inform, close) is an engine
   rule with a named reason (`knowledge/registracija.yaml`). A model suggestion returns to the engine
   as an analyst signal; it never becomes an action.

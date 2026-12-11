@@ -518,3 +518,23 @@ planning.*
   `decide/` reads caller text only in `case_rule.py` (N3) and the legacy files (N4); the exception
   „a quote moved without matching" covers the spelled street prefix in `identification.py`. The
   legacy path is `requests_legacy.py` and `reply_legacy.py` until N4.
+
+### D-30 · The conversation contract is the standard
+
+*Agreed 2026-12-10 (K1–K7, Andrius), recorded in task T30.*
+
+- **Context.** The T27 live calls (#111–#132) showed that most errors share one cause: an answer is
+  read by a question other than the one just asked. The rules for how the agent talks were spread
+  over D-23–D-29 and the call reviews.
+- **Decision.** `docs/design/POKALBIO_SUTARTIS.md` (Lithuanian) is the standard for the
+  conversation: the one-turn form, the default reaction per `AnswerKind`, the always / never rules,
+  „one question, one owner", the narration („what I checked → what I think → what we do and
+  why"), the five phases (intake → identification → analysis → solution → closing) with their
+  flows, and the decisions K1–K7. It joins D-23 (a phase owns its goal), D-24 (the phase shape),
+  D-25 (the shared layer), D-26 (the problem said back), D-27 (the reaction executor), D-28 (a visit
+  only with consent) and D-29 (the engine reads a Reading).
+  - A task names the contract row it implements; a change that breaks a row is a review finding.
+  - What the code does not do yet is marked **[trūksta]** in the contract; the finding map
+    (section 7) ties each live-call finding to its row and the task that closes it.
+- **Consequences.** N4a, T31, T32, the phase frame and N3 are planned and reviewed against the
+  contract; a behaviour change updates the contract in the same PR.
