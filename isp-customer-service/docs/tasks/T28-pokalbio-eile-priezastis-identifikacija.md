@@ -1,6 +1,6 @@
 # T28 – Pokalbio eilė: aiški priežastis, tada identifikacija su vardu
 
-**Būsena:** vykdoma · **Šaka:** `claude/call-order-intake-identify-46be30` · **ROADMAP:** Stage 2 (E7)
+**Būsena:** peržiūra · **Šaka:** `claude/call-order-intake-identify-46be30` · **ROADMAP:** Stage 2 (E7)
 
 ## Tikslas
 Skambutis eina eile: **pirminė priežastis** (internetas / TV / kita) aiški ir pakartota klientui →
@@ -134,4 +134,16 @@ klausėjas, uždarytojas, riba `limits.yaml`.
      `keep_wording` klausimo kelyje jo nebepameta).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `077997d` (būsena, apimtis), `d9554d8` (#120), `08de721` (įgyvendinimas); peržiūros
+  taisymai `a6ba985`, `cdf723e`, `d5fccb5`, `f97c018`, `70f2fc1`, `9912e5f`; užrašai `0f486bc`,
+  `5e0d036`, šis docs commit.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call-order-intake-identify-46be30
+- Suite: `layer` 4174 passed, `legacy` 4185 passed. Ruff švarus, `dispatch.check() == []`.
+- **Eval (šaka `5e0d036`, `--runs 3`):** 161/162 (T26 `c6ff008`: 162/162). Rizikos sąrašo scenarijai
+  I1, I6, D2b, G1, S8, I7, I8 – 3/3. Nestabilus vienas: `S9c_live_phone_wifi_call` 2/3 – 1 paleidime
+  `reply_none` („nesupratau, ką sakėte“): modelio žodžiai Case Wi-Fi žingsnyje `case.verify`, po
+  identifikacijos; T28 Case / Wi-Fi kodo neliečia. Laikoma modelio svyravimu, kol nepalyginta su
+  `develop` (S9c ×5 abiem – Andriaus sprendimas). LLM kvietimų skaičius neužfiksuotas.
+- **Golden (`perception/run.py --reading`):** layer 227/243 (T26 205/222). Visi 21 nauji (PS01–PS19,
+  PG11–PG12) praeina; naujų klaidų nėra; R27 dabar praeina. Likę 16 – tie patys kaip T26.
+- Liko: #112 (problema keičiasi viduryje), #116/#117 (T29), balsas (#119).

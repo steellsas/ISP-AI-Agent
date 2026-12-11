@@ -32,7 +32,7 @@
 | T23 | Laisvi ėjimai per supratimo sluoksnį | retro | claude/understanding-free-turns-bc39b7 | ISP-T23 laisvi ėjimai per sluoksnį |
 | T25 | Problemos vartai per supratimo sluoksnį | retro | claude/understanding-problem-gate-f4dfa1 | ISP-T25 problemos vartai per sluoksnį |
 | T26 | Atsakymai ir prašymai per supratimo sluoksnį | peržiūra | claude/understanding-reply-requests-8dc6a7 | ISP-T26 atsakymai ir prašymai per sluoksnį |
-| T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | vykdoma | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
+| T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | peržiūra | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
