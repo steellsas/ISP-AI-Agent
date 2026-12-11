@@ -62,6 +62,8 @@ by_verdict:
 # Kuri registracijos priežastis pati nulemia tiketo tipą (`knowledge/registracija.yaml`).
 by_reason:
   nebaigtas: call_unfinished
+  # Po žinios klientas prašė žmogaus: kolega peržiūri ir perskambina, meistras nesiunčiamas.
+  zmogaus_prasymas: call_unfinished
   kliento_pagalba: client_side_help
   # Kliento pusės kopėčios nueitos iki galo — meistras, ne perskambinimas (2026-11-05).
   visi_veiksmai: fault_technician

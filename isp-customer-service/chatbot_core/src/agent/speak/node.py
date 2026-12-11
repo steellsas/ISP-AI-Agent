@@ -218,7 +218,6 @@ def _stream_tokens(state: Any, rt: Any, messages: list[dict], *, held: bool = Fa
         # early (review finding AC); a lower configured max_tokens still wins.
         max_tokens=min(rt.config.max_tokens, limits.get("speak_max_tokens")),
     )
-    from ..execute.ticket import unbacked_promise
     from .guard import ReplyGuard, latin_lookalikes
 
     streamed: list[str] = []
@@ -235,9 +234,7 @@ def _stream_tokens(state: Any, rt: Any, messages: list[dict], *, held: bool = Fa
 
     guard = ReplyGuard(
         stop_chars=limits.get("reply_stop_chars"),
-        drop=lambda sentence: (
-            unbacked_promise(state, sentence) or unbacked_diagnosis(state, sentence)
-        ),
+        drop=lambda sentence: withheld(state, rt, sentence),
         fix=_fix,
     )
     while True:
@@ -249,6 +246,10 @@ def _stream_tokens(state: Any, rt: Any, messages: list[dict], *, held: bool = Fa
                 streamed.append(tail)
                 yield tail
             _trace_dropped(rt, guard)
+            safe = _instead_of_withheld(guard)
+            if safe:
+                yield safe
+                return safe
             # What the caller HEARD is the reply — a withheld sentence is not history either.
             return guard.text.strip()
         if rt.cancel.is_set():
@@ -269,6 +270,10 @@ def _stream_tokens(state: Any, rt: Any, messages: list[dict], *, held: bool = Fa
                 inner.close()
             rt.tracer.emit("reply_guard", reason=guard.stopped, chars=len(guard.text))
             _trace_dropped(rt, guard)
+            safe = _instead_of_withheld(guard)
+            if safe:
+                yield safe
+                return safe
             return guard.text.strip()
 
 
@@ -289,10 +294,41 @@ def unbacked_diagnosis(state: Any, sentence: str) -> bool:
     return not (state.identity.customer_id and read)
 
 
+def withheld(state: Any, rt: Any, sentence: str) -> str | None:
+    """Why the engine withholds this sentence of the speaker's reply, or None: a registration,
+    a callback or a time nothing backs, or a finding the engine does not have."""
+    from ..execute.ticket import unbacked_contact, unbacked_promise, unbacked_time
+
+    if unbacked_promise(state, sentence):
+        return "unbacked_promise"
+    if unbacked_contact(state, sentence):
+        return "unbacked_contact"
+    if unbacked_time(state, rt, sentence):
+        return "unbacked_time"
+    if unbacked_diagnosis(state, sentence):
+        return "unbacked_diagnosis"
+    return None
+
+
+def _instead_of_withheld(guard) -> str | None:
+    """Everything the speaker said was withheld: the caller hears the engine's plain sentence
+    instead of silence or a second generation that may promise again. Only a withheld callback
+    or time has this answer; a withheld registration or finding takes the empty-reply path."""
+    if guard.text.strip() or not guard.dropped:
+        return None
+    if not set(guard.dropped_why) & {"unbacked_contact", "unbacked_time"}:
+        return None
+    from ..contract.locale import phrase
+
+    text = phrase("system.no_promise")
+    guard.text = text
+    return text
+
+
 def _trace_dropped(rt: Any, guard) -> None:
     """A sentence the engine withheld is visible in the trace, never silent."""
-    for sentence in guard.dropped:
-        rt.tracer.emit("reply_guard", reason="unbacked_promise", dropped=sentence[:160])
+    for sentence, why in zip(guard.dropped, guard.dropped_why, strict=True):
+        rt.tracer.emit("reply_guard", reason=why, dropped=sentence[:160])
 
 
 def on_turn_cancelled(state: Any, rt: Any, spoken_text: str) -> None:

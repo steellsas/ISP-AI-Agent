@@ -49,13 +49,17 @@ def disputes_debt(text: str | None) -> bool:
 
 
 def wants_handover(text: str | None) -> bool:
-    """„Užregistruokit", „sujunkite su buhalterija" — the caller asks for a person."""
-    from ...perceive.detectors import detect_ticket_consent
+    """„Užregistruokit", „sujunkite su buhalterija" — the caller asks for a person.
 
-    low = (text or "").lower()
-    if detect_ticket_consent(text) == "no":
+    The request is a stem at the start of a word, so „nesujunkite" is none; a denial word
+    („nereikia", „nenoriu") cancels it, and so does a „ne" right before it („ne su žmogumi"),
+    while a bare „ne" answering our last question does not („Ne, aš noriu, kad sujungtumėt su
+    žmogumi")."""
+    from ...perceive.detectors import denies_consent, starts_a_word
+
+    if denies_consent(text):
         return False
-    return any(m in low for m in vocab("debt_handover_request"))
+    return starts_a_word(text, vocab("debt_handover_request"), not_after=vocab("handover_negation"))
 
 
 def says_paid(text: str | None) -> bool:
