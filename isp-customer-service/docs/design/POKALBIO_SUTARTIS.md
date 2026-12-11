@@ -219,8 +219,8 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | K2 | Dvi problemos vienu metu (internetas ir TV) | Pirma ta, kurią klientas pasakė pirmą; antra lieka pastabose ir uždarymo metu pasiūloma |
 | K3 | Ne gedimo priežastys (sąskaita, tiketo būsena): ar irgi identifikacija prieš atsakymą? | **Taip**, kai atsakymui reikia sąskaitos duomenų; bendri klausimai (DUK) atsakomi be identifikacijos |
 | K4 | Bendras klientų klausimas (DUK) fazės viduryje | Atsakyti trumpai ir grįžti prie fazės klausimo (QUESTION eilutė) |
-| K5 | Piktas ar skubantis klientas („tiesiog atsiųskite meistrą“) | Fazių nepraleidžiame, bet trumpiname: analizė tik telemetrija, tada tiketas su sutikimu |
-| K6 | Kreipimasis vardu | Vieną kartą po identifikacijos ir per atsisveikinimą, ne kiekviename sakinyje |
+| K5 | Piktas ar skubantis klientas („tiesiog atsiųskite meistrą“) | Fazių nepraleidžiame, bet trumpiname: analizė tik telemetrija, tada tiketas su sutikimu. **[trūksta]** atskiro kelio kode nėra; šiandien prašymas meistro → `klientas_praso` po `escalate.only_after` (6.4) |
+| K6 | Kreipimasis vardu | Vieną kartą po identifikacijos ir per atsisveikinimą, ne kiekviename sakinyje. Po identifikacijos – „Malonu, X!“ (`decide/rules/reply.py`); **[trūksta]** vardas atsisveikinime (`closing.goodbye` be vardo) |
 | K7 | Kur dokumentas gyvena | `docs/design/POKALBIO_SUTARTIS.md` (LT, kaip demo/testing) + D-30 `DECISIONS.md` (EN, trumpai su nuoroda) |
 
 ---
