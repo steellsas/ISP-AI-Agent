@@ -713,16 +713,14 @@ caller model in `eval/fuzz.py`.
 | Role | Checked | Not checked |
 |---|---|---|
 | `perception` | turn type, fact keys and values against the allowed sets, the quote is in the utterance; hedged facts held; an uncorroborated flip of a client fact dropped; a model-only step answer capped and confirmed; a problem label outside `intents.yaml` dropped | whether a quote supports its value |
-| `ticket_reader` | type, length; a phone must be a number the caller said, hours made of the caller's words, `same_number` backed by the caller's words; a `refusal` only asks | the `question` type |
 | `reader` | the kind is one of the 8; the quote is in the utterance for yes / no / value / refusal / farewell; a phone or hours value from the caller's words, a choice from the list; side facts from the fact catalog, each with its quote; an LLM kind listed `irreversible` for the question, or confidence < `reader_min_confidence`, becomes UNCLEAR | the `question` and `other_answer` kinds need no quote |
 | `problem_classifier` | schema, the label is one of the options; commit ≥ 0.8, confirm ≥ 0.5 | no quote |
-| `ident_reader` | part and name quotes are in the utterance, confidence ≥ `ident_reader_min_confidence`, parts land as heard, a goodbye is ignored, its yes commits nothing, its refusal is not counted | the answer kind needs no quote; a value is not compared with its quote |
 | `analyst` | schema, confidence floor, at most 3 signals, staleness, per-signal state guards | quotes |
 | `speak` | per sentence: word fixes, unbacked promise, call, time or diagnosis; stops after the first question; length trim; held-reply checks (§7) | other factual content |
 
 **Known holes** (state of `e0b7ed2`, `decide/rules/identify_phase.py`):
 
-- a `city` read by `ident_reader` is ignored when the slot already holds a value the registry
+- a `city` read by the reader's model call is ignored when the slot already holds a value the registry
   found (`llm_part_ignored`); the served-area check reads only the caller's words (rules), so a
   city only the model heard is not checked (T14: left for M3 / intake);
 - parts echoed in the last question are confirmed on any turn that is not a no or a refusal,

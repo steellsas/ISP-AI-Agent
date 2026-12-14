@@ -207,7 +207,7 @@ class TestTicketCallback:
         from agent.decide.rules.ticket import ticket_stage_reply
         from agent.execute.ticket import request_ticket
 
-        from tests.ticket.test_hidden_number import _answer
+        from tests.ticket.test_hidden_number import _answer, _words
 
         agent = _agent()
         agent.state.identity.caller_name = "Tomas"
@@ -220,6 +220,7 @@ class TestTicketCallback:
         assert agent.state.ticket.stage is None
         assert plan.rule == "ticket.callback_close"
         assert plan.say.key == "identification.callback_goodbye"
+        assert "paskambinkite" in _words(plan)
 
     def test_normal_hours_answer_still_captured(self, db_connection):
         from agent.decide.rules.ticket import ticket_stage_reply

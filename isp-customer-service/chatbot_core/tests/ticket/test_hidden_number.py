@@ -38,6 +38,13 @@ def _answer(state, rt, text):
         return ticket.plan(state, rt)
 
 
+def _words(plan):
+    """The words the plan's say puts out, as `execute/say.speak` renders a phrase."""
+    from agent.contract.locale import phrase
+
+    return phrase(plan.say.key, **plan.say.vars) if plan.say.key else plan.say.text
+
+
 def test_tiks_is_no_number_when_it_is_hidden(make_state, make_runtime):
     from agent.decide.rules.ticket import ticket_stage_reply
 
@@ -48,6 +55,7 @@ def test_tiks_is_no_number_when_it_is_hidden(make_state, make_runtime):
     plan = _answer(state, rt, "+370 600 12345")
     assert state.ticket.contact_phone is None and state.ticket.stage == "phone"
     assert plan.rule == "ticket.phone_confirm"
+    assert "Užrašiau" in _words(plan)
     assert state.ticket.context.phone_pending == "+37060012345"
     _answer(state, rt, "Taip")
     assert state.ticket.contact_phone == "+37060012345" and state.ticket.stage == "hours"
