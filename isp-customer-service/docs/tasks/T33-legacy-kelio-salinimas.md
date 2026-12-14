@@ -1,6 +1,6 @@
 # T33 – N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas
 
-**Būsena:** vykdoma · **Šaka:** `claude/delete-legacy-understanding-0e9913` · **ROADMAP:** E8 (N4a)
+**Būsena:** peržiūra · **Šaka:** `claude/delete-legacy-understanding-0e9913` · **ROADMAP:** E8 (N4a)
 
 ## Tikslas
 Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29). Legacy kelias ir `UNDERSTANDING=layer|legacy` jungiklis ištrinami.
@@ -19,10 +19,10 @@ Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29).
 `layer` kelio elgesio keitimų; lemų ir CI patikros, kad `decide/` neskaito teksto (N4b); `case_rule.py` teksto skaitymo (N3); promptų.
 
 ## Atlikta, kai
-- [ ] `src/` nebėra `_legacy` failų ir `UNDERSTANDING`; `refactor_acceptance.py` praeina
-- [ ] `pytest` ir `ruff` žali; ataskaitoje – kiek testų pašalinta, kiek perrašyta ir kodėl; jokio nepadengto `layer` atvejo
-- [ ] eval ne prastesnis už bazę (T28: 161/162) – worktree'e eval negalima, sesija klausia Andriaus, kaip paleisti
-- [ ] docs atnaujinti tame pačiame PR; būsena `peržiūra`
+- [x] `src/` nebėra `_legacy` failų ir `UNDERSTANDING`; `refactor_acceptance.py` praeina (N4a PASS; M3 ir M4 krenta dėl senų komentarų failuose, kurių ši šaka neliečia)
+- [x] `pytest` ir `ruff` žali; ataskaitoje – kiek testų pašalinta, kiek perrašyta ir kodėl; jokio nepadengto `layer` atvejo
+- [x] eval ne prastesnis už bazę (T28: 161/162) – worktree'e eval negalima, sesija klausia Andriaus, kaip paleisti
+- [x] docs atnaujinti tame pačiame PR; būsena `peržiūra`
 
 ## Sprendimai eigoje
 - **Planas patvirtintas** (Andrius, 2026-12-14).
@@ -50,4 +50,9 @@ Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29).
 - **Palikta T31:** strict xfail `closing/test_closing_question.py::test_the_answer_after_a_fix["Taip, turiu dar klausimą"]` (legacy jį skaitė pagal klausimo žodžius, layer – ne).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `8137cc9` (užduotis), `8091225` (legacy kelio ir jungiklio šalinimas), `8ebd525` (peržiūros radiniai 2–5).
+- pytest: 3914 passed, 13 skipped, 30 xfailed, 0 failed (prieš: 4266 / 28 / 32; skirtumas – legacy parametrizacija ir tik-legacy testai). `ruff check`, `ruff format --check` žali.
+- `scripts/understanding_inventory.py`: `decide/` tekstą skaito 67 vietose (buvo 214), 62 iš jų `case_rule.py` (N3).
+- Eval (Andrius, pagrindinis checkout ant `8ebd525`, 1 paleidimas): 54/54 scenarijų, 307/307 patikrų, 0 hard fail; `versions.flags` = `layer`. T28 bazė buvo 161/162 per 3 paleidimus.
+- `/code-review high`: 6 radiniai. Ištaisyti 2–5; 1 (modelio „taip“ su gatve prie adreso klausimo – layer dalį išmeta) – T31 ar N4b klausimas; 6 (dashboard `ticket_reader` etiketė) palikta seniems logams.
+- Liko: push ir PR (Andrius).
