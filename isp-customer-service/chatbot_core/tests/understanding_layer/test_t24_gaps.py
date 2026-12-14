@@ -21,18 +21,6 @@ from tests.understanding_layer.conftest import reading
 FUNCTION = "Identifikacijos ir bilieto likučiai (T24)"
 
 DEBTOR = "+37060020101"  # CUST101, Tilžės g. 60-3, suspended for a debt
-LEGACY_NE = "legacy: „nenutiko“ atitinka `ne\\w*` → „ne“, pasiūlymas atmetamas (N4, kaip I13)"
-
-
-@pytest.fixture(params=["legacy", "layer"])
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
-
-
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
 
 
 def _classifier(monkeypatch, confidence):
@@ -45,15 +33,8 @@ def _classifier(monkeypatch, confidence):
 # --- G1 ----------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "understanding",
-    ["layer", pytest.param("legacy", marks=pytest.mark.xfail(strict=True, reason=LEGACY_NE))],
-)
 @pytest.mark.parametrize("confidence", [0.9, 0.6], ids=["commit", "guess"])
-def test_g1_the_offer_survives_one_answer_to_another_question(
-    call, monkeypatch, understanding, confidence
-):
-    monkeypatch.setenv("UNDERSTANDING", understanding)
+def test_g1_the_offer_survives_one_answer_to_another_question(call, monkeypatch, confidence):
     _classifier(monkeypatch, confidence)
     c = call(DEBTOR)
     c.say("Laba diena, niekas man nekrauna nuo pat ryto, nei telefone, nei kompiuteryje")
@@ -67,7 +48,7 @@ def test_g1_the_offer_survives_one_answer_to_another_question(
     assert c.rule == "inform.template"
 
 
-# --- „Dainų gatvė 5 5" (both paths) ------------------------------------------------------------
+# --- „Dainų gatvė 5 5" -------------------------------------------------------------------------
 
 
 def _at_other_reading(call):
@@ -80,20 +61,20 @@ def _at_other_reading(call):
     return c
 
 
-def test_5_5_the_read_back_names_the_house_and_the_flat(call, mode):
+def test_5_5_the_read_back_names_the_house_and_the_flat(call):
     c = _at_other_reading(call)
     c.say("Taip")
     assert c.identity.customer_id == "CUST102"
     assert c.rule == "identification.caller_name"
 
 
-def test_5_5_a_yes_with_more_content_confirms(call, mode):
+def test_5_5_a_yes_with_more_content_confirms(call):
     c = _at_other_reading(call)
     c.say("Taip, teisingai, internetas neveikia")
     assert c.identity.customer_id == "CUST102"
 
 
-def test_5_5_a_no_asks_the_address_again(call, mode):
+def test_5_5_a_no_asks_the_address_again(call):
     c = _at_other_reading(call)
     c.say("Ne")
     assert c.identity.customer_id is None
@@ -104,7 +85,7 @@ def test_5_5_a_no_asks_the_address_again(call, mode):
     assert c.identity.customer_id == "CUST102"
 
 
-def test_5_5_a_corrected_flat_is_read_back_as_said(call, mode):
+def test_5_5_a_corrected_flat_is_read_back_as_said(call):
     c = _at_other_reading(call)
     reply = c.say("Ne, butas 7")
     assert c.identity.customer_id is None
@@ -114,7 +95,7 @@ def test_5_5_a_corrected_flat_is_read_back_as_said(call, mode):
     assert c.identity.customer_id == "CUST002"  # Dainų g. 5-7
 
 
-def test_5_5_a_question_reads_the_address_back_again(call, mode):
+def test_5_5_a_question_reads_the_address_back_again(call):
     c = _at_other_reading(call)
     c.say("Kurį adresą turite omeny?")
     assert c.identity.customer_id is None
@@ -123,7 +104,7 @@ def test_5_5_a_question_reads_the_address_back_again(call, mode):
     assert c.identity.customer_id == "CUST102"
 
 
-def test_5_5_a_hesitant_yes_confirms_nothing(call, mode):
+def test_5_5_a_hesitant_yes_confirms_nothing(call):
     c = _at_other_reading(call)
     c.say("mhm nu")
     assert c.identity.customer_id is None
@@ -132,13 +113,13 @@ def test_5_5_a_hesitant_yes_confirms_nothing(call, mode):
     assert c.identity.customer_id == "CUST102"
 
 
-def test_5_5_a_farewell_confirms_nothing(call, mode):
+def test_5_5_a_farewell_confirms_nothing(call):
     c = _at_other_reading(call)
     c.say("Viso gero")
     assert c.identity.customer_id is None
 
 
-def test_5_5_a_refusal_confirms_nothing(call, mode):
+def test_5_5_a_refusal_confirms_nothing(call):
     c = _at_other_reading(call)
     c.say("Nesakysiu jums adreso")
     assert c.identity.customer_id is None
@@ -170,7 +151,7 @@ def _lookup(readings, found):
     return state, events
 
 
-def test_5_5_after_a_rejected_read_back_still_names_the_house_and_the_flat(call, mode):
+def test_5_5_after_a_rejected_read_back_still_names_the_house_and_the_flat(call):
     c = call("unknown")
     c.say("Neveikia internetas")
     c.say("Dainų gatvė 9")
@@ -201,7 +182,7 @@ def test_several_other_readings_found_none_is_picked():
     assert any(e.get("action") == "ambiguous" for e in events)
 
 
-# --- spelling the caller starts (layer) --------------------------------------------------------
+# --- spelling the caller starts ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -237,7 +218,7 @@ def _at_street(call):
     ],
     ids=str,
 )
-def test_spelling_the_caller_starts_narrows_the_street(call, layer, said):
+def test_spelling_the_caller_starts_narrows_the_street(call, said):
     c = _at_street(call)
     c.say(said)
     assert c.rule != "identify.city_not_served"
@@ -246,24 +227,24 @@ def test_spelling_the_caller_starts_narrows_the_street(call, layer, said):
     assert spelled and spelled[-1]["prefix"] == "til"
 
 
-def test_a_house_said_with_unasked_spelling_is_kept(call, layer):
+def test_a_house_said_with_unasked_spelling_is_kept(call):
     c = _at_street(call)
     c.say("T kaip Tomas, I kaip Ieva, L kaip Lina, namas 60")
     assert (c.identity.profile.street.value or "").lower().startswith("til")
     assert c.identity.profile.house.value == "60"
 
 
-def test_speech_with_kaip_is_no_spelling(call, layer):
+def test_speech_with_kaip_is_no_spelling(call):
     c = _at_street(call)
     c.say("Kaip ir sakiau, Tilžės gatvė")
     assert not [e for e in c.of("identify") if e.get("action") == "spelled"]
     assert (c.identity.profile.street.value or "").lower().startswith("tilž")
 
 
-# --- the stuck backstop in the problem gate (both paths) ---------------------------------------
+# --- the stuck backstop in the problem gate ----------------------------------------------------
 
 
-def test_a_greeting_said_again_and_again_ends_without_the_code_offer(call, mode):
+def test_a_greeting_said_again_and_again_ends_without_the_code_offer(call):
     from agent.contract.locale import phrase
 
     c = call("unknown")
@@ -279,7 +260,7 @@ def test_a_greeting_said_again_and_again_ends_without_the_code_offer(call, mode)
     assert c.state.closing.unidentified_reason == "not_a_customer"
 
 
-def test_the_gate_ends_with_its_own_goodbye(call, mode):
+def test_the_gate_ends_with_its_own_goodbye(call):
     from agent.contract.locale import phrase
 
     c = call("unknown")
@@ -291,7 +272,7 @@ def test_the_gate_ends_with_its_own_goodbye(call, mode):
     assert c.state.closing.unidentified_reason == "not_a_customer"
 
 
-def test_a_problem_after_the_gate_turns_is_taken_by_the_phase(call, mode):
+def test_a_problem_after_the_gate_turns_is_taken_by_the_phase(call):
     c = call("unknown")
     for said in ["Alio", "Alio", "Alio"]:
         c.say(said)
@@ -302,7 +283,7 @@ def test_a_problem_after_the_gate_turns_is_taken_by_the_phase(call, mode):
 # --- the ticket (T22 review #4, #5) ------------------------------------------------------------
 
 
-def test_a_second_cancel_round_may_ask_once_more_again(layer, at_contacts):
+def test_a_second_cancel_round_may_ask_once_more_again(at_contacts):
     c = at_contacts()
     c.say("Nereikia registruoti")
     assert c.rule == "ticket.cancel_confirm"
@@ -322,7 +303,7 @@ def test_a_second_cancel_round_may_ask_once_more_again(layer, at_contacts):
     assert c.rule == "ticket.cancelled"
 
 
-def test_model_only_refusals_open_no_more_rounds_past_the_limit(layer, at_contacts):
+def test_model_only_refusals_open_no_more_rounds_past_the_limit(at_contacts):
     c = at_contacts()
     for n in (1, 2):
         with reading("refusal", "no_ticket"):
@@ -339,7 +320,7 @@ def test_model_only_refusals_open_no_more_rounds_past_the_limit(layer, at_contac
     assert c.rule == "ticket.cancelled"
 
 
-def test_mhm_nu_to_the_callers_number_takes_no_number(at_contacts, mode):
+def test_mhm_nu_to_the_callers_number_takes_no_number(at_contacts):
     c = at_contacts()
     assert c.state.ticket.stage == "phone"
     c.say("mhm nu")
@@ -350,7 +331,7 @@ def test_mhm_nu_to_the_callers_number_takes_no_number(at_contacts, mode):
 
 
 @pytest.mark.parametrize("said", ["Mhm", "Nu taip"], ids=str)
-def test_a_bare_sound_or_a_yes_after_nu_takes_the_callers_number(at_contacts, mode, said):
+def test_a_bare_sound_or_a_yes_after_nu_takes_the_callers_number(at_contacts, said):
     c = at_contacts()
     c.say(said)
     assert c.state.ticket.contact_phone

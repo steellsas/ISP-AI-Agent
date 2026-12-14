@@ -4,25 +4,13 @@ and what the reply layer reads from a free turn (which address, a bare „ne", a
 a name given unasked).
 
 Every question is tested with each kind and the turn after it, through the real graph where the
-call can get there; every open state also with a turn another rule took before the answer. Where
-the layer keeps the legacy behaviour, both paths are run.
+call can get there; every open state also with a turn another rule took before the answer.
 """
 
 import pytest
 from agent.understanding.contracts import AnswerKind, Expectation
 
 FUNCTION = "Atsakymai ir prašymai (T26)"
-
-
-@pytest.fixture(params=["legacy", "layer"])
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
-
-
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
 
 
 def _rules(question_id, text, **context):
@@ -123,7 +111,7 @@ def test_a_name_given_unasked_is_a_part_of_the_name_reading():
     assert r.part("relation")
 
 
-# --- the debt dialogue through the real graph (both paths) ---------------------------------------
+# --- the debt dialogue through the real graph ----------------------------------------------------
 
 
 def _debt(diagnosing):
@@ -133,7 +121,7 @@ def _debt(diagnosing):
     return c
 
 
-def test_a_claimed_payment_is_asked_offered_and_registered(diagnosing, mode):
+def test_a_claimed_payment_is_asked_offered_and_registered(diagnosing):
     c = _debt(diagnosing)
     c.say("Kaip tai skola, aš sumokėjau")
     assert c.state.closing.debt_offer == "facts" and c.rule == "inform.debt_claim"
@@ -144,7 +132,7 @@ def test_a_claimed_payment_is_asked_offered_and_registered(diagnosing, mode):
     assert c.state.ticket.stage == "phone"
 
 
-def test_a_bare_sum_is_asked_back_and_a_yes_takes_it(diagnosing, mode):
+def test_a_bare_sum_is_asked_back_and_a_yes_takes_it(diagnosing):
     c = _debt(diagnosing)
     c.say("Kaip tai skola, aš sumokėjau")
     c.say("Liepą, grynais")
@@ -155,7 +143,7 @@ def test_a_bare_sum_is_asked_back_and_a_yes_takes_it(diagnosing, mode):
     assert c.state.closing.debt_offer == "asked"
 
 
-def test_a_no_with_a_number_is_a_correction_asked_back(diagnosing, mode):
+def test_a_no_with_a_number_is_a_correction_asked_back(diagnosing):
     c = _debt(diagnosing)
     c.say("Kaip tai skola, aš sumokėjau")
     c.say("Liepą, grynais")
@@ -166,7 +154,7 @@ def test_a_no_with_a_number_is_a_correction_asked_back(diagnosing, mode):
     assert c.state.closing.debt_claim["amount"] == "50 €"
 
 
-def test_a_question_to_the_offer_is_explained_and_a_yes_after_it_registers(diagnosing, mode):
+def test_a_question_to_the_offer_is_explained_and_a_yes_after_it_registers(diagnosing):
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
     assert c.state.closing.debt_offer == "asked"
@@ -177,7 +165,7 @@ def test_a_question_to_the_offer_is_explained_and_a_yes_after_it_registers(diagn
     assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_no_declines_and_a_request_for_a_person_offers_again(diagnosing, mode):
+def test_a_no_declines_and_a_request_for_a_person_offers_again(diagnosing):
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
     c.say("Ne, nereikia")
@@ -186,7 +174,7 @@ def test_a_no_declines_and_a_request_for_a_person_offers_again(diagnosing, mode)
     assert c.state.closing.debt_offer == "asked"
 
 
-def test_details_after_the_offer_are_noted_and_the_offer_stands(diagnosing, mode):
+def test_details_after_the_offer_are_noted_and_the_offer_stands(diagnosing):
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
     c.say("Per Svetbanką.")
@@ -196,7 +184,7 @@ def test_details_after_the_offer_are_noted_and_the_offer_stands(diagnosing, mode
     assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_goodbye_in_the_dialogue_ends_the_call(diagnosing, mode):
+def test_a_goodbye_in_the_dialogue_ends_the_call(diagnosing):
     """After the news the call is not mid-process: a goodbye ends it, the open offer with it."""
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
@@ -205,17 +193,17 @@ def test_a_goodbye_in_the_dialogue_ends_the_call(diagnosing, mode):
     assert c.state.ticket.request_type is None
 
 
-def test_agreeing_with_the_debt_is_the_wrap_up(diagnosing, mode):
+def test_agreeing_with_the_debt_is_the_wrap_up(diagnosing):
     c = _debt(diagnosing)
     c.say("Aišku, ačiū, sumokėsiu")
     assert c.state.closing.debt_offer is None
     assert c.rule.startswith("inform.")
 
 
-# --- the offer's cap and the turn another rule took (layer) -----------------------------------------
+# --- the offer's cap and the turn another rule took -------------------------------------------------
 
 
-def test_unclear_answers_past_the_cap_leave_the_offer_and_the_wrap_up_goes_on(diagnosing, layer):
+def test_unclear_answers_past_the_cap_leave_the_offer_and_the_wrap_up_goes_on(diagnosing):
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
     c.say("Hmm, nežinau, kaip čia")
@@ -230,7 +218,7 @@ def test_unclear_answers_past_the_cap_leave_the_offer_and_the_wrap_up_goes_on(di
     assert c.state.ticket.request_type is None
 
 
-def test_questions_to_the_offer_are_explained_up_to_the_cap(diagnosing, layer):
+def test_questions_to_the_offer_are_explained_up_to_the_cap(diagnosing):
     """Every question to the offer is explained and the offer asked again — up to
     `debt_offer_explain_max`; after that a question counts as unclear, so the open offer closes."""
     from agent.contract import limits
@@ -249,25 +237,22 @@ def test_questions_to_the_offer_are_explained_up_to_the_cap(diagnosing, layer):
     assert c.state.ticket.request_type is None
 
 
-def test_an_answer_after_the_address_question_does_not_register(diagnosing, mode):
+def test_an_answer_after_the_address_question_does_not_register(diagnosing):
     """The offer is out; the caller asks which address the call is about (the reply layer answers
     it first, „…jei skambinate dėl kito adreso — pasakykite"). The „taip" after it answers that,
-    not the offer: the layer asks the offer again; the legacy path took it as the consent."""
+    not the offer: the offer is asked again."""
     c = _debt(diagnosing)
     c.say("Nesutinku su ta skola")
     c.say("O dėl kokio adreso jūs kalbate?")
     assert c.rule == "identification.address_info"
     c.say("Taip")
-    if mode == "layer":
-        assert c.state.ticket.request_type is None
-        assert c.rule == "inform.debt_offer" and c.state.closing.debt_offer == "asked"
-        c.say("Taip, registruokite")
-        assert c.state.ticket.request_type == "billing_request"
-    else:
-        assert c.state.ticket.request_type == "billing_request"
+    assert c.state.ticket.request_type is None
+    assert c.rule == "inform.debt_offer" and c.state.closing.debt_offer == "asked"
+    c.say("Taip, registruokite")
+    assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_yes_after_another_turn_at_the_cap_is_asked_again_not_dropped(diagnosing, layer):
+def test_a_yes_after_another_turn_at_the_cap_is_asked_again_not_dropped(diagnosing):
     """Two unclear answers used the cap; another rule then took a turn. The caller's yes after it
     is not read (it may answer that rule), but it does not leave the offer unanswered either: the
     offer is asked again and the next yes registers."""
@@ -285,7 +270,7 @@ def test_a_yes_after_another_turn_at_the_cap_is_asked_again_not_dropped(diagnosi
     assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_sum_check_answered_after_another_turn_is_dropped(diagnosing, layer):
+def test_a_sum_check_answered_after_another_turn_is_dropped(diagnosing):
     c = _debt(diagnosing)
     c.say("Kaip tai skola, aš sumokėjau")
     c.say("Liepą, grynais")
@@ -297,7 +282,7 @@ def test_a_sum_check_answered_after_another_turn_is_dropped(diagnosing, layer):
     assert c.state.closing.debt_amount_check is None
 
 
-def test_an_empty_turn_to_the_offer_asks_again(make_state, make_runtime, layer):
+def test_an_empty_turn_to_the_offer_asks_again(make_state, make_runtime):
     from agent.decide.rules import requests
 
     state, rt = make_state("+37060020101"), make_runtime()
@@ -309,7 +294,7 @@ def test_an_empty_turn_to_the_offer_asks_again(make_state, make_runtime, layer):
     assert requests.debt_offer_turn(state, rt, "Taip") == "start"
 
 
-# --- the wrap-up after the news (both paths) ---------------------------------------------------------
+# --- the wrap-up after the news ----------------------------------------------------------------------
 
 
 def _outage(diagnosing):
@@ -327,9 +312,8 @@ def _outage(diagnosing):
         # A goodbye is closed by the turn head before the wrap-up reads it.
         ("Ne, ačiū", "closing.closed_this_turn", True),
         ("Taip, viso gero", "closing.closed_this_turn", True),
-        # A question by its form: the legacy path passes it to the narrator before the wrap-up;
-        # the layer's wrap-up reads it (and counts it, T29).
-        ("O kada sutvarkys?", "question", False),
+        # A question by its form: the wrap-up reads it (and counts it, T29).
+        ("O kada sutvarkys?", "inform.wants_more", False),
         ("Noriu dar paklausti", "inform.wants_more", False),
         ("Tai koks gedimas?", "inform.remind", False),
         ("Vilma", "inform.wrap_react", False),
@@ -337,11 +321,9 @@ def _outage(diagnosing):
     ],
     ids=str,
 )
-def test_the_wrap_up_and_the_turn_after(diagnosing, mode, said, rule, ends):
+def test_the_wrap_up_and_the_turn_after(diagnosing, said, rule, ends):
     c = _outage(diagnosing)
     c.say(said)
-    if rule == "question":
-        rule = "dialog.question_passthrough" if mode == "legacy" else "inform.wants_more"
     assert c.rule == rule
     assert c.session.is_complete is ends
     if not ends:
@@ -349,7 +331,7 @@ def test_the_wrap_up_and_the_turn_after(diagnosing, mode, said, rule, ends):
         assert c.session.is_complete
 
 
-def test_content_turns_get_reactions_then_the_question(diagnosing, mode):
+def test_content_turns_get_reactions_then_the_question(diagnosing):
     c = _outage(diagnosing)
     c.say("Vilma")
     c.say("Petraitė")
@@ -357,26 +339,22 @@ def test_content_turns_get_reactions_then_the_question(diagnosing, mode):
     c.say("Vilma Petraitė")
     assert c.rule == "inform.anything_else"
     c.say("Taip")
-    # The layer counts every wrap-up turn (T29): the fourth brings the offer to register.
-    assert c.rule == ("inform.wants_more" if mode == "legacy" else "inform.handover_offer")
+    # Every wrap-up turn is counted (T29): the fourth brings the offer to register.
+    assert c.rule == "inform.handover_offer"
 
 
-def test_the_anything_else_marker_does_not_silence_a_contradiction(diagnosing, mode):
+def test_the_anything_else_marker_does_not_silence_a_contradiction(diagnosing):
     """„Ar dar kuo galiu padėti?" is a wrap-up question: the contradiction rule does not yield to it
-    (only safety, identification, inform and ticket questions do). The legacy path registers
-    nothing."""
+    (only safety, identification, inform and ticket questions do)."""
     from agent.decide.rules.reply import _CONFLICT_YIELDS_TO
 
     c = _debt(diagnosing)
     q = c.state.dialog.active_question
-    if mode == "layer":
-        assert q is not None and q.key == "anything_else"
-        assert q.owner not in _CONFLICT_YIELDS_TO
-    else:
-        assert q is None or q.key != "anything_else"
+    assert q is not None and q.key == "anything_else"
+    assert q.owner not in _CONFLICT_YIELDS_TO
 
 
-def test_a_yes_means_more_only_to_our_anything_else(make_state, make_runtime, layer):
+def test_a_yes_means_more_only_to_our_anything_else(make_state, make_runtime):
     """The yes means „more" only while our „Ar dar kuo galiu padėti?" is the question out (a
     registered question, not its words); otherwise it is content the narrator reacts to."""
     from agent.decide.rules import reply
@@ -413,7 +391,7 @@ def identified(make_state, make_runtime):
     ["Negaliu pasakyti, dėl kokio adreso skambinate?", "Dėl kokio adreso kalbame?"],
     ids=str,
 )
-def test_the_address_question_gets_the_address(identified, mode, said):
+def test_the_address_question_gets_the_address(identified, said):
     from agent.decide.rules import reply
 
     state, rt = identified
@@ -432,7 +410,7 @@ def test_the_address_question_gets_the_address(identified, mode, said):
     ],
     ids=str,
 )
-def test_a_question_is_passed_to_the_narrator(identified, mode, said, passed):
+def test_a_question_is_passed_to_the_narrator(identified, said, passed):
     from agent.decide.rules import reply
 
     state, rt = identified
@@ -441,7 +419,7 @@ def test_a_question_is_passed_to_the_narrator(identified, mode, said, passed):
     assert (plan is not None and plan.rule == "dialog.question_passthrough") is passed
 
 
-def test_the_perception_question_alone_passes_nothing(identified, layer):
+def test_the_perception_question_alone_passes_nothing(identified):
     """Andrius (T26): only a question the rules read passes the turn to the narrator."""
     from agent.decide.rules import reply
 
@@ -453,7 +431,7 @@ def test_the_perception_question_alone_passes_nothing(identified, layer):
     assert plan is None or plan.rule != "dialog.question_passthrough"
 
 
-def test_help_before_identification_is_the_problem_not_a_question(make_state, make_runtime, mode):
+def test_help_before_identification_is_the_problem_not_a_question(make_state, make_runtime):
     from agent.decide.rules import reply
 
     state, rt = make_state("+37060099999"), make_runtime()
@@ -464,7 +442,7 @@ def test_help_before_identification_is_the_problem_not_a_question(make_state, ma
     assert plan is None or plan.rule != "dialog.question_passthrough"
 
 
-def test_a_bare_no_to_the_cases_question_is_clarified(identified, mode):
+def test_a_bare_no_to_the_cases_question_is_clarified(identified):
     from agent.decide.rules import reply
 
     state, rt = identified
@@ -480,7 +458,7 @@ def test_a_bare_no_to_the_cases_question_is_clarified(identified, mode):
     assert plan is None or plan.rule != "diagnosis.negation_clarify"
 
 
-def test_a_name_given_unasked_is_taken_with_the_relation(identified, mode):
+def test_a_name_given_unasked_is_taken_with_the_relation(identified):
     from agent.decide.rules import reply
     from agent.perceive.slots import remember_utterance
 
@@ -498,7 +476,7 @@ def test_a_name_given_unasked_is_taken_with_the_relation(identified, mode):
     )
 
 
-def test_a_ticket_demand_beside_a_side_question(identified, mode):
+def test_a_ticket_demand_beside_a_side_question(identified):
     from agent.decide.rules import stage
 
     state, rt = identified
@@ -512,7 +490,7 @@ def test_a_ticket_demand_beside_a_side_question(identified, mode):
     assert not stage._demands_a_ticket(state, rt)
 
 
-# --- „Nebenoriu" to the registration offer (D1, layer) ---------------------------------------------
+# --- „Nebenoriu" to the registration offer (D1) ----------------------------------------------------
 
 
 @pytest.fixture
@@ -534,7 +512,7 @@ def _answer_offer(state, rt, said):
     return end_confirm_answer(state, rt, said)
 
 
-def test_a_refusal_with_a_fault_owed_is_asked_once_more(offer_out, layer):
+def test_a_refusal_with_a_fault_owed_is_asked_once_more(offer_out):
     state, rt = offer_out
     state.case.summarised = True
     assert _answer_offer(state, rt, "Nebenoriu")
@@ -544,7 +522,7 @@ def test_a_refusal_with_a_fault_owed_is_asked_once_more(offer_out, layer):
     assert state.closing.closed_reason == "declined"
 
 
-def test_a_yes_after_the_second_ask_registers(offer_out, layer):
+def test_a_yes_after_the_second_ask_registers(offer_out):
     state, rt = offer_out
     state.case.summarised = True
     _answer_offer(state, rt, "Nebenoriu")
@@ -552,7 +530,7 @@ def test_a_yes_after_the_second_ask_registers(offer_out, layer):
     assert state.ticket.stage == "phone"
 
 
-def test_a_refusal_with_nothing_owed_ends_the_call(offer_out, layer):
+def test_a_refusal_with_nothing_owed_ends_the_call(offer_out):
     state, rt = offer_out
     assert _answer_offer(state, rt, "Nebenoriu")
     assert state.closing.closed_reason == "declined"
@@ -601,16 +579,16 @@ def test_a_negated_want_is_not_a_wish_for_more(said, wants_more):
     assert reading.has("wants_more") is wants_more
 
 
-def test_no_wish_to_talk_closes_the_wrap_up(diagnosing, layer):
+def test_no_wish_to_talk_closes_the_wrap_up(diagnosing):
     """„Nebenoriu kalbėti" after the news is a wish to stop: the wrap-up closes, the narrator is
-    not asked to answer more (the legacy reading keeps its stem match until N4)."""
+    not asked to answer more."""
     c = _outage(diagnosing)
     c.say("Nebenoriu kalbėti")
     assert c.rule == "inform.wrap_close"
     assert c.session.is_complete
 
 
-def test_a_no_with_a_wish_for_more_goes_on_and_the_turn_after(diagnosing, layer):
+def test_a_no_with_a_wish_for_more_goes_on_and_the_turn_after(diagnosing):
     c = _outage(diagnosing)
     c.say("Ne, bet noriu dar paklausti")
     assert c.rule == "inform.wants_more" and not c.session.is_complete

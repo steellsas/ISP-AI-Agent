@@ -162,10 +162,9 @@ def carries_a_fix_answer(state: Any) -> bool:
 def _result_with_a_question(state: Any, rt: Any) -> bool:
     """A fix is running and the free-turn reading is a question that also says it works or asks
     for the registration („Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?")."""
-    from ...understanding import layer_on
     from ...understanding.contracts import AnswerKind
 
-    if not (layer_on() and state.case.in_progress and state.turn.user_input):
+    if not (state.case.in_progress and state.turn.user_input):
         return False
     from .head import free_reading
 
@@ -179,12 +178,6 @@ def _demands_a_ticket(state: Any, rt: Any) -> bool:
     """The caller asks for the registration in the same breath as a side question."""
     if not state.case.fault:
         return False
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from ...perceive.detectors import detect_refuse_or_ticket as legacy
-
-        return legacy(state.dialog.last_heard) == "demand"
     from .head import free_reading
 
     return free_reading(state, rt, state.dialog.last_heard).has("ticket_demand")

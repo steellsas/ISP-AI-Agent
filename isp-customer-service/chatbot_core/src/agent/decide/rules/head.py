@@ -7,8 +7,7 @@ from the families below them (the scripted ladder, the procedure, the narrator).
 first family that owns the head stops the others for this turn.
 
 The caller's words are read through the understanding layer (D-29, `understanding/rules/free.py`)
-and acted on through a handler per answer kind; with `UNDERSTANDING=legacy` the families read the
-text (`head_legacy.py`).
+and acted on through a handler per answer kind.
 """
 
 from __future__ import annotations
@@ -19,12 +18,10 @@ from ...closing import close_call
 from ...contract import limits
 from ...execute.ticket import request_ticket
 from ...perceive.detectors import refuses_to_continue as refuses_to_continue
-from ...understanding import layer_on
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from .identification import reopen_identification
 from .ticket import caller_owed
-from .ticket_legacy import ticket_capture
 
 _K = AnswerKind
 
@@ -93,10 +90,6 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     A farewell mid-process is a signal to CLARIFY, never to close: the goodbye
     gets ONE confirm question; only the confirmation ends the call — through the outcome
     (registration when a strategy is active)."""
-    if not layer_on():
-        from .head_legacy import end_confirm_answer as legacy
-
-        return legacy(state, rt, user_input)
     s = state
     if not (state.dialog.end_confirm_pending and not s.closing.case_closed):
         return False
@@ -181,10 +174,6 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     The SAFETY question's answer is read HERE — in the deterministic turn head, BEFORE the
     solver/walker. An unclear answer does NOT burn the question — one
     re-ask, only then written off as "stay with the current address"."""
-    if not layer_on():
-        from .head_legacy import reopen_confirm_answer as legacy
-
-        return legacy(state, rt, user_input)
     if not _reopen_open(state):
         return False
     reading = _read(state, rt, "reopen_confirm", user_input)
@@ -262,10 +251,6 @@ def free_reading(state: Any, rt: Any, user_input: str | None = None) -> Reading:
 
 def farewell_mid_process(state: Any, rt: Any, user_input: str) -> bool:
     """A goodbye mid-process asks the end-confirm, never closes (§5 row 7). True when it owns the rest of the turn head."""
-    if not layer_on():
-        from .head_legacy import farewell_mid_process as legacy
-
-        return legacy(state, rt, user_input)
     s = state
     if not _mid_process(s):
         return False
@@ -313,10 +298,6 @@ def _passes(state: Any, rt: Any, reading: Reading) -> bool:
 
 def address_correction(state: Any, rt: Any, user_input: str) -> bool:
     """An identified caller names another address -> the confirm question (§5 row 10). True when it owns the rest of the turn head."""
-    if not layer_on():
-        from .head_legacy import address_correction as legacy
-
-        return legacy(state, rt, user_input)
     s = state
     if not s.identity.customer_id or s.closing.case_closed:
         return False
@@ -363,12 +344,9 @@ def news_out(state: Any) -> bool:
 def name_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     """The answer to „Ar teisingai išgirdau — jūsų vardas X?" („išgirdau Giedris — Giedrius
     sakiau — malonu, Giedriau"). True when it owns the rest of
-    the turn head. Read through the understanding layer (`name_confirm.py`) or, with
-    `UNDERSTANDING=legacy`, from the text (`name_confirm_legacy.py`)."""
-    if layer_on():
-        from .name_confirm import answer
-    else:
-        from .name_confirm_legacy import answer
+    the turn head. Read through the understanding layer (`name_confirm.py`)."""
+    from .name_confirm import answer
+
     return answer(state, rt, user_input)
 
 
@@ -414,10 +392,6 @@ def caller_intro(state: Any, rt: Any, user_input: str) -> bool:
     The previous reply asked WHO is calling (the identification ladder's last rung): the name is
     recorded (for the RECORD) with the caller's relation; the deferred check result goes out in
     THIS turn's reply."""
-    if not layer_on():
-        from .head_legacy import caller_intro as legacy
-
-        return legacy(state, rt, user_input)
     if not _intro_open(state):
         return False
     reading = _read(state, rt, "caller_name", user_input)
@@ -663,12 +637,11 @@ def head_rule(group):
 
 
 def turn_head(state: Any, rt: Any, user_input: str) -> None:
-    """The whole head in one call: the contact-dialogue capture, or the head families
-    in order until one owns the turn."""
+    """The whole head in one call: the head families in order until one owns the turn. The
+    contact dialogue's answers are not the head's (`ticket.plan` reads them)."""
     if not user_input:
         return
     if state.ticket.stage in ("phone", "hours") and not caller_owed(state):
-        ticket_capture(state, rt, user_input)
         return
     for group in GROUPS:
         if group(state, rt, user_input):

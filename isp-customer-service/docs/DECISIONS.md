@@ -518,6 +518,8 @@ planning.*
   `decide/` reads caller text only in `case_rule.py` (N3) and the legacy files (N4); the exception
   „a quote moved without matching" covers the spelled street prefix in `identification.py`. The
   legacy path is `requests_legacy.py` and `reply_legacy.py` until N4.
+- **Status (T33, N4a, 2026-12-14).** The legacy path and the `UNDERSTANDING` flag are deleted: every
+  moved question reads only through the layer; eval runs keep `versions.flags.understanding = layer`.
 
 ### D-30 · The conversation contract is the standard
 

@@ -16,14 +16,14 @@ Two case files:
 
 A third file, `cases_reading.json`, scores the understanding layer (D-29): one utterance
 against one engine question, the expected `AnswerKind` and value. `--reading` reads every case
-twice — the legacy readers (mapped to an AnswerKind) and the layer — and reports both per kind.
+through the layer and reports the result per kind.
 
 Usage (needs LLM keys in .env):
     cd chatbot_core
     uv run python src/agent/eval/perception/run.py                  # both files
     uv run python src/agent/eval/perception/run.py --only reviewed  # curated only
     uv run python src/agent/eval/perception/run.py --limit 20 --json report.json
-    uv run python src/agent/eval/perception/run.py --reading        # legacy vs layer
+    uv run python src/agent/eval/perception/run.py --reading        # the layer
 """
 
 from __future__ import annotations
@@ -105,7 +105,9 @@ def main() -> int:
     ap.add_argument("--only", choices=sorted(FILES), help="one case file")
     ap.add_argument("--limit", type=int, help="first N cases")
     ap.add_argument("--json", help="write the raw report here")
-    ap.add_argument("--reading", action="store_true", help="cases_reading.json: legacy vs layer")
+    ap.add_argument(
+        "--reading", action="store_true", help="cases_reading.json: the understanding layer"
+    )
     args = ap.parse_args()
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -338,89 +340,6 @@ def read_layer(case: dict):
     return r.kind.value, r.value, r.source, {p.key: p.value for p in r.parts}
 
 
-_CONFIRM_KIND = {
-    "same": "yes",
-    "new": "value",
-    "question": "question",
-    "keep_solving": "refusal",
-    "cancel": "refusal",
-    "no": "no",
-    "yes": "yes",
-    "farewell": "farewell",
-    "unclear": "unclear",
-}
-
-
-def read_legacy(case: dict):
-    """The legacy readers' answer mapped to an AnswerKind: (kind, value, source); None where
-    the legacy path had no reader of its own for this question."""
-    q = case["question_id"]
-    state, rt = reading_state(case)
-    text = case["utterance"]
-    if q.startswith("ident_"):
-        return _read_ident_legacy(state, rt, text)
-    if q == "name_confirm" or q in FREE_QUESTIONS or q in NEWS_QUESTIONS:
-        return None  # the legacy path acts as it reads: no reading to compare
-    if q in ("phone_readback", "post_registration_readback"):
-        from agent.decide.rules.ticket_legacy import phone_confirm_answer
-
-        kind, number = phone_confirm_answer(state, rt, state.ticket.context.phone_pending, text)
-        return _CONFIRM_KIND[kind], number or None, "rule"
-    if q not in ("ticket_phone", "ticket_hours"):
-        return None
-    from agent.perceive import understand
-    from agent.perceive.perception import _ticket_read
-
-    got, source = _ticket_read(state, text), "rule"
-    if got is None and understand.enabled():
-        anchor = state.dialog.last_question or ""
-        got = understand.understand_ticket(text, stage=state.ticket.stage, anchor=anchor)
-        source = "llm"
-    if not got:
-        return "unclear", None, source
-    kind, value = got.get("type") or "answer", got.get("value")
-    if kind == "answer":
-        if value == "same_number":
-            return "yes", None, source
-        return ("value", value, source) if value else ("unclear", None, source)
-    return {"refusal": "refusal", "question": "question"}.get(kind, "unclear"), value, source
-
-
-_IDENT_KIND = {
-    "farewell": "farewell",
-    "refusal": "refusal",
-    "question": "question",
-    "yes": "yes",
-    "no": "no",
-    "value": "value",
-    "none": "unclear",
-}
-
-
-def _read_ident_legacy(state, rt, text: str):
-    """The legacy identify phase's own reading: its word readers, the code question's „no
-    code", then the identification reader (LLM) when they read nothing."""
-    from agent.decide.rules import identify_phase_legacy as legacy
-    from agent.perceive import understand
-
-    step = (state.identify.asked or {}).get("step")
-    if step in legacy._CODE_STEPS and legacy._says_no_code(text):
-        return "refusal", "no_code", "rule"
-    answer = legacy.read_answer(state, text)
-    source = "rule"
-    if answer["kind"] == "none" and understand.enabled():
-        from agent.dialog_utils import last_agent_question
-
-        read = understand.understand_identity(text, anchor=last_agent_question(state) or "")
-        if read:
-            source = "llm"
-            if read["parts"]:
-                return "value", None, source, {p["part"]: p["value"] for p in read["parts"]}
-            answer = {"kind": read["answer"] if read["answer"] != "none" else "none"}
-    kind = _IDENT_KIND.get(answer["kind"], "unclear")
-    return kind, None, source, dict(state.turn.address_reading or {})
-
-
 def _same(case: dict, kind: str, value, parts: dict | None = None) -> bool:
     want = case["expect"]
     if kind != want["kind"]:
@@ -447,7 +366,7 @@ def reading_main(limit: int | None, json_path: str | None) -> int:
     for case in cases:
         _bump_rate_limits()
         row = {"id": case["id"], "question_id": case["question_id"], "expect": case["expect"]}
-        for name, fn in (("legacy", read_legacy), ("layer", read_layer)):
+        for name, fn in (("layer", read_layer),):
             try:
                 got = fn(case)
             except Exception as e:  # a crash IS a finding
@@ -474,9 +393,9 @@ def reading_main(limit: int | None, json_path: str | None) -> int:
 
 
 def _reading_report(rows: list[dict]) -> None:
-    print(f"\n{'=' * 78}\nREADING EVAL — legacy vs layer, by AnswerKind\n{'=' * 78}")
+    print(f"\n{'=' * 78}\nREADING EVAL — the understanding layer, by AnswerKind\n{'=' * 78}")
     kinds = sorted({r["expect"]["kind"] for r in rows})
-    for name in ("legacy", "layer"):
+    for name in ("layer",):
         scored = [r for r in rows if r.get(name) is not None]
         ok = sum(1 for r in scored if r[name].get("ok"))
         per = ", ".join(

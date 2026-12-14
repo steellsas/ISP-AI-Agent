@@ -101,6 +101,12 @@ CHECKS = [
         r"PROACTIVE OUTAGE|preflight_outage|amend_ticket_note|\"technician_visit\",\s*\"high\"",
         [SRC],
     ),
+    Check(
+        "N4a",
+        "one way to read the caller: the legacy path and its flag are gone",
+        r"\w+_legacy\b|\bUNDERSTANDING\b|layer_on|understand_ticket|understand_identity",
+        [SRC, CORE / "tests"],
+    ),
 ]
 
 M0_DELETED = [
@@ -124,6 +130,22 @@ M0_DELETED = [
     # later milestones
     "chatbot_core/src/agent/session_record.py",
     "chatbot_core/src/agent/knowledge/faults.yaml",
+    # N4a (T33): the legacy reading path
+    *(
+        f"chatbot_core/src/agent/decide/rules/{name}_legacy.py"
+        for name in (
+            "closing",
+            "head",
+            "identify_phase",
+            "name_confirm",
+            "problem_gate",
+            "reply",
+            "requests",
+            "ticket",
+        )
+    ),
+    "chatbot_core/src/agent/prompts/sensors/ticket_reader.md",
+    "chatbot_core/src/agent/prompts/sensors/ident_reader.md",
 ]
 
 M7_FILES = [

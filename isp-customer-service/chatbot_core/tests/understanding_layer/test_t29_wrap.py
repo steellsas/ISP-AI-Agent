@@ -17,11 +17,6 @@ HANDOVER_0004 = "Ne, aš noriu, kad įmeni sujungtumėt su žmogu, nes su robotu
 
 
 @pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-
-
-@pytest.fixture
 def case_call(make_state, make_runtime):
     """A Case call on a fault, the caller identified."""
     state, rt = make_state("+37060012353"), make_runtime()
@@ -121,10 +116,10 @@ def test_a_no_with_a_person_named_in_passing_is_no_yes_to_the_debt_offer():
     assert r.kind.value != "yes" and not r.has("handover")
 
 
-# --- #116: the request for a person after the news (layer) ---------------------------------------
+# --- #116: the request for a person after the news -----------------------------------------------
 
 
-def test_the_live_request_after_the_debt_news_opens_the_debt_offer(diagnosing, layer):
+def test_the_live_request_after_the_debt_news_opens_the_debt_offer(diagnosing):
     """#116: the ASR'd request with a leading „Ne," reaches the debt dialogue's offer."""
     c = _debt(diagnosing)
     c.say(HANDOVER_0004)
@@ -133,7 +128,7 @@ def test_the_live_request_after_the_debt_news_opens_the_debt_offer(diagnosing, l
     assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_request_after_the_outage_news_is_offered_and_a_yes_registers(diagnosing, layer):
+def test_a_request_after_the_outage_news_is_offered_and_a_yes_registers(diagnosing):
     c = _ask_person(diagnosing)
     c.say("Taip")
     assert c.state.closing.handover_offer == "answered"
@@ -156,7 +151,7 @@ def test_a_request_after_the_outage_news_is_offered_and_a_yes_registers(diagnosi
     ],
     ids=str,
 )
-def test_each_answer_to_the_offer_and_the_turn_after(diagnosing, layer, said, rule, state, ends):
+def test_each_answer_to_the_offer_and_the_turn_after(diagnosing, said, rule, state, ends):
     c = _ask_person(diagnosing)
     c.say(said)
     if rule:
@@ -179,7 +174,7 @@ def test_each_answer_to_the_offer_and_the_turn_after(diagnosing, layer, said, ru
         assert c.session.is_complete
 
 
-def test_unclear_answers_past_the_cap_leave_the_offer_unanswered(diagnosing, layer):
+def test_unclear_answers_past_the_cap_leave_the_offer_unanswered(diagnosing):
     from agent.contract import limits
 
     c = _ask_person(diagnosing)
@@ -194,7 +189,7 @@ def test_unclear_answers_past_the_cap_leave_the_offer_unanswered(diagnosing, lay
     assert c.session.is_complete
 
 
-def test_questions_to_the_offer_are_answered_up_to_the_cap(diagnosing, layer):
+def test_questions_to_the_offer_are_answered_up_to_the_cap(diagnosing):
     from agent.contract import limits
 
     c = _ask_person(diagnosing)
@@ -206,7 +201,7 @@ def test_questions_to_the_offer_are_answered_up_to_the_cap(diagnosing, layer):
     assert c.state.closing.handover_offer_unclear == 1
 
 
-def test_the_offer_explains_with_the_news_once(diagnosing, layer):
+def test_the_offer_explains_with_the_news_once(diagnosing):
     """A question to the offer gets the news once; the next one is not the same paragraph again."""
     from agent.contract.locale import phrase
 
@@ -219,7 +214,7 @@ def test_the_offer_explains_with_the_news_once(diagnosing, layer):
     assert second.strip() == phrase("identification.debt_cannot_answer")
 
 
-def test_the_offer_explain_does_not_repeat_a_reminder_already_said(diagnosing, layer):
+def test_the_offer_explain_does_not_repeat_a_reminder_already_said(diagnosing):
     from agent.contract.locale import phrase
 
     c = _outage(diagnosing)
@@ -231,7 +226,7 @@ def test_the_offer_explain_does_not_repeat_a_reminder_already_said(diagnosing, l
     assert said.strip() == phrase("identification.debt_cannot_answer")
 
 
-def test_an_answer_after_a_turn_another_rule_took_is_asked_again(diagnosing, layer):
+def test_an_answer_after_a_turn_another_rule_took_is_asked_again(diagnosing):
     """The offer is out; the caller asks which address the call is about (the reply layer answers
     that first). The „taip" after it answers that question, not the offer: asked again."""
     c = _ask_person(diagnosing)
@@ -244,7 +239,7 @@ def test_an_answer_after_a_turn_another_rule_took_is_asked_again(diagnosing, lay
     assert c.state.ticket.request_type == "call_unfinished"
 
 
-def test_offers_after_the_news_are_capped(diagnosing, layer):
+def test_offers_after_the_news_are_capped(diagnosing):
     from agent.contract import limits
 
     c = _outage(diagnosing)
@@ -258,7 +253,7 @@ def test_offers_after_the_news_are_capped(diagnosing, layer):
     assert c.state.ticket.request_type is None
 
 
-def test_a_debt_dispute_reopens_only_while_offers_are_left(diagnosing, layer):
+def test_a_debt_dispute_reopens_only_while_offers_are_left(diagnosing):
     from agent.contract import limits
 
     c = _debt(diagnosing)
@@ -275,7 +270,7 @@ def test_a_debt_dispute_reopens_only_while_offers_are_left(diagnosing, layer):
 # --- #117: one cap on the wrap-up -----------------------------------------------------------------
 
 
-def test_the_live_wrap_up_ends_at_the_cap_with_one_offer(diagnosing, layer):
+def test_the_live_wrap_up_ends_at_the_cap_with_one_offer(diagnosing):
     """#117 replayed: the wrap-up's turns are counted whichever path took them; at the cap the
     caller is offered a registration once; a no ends the call."""
     from agent.contract import limits
@@ -316,7 +311,7 @@ def test_the_cap_after_a_cancelled_registration_says_goodbye(make_state, make_ru
     assert caps and caps[-1].get("offer") is False
 
 
-def test_the_call_never_ends_at_the_cap_without_an_offer(diagnosing, layer):
+def test_the_call_never_ends_at_the_cap_without_an_offer(diagnosing):
     """Andrius: no goodbye with nothing offered — at the cap the offer comes even when the caller
     asked for nothing; only an offer turned down before leads straight to the goodbye."""
     from agent.contract import limits
@@ -329,7 +324,7 @@ def test_the_call_never_ends_at_the_cap_without_an_offer(diagnosing, layer):
     assert c.rule == "inform.handover_offer" and not c.session.is_complete
 
 
-def test_at_the_cap_after_a_declined_offer_the_call_ends(diagnosing, layer):
+def test_at_the_cap_after_a_declined_offer_the_call_ends(diagnosing):
     c = _outage(diagnosing)
     c.say("Sujunkite su žmogumi")
     c.say("Ne")
@@ -341,7 +336,7 @@ def test_at_the_cap_after_a_declined_offer_the_call_ends(diagnosing, layer):
     assert c.rule == "inform.wrap_close" and c.session.is_complete
 
 
-def test_a_yes_to_the_cap_offer_registers(diagnosing, layer):
+def test_a_yes_to_the_cap_offer_registers(diagnosing):
     c = _outage(diagnosing)
     for said in ["O kada sutvarkys?", "Noriu dar paklausti", "O kodėl?"]:
         c.say(said)
@@ -351,7 +346,7 @@ def test_a_yes_to_the_cap_offer_registers(diagnosing, layer):
     assert c.state.ticket.request_type == "call_unfinished"
 
 
-def test_an_unclear_answer_to_the_cap_offer_ends_after_its_cap(diagnosing, layer):
+def test_an_unclear_answer_to_the_cap_offer_ends_after_its_cap(diagnosing):
     from agent.contract import limits
 
     c = _outage(diagnosing)
@@ -364,14 +359,14 @@ def test_an_unclear_answer_to_the_cap_offer_ends_after_its_cap(diagnosing, layer
     assert c.rule == "inform.wrap_close" and c.session.is_complete
 
 
-def test_a_question_after_the_news_is_read_by_the_wrap_up_and_counted(diagnosing, layer):
+def test_a_question_after_the_news_is_read_by_the_wrap_up_and_counted(diagnosing):
     c = _outage(diagnosing)
     c.say("O kada sutvarkys?")
     assert c.rule == "inform.wants_more"
     assert c.state.closing.wrap_turns == 1
 
 
-def test_a_how_to_question_after_the_news_keeps_its_knowledge_answer(diagnosing, layer):
+def test_a_how_to_question_after_the_news_keeps_its_knowledge_answer(diagnosing):
     """„Kaip…?" after the news is passed through with its knowledge-base card, and still counted."""
     c = _outage(diagnosing)
     c.say("Kaip pakeisti wifi slaptažodį?")
@@ -380,7 +375,7 @@ def test_a_how_to_question_after_the_news_keeps_its_knowledge_answer(diagnosing,
     assert not c.session.is_complete
 
 
-def test_the_news_is_said_again_once(diagnosing, layer):
+def test_the_news_is_said_again_once(diagnosing):
     c = _outage(diagnosing)
     c.say("Tai koks gedimas?")
     assert c.rule == "inform.remind"
@@ -388,14 +383,14 @@ def test_the_news_is_said_again_once(diagnosing, layer):
     assert c.rule == "inform.wants_more"
 
 
-def test_a_goodbye_inside_the_cap_still_ends_the_call(diagnosing, layer):
+def test_a_goodbye_inside_the_cap_still_ends_the_call(diagnosing):
     c = _outage(diagnosing)
     c.say("O kada sutvarkys?")
     c.say("Ačiū, viso gero")
     assert c.session.is_complete
 
 
-def test_the_silence_goodbye_spoken_over_leaves_one_turn(diagnosing, layer):
+def test_the_silence_goodbye_spoken_over_leaves_one_turn(diagnosing):
     """The goodbye was said; the caller spoke over it and the call reopened (#82). The wrap-up does
     not start a new round: the next turn is the cap's (an offer, the caller had asked)."""
     c = _outage(diagnosing)
@@ -421,7 +416,7 @@ def test_the_silence_goodbye_spoken_over_leaves_one_turn(diagnosing, layer):
     ],
     ids=str,
 )
-def test_a_call_promised_without_a_ticket_is_not_spoken(diagnosing, layer, said):
+def test_a_call_promised_without_a_ticket_is_not_spoken(diagnosing, said):
     from agent.contract.locale import phrase
 
     c = _outage(diagnosing)
@@ -430,20 +425,20 @@ def test_a_call_promised_without_a_ticket_is_not_spoken(diagnosing, layer, said)
     assert any(e.get("reason") == "unbacked_contact" for e in c.of("reply_guard"))
 
 
-def test_a_promise_beside_a_plain_sentence_loses_only_the_promise(diagnosing, layer):
+def test_a_promise_beside_a_plain_sentence_loses_only_the_promise(diagnosing):
     c = _outage(diagnosing)
     reply = c.say("O kada sutvarkys?", llm="Meistrai jau dirba. Vadybininkas jums paskambins.")
     assert reply.strip() == "Meistrai jau dirba."
 
 
-def test_a_restore_time_not_in_the_facts_is_not_spoken(diagnosing, layer):
+def test_a_restore_time_not_in_the_facts_is_not_spoken(diagnosing):
     c = _outage(diagnosing)
     reply = c.say("O kada sutvarkys?", llm="Meistrai dirba. Ryšys atsistatys per valandą.")
     assert reply.strip() == "Meistrai dirba."
     assert any(e.get("reason") == "unbacked_time" for e in c.of("reply_guard"))
 
 
-def test_the_restore_time_from_the_news_is_spoken(diagnosing, layer):
+def test_the_restore_time_from_the_news_is_spoken(diagnosing):
     c = _outage(diagnosing)
     eta = c.state.identity.held_outage.get("eta") if c.state.identity.held_outage else None
     news = " ".join(c.replies)
@@ -457,14 +452,14 @@ def test_the_restore_time_from_the_news_is_spoken(diagnosing, layer):
     ["Šiandien iki {eta} ryšys atsistatys.", "Ryšys atsistatys šiandien iki {eta} valandos."],
     ids=str,
 )
-def test_the_news_time_said_with_a_day_word_is_spoken(diagnosing, layer, said):
+def test_the_news_time_said_with_a_day_word_is_spoken(diagnosing, said):
     c = _outage(diagnosing)
     eta = c.state.identity.held_outage["eta"]
     said = said.format(eta=eta)
     assert c.say("O kada sutvarkys?", llm=said).strip() == said
 
 
-def test_another_clock_time_than_the_news_is_not_spoken(diagnosing, layer):
+def test_another_clock_time_than_the_news_is_not_spoken(diagnosing):
     c = _outage(diagnosing)
     eta = c.state.identity.held_outage["eta"]
     other = "23:59" if eta != "23:59" else "22:58"

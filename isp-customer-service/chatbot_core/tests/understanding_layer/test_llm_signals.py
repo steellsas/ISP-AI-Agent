@@ -25,7 +25,7 @@ class _Tracer:
 
 
 @pytest.fixture
-def turn(layer, make_state, make_runtime):
+def turn(make_state, make_runtime):
     def _start(stage="phone", **ctx):
         context = TicketContext(phone_asked=True, hours_asked=True, intro_done=True, **ctx)
         state = make_state(

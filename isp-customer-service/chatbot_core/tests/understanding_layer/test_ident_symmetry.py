@@ -15,11 +15,6 @@ FUNCTION = "Identifikacija: taip / ne simetrija"
 LIVE_1442 = "Ai taip, tai singai dėl švadaras, nes skambina."
 
 
-@pytest.fixture(autouse=True)
-def _layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-
-
 def _model(monkeypatch, kind, quote="", value=None, parts=None):
     """The reader's model is on and answers `kind`."""
     monkeypatch.setenv("IDENT_READER", "on")

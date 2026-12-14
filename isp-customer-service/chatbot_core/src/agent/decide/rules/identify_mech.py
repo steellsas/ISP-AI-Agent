@@ -1,9 +1,8 @@
-"""The identify phase's mechanics (D-23), shared by both readings of the caller's answer.
+"""The identify phase's mechanics (D-23).
 
 Nothing here reads the caller's words: the registry (`resolve_address`), the address card's next
 step, the counters, the words of each step and the honest end. `identify_phase.py` (the
-understanding layer, D-29) and `identify_phase_legacy.py` (the text readers) decide what the
-answer was and call these.
+understanding layer, D-29) decides what the answer was and calls these.
 """
 
 from __future__ import annotations

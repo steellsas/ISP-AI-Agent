@@ -25,7 +25,29 @@ Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29).
 - [ ] docs atnaujinti tame pačiame PR; būsena `peržiūra`
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- **Planas patvirtintas** (Andrius, 2026-12-14).
+- **Našlaitės trinamos** (Andrius): `perceive/understand.py` `understand_ticket`, `understand_identity`; `perceive/slots.py` `mentions_other_street`; prompt'ai `sensors/ticket_reader.md`, `sensors/ident_reader.md` (turinys nekeistas, įrašas `PROMPTAI.md`). `ticket_reader_phone/hours.md` lieka – juos naudoja sujungtas suvokimas.
+- **`versions.flags()` = pastovus `{"understanding": "layer"}`** (Andrius): nauji eval paleidimai lieka palyginami su ankstesniais layer paleidimais; `--understanding` ir `args.understanding` išimami.
+- **`head.turn_head`** (tik testams) netenka `phone/hours` šakos, kuri kvietė `ticket_legacy.ticket_capture` net layer režime; ją naudoję testai perrašyti.
+- **Tik-legacy testai, perrašyti į layer** (atvejis layer testais nepadengtas):
+  - paslėptas numeris – `ticket/test_hidden_number.py` (2 testai, per `ticket.plan`);
+  - grįžimas į sprendimą iš kontaktų klausimų – `diagnosis/test_technician_choice.py::test_back_to_the_fix_from_the_contact_questions`;
+  - „paskambinsiu pats“ ir „Skambinkite po 17“ – `diagnosis/test_inform.py::TestTicketCallback` (2);
+  - `keep_solving` – `understanding/test_answer_reading.py::test_demand_with_stop_words_keeps_the_dialogue` (dabar `understanding.rules.ticket.keep_solving`);
+  - stale `turn.understanding` ir klausimas kontaktų metu – `understanding/test_understand.py::TestTicketUnderstanding` (2);
+  - modelio signalai identifikacijoje (taip prie pasiūlymo / pažymėtos dalies / gatvės pasirinkimo, klausimas, atsisveikinimas, vardas vietoj „taip“, atsisakymas, dalis tikrinama registre, be citatos atmetama, **patvirtinta dalis nepakeičiama**) – naujas `understanding_layer/test_ident_model_signals.py` (iš `identification/test_llm_signals.py` ir 3 `test_phase_owned.py` legacy testų).
+- **Išmesti** (dengia layer testai arba tikrina tik legacy/jungiklį):
+  - `understanding_layer/test_flag.py`, `observe/test_api.py::test_understanding_flag_is_on_the_page` – jungiklis ištrintas;
+  - `identification/test_llm_signals.py` – perkeltas į `test_ident_model_signals.py`;
+  - `test_golden_rules.py::test_the_legacy_adapter_reads_every_case` – layer analogai tame pačiame faile;
+  - `test_answer_reading.py` `_yes_to_more` (2) – dengia `test_t26_replies`, golden IW03–05;
+  - `test_perception.py::test_the_ticket_answer_comes_from_the_turns_reading` – tikrino legacy „antro kvietimo nėra“; reikšmę dengia `test_contact_dialogue`;
+  - `TestTicketUnderstanding` 3 testai („Bet kada galima…“, „Stengiai tas…“, „po 17 valandos“ be modelio) – dengia `test_contact_dialogue`, `test_llm_contacts`, `test_ticket_matrix`.
+- **Supaprastinta:** `mode`/`layer` fixture'ai ir `legacy` parametras pašalinti, `layer_on()` šakos ir legacy xfail'ai palikti tik layer šakai.
+- **Perrašyti testai tikrina layer elgesį** (Andrius, variantas A). Trys perrašyti testai pirmu paleidimu krito, nes tikrino legacy elgesį:
+  - paslėptas numeris ir „paskambinsiu pats“ tikrino žodžius per `ticket_stage_reply`/`scripted_words`; layer grąžina planą, tad tikrinama plano taisyklė ir frazės raktas (`ticket.phone_confirm`, `ticket.callback_close` + `callback_goodbye`);
+  - modelio „taip“ su gatve prie adreso klausimo: legacy gatvę užrašydavo kaip išgirstą ir klausdavo namo, layer tokį „taip“ laiko neaiškiu, dalį išmeta ir adresą klausia iš naujo (`test_a_model_yes_with_a_part_is_not_taken`). Nieko nepatvirtinama abiem atvejais; layer elgesys nekeistas.
+- **Palikta T31:** strict xfail `closing/test_closing_question.py::test_the_answer_after_a_fix["Taip, turiu dar klausimą"]` (legacy jį skaitė pagal klausimo žodžius, layer – ne).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

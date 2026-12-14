@@ -483,7 +483,6 @@ def _write_history(
             "runs": max(1, args.runs),
             "voice": args.voice,
             "no_db": args.no_db,
-            "understanding": args.understanding,
         },
         versions=versions,
         exit_code=code,
@@ -517,12 +516,6 @@ def main() -> int:
     ap.add_argument(
         "--runs", type=int, default=1, help="run every scenario N times (stability report)"
     )
-    ap.add_argument(
-        "--understanding",
-        choices=["legacy", "layer"],
-        default=None,
-        help="how the callers' answers are read (D-29); default: UNDERSTANDING from the environment, else layer",
-    )
     args = ap.parse_args()
     # Lithuanian scenario text must print on a Windows console / pipe (cp1252).
     with contextlib.suppress(AttributeError, ValueError):
@@ -531,12 +524,6 @@ def main() -> int:
     if args.voice:
         os.environ["ANALYST_MODE"] = "async"
     _load_env()
-    if args.understanding:
-        os.environ["UNDERSTANDING"] = args.understanding
-    from agent.understanding import mode as understanding_mode
-
-    args.understanding = understanding_mode()
-    print(f"UNDERSTANDING={args.understanding}")
     from agent.contract import loader
 
     loader.startup()

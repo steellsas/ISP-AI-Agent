@@ -495,31 +495,6 @@ def case_call(make_state, make_runtime):
 # --- from test_wave10_quick.py ---
 
 
-class TestV1YesToOurOffer:
-    @pytest.mark.parametrize(
-        ("said", "more"),
-        [
-            ("Taip.", True),  # live 2026-10-07: closed the call
-            ("Taip, turiu", True),
-            ("Ne, ačiū", False),
-            ("Taip, viso gero", False),  # the goodbye
-        ],
-    )
-    def test_yes_means_they_have_more(self, case_call, said, more):
-        from agent.decide.rules.reply_legacy import _yes_to_more
-
-        state, _ = case_call
-        state.dialog.last_question = "Ar turite kitų klausimų dėl savo interneto ryšio?"
-        assert _yes_to_more(state, said) is more
-
-    def test_yes_to_another_question_is_not_more(self, case_call):
-        from agent.decide.rules.reply_legacy import _yes_to_more
-
-        state, _ = case_call
-        state.dialog.last_question = "Ar lemputė dega?"
-        assert not _yes_to_more(state, "Taip.")
-
-
 @pytest.mark.parametrize(
     ("said", "lights"),
     [
@@ -562,20 +537,14 @@ class TestVoiceTestFixes:
         assert detect_refuse_or_ticket("užregistruokit gedimą") == "demand"
 
     def test_demand_with_stop_words_keeps_the_dialogue(self):
-        from types import SimpleNamespace
-
-        from agent.decide.rules.ticket_legacy import wants_to_keep_solving
+        from agent.understanding.rules.ticket import keep_solving
 
         # live phrase: negated solving verbs + explicit demand -> NOT keep-solving
         assert (
-            wants_to_keep_solving(
-                None,
-                None,
-                "Nebe noriu tikrinti toliau, užregistruokit gedimą ir nebesprendžiam",
-            )
+            keep_solving("Nebe noriu tikrinti toliau, užregistruokit gedimą ir nebesprendžiam")
             is False
         )
-        assert wants_to_keep_solving(None, None, "Ne, pajunkim tą kompiuterį") is True
+        assert keep_solving("Ne, pajunkim tą kompiuterį") is True
 
     def test_aciu_nereikia_is_a_farewell(self):
         from agent.perceive.detectors import detect_farewell

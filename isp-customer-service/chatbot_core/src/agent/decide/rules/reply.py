@@ -17,7 +17,6 @@ from typing import Any
 from ...contract import limits
 from ...contract.locale import phrase_or
 from ...faults import verdict_flag
-from ...understanding import layer_on
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from ..plan import Action, Say, TurnPlan
@@ -263,7 +262,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         # (`spell_mode`, which nothing sets today: ROADMAP E5a) is not passed through.
         and not state.identity.spell_mode
         # After the news the wrap-up reads the question itself: its turns are counted there.
-        and not (layer_on() and wrap_open(state))
+        and not wrap_open(state)
         and _question_to_pass(state, rt, user_input)
     ):
         return _plan(
@@ -607,10 +606,6 @@ def _name_given_unasked(state: Any, rt: Any) -> bool:
 
 def _introduced(state: Any, rt: Any, said: str) -> tuple[str | None, str]:
     """(the name the caller gave of their own, their relation) in an earlier sentence."""
-    if not layer_on():
-        from .reply_legacy import introduced
-
-        return introduced(said)
     from ..dispatch import read_quiet
 
     reading = read_quiet(state, rt, "caller_name", said)
@@ -708,20 +703,12 @@ def _free(state: Any, rt: Any, user_input: str | None) -> Reading:
 def _asks_which_address(state: Any, rt: Any, user_input: str | None) -> bool:
     if not user_input:
         return False
-    if not layer_on():
-        from .reply_legacy import asks_which_address
-
-        return asks_which_address(user_input)
     return _free(state, rt, user_input).has("asks_address")
 
 
 def _bare_negation(state: Any, rt: Any, user_input: str | None) -> bool:
     if not user_input:
         return False
-    if not layer_on():
-        from .reply_legacy import bare_negation
-
-        return bare_negation(user_input)
     return _free(state, rt, user_input).has("bare_negation")
 
 
@@ -730,10 +717,6 @@ def _question_to_pass(state: Any, rt: Any, user_input: str | None) -> bool:
     perception call's question does not pass a turn here. Not one: a spelling answer („V kaip
     Vilnius, A kaip Antanas"), a question about the news (the wrap-up repeats it) and, before
     identification, „Neveikia internetas, kaip galit padėt?" — the problem, not a question."""
-    if not layer_on():
-        from .reply_legacy import question_to_pass
-
-        return question_to_pass(state, user_input)
     reading = _free(state, rt, user_input)
     return (
         reading.has("question")
@@ -751,10 +734,7 @@ def asked_anything_else(state: Any, rt: Any) -> None:
     for more, not a backchannel.
 
     Its owner is `wrap`, not `inform`: a question of the wrap-up does not make the contradiction
-    rule yield (`_CONFLICT_YIELDS_TO`). The legacy path reads the words of the last question, so
-    nothing is registered there."""
-    if not layer_on():
-        return
+    rule yield (`_CONFLICT_YIELDS_TO`)."""
     from ..question import register
 
     register(state, rt, _WRAP_OWNER, "anything_else")
@@ -771,10 +751,6 @@ def _anything_else_out(state: Any) -> bool:
 def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
     """A NEWS call's turn after the news: the business is done — a question or a wish for more
     goes to the narrator, any other turn wraps up deterministically."""
-    if not layer_on():
-        from .reply_legacy import inform_wrap
-
-        return inform_wrap(state, rt, user_input)
     from ..dispatch import dispatch, read_free
     from . import wrap_handover
 

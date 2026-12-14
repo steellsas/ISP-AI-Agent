@@ -66,13 +66,7 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
 def _name_in_answer(state: Any, rt: Any) -> tuple[str | None, bool]:
     """The name in the answer to the holder clarification, and whether the caller gives it as
     their own („mano vardas …")."""
-    from ...understanding import layer_on
-
     heard = state.dialog.last_heard or ""
-    if not layer_on():
-        from .head_legacy import name_in_answer
-
-        return name_in_answer(heard)
     from ..dispatch import read_quiet
 
     reading = read_quiet(state, rt, "caller_name", heard)

@@ -204,35 +204,36 @@ class TestTicketCallback:
     callback noras, ne kontaktų atsakymas; šiltas uždarymas be tiketo."""
 
     def test_callback_wish_mid_ticket_closes_warm(self, db_connection):
-        from agent.decide.rules.head import turn_head
-        from agent.decide.rules.reply import scripted_words
         from agent.decide.rules.ticket import ticket_stage_reply
         from agent.execute.ticket import request_ticket
+
+        from tests.ticket.test_hidden_number import _answer
 
         agent = _agent()
         agent.state.identity.caller_name = "Tomas"
         agent.state.case.fault = "unclear_fault"
         request_ticket(agent.state, agent.runtime, "sprendimas_baigtas")
         ticket_stage_reply(agent.state, agent.runtime)  # numerio klausimas išėjo
-        turn_head(agent.state, agent.runtime, "Gerai, aš paskambinsiu vėliau pats")
+        plan = _answer(agent.state, agent.runtime, "Gerai, aš paskambinsiu vėliau pats")
         assert agent.state.closing.case_closed and agent.state.closing.closed_reason == "callback"
         assert agent.state.ticket.ticket_id is None
         assert agent.state.ticket.stage is None
-        r = scripted_words(agent.state, agent.runtime, "Gerai, aš paskambinsiu vėliau pats")
-        assert r and "paskambinkite" in r  # callback_goodbye
+        assert plan.rule == "ticket.callback_close"
+        assert plan.say.key == "identification.callback_goodbye"
 
     def test_normal_hours_answer_still_captured(self, db_connection):
-        from agent.decide.rules.head import turn_head
         from agent.decide.rules.ticket import ticket_stage_reply
         from agent.execute.ticket import request_ticket
+
+        from tests.ticket.test_hidden_number import _answer
 
         agent = _agent()
         agent.state.case.fault = "unclear_fault"
         request_ticket(agent.state, agent.runtime, "sprendimas_baigtas")
         ticket_stage_reply(agent.state, agent.runtime)
-        turn_head(agent.state, agent.runtime, "Taip, tiks")
+        _answer(agent.state, agent.runtime, "Taip, tiks")
         ticket_stage_reply(agent.state, agent.runtime)
-        turn_head(
+        _answer(
             agent.state, agent.runtime, "Skambinkite po 17 valandos"
         )  # JŪS skambinkite — ne callback
         assert not agent.state.closing.case_closed

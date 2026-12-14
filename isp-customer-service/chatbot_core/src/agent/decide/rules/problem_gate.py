@@ -20,8 +20,6 @@ No identification until an in-scope problem is reached. The caller's turn arrive
   right after it; a turn taken by another rule between asks it again.
 
 A problem taken is said back with the identify phase's first step (D-26, `say_back`).
-
-With `UNDERSTANDING=legacy` the gate reads the text (`problem_gate_legacy.py`).
 """
 
 from __future__ import annotations

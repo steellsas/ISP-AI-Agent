@@ -17,12 +17,6 @@ UNKNOWN = "+37000000000"
 TOMAS = "+37060020101"  # CUST101, Tomas Vaitkus — the T27 call …0004
 
 
-@pytest.fixture(autouse=True)
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-    monkeypatch.setenv("CLASSIFIER", "off")
-
-
 def _at_the_name(call):
     """CUST009 (Giedrius Giedraitis) found by its address; the name is asked."""
     c = call(UNKNOWN)

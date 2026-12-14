@@ -222,18 +222,13 @@ class TestDebtDispute:
         self, make_state, make_runtime
     ):
         """Andrius (T26): `debt_offer_clarify_max` re-asks; the next unclear answer is no „no" —
-        nothing is registered and the wrap-up goes on. The legacy path asks without a cap."""
-        from agent.understanding import layer_on
-
+        nothing is registered and the wrap-up goes on."""
         state = self._told_debt(make_state)
         rt = make_runtime()
         requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
         for unclear in ("Hmm, nežinau, kaip čia", "Nu, kažkaip keista"):
             assert requests.debt_offer_turn(state, rt, unclear) == "clarify"
         third = requests.debt_offer_turn(state, rt, "Ėėė")
-        if not layer_on():
-            assert third == "clarify"
-            return
         assert third == "unanswered"
         assert state.closing.debt_offer == "unanswered"
         assert state.ticket.request_type is None and state.ticket.stage is None

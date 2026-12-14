@@ -15,17 +15,6 @@ FUNCTION = "Problemos vartai (T25)"
 CONFIRM_Q = "Ar gerai suprantu"
 
 
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-
-
-@pytest.fixture(params=["legacy", "layer"])
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
-
-
 def _model(monkeypatch, label, confidence, seen=None):
     """The classifier answers `label`; the merged perception call reads nothing (no label)."""
 
@@ -208,7 +197,7 @@ def test_the_confirm_answer_calls_no_model(monkeypatch):
 # --- the engine: `problem` ------------------------------------------------------------------------
 
 
-def test_a_clear_model_reading_is_taken(call, monkeypatch, layer):
+def test_a_clear_model_reading_is_taken(call, monkeypatch):
     _model(monkeypatch, "internet_down", 0.9)
     c = call()
     c.say("Niekas man nekrauna nuo pat ryto")
@@ -216,14 +205,14 @@ def test_a_clear_model_reading_is_taken(call, monkeypatch, layer):
     assert "taken" in _actions(c) and c.rule.startswith("identify.")
 
 
-def test_a_denied_problem_with_another_is_read_by_the_model(call, monkeypatch, layer):
+def test_a_denied_problem_with_another_is_read_by_the_model(call, monkeypatch):
     _model(monkeypatch, "billing", 0.9)
     c = call()
     c.say("Ne, interneto bėdų neturiu, tik dėl sąskaitos")
     assert c.state.intake.problem_type == "billing"
 
 
-def test_a_label_outside_the_catalog_is_asked_again(call, monkeypatch, layer):
+def test_a_label_outside_the_catalog_is_asked_again(call, monkeypatch):
     _model(monkeypatch, "router_on_fire", 0.95)
     c = call()
     c.say("Mendulija kadulija")
@@ -234,7 +223,7 @@ def test_a_label_outside_the_catalog_is_asked_again(call, monkeypatch, layer):
     assert c.state.intake.problem_type == "internet_down"
 
 
-def test_a_boundary_type_gets_its_reply(call, monkeypatch, layer):
+def test_a_boundary_type_gets_its_reply(call, monkeypatch):
     _model(monkeypatch, "not_ours", 0.7)
     c = call()
     reply = c.say("Man šiukšlių neišveža jau savaitę")
@@ -242,7 +231,7 @@ def test_a_boundary_type_gets_its_reply(call, monkeypatch, layer):
     assert not c.state.closing.case_closed
 
 
-def test_the_gate_closes_after_its_limit(call, monkeypatch, mode):
+def test_the_gate_closes_after_its_limit(call, monkeypatch):
     _model(monkeypatch, None, 0.0)
     c = call()
     for _ in range(3):
@@ -264,14 +253,14 @@ def _guessed(call, monkeypatch):
     return c
 
 
-def test_yes_takes_the_guess_and_the_phase_asks(call, monkeypatch, mode):
+def test_yes_takes_the_guess_and_the_phase_asks(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     c.say("Taip")
     assert c.state.intake.problem_type == "internet_down"
     assert c.state.intake.problem_guess is None and c.rule.startswith("identify.")
 
 
-def test_no_lets_the_guess_go_and_it_is_not_asked_again(call, monkeypatch, layer):
+def test_no_lets_the_guess_go_and_it_is_not_asked_again(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     reply = c.say("Ne")
     assert c.state.intake.problem_type is None and c.state.intake.problem_guess is None
@@ -283,14 +272,14 @@ def test_no_lets_the_guess_go_and_it_is_not_asked_again(call, monkeypatch, layer
     assert c.state.intake.problem_type == "internet_down"
 
 
-def test_no_with_another_type_takes_that_type(call, monkeypatch, mode):
+def test_no_with_another_type_takes_that_type(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     c.say("Ne, televizija neveikia")
     assert c.state.intake.problem_type == "tv"
     assert c.state.intake.problem_guess is None
 
 
-def test_an_unclear_answer_is_asked_once_more(call, monkeypatch, layer):
+def test_an_unclear_answer_is_asked_once_more(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     reply = c.say("Mhm nu")
     assert CONFIRM_Q in reply and c.state.intake.problem_guess == "internet_down"
@@ -299,7 +288,7 @@ def test_an_unclear_answer_is_asked_once_more(call, monkeypatch, layer):
     assert c.state.intake.problem_type == "internet_down"
 
 
-def test_a_second_unclear_answer_lets_the_guess_go(call, monkeypatch, layer):
+def test_a_second_unclear_answer_lets_the_guess_go(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     c.say("Mhm nu")
     reply = c.say("Mhm nu")
@@ -310,7 +299,7 @@ def test_a_second_unclear_answer_lets_the_guess_go(call, monkeypatch, layer):
     assert c.state.intake.problem_type is None
 
 
-def test_a_question_lets_the_guess_go_without_a_no(call, monkeypatch, layer):
+def test_a_question_lets_the_guess_go_without_a_no(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     _model(monkeypatch, None, 0.0)
     c.say("O kiek tai kainuos?")
@@ -320,14 +309,14 @@ def test_a_question_lets_the_guess_go_without_a_no(call, monkeypatch, layer):
 
 
 @pytest.mark.parametrize("said", ["Viso gero", "Nebenoriu kalbėti"])
-def test_a_goodbye_to_the_guess_asks_to_confirm_the_end(call, monkeypatch, layer, said):
+def test_a_goodbye_to_the_guess_asks_to_confirm_the_end(call, monkeypatch, said):
     c = _guessed(call, monkeypatch)
     c.say(said)
     assert c.rule == "dialog.confirm_end" and c.state.dialog.end_confirm_pending
     assert not c.state.closing.case_closed
 
 
-def test_a_guess_left_by_the_end_confirm_is_not_answered_later(call, monkeypatch, layer):
+def test_a_guess_left_by_the_end_confirm_is_not_answered_later(call, monkeypatch):
     """The goodbye took the turn after the guess: the caller's later „ne" answers the
     end-confirm or the agent's next question, never the guess."""
     c = _guessed(call, monkeypatch)
@@ -341,7 +330,7 @@ def test_a_guess_left_by_the_end_confirm_is_not_answered_later(call, monkeypatch
     assert "guess_stale" in _actions(c) and "guess_denied" not in _actions(c)
 
 
-def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch, mode):
+def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch):
     c = _guessed(call, monkeypatch)
     c.say("Ne, internetas lėtas")
     assert c.state.intake.problem_type == "internet_slow"
@@ -351,7 +340,7 @@ def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch, mode):
 # --- the engine: every `problem` kind with the turn after --------------------------------------------
 
 
-def test_a_question_at_the_gate_goes_to_the_narrator_then_a_problem(call, monkeypatch, layer):
+def test_a_question_at_the_gate_goes_to_the_narrator_then_a_problem(call, monkeypatch):
     _model(monkeypatch, None, 0.0)
     c = call()
     c.say("Kas jūs tokie, kokia čia įmonė?")
@@ -362,7 +351,7 @@ def test_a_question_at_the_gate_goes_to_the_narrator_then_a_problem(call, monkey
 
 
 @pytest.mark.parametrize("said", ["Taip", "Problemų neturiu, viskas gerai"])
-def test_a_yes_or_a_no_to_the_problem_question_asks_again(call, monkeypatch, layer, said):
+def test_a_yes_or_a_no_to_the_problem_question_asks_again(call, monkeypatch, said):
     _model(monkeypatch, None, 0.0)
     c = call()
     reply = c.say(said)
@@ -373,7 +362,7 @@ def test_a_yes_or_a_no_to_the_problem_question_asks_again(call, monkeypatch, lay
 
 
 @pytest.mark.parametrize("said", ["Viso gero", "Nebenoriu kalbėti"])
-def test_a_goodbye_at_the_gate_is_confirmed_then_the_call_goes_on(call, monkeypatch, layer, said):
+def test_a_goodbye_at_the_gate_is_confirmed_then_the_call_goes_on(call, monkeypatch, said):
     _model(monkeypatch, None, 0.0)
     c = call()
     c.say(said)
@@ -384,7 +373,7 @@ def test_a_goodbye_at_the_gate_is_confirmed_then_the_call_goes_on(call, monkeypa
     assert c.state.intake.problem_type == "tv"
 
 
-def test_a_confirmed_goodbye_at_the_gate_ends_the_call(call, monkeypatch, layer):
+def test_a_confirmed_goodbye_at_the_gate_ends_the_call(call, monkeypatch):
     _model(monkeypatch, None, 0.0)
     c = call()
     c.say("Viso gero")
