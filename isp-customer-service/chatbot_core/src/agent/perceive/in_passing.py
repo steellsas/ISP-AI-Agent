@@ -42,6 +42,10 @@ def hear_in_passing(state: Any, rt: Any) -> None:
     heard = failing_part(state.dialog.last_heard)
     if not heard:
         return
+    from ..decide.asked import case_owns_turn
+    from .overheard import overhear
+
+    owns = case_owns_turn(state)
     for card in catalog.cards().values():
         client = (spec_for(card.fault) or {}).get("client") or {}
         for fact, need in card.needs.items():
@@ -50,6 +54,9 @@ def hear_in_passing(state: Any, rt: Any) -> None:
             if fact in state.case.facts and fact not in state.case.assumed:
                 continue
             value = read_pending_answer(fact, heard, client.get(fact))
+            if value and not owns:
+                overhear(state, rt, {fact: value}, {}, state.dialog.last_heard)
+                continue
             if value and ledger.record_client(state, rt, fact, value):
                 state.case.assumed.pop(fact, None)
                 state.case.unavailable = [f for f in state.case.unavailable if f != fact]

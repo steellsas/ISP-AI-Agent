@@ -9,6 +9,8 @@ import json
 
 import pytest
 
+from tests.asked_state import ask_open
+
 FUNCTION = "Problemos klasifikavimas"
 
 
@@ -198,7 +200,7 @@ class TestGateGuessConfirm:
 
         agent = _agent()
         agent.state.intake.problem_guess = "internet_down"
-        scripted_words(agent.state, agent.runtime, "Ne, ne dėl to skambinu")
+        scripted_words(ask_open(agent.state), agent.runtime, "Ne, ne dėl to skambinu")
         assert agent.state.intake.problem_type is None
         assert not agent.state.closing.case_closed
         assert agent.state.intake.problem_guess is None  # spėjimas nunaudotas, kopėčios tęsiasi

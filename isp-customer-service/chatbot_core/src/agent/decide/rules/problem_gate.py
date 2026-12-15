@@ -52,12 +52,14 @@ def gate_reply(state: Any, rt: Any, user_input: str) -> str | None:
     if state.intake.problem_guess is not None and not _guess_live(state):
         guess = _let_go(state)
         rt.tracer.emit("decision", intent="problem_gate", action="guess_stale", value=guess)
-    if state.intake.problem_guess is not None:
+    from ..dispatch import may_read
+
+    if state.intake.problem_guess is not None and may_read(state, "problem_confirm"):
         reading = _read(state, rt, "problem_confirm", user_input)
         got = _dispatch(state, rt, "problem_confirm", reading)
         if got != _READ_AGAIN:
             return got
-    if _service_live(state):
+    if _service_live(state) and may_read(state, "problem_service"):
         reading = _read(state, rt, "problem_service", user_input)
         got = _dispatch(state, rt, "problem_service", reading)
         if got != _READ_AGAIN:
@@ -214,6 +216,7 @@ def _problem_value(state: Any, rt: Any, reading: Reading) -> str | None:
     state.intake.problem_confirm_asks = 1
     state.intake.problem_confirm_turn = _caller_turn(state)
     rt.tracer.emit("decision", intent="problem_gate", action="guess_asked", value=label)
+    _ask(state, "problem_confirm")
     return question
 
 
@@ -322,6 +325,7 @@ def _guess_unclear(state: Any, rt: Any, reading: Reading) -> str | None:
         state.intake.problem_confirm_asks += 1
         state.intake.problem_confirm_turn = _caller_turn(state)
         rt.tracer.emit("decision", intent="problem_gate", action="guess_reasked", value=guess)
+        _ask(state, "problem_confirm")
         return question
     return _guess_denied(state, rt, reading)
 
@@ -354,7 +358,14 @@ def _ask_service(state: Any, rt: Any, reading: Reading, key: str | None = None) 
     s.service_asks += 1
     s.service_asked_turn = _caller_turn(state)
     rt.tracer.emit("decision", intent="problem_gate", action="service_asked", value=s.service_asks)
+    _ask(state, "problem_service")
     return phrase(key, options=service_options())
+
+
+def _ask(state: Any, question_id: str) -> None:
+    from ..asked import ask
+
+    ask(state, question_id)
 
 
 def _line_check(state: Any, rt: Any) -> None:
@@ -432,6 +443,7 @@ def _open(guess: bool):
 QUESTIONS = [
     Question(
         id="problem_confirm",
+        owner="intake",
         is_open=_open(guess=True),
         expectation=_expectation_for("problem_confirm"),
         handlers={
@@ -449,6 +461,8 @@ QUESTIONS = [
     ),
     Question(
         id="problem",
+        owner="intake",
+        standing=True,
         is_open=_open(guess=False),
         expectation=_expectation_for("problem"),
         handlers={
@@ -466,6 +480,7 @@ QUESTIONS = [
     ),
     Question(
         id="problem_service",
+        owner="intake",
         is_open=_service_live,
         expectation=_expectation_for("problem_service"),
         handlers={

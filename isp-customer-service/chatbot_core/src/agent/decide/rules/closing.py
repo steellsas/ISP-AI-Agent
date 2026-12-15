@@ -54,8 +54,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
 def _reading(state: Any, rt: Any, user_input: str | None) -> Reading | None:
     if not user_input:
         return None
-    from ..dispatch import read_free
+    from ..dispatch import may_read, read_free
 
+    if not may_read(state, "closing_turn"):
+        return None  # the asked question (the read-back) reads this answer
     return read_free(state, rt, "closing_turn", user_input)
 
 
@@ -263,6 +265,8 @@ def _expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="closing_turn",
+        owner="closing",
+        standing=True,
         is_open=lambda s: bool(s.closing.case_closed),
         expectation=_expectation,
         handlers={

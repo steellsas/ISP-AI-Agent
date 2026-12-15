@@ -75,6 +75,11 @@ CARD_CUSTOMER = {
 }
 
 
+# Questions a reply left open without asking them (D-31 `asked_mismatch`): the conftest fails
+# the test that produced one.
+MISMATCHES: list[dict[str, Any]] = []
+
+
 class CaptureTracer:
     """Keeps every trace event in memory (no file)."""
 
@@ -84,6 +89,8 @@ class CaptureTracer:
 
     def emit(self, event_type: str, **fields: Any) -> None:
         self.events.append({"type": event_type, **fields})
+        if event_type == "asked_mismatch":
+            MISMATCHES.append(fields)
 
 
 class CallDriver:

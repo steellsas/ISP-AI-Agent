@@ -114,6 +114,9 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
     # snapshot — taken BEFORE the slots below are filled, so a slot heard this turn
     # counts as progress.
     state.turn.progress_key_at_start = progress_key(state)
+    from ..decide.asked import start_turn
+
+    start_turn(state)
     raise_clarity(state, user_input)
     if user_input:
         remember_utterance(state, user_input)

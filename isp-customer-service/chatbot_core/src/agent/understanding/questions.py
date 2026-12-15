@@ -28,6 +28,11 @@ class Question:
     # Read by the engine when the turn reaches the question, not in perceive: no model call
     # for a turn an earlier rule takes.
     lazy: bool = False
+    # The phase whose question it is (D-31): "intake" | "identify" | "ticket" | "closing" |
+    # "inform" | "dialog".
+    owner: str = ""
+    # Open from its phase's state, not asked: it reads a turn no asked question owns (D-31).
+    standing: bool = False
 
 
 def missing_handlers(questions: list[Question]) -> list[str]:
@@ -38,6 +43,8 @@ def missing_handlers(questions: list[Question]) -> list[str]:
         if q.id in seen:
             errors.append(f"question {q.id}: registered twice")
         seen.add(q.id)
+        if not q.owner:
+            errors.append(f"question {q.id}: no owner")
         missing = [k.value for k in AnswerKind if k not in q.handlers]
         if missing:
             errors.append(f"question {q.id}: no handler for {', '.join(missing)}")

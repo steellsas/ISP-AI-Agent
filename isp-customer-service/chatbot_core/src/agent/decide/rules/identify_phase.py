@@ -70,9 +70,11 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     if not _phase_turn(state):
         _name_in_passing(state, rt)
         return None
-    from ..dispatch import dispatch, read_now, reading_for
+    from ..dispatch import dispatch, may_read, read_now, reading_for
 
     family = family_of((state.identify.asked or {}).get("step")) or "ident_part"
+    if not may_read(state, family):
+        return None  # another phase's question is out: its answer is not the phase's (D-31)
     reading = reading_for(state, family) or read_now(state, rt, family, state.turn.user_input or "")
     return dispatch(family, reading, state, rt)
 
@@ -746,6 +748,9 @@ def _handlers() -> dict[AnswerKind, Any]:
 QUESTIONS = [
     Question(
         id=family,
+        owner="identify",
+        # An address part is the phase's own question while no other step is out.
+        standing=family == "ident_part",
         is_open=_is_open(family),
         expectation=_expectation_for(family),
         handlers=_handlers(),

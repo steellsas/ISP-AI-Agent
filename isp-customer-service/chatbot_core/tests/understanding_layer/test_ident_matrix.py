@@ -387,7 +387,7 @@ REAL = [
     (
         "name_confirm",
         "farewell",
-        None,  # the goodbye is the dialog's before the read-back is read
+        "farewell",  # the read-back reads it and hands the goodbye to the end-confirm
         "dialog.confirm_end",
         True,
         False,

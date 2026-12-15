@@ -176,7 +176,17 @@ NEW_NUMBER = "868321007"
 
 def reading_state(case: dict):
     """A call at the case's question, built the way the engine leaves it when the question is
-    out."""
+    out: its state opens the question and the book records it as asked (D-31)."""
+    from agent.decide.asked import ask_now
+    from agent.decide.dispatch import get
+
+    state, rt = _built_state(case)
+    if not get(case["question_id"]).standing:
+        ask_now(state, case["question_id"])
+    return state, rt
+
+
+def _built_state(case: dict):
     from agent.graph_v2.state import ClosingState, TicketContext
     from agent.runtime import new_call
 

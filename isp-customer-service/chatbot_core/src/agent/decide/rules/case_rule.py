@@ -41,17 +41,20 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     reflect = _reflect_plan(state, rt)
     if reflect is not None:
         return reflect
-    how = _how_to_plan(state, rt)
+    # The caller answered another phase's question (D-31): the Case reads none of it — no step
+    # answer, no „not now", no request for a technician; it plans from the facts it has.
+    mine = not _not_mine(state)
+    how = _how_to_plan(state, rt) if mine else None
     if how is not None:
         return how
     facts = ledger.facts_of(state)
     if _hear_cannot_now(state, rt):
         facts = ledger.facts_of(state)
-    if facts.get("reachable") == "no":
+    if mine and facts.get("reachable") == "no":
         demanded = _away_and_wants_technician(state, rt)
         if demanded is not None:
             return demanded
-    later = _not_now_plan(state, rt, facts)
+    later = _not_now_plan(state, rt, facts) if mine else None
     if later is not None:
         return later
     if state.case.fault is not None and _ruled_out_now(state, facts):
@@ -64,7 +67,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         state.case.fault, state.case.solution, state.case.step = None, None, 0
         state.case.awaiting, state.case.awaiting_probe = None, False
         state.case.guide_step, state.case.guide_said = 0, -1
-    asked_for = _technician_wanted(state, rt)
+    asked_for = _technician_wanted(state, rt) if mine else None
     if asked_for is not None:
         return asked_for
     from .head import case_owes_ticket
@@ -134,7 +137,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         # An outage or a suspended service is NOT a fault we diagnose: the inform path owns
         # the turn, and escalating here hijacked it (full eval: four inform scenarios).
         return None
-    move = next_move(facts, unavailable=ledger.unavailable(state))
+    move = _overheard_first(state, next_move(facts, unavailable=ledger.unavailable(state)), facts)
     if _poses_a_question(state, move) and _held_for_contradiction(state, rt):
         return None
     # A question the caller has been asked twice (the second time in other words) and still
@@ -361,7 +364,7 @@ def _hear_cannot_now(state: Any, rt: Any) -> bool:
     from ...perceive.detectors import detect_cannot_now
 
     heard = state.dialog.last_heard or ""
-    if state.case.fault is None or state.ticket.stage or state.turn.ident_answer:
+    if state.case.fault is None or state.ticket.stage or _not_mine(state):
         return False
     if not detect_cannot_now(heard) and state.turn.reply_status != "not_now":
         return False
@@ -497,6 +500,35 @@ def _homework_words(state: Any, call: Any) -> str | None:
 # --- learning a fact ------------------------------------------------------------------
 
 
+def _not_mine(state: Any) -> bool:
+    """This turn answered another phase's question (D-31): the Case does not read it."""
+    from ..asked import case_owns_turn
+
+    return bool(state.turn.ident_answer) or not case_owns_turn(state)
+
+
+def _overheard_first(state: Any, move: Any, facts: dict[str, str]) -> Any:
+    """A fact overheard while the caller answered another phase's question (D-31, 2.4.4) moves
+    its own question to the front, asked as a confirmation; it decides nothing by itself."""
+    if move.kind != "learn":
+        return move
+    from ...case import Move, open_candidates, sources_for
+    from ...perceive import overheard
+
+    unavailable = ledger.unavailable(state)
+    for candidate in open_candidates(facts):
+        card = catalog.card(candidate.fault)
+        for fact in card.needs if card is not None else {}:
+            if fact == move.fact or fact in facts or fact in unavailable:
+                continue
+            if overheard.heard(state, fact) is None:
+                continue
+            ask = next((s for s in sources_for(fact, card) if s.kind == "ask"), None)
+            if ask is not None:
+                return Move("learn", fact=fact, source=ask, why="overheard: confirm it first")
+    return move
+
+
 def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
     """Look, act together, or ask — whichever the index offered as cheapest."""
     source = move.source
@@ -538,13 +570,20 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         asked.append(state.dialog.turn_count)
     words = maybe_phrase(source.ask)
     need = card.needs.get(move.fact) if card and move.fact else None
+    heard = _overheard_recheck(state, move.fact)
     if len(asked) > 1 and need is not None and need.again:
         # They answered about something else. The same sentence again is what makes an agent
         # sound like a machine — the card's second wording says it differently, usually with
         # an example of how to check (live 2026-09-23).
         words = maybe_phrase(need.again) or words
         goal = f"{goal}. They did not answer this yet, so ask it DIFFERENTLY and say why it matters"
-    if words and card is not None and card.pace == "guided" and not state.turn.directives.findings:
+    if (
+        words
+        and card is not None
+        and card.pace == "guided"
+        and not state.turn.directives.findings
+        and not heard
+    ):
         # A guided card's questions go out as written: the model turned „Kuriame įrenginyje
         # neveikia?" into „Ar kiti įrenginiai taip pat neveikia?", and the caller answered the
         # wrong question twice (live 2026-11-05). The finding turn still goes through the
@@ -561,6 +600,20 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         say=Say(kind="directive", text=words, goal=goal, stage="diagnosis"),
         awaiting=move.fact,
     )
+
+
+def _overheard_recheck(state: Any, fact: str | None) -> bool:
+    """The caller mentioned this fact while answering another question: the question says what
+    we heard and asks them to confirm it („Minėjote, kad … — ar teisingai?")."""
+    from ...fact_catalog import said_back
+    from ...perceive import overheard
+
+    note = overheard.heard(state, fact) if fact else None
+    words = said_back(fact, note.value) if note is not None else None
+    if not words:
+        return False
+    state.turn.directives.recheck = {"faktas": words}
+    return True
 
 
 def _unchecked_words(state: Any) -> str:
@@ -780,7 +833,7 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
     caller's word replaces the assumption. Read with the card's own answer words."""
     if not state.case.assumed or state.case.fault is None or not state.dialog.last_heard:
         return
-    if state.turn.contradiction_answer:
+    if state.turn.contradiction_answer or _not_mine(state):
         return
     from ...evidence import read_pending_answer, spec_for
 
@@ -998,7 +1051,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         return "waiting"
     if state.turn.contradiction_answer:
         return "waiting"  # these words answered the contradiction question, not the step
-    if state.turn.ident_answer:
+    if _not_mine(state):
         # This utterance answered an IDENTIFICATION question („Taip, kitas šeimos nario
         # vardu"): it is not the answer to the Case's step (N2, live 2026-10-09: read as
         # „yes, I can reach the router"). The Case may still speak this turn — it just does not
@@ -1243,7 +1296,7 @@ def _heard_later(state: Any, rt: Any) -> list[str]:
     words name the thing. What lands is in the ledger; the step itself passes itself over when
     it comes (`_client_said`). Said back to the caller, so a misreading is corrected at once.
     """
-    if state.turn.ident_answer or not state.dialog.last_heard:
+    if _not_mine(state) or not state.dialog.last_heard:
         return []
     later = _later_awaits(state)
     if not later:
@@ -1293,7 +1346,7 @@ def _caller_hedges(state: Any, rt: Any, call: Any) -> str | None:
     from ...fact_catalog import hedged
 
     fact = state.case.awaiting
-    if not fact or not _step_was_asked(state) or state.turn.ident_answer:
+    if not fact or not _step_was_asked(state) or _not_mine(state):
         return None
     turn = state.dialog.turn_count
     held = state.case.hedged.get(fact)
@@ -1326,7 +1379,7 @@ def _works_now(state: Any, rt: Any, call: Any) -> str | None:
     line reads is left to the line, so a reboot is never declared a success on words alone
     (Andrius, 2026-10-13).
     """
-    if state.turn.ident_answer:
+    if _not_mine(state):
         return None
     if call.module == "verify" and _step_was_asked(state):
         return None  # asked: its answer is read the usual way
@@ -2859,6 +2912,12 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
         words = said_back(step.awaits, str(doubted.get("value") or ""))
         if words:
             state.turn.directives.recheck = {"faktas": words, "nedrąsiai": True}
+    elif (
+        step.awaits
+        and not _client_said(state, step.awaits)
+        and state.case.step_said != state.case.step
+    ):
+        _overheard_recheck(state, step.awaits)
     if insists and step.awaits and _client_said(state, step.awaits):
         # Klientas tai jau užsiminė, bet klausimas yra per svarbus, kad eitume iš spėjimo:
         # patikslinam, o ne klausiam tuščiai („jūs sakėte, kad… patikslinu").

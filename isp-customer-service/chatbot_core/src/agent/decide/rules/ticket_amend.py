@@ -67,12 +67,15 @@ def _offer_number(state: Any, rt: Any, number: str) -> TurnPlan:
         return _phone_fixed("closing.ticket_phone_kept", s.ticket.contact_phone or known[0])
     s.ticket.context = TicketContext(phone_pending=number)
     rt.tracer.emit("decision", intent="ticket_amend", action="phone_confirm")
-    return _read_back(s.ticket.context)
+    return _read_back(state, s.ticket.context)
 
 
-def _read_back(ctx: Any) -> TurnPlan:
+def _read_back(state: Any, ctx: Any) -> TurnPlan:
     """„Užrašiau {phone} — ar teisingai?" — the next answer is read against it."""
+    from ..asked import ask
+
     ctx.phone_confirm_out = True
+    ask(state, "post_registration_readback")
     return _phone_say("closing.ticket_phone_confirm", "ticket_phone_confirm", ctx.phone_pending)
 
 
@@ -179,7 +182,7 @@ def _rb_unclear(state: Any, rt: Any, reading: Reading) -> TurnPlan:
         if "readback_not_repeated" not in reading.notes:
             ctx.phone_confirm_unclear = True
         rt.tracer.emit("decision", intent="ticket_amend", action="phone_confirm_repeat")
-        return _read_back(ctx)
+        return _read_back(state, ctx)
     return _reask(state, rt, ctx)
 
 
@@ -237,6 +240,7 @@ _K = AnswerKind
 QUESTIONS = [
     Question(
         id="post_registration_readback",
+        owner="closing",
         is_open=lambda s: after_registration(s) and readback_out(s),
         expectation=_readback_expectation,
         handlers={
@@ -253,6 +257,8 @@ QUESTIONS = [
     ),
     Question(
         id="post_registration_phone",
+        owner="closing",
+        standing=True,
         is_open=lambda s: after_registration(s) and not readback_out(s),
         expectation=_phone_expectation,
         handlers={

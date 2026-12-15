@@ -55,9 +55,39 @@ def get(question_id: str) -> Question:
 
 
 def open_question(state: Any, *, perceive: bool = False) -> Question | None:
-    """The question the caller is answering this turn, or None. In perceive, a lazy question
-    (read by the engine when the turn reaches it) is not read."""
-    return next((q for q in questions() if q.is_open(state) and not (perceive and q.lazy)), None)
+    """The question the caller is answering this turn, or None (D-31): the question the last
+    reply asked, while it is still open; else the first open standing question. In perceive, a
+    lazy question (read by the engine when the turn reaches it) is not read."""
+    from .asked import layer_out
+
+    asked = layer_out(state)
+    if asked is not None:
+        q = get(asked.id)
+        return None if perceive and q.lazy else q
+    return next(
+        (q for q in questions() if q.standing and q.is_open(state) and not (perceive and q.lazy)),
+        None,
+    )
+
+
+def may_read(state: Any, question_id: str) -> bool:
+    """Only the question that was asked reads the answer (D-31). Once its handler closed it this
+    turn, the same phase's next question may read on (the address confirmed, the name heard in
+    the opening); a standing question reads a turn no other phase's asked question owns: the
+    book arbitrates between owners, a phase orders its own standing questions."""
+    from .asked import layer_out
+
+    if question_id == state.turn.asked_out:
+        return True  # its handler may have closed it before reading the answer
+    q = get(question_id)
+    asked = layer_out(state)
+    if asked is not None:
+        if asked.id == question_id:
+            return True
+        return q.standing and asked.owner == q.owner and q.is_open(state)
+    if state.turn.asked_out is not None and get(state.turn.asked_out).owner == q.owner:
+        return True
+    return q.standing and q.is_open(state)
 
 
 def read_turn(state: Any, rt: Any, utterance: str, *, perceive: bool = False) -> Question | None:
@@ -151,6 +181,8 @@ def reading_for(state: Any, question_id: str) -> Reading | None:
     question, belongs to another utterance, or was already acted on (a redecide pass)."""
     raw = state.turn.reading
     if not raw or raw.get("question_id") != question_id or raw.get("consumed"):
+        return None
+    if not may_read(state, question_id):
         return None
     if raw.get("utterance") != (state.turn.user_input or "").strip():
         return None

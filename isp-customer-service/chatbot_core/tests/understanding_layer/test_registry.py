@@ -7,9 +7,10 @@ from agent.understanding.questions import Question, missing_handlers
 FUNCTION = "Klausimų registras"
 
 
-def _q(qid, kinds):
+def _q(qid, kinds, owner="test"):
     return Question(
         id=qid,
+        owner=owner,
         is_open=lambda s: False,
         expectation=lambda s, rt: Expectation(question_id=qid, expects="open"),
         handlers={k: (lambda s, rt, r: None) for k in kinds},
@@ -23,6 +24,26 @@ def test_a_complete_question_passes():
 def test_a_missing_handler_is_named():
     errors = missing_handlers([_q("a", [AnswerKind.YES])])
     assert errors and "no handler for" in errors[0] and "unclear" in errors[0]
+
+
+def test_a_question_without_an_owner_is_named():
+    """D-31: every question belongs to a phase."""
+    assert missing_handlers([_q("a", list(AnswerKind), owner="")]) == ["question a: no owner"]
+
+
+def test_the_standing_questions_are_the_phase_states():
+    """D-31: only these read a turn no asked question owns; every other one is asked."""
+    from agent.decide.dispatch import questions
+
+    assert {q.id for q in questions() if q.standing} == {
+        "problem",
+        "ident_part",
+        "free_turn",
+        "closing_turn",
+        "debt_news",
+        "inform_wrap",
+        "post_registration_phone",
+    }
 
 
 def test_a_question_registered_twice_is_named():

@@ -172,6 +172,9 @@ class TestRouting:
         # no turn of the one that opens the dialogue).
         ctx = engine.state.ticket.context
         ctx.phone_asked = ctx.intro_done = True
+        from tests.asked_state import ask_open
+
+        ask_open(engine.state)
 
         names = self._run_turn_capture_tools(session, "O kokiu numeriu jūs skambinsite?")
 

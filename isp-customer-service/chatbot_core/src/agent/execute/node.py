@@ -30,7 +30,12 @@ def narrate_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
 
     rt = runtime.context
     state = state.model_copy(deep=True)
-    reply = speak(state, rt, TurnPlan(**state.turn.plan), state.turn.action_text)
+    plan = TurnPlan(**state.turn.plan)
+    reply = speak(state, rt, plan, state.turn.action_text)
+    if reply is not None:
+        from ..decide.asked import commit
+
+        commit(state, rt, plan)
     from ..phase import observe
 
     observe(state, rt)  # shadow: which phase the turn ended in (decides nothing)

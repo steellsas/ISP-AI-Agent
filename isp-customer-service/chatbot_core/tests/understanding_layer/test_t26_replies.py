@@ -10,6 +10,8 @@ call can get there; every open state also with a turn another rule took before t
 import pytest
 from agent.understanding.contracts import AnswerKind, Expectation
 
+from tests.asked_state import ask_open, next_turn
+
 FUNCTION = "Atsakymai ir prašymai (T26)"
 
 
@@ -289,9 +291,9 @@ def test_an_empty_turn_to_the_offer_asks_again(make_state, make_runtime):
     state.identity.customer_id = "CUST101"
     state.diagnosis.verdicts["network"] = {"reason": "billing_suspended"}
     state.diagnosis.news_delivered = True
-    requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
-    assert requests.debt_offer_turn(state, rt, "") == "clarify"
-    assert requests.debt_offer_turn(state, rt, "Taip") == "start"
+    requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
+    assert requests.debt_offer_turn(next_turn(state), rt, "") == "clarify"
+    assert requests.debt_offer_turn(next_turn(state), rt, "Taip") == "start"
 
 
 # --- the wrap-up after the news ----------------------------------------------------------------------
@@ -509,7 +511,7 @@ def _answer_offer(state, rt, said):
 
     state.turn.free_readings.clear()
     state.turn.user_input = state.dialog.last_heard = said
-    return end_confirm_answer(state, rt, said)
+    return end_confirm_answer(ask_open(state), rt, said)
 
 
 def test_a_refusal_with_a_fault_owed_is_asked_once_more(offer_out):

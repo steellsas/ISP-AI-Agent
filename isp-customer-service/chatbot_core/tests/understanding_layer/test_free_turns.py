@@ -10,6 +10,8 @@ one breath).
 import pytest
 from agent.understanding.contracts import AnswerKind, Expectation
 
+from tests.asked_state import ask_open
+
 FUNCTION = "Laisvi ėjimai (T23)"
 
 CLOSING_Q = "Puiku, internetas vėl veikia. Ar dar kuo galiu padėti?"
@@ -293,11 +295,11 @@ def test_the_introduction_and_the_turn_after(intro, said, owns, name):
     from agent.decide.rules.head import caller_intro
 
     state, rt = intro
-    assert bool(caller_intro(state, rt, said)) is owns
+    assert bool(caller_intro(ask_open(state), rt, said)) is owns
     assert state.identity.caller_name == name
     if name is None:
         state.turn.free_readings.clear()
-        assert caller_intro(state, rt, "Mano vardas Tomas")
+        assert caller_intro(ask_open(state), rt, "Mano vardas Tomas")
         assert state.identity.caller_name == "Tomas"
         assert state.identity.name_confirm_open  # the heard name is said back
 

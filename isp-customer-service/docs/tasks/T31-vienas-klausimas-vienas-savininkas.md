@@ -33,6 +33,16 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
 ## Sprendimai eigoje
 - Du etapai su sustojimu (Andrius): po 1–3 – pytest ir ataskaita, antro etapo planas atskirai.
 - Pirmo etapo planas patvirtintas su sprendimais: S1 `dialog.asked` – naujas laukas, `active_question` kol kas lieka; S2 nugirstu laikomas tik faktas, pasakytas atsakant į kito savininko klausimą (pasakojimas be klausimo priimamas kaip iki šiol); S3 nugirsti faktai – `state.notes` (`kind="fact"`, `status="heard"`); S4 nutrauktas (barge-in) klausimas lieka `asked`.
+- Pirmo etapo eigoje (mechanika, be naujų lūkesčių):
+  - Kas paklausta, fiksuojama ėjimo pradžioje (`turn.asked_out`, `turn.case_owns`): handleris, uždaręs savo klausimą prieš skaitydamas atsakymą, atsakymo nepraranda.
+  - Atsakymas be naujo klausimo (narratorius atsakė į kliento klausimą) palieka ankstesnį klausimą atvirą, kol jo būsena atvira (sutarties 2.4: atsakyti ir grįžti prie to paties klausimo).
+  - Knyga sprendžia tarp savininkų; savininko viduje jo nuolatiniai klausimai skaito kaip iki šiol (`inform_wrap` paklaustas → `debt_news` vis tiek skaito), o uždarius paklaustą klausimą tame pačiame ėjime gali skaityti kitas to paties savininko klausimas (adresas patvirtintas → vardas iš užrašų).
+  - Kito savininko klausimas gali laukti, kol paklaustas kitas (pabaigos patvirtinimas virš paslaugos pasirinkimo); `asked_mismatch` žymi tik atvirą klausimą be klausėjo arba to paties savininko.
+  - `caller_owed` apima ir vardo perklausimą („Išgirdau – Paulius. Ar teisingai?“): kontaktų dialogas laukia, kol jis uždarytas (#122 šaknis: `head_rule` nepaleisdavo galvos taisyklių kontaktų etape).
+  - Adreso pataisymas lieka atsakymas į bet kurį klausimą (jis tik užduoda patvirtinimo klausimą); vardas iš anksčiau girdėto sakinio skaitomas be vartų (`caller_intro(heard_before=True)`).
+  - Atsisveikinimas į `problem_confirm`/`problem_service`/`name_confirm` – paklausto klausimo handleris perduoda pabaigos patvirtinimą (`dialog.confirm_end`), nes `free_turn` nebeperima kito savininko atsakymo.
+  - `holder_clarify` knygoje kol kas neregistruojamas (ne layer klausimas).
+- Andrius priėmė tris lūkesčių pokyčius: faktas, pasakytas per vardo perklausimą, lieka nugirstas (`notes`, ne `case.facts`); atsisveikinimą į `name_confirm` skaito pats perklausimas (`read=farewell`); atsisveikinus spėjimas paleidžiamas tame ėjime (`guess_passed`, ne `guess_stale`).
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

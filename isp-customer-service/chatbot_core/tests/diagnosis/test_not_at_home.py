@@ -8,6 +8,8 @@ the sentence; „Nesunamosiu" is not a name. N5 „neturiu TOKIŲ bėdų" is not
 
 import pytest
 
+from tests.asked_state import ask_open
+
 FUNCTION = "Klientas ne namie"
 
 
@@ -150,7 +152,7 @@ class TestN4CallerName:
         state, rt = make_state("+37060012353"), make_runtime()
         state.identity.customer_id = "CUST009"
         state.identity.result_pending = True
-        caller_intro(state, rt, said)
+        caller_intro(ask_open(state), rt, said)
         return state.identity.caller_name
 
     def test_the_name_with_a_question_in_the_sentence(self, make_state, make_runtime):
