@@ -1,0 +1,38 @@
+# T31 – Vienas klausimas, vienas savininkas
+
+**Būsena:** vykdoma · **Šaka:** `claude/question-owner-83abf2` · **ROADMAP:** E8 · **Sutartis:** 2.4.1–2.4.4, 2.1 (QUESTION, REFUSAL, mišrus ėjimas), 2.2.2, 2.3.9, 6.8
+
+## Tikslas
+Atsakymą skaito tik tas klausimas, kurį variklis ką tik uždavė. Kiti skaitytuvai faktus gali tik išgirsti (užsirašyti), bet veiksmo nesukelia.
+
+## Kodėl
+Dauguma T27 klaidų – ta pati šaknis: atsakymą perima ne tas klausimas (#121 Case įrodymų skaitytuvas identifikacijos „Ne“ → `lights=off` → tiketas; #122 tiketo dialogas perima vardo pataisymą; #124 „Ne, Tomas“ uždarymo metu laikomas atsisakymu). Dabar `dispatch.open_question()` grąžina pirmą klausimą pagal pirmenybę, kurio `is_open(state)` true; kiekvienas klausimas atvirumą skaičiuoja iš savo vėliavų, todėl atvirų gali būti keli. Case klausimų `dispatch` sąraše nėra – `case_rule.py` tekstą skaito pats (62 vietos). Kol atvirumas skaičiuojamas iš vėliavų, kiekvienas taisymas tik perstato pirmenybę. T32 (pasakojimas) ir fazių rėmas taip pat reikalauja žinoti, ką variklis paklausė.
+
+## Daroma
+**Pirmas etapas (mechanizmas):**
+1. **Klausimų knyga:** būsenoje `asked` (`id`, savininkas – fazė arba `case`, ėjimas), užpildoma variklio, kai planas užduoda klausimą. `open_question()` grąžina tik jį; `is_open` lieka kaip galiojimo patikra, ne savininko parinkimas. D-31 `DECISIONS.md`.
+2. **Case kaip savininkas be N3:** Case klausimai į sluoksnį neperkeliami (N3). Kai klausė Case, `asked.owner = "case"`; `case_rule.py` atsakymą skaito tik kai savininkas `case`. Kitais ėjimais Case gauna tik nugirstus faktus (2.4.4): gali pakeisti klausimų eilę, bet neatmeta kortelės ir nepradeda registracijos (#121).
+3. **Kiti klausėjai** (tiketo dialogas, analitikas, wrap) neperima ėjimo, kurio savininkas kitas (#122).
+
+**Antras etapas (atsakymų rūšys ir patikra):**
+4. Atsakymų rūšys (2.1, 2.4.2): REFUSAL tiketo pasiūlymui „Nebenoriu meistro“ (#123); mišrus ėjimas uždarymo metu „Ne, Tomas“ (#124); QUESTION po „Ar dar kuo?“ (#130 ir T33 strict xfail `test_the_answer_after_a_fix["Taip, turiu dar klausimą"]`); modelio išgirstas „galiu“ Case žingsniui (#126) ir T33 strict xfail „taip“ su gatve – tai, ką išgirdo tik modelis, patvirtinama klausimu („… – ar teisingai?“), ne išmetama; „taip“ klausimo viduje („O kodėl taip yra?“) nėra sutikimas (B, 2.3.9).
+5. `dispatch.check()`: kiekvienas klausimas turi FAREWELL, QUESTION ir mišraus ėjimo handlerį; kiekvienas planas, kuris užduoda klausimą, užpildo `asked`. Tikrina testas, ne peržiūra.
+6. Ėjimo pabaigoje žinoma, ar atsakyta (2.4.3): neatsakytas perklausiamas iki ribos `limits.yaml`, tada fazės išėjimas su pavadinta priežastimi.
+
+## Nedaroma
+Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_rule.py` (N3); pasakojimas (T32); smulkių paketas („koks“, #125, #127, #129, #132); balso delsa ir ėjimo skilimas (#128); promptų keitimai (jei prireiktų – siūlyti ir derinti su Andriumi, žurnalas `docs/review/PROMPTAI.md`).
+
+## Atlikta, kai
+- [ ] #121–#124, #126, #130, B – kiekvienas turi testą per `stage.plan`, taip pat kitam ėjimui; abu T33 xfail tampa paprastais testais
+- [ ] kiekvienam naujam ar pakeistam klausimui išvardintos visos atsakymų rūšys iš CLAUDE.md sąrašo ir kiekviena ištestuota
+- [ ] `dispatch.check()` aptinka klausimą be FAREWELL, QUESTION ar mišraus ėjimo handlerio (patikrinta testu)
+- [ ] D-31 įrašytas; sutarties 2.4 **[trūksta]** eilutės atnaujintos; `ARCHITECTURE.md`, `STATUS.md` tame pačiame PR
+- [ ] pytest ir ruff žali
+- [ ] eval `--runs 3` ne prastesnis už develop bazę `--runs 3` (worktree'e eval nepaleidžiamas – sesija klausia Andriaus)
+
+## Sprendimai eigoje
+- Du etapai su sustojimu (Andrius): po 1–3 – pytest ir ataskaita, antro etapo planas atskirai.
+- Pirmo etapo planas patvirtintas su sprendimais: S1 `dialog.asked` – naujas laukas, `active_question` kol kas lieka; S2 nugirstu laikomas tik faktas, pasakytas atsakant į kito savininko klausimą (pasakojimas be klausimo priimamas kaip iki šiol); S3 nugirsti faktai – `state.notes` (`kind="fact"`, `status="heard"`); S4 nutrauktas (barge-in) klausimas lieka `asked`.
+
+## Rezultatas
+(commit'ai, compare URL, kas liko)
