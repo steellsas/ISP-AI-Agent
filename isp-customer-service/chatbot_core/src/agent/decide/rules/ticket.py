@@ -4,9 +4,8 @@ The caller's answer to the number / hours question is taken first (capture, one 
 each, the cancel-confirm, the callback wish); then the dialogue asks its next
 question, registers once both contacts are known, or ends on a confirmed refusal.
 
-With `UNDERSTANDING=layer` (D-29) the answer arrives as a `Reading` and each question's
-handlers below act on it — this module reads no caller text. The legacy path reads the text
-itself (`ticket_legacy.py`).
+The answer arrives as a `Reading` (D-29) and each question's handlers below act on it — this
+module reads no caller text.
 """
 
 from __future__ import annotations
@@ -33,12 +32,6 @@ def caller_owed(state: Any) -> bool:
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .ticket_legacy import plan as legacy_plan
-
-        return legacy_plan(state, rt)
     if not contacts_turn(state) or not state.turn.user_input:
         return None
     from ..dispatch import dispatch, read_turn, reading_for

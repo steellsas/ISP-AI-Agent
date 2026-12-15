@@ -14,7 +14,7 @@ def _registered(c):
     assert c.state.ticket.ticket_id and c.rule == "ticket.register"
 
 
-def test_e6_1_a_yes_with_a_fact_takes_the_number(layer, at_contacts):
+def test_e6_1_a_yes_with_a_fact_takes_the_number(at_contacts):
     """„Taip, ir lemputės jau dega" to the read-back: the number is taken, the fact kept."""
     c = at_contacts()
     c.say(f"Skambinkite {NEW}")
@@ -26,7 +26,7 @@ def test_e6_1_a_yes_with_a_fact_takes_the_number(layer, at_contacts):
     assert seen["kind"] == "yes" and seen["side_facts"] == {"lights": "on"}
 
 
-def test_e6_1_after_the_registration_too(layer, at_contacts):
+def test_e6_1_after_the_registration_too(at_contacts):
     c = at_contacts()
     _registered(c)
     c.say(f"Skambinkite {NEW}")
@@ -36,7 +36,7 @@ def test_e6_1_after_the_registration_too(layer, at_contacts):
     assert c.rule == "closing.ticket_phone_amend" and c.state.ticket.contact_phone == NEW
 
 
-def test_e6_2_a_question_after_the_reask_keeps_it(layer, at_contacts):
+def test_e6_2_a_question_after_the_reask_keeps_it(at_contacts):
     """„Ne" → „pasakykite dar kartą" → a question → the next number still lands."""
     c = at_contacts()
     _registered(c)
@@ -52,7 +52,7 @@ def test_e6_2_a_question_after_the_reask_keeps_it(layer, at_contacts):
     assert c.rule == "closing.ticket_phone_amend" and c.state.ticket.contact_phone == OTHER
 
 
-def test_e6_4_a_number_said_as_a_question_is_read_back(layer, at_contacts):
+def test_e6_4_a_number_said_as_a_question_is_read_back(at_contacts):
     c = at_contacts()
     _registered(c)
     c.say(f"Ar galite skambinti {OTHER}?")
@@ -60,7 +60,7 @@ def test_e6_4_a_number_said_as_a_question_is_read_back(layer, at_contacts):
     assert c.state.ticket.context.phone_pending == OTHER
 
 
-def test_a_finding_during_the_registration_goes_back_to_the_fix(layer, diagnosing):
+def test_a_finding_during_the_registration_goes_back_to_the_fix(diagnosing):
     """„Aš dabar patikrinau, Wi-Fi išjungtas" to the contact question: the side fact reopens
     the fix, the number is not asked again."""
     from tests.diagnosis.test_client_side import LADDER_FAILS, OTHERS_WORK_PHONE, walk
@@ -74,7 +74,7 @@ def test_a_finding_during_the_registration_goes_back_to_the_fix(layer, diagnosin
     assert c.rule == "case.resolved" and not c.state.ticket.ticket_id
 
 
-def test_the_turn_that_opens_the_dialogue_is_not_read(layer, make_state, make_runtime):
+def test_the_turn_that_opens_the_dialogue_is_not_read(make_state, make_runtime):
     """A dead tool opens the contact dialogue mid-turn and the ticket rule plans the same turn:
     the utterance answered something else — no reader call, no handler, the number goes out."""
     from unittest.mock import patch

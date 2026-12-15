@@ -563,3 +563,17 @@ Kvietimų skaičius nesikeičia.
 | `prompts/sensors/reader/ticket_cancel_confirm.md` | value "register" / "cancel" be pavyzdžių | + „Agreeing to register („Registruokite“, „Ne, registruokite“ – the „ne“ answers „ar tikrai nereikia?“) is value "register", not yes or no.“ |
 
 **Matavimas:** golden `run.py --reading` (R40, R41) ir eval `--runs 3` (paleidžia Andrius).
+
+### T33 Legacy skaitytuvų promptai pašalinti (2026-12-14, Andrius pritarė planui)
+
+**Kodėl:** N4a ištrynė legacy skaitymo kelią ir `UNDERSTANDING` jungiklį. `sensors/ticket_reader.md`
+(`understand_ticket`) ir `sensors/ident_reader.md` (`understand_identity`) kvietė tik tas kelias;
+po N4a jų niekas neįkelia. Turinys nekeistas, failai pašalinti; jokio veikiančio prompto tai neliečia.
+
+| | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/ticket_reader.md` | legacy kontaktų skaitytuvo sistema | pašalinta |
+| `prompts/sensors/ident_reader.md` | legacy identifikacijos skaitytuvas | pašalinta |
+| `prompts/sensors/ticket_reader_phone.md`, `ticket_reader_hours.md` | sujungtas suvokimas | lieka nepakeisti |
+
+**Matavimas:** kvietimų skaičius layer kelyje nesikeičia (jie ten nebuvo kviečiami); eval – T33 patikra.

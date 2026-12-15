@@ -2,9 +2,8 @@
 
 „Skambinkite kitu numeriu 868…" after the ticket exists lands on it only once read back
 („Užrašiau … — ar teisingai?") and confirmed. Two questions: the open one (any closing turn
-after a registration — a number said, also as a question) and the read-back. With
-`UNDERSTANDING=layer` both arrive as a `Reading`; this module reads no caller text. The legacy
-path is `ticket_legacy.post_registration_phone`.
+after a registration — a number said, also as a question) and the read-back. Both arrive as a
+`Reading`; this module reads no caller text.
 """
 
 from __future__ import annotations
@@ -21,12 +20,6 @@ STAGE = "closing"
 
 def plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     """The number after the registration, or None (not this rule's turn — the closing goes on)."""
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .ticket_legacy import post_registration_phone
-
-        return post_registration_phone(state, rt, user_input)
     if not after_registration(state) or not user_input:
         return None
     from ..dispatch import dispatch, read_turn, reading_for

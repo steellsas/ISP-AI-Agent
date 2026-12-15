@@ -200,7 +200,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 **Darbų eilė pagal sutartį** (ta pati kaip `docs/ROADMAP.md` Stage 2):
 1. T28 (3.1 + 3.2) ir T29 (3.4 + 3.5) ✓.
 2. **T30** – ši sutartis ir D-30.
-3. **N4a** – legacy kelio ir `UNDERSTANDING` jungiklio šalinimas.
+3. **N4a** (T33) – legacy kelio ir `UNDERSTANDING` jungiklio šalinimas ✓.
 4. **T31 „klausimo savininkas“** (2.4): #121–#124, #126, #130, B.
 5. **T32 „pasakojimas iš Case“** (2.5): #131.
 6. Lygiagrečiai: smulkių pataisų paketas (#125, #127, #129, #132, „koks“) ir balso užduotis (#128, #119; numeris vėliau).

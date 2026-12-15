@@ -245,9 +245,8 @@ def test_question_to_the_code_offer_offers_it_again(call):
     c.say(CODE)
     c.say("O kas čia per adresas?")
     assert c.identity.customer_id is None
-    # The legacy reading asks the offer again as the phone's; the layer asks the code's offer
-    # again in its own words (an unclear answer to an offer, D-23).
-    assert c.rule in ("identify.offer", "identify.code_offer")
+    # The code's offer is asked again in its own words (an unclear answer to an offer, D-23).
+    assert c.rule == "identify.code_offer"
     c.say("Taip")
     assert c.identity.customer_id == "CUST104"
 

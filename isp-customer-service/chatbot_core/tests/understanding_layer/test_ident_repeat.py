@@ -11,25 +11,17 @@ from tests.understanding_layer.ident_states import CODE, at, ident_reading
 
 FUNCTION = "Identifikacija: adresas pakartotas"
 
-MODES = ["legacy", "layer"]
-
-
-@pytest.fixture(params=MODES)
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
-
 
 @pytest.mark.parametrize(
     "said", ["Dainų gatvė 5 butas 5", "Taip, Dainų 5 butas 5", "Taip, Dainų 5"], ids=str
 )
-def test_the_read_back_said_back_is_a_yes(call, mode, said):
+def test_the_read_back_said_back_is_a_yes(call, said):
     c = at(call, "ident_confirm")
     c.say(said)
     assert c.identity.customer_id == "CUST102"
 
 
-def test_a_part_said_back_without_a_yes_asks_the_part_left_out(call, mode):
+def test_a_part_said_back_without_a_yes_asks_the_part_left_out(call):
     c = at(call, "ident_confirm")
     reply = c.say("Dainų gatvė 5")
     assert c.identity.customer_id is None
@@ -42,14 +34,14 @@ def test_a_part_said_back_without_a_yes_asks_the_part_left_out(call, mode):
 
 
 @pytest.mark.parametrize("said", ["Ne, Dainų gatvė 5 butas 6", "Taip, Dainų 5 butas 6"], ids=str)
-def test_a_different_part_is_never_a_yes(call, mode, said):
+def test_a_different_part_is_never_a_yes(call, said):
     c = at(call, "ident_confirm")
     c.say(said)
     assert c.identity.customer_id is None
     assert c.identity.profile.apartment.value == "6"
 
 
-def test_a_no_with_the_same_address_is_asked_again(call, mode):
+def test_a_no_with_the_same_address_is_asked_again(call):
     c = at(call, "ident_confirm")
     c.say("Ne, Dainų 5 butas 5")
     assert c.identity.customer_id is None
@@ -58,7 +50,7 @@ def test_a_no_with_the_same_address_is_asked_again(call, mode):
     assert c.identity.customer_id == "CUST102"
 
 
-def test_the_codes_address_said_back_takes_the_offer(call, mode):
+def test_the_codes_address_said_back_takes_the_offer(call):
     c = at(call, "ident_code")
     c.say(f"Mano abonento kodas {CODE}")
     assert c.rule == "identify.code_offer"
@@ -66,15 +58,10 @@ def test_the_codes_address_said_back_takes_the_offer(call, mode):
     assert c.identity.customer_id == "CUST104"
 
 
-# --- the model alone (layer) -------------------------------------------------------------------
+# --- the model alone ---------------------------------------------------------------------------
 
 
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-
-
-def test_a_model_only_address_never_turns_the_codes_offer_down(call, layer):
+def test_a_model_only_address_never_turns_the_codes_offer_down(call):
     c = at(call, "ident_code")
     c.say(f"Mano abonento kodas {CODE}")
     said = "Ai taip, tai singai dėl švadaras, nes skambina."
@@ -85,7 +72,7 @@ def test_a_model_only_address_never_turns_the_codes_offer_down(call, layer):
     assert c.identity.customer_id is None
 
 
-def test_a_model_only_repeat_of_the_read_back_confirms_nothing(call, layer):
+def test_a_model_only_repeat_of_the_read_back_confirms_nothing(call):
     c = at(call, "ident_confirm")
     parts = {"street": ("Dainų g.", "Dainų"), "house": ("5", "5"), "apartment": ("5", "5")}
     with ident_reading("ident_confirm", "value", parts=parts):
@@ -94,7 +81,7 @@ def test_a_model_only_repeat_of_the_read_back_confirms_nothing(call, layer):
     assert c.rule == "identify.address_confirm"
 
 
-def test_a_model_only_different_part_is_checked_and_read_back(call, layer):
+def test_a_model_only_different_part_is_checked_and_read_back(call):
     c = at(call, "ident_confirm")
     with ident_reading("ident_confirm", "value", parts={"apartment": ("6", "šeštas 6")}):
         c.say("Ten man rodos šeštas 6 butas buvo")

@@ -6,7 +6,7 @@ otherwise the call ends on one short goodbye — only the first closing reply (o
 question) is the LLM's.
 
 The caller's words are read through the understanding layer (D-29, question `closing_turn`,
-`understanding/rules/free.py`); with `UNDERSTANDING=legacy` from the text (`closing_legacy.py`).
+`understanding/rules/free.py`).
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from typing import Any
 from ...closing import close_call, hang_up, reopen_call
 from ...contract import limits
 from ...faults import verdict_flag
-from ...understanding import layer_on
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from ..plan import Action, Say, TurnPlan
@@ -30,10 +29,6 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     s = state
     if not s.closing.case_closed:
         return None
-    if not layer_on():
-        from .closing_legacy import plan as legacy
-
-        return legacy(state, rt)
     user_input = s.turn.user_input
     reading = _reading(state, rt, user_input)
     if reading is not None:
@@ -186,10 +181,6 @@ def maybe_finish(state: Any, rt: Any, user_input: str | None) -> None:
     closed; the agent offered "ar dar kuo nors padėti?". If the caller says a
     goodbye / "no", or we have lingered a second closing turn, set is_complete so
     the transport hangs up — no endless goodbyes."""
-    if not layer_on():
-        from .closing_legacy import maybe_finish as legacy
-
-        return legacy(state, rt, user_input)
     if not state.closing.case_closed or state.closing.is_complete:
         return
     reading = _reading(state, rt, user_input)
@@ -215,10 +206,6 @@ def maybe_close_inform(state: Any, rt: Any, user_input: str | None) -> None:
     Without this, closing depended on the model calling close_case, which it did not:
     the caller said goodbye repeatedly, the call stayed open, and the diagnosis node
     re-narrated the outage every turn (observed: 'repeats the fault')."""
-    if not layer_on():
-        from .closing_legacy import maybe_close_inform as legacy
-
-        return legacy(state, rt, user_input)
     if not user_input or not _inform_close_due(state):
         return
     from .head import free_reading

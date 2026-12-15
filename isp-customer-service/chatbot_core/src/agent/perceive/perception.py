@@ -455,13 +455,9 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
 
 
 def _layer_read(state: Any, rt: Any, utterance: str) -> Perception | None:
-    """D-29: with `UNDERSTANDING=layer` a question the layer owns is read there. When its
+    """D-29: a question the understanding layer owns is read there. When its
     reading replaces this turn's perception (the contact dialogue), the merged model call is not
     made: the side facts come back as the turn's facts, with their quotes."""
-    from ..understanding import layer_on
-
-    if not layer_on():
-        return None
     from ..decide.dispatch import read_turn as layer_read_turn
 
     question = layer_read_turn(state, rt, utterance, perceive=True)

@@ -13,11 +13,6 @@ NEW = "868321007"
 TO_REGISTERED = ["Taip", "Bet kada"]
 
 
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-
-
 @contextmanager
 def reading(kind, value=None, quote="", facts=None, source="llm", confidence=0.9):
     """The next turn is read as `kind` (validated as usual); the turns after it are read by the

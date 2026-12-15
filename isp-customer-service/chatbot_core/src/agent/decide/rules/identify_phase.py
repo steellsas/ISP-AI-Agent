@@ -12,8 +12,7 @@ Nothing here reads the caller's words: the kind, the parts (the address, the acc
 name, a place, the letters of a spelling) and the signals („tas pats", „palaukit") come from the
 reader (`understanding/rules/identify.py`, then one model call). A yes or no to a confirming
 question stands only on the caller's own word; the model alone, or the model against the rules,
-makes the question asked again (D-23). With `UNDERSTANDING=legacy` the text readers run
-(`identify_phase_legacy.py`); the mechanics are shared (`identify_mech.py`).
+makes the question asked again (D-23). The mechanics are in `identify_mech.py`.
 """
 
 from __future__ import annotations
@@ -68,12 +67,6 @@ _K = AnswerKind
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """This turn's identify step, or None when the phase does not hold the call."""
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .identify_phase_legacy import plan as legacy_plan
-
-        return legacy_plan(state, rt)
     if not _phase_turn(state):
         _name_in_passing(state, rt)
         return None

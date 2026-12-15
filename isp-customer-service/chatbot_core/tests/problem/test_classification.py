@@ -173,8 +173,6 @@ class TestPolitikaIngest:
         monkeypatch.setenv("CLASSIFIER", "on")
         agent = _agent()
         text = "Kiek kainuoja picos pristatymas?"
-        # The legacy gate takes the intake's one-shot; the layer reads this turn's label.
-        agent.state.intake.boundary_problem = "not_ours"
         agent.state.turn.perception = {
             "utterance": text,
             "problem": {"label": "not_ours", "confidence": 0.9},

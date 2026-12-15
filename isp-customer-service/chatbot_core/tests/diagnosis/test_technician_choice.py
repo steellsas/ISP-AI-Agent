@@ -104,13 +104,14 @@ def test_the_technician_before_the_checks_gets_one_offer_to_try(dead_router):
 
 def test_back_to_the_fix_from_the_contact_questions(make_state, make_runtime):
     """Call 0008: „Aš prie routerio, darom" while the number was asked."""
-    from agent.decide.rules.ticket_legacy import ticket_capture
     from agent.graph_v2.state import TicketContext
+
+    from tests.ticket.test_hidden_number import _answer
 
     state, rt = make_state("+37060020112"), make_runtime()
     state.case.fault, state.case.solution = "no_mac_observed", 0
     state.case.summarised = True
     state.ticket.stage, state.ticket.reason = "phone", "klientas_praso"
     state.ticket.context = TicketContext(intro_done=True, phone_asked=True)
-    ticket_capture(state, rt, "Aš prie routerio, kamandą darom")
+    _answer(state, rt, "Aš prie routerio, kamandą darom")
     assert state.ticket.stage is None and not state.case.summarised

@@ -5,8 +5,7 @@ Two ways in. `REAL`: the caller's words are read by the real rule reader (the mo
 names the kind the reader gave, so a change in the reader shows here. `MODEL`: the reading is handed
 in at the reader's boundary as the model's, so the validator's one-way-door check runs: a model
 yes or no to a confirmation, its goodbye or its refusal never commits, ends or drops anything (D-23).
-The turn after is „Gerai". With the rules, layer and legacy act the same on every row but one:
-an unclear answer to the code's offer asks the code's offer again (legacy: the phone's).
+The turn after is „Gerai". An unclear answer to the code's offer asks the code's offer again.
 """
 
 import pytest
@@ -47,11 +46,6 @@ VALUE = {
     ),
     "name_confirm": ("Rasa", "Rasa", {"name": ("Rasa", "Rasa")}),
 }
-
-
-@pytest.fixture(autouse=True)
-def _layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
 
 
 def _said(question, kind):

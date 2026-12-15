@@ -7,8 +7,7 @@ a fault ticket uses. An `answer` intent (the status of a registration) is answer
 the customer's open tickets.
 
 The debt dialogue reads the caller through the understanding layer (D-29,
-`understanding/rules/debt.py`): three questions, a handler per answer kind. With
-`UNDERSTANDING=legacy` it reads the text (`requests_legacy.py`).
+`understanding/rules/debt.py`): three questions, a handler per answer kind.
 
 Open states, each with its asker, its closer and its cap:
 - `debt_offer == "facts"` — asked by `_facts`; closed by `_offer` (details in, or
@@ -29,7 +28,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...understanding import layer_on
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from ...understanding.rules.debt import disputes_debt as disputes_debt
@@ -128,10 +126,6 @@ def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
       "declined"  — a clear no;
       None        — not this rule's turn.
     """
-    if not layer_on():
-        from .requests_legacy import debt_offer_turn as legacy
-
-        return legacy(state, rt, user_input)
     c = state.closing
     if not _debt_news_open(state):
         return None
