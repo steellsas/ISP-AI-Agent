@@ -19,7 +19,7 @@ from ...contract import limits
 from ...execute.ticket import request_ticket
 from ...perceive.detectors import refuses_to_continue as refuses_to_continue
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from .identification import reopen_identification
 from .ticket import caller_owed
 
@@ -527,6 +527,7 @@ QUESTIONS = [
     Question(
         id="end_confirm",
         owner="dialog",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.dialog.end_confirm_pending
             and not s.dialog.end_ticket_offer
@@ -549,6 +550,7 @@ QUESTIONS = [
     Question(
         id="end_ticket_offer",
         owner="dialog",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.dialog.end_confirm_pending and s.dialog.end_ticket_offer and not s.closing.case_closed
         ),
@@ -569,6 +571,7 @@ QUESTIONS = [
     Question(
         id="reopen_confirm",
         owner="identify",
+        mixed=BY_KIND,
         is_open=_reopen_open,
         expectation=_expectation("reopen_confirm", "yes_no_or_value", []),
         handlers={
@@ -587,6 +590,7 @@ QUESTIONS = [
     Question(
         id="caller_name",
         owner="identify",
+        mixed=BY_KIND,
         is_open=_intro_open,
         expectation=_expectation("caller_name", "value", ["no_name", "cannot_now"]),
         handlers={
@@ -605,6 +609,7 @@ QUESTIONS = [
     Question(
         id="free_turn",
         owner="dialog",
+        mixed=BY_KIND,
         standing=True,
         is_open=_mid_process,
         expectation=_expectation("free_turn", "open", ["stop", "cannot_now"]),

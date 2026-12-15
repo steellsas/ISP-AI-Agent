@@ -889,6 +889,16 @@ def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return wrap_rest(state, rt, reading.has("content"))
 
 
+def _wrap_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """A yes or a no with more in it: „Ne, Tomas, mano vardas" to „Ar dar kuo galiu padėti?" is
+    no goodbye (#124) — the narrator reacts; a yes is a yes."""
+    if reading.kind == _K.YES:
+        return _wrap_yes(state, rt, reading)
+    if reading.has("wants_more"):
+        return wrap_wants_more(state, rt)
+    return wrap_rest(state, rt, True)
+
+
 def _wrap_handover(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """„Sujunkite su žmogumi" after the news: the engine offers to register it. A value read by
     the perception call alone is no request: the wrap-up treats it as content."""
@@ -929,6 +939,7 @@ QUESTIONS = [
     Question(
         id="inform_wrap",
         owner="inform",
+        mixed=_wrap_mixed,
         standing=True,
         is_open=wrap_open,
         expectation=_wrap_expectation,

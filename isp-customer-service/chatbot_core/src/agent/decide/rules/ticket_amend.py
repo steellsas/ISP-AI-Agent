@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.ticket import same_phone
 from ..plan import Action, Say, TurnPlan
 
@@ -241,6 +241,7 @@ QUESTIONS = [
     Question(
         id="post_registration_readback",
         owner="closing",
+        mixed=BY_KIND,
         is_open=lambda s: after_registration(s) and readback_out(s),
         expectation=_readback_expectation,
         handlers={
@@ -258,6 +259,7 @@ QUESTIONS = [
     Question(
         id="post_registration_phone",
         owner="closing",
+        mixed=BY_KIND,
         standing=True,
         is_open=lambda s: after_registration(s) and not readback_out(s),
         expectation=_phone_expectation,

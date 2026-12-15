@@ -537,6 +537,14 @@ consent_yes:
   - "lauksiu"  # "lauksiu skambučio" = expects the registration — consent, not decline
   - "lauksim"
 
+# Inside a question only these say yes to an offer (or a consent word that opens it, „Taip, o
+# kada?"): a „taip" inside a question is no consent („O kodėl taip yra?", contract 2.3.9, B).
+consent_yes_in_question:
+  - "registruok"
+  - "užregistruok"
+  - "uzregistruok"
+  - "registruoj"
+  - "sutinku"
 consent_no:
   - "nenoriu"
   - "nereikia"
@@ -1288,6 +1296,9 @@ goodbye_followers: ["pasimatymo", "viso", "gero", "ate", "iki"]
 followup_marks: ["klausim", "dar ", "bet ", "problem", "taip", "tęs", "tes", "toliau", "nebaik"]
 closing_done: ["viskas"]
 # The pure-decline fallback: EVERY token a known closing word ("Ne daganiai 1." is content).
+# The words around a yes or a no that add nothing to it: „Ne, ačiū, viskas gerai" is a no, „Ne,
+# Tomas" carries more (`carries_more`, a mixed turn, contract 2.4.2).
+answer_filler: ["taip", "ne", "jo", "aha", "mhm", "nu", "na", "gerai", "ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju", "labai", "viskas", "nieko", "daugiau", "nereikia", "tikrai", "aišku", "aisku", "supratau", "teisingai", "tinka", "puiku", "ok", "okei", "tai", "tada", "jau", "tiek", "šiaip", "siaip", "visai", "jums", "man", "ir", "o", "viso", "gero", "iki", "sudie", "geros", "gražios", "grazios", "dienos", "vakaro"]
 closing_words: ["ne", "viskas", "ačiū", "aciu", "gerai", "jau", "tiek", "nieko"]
 # A question by its opening words (STT sticks '?' onto rising intonation).
 question_openers: ["kas ", "kaip ", "kam ", "kodėl", "kodel", "negi"]
@@ -1350,7 +1361,7 @@ will_call_back_first_person: ["paskambinsiu", "perskambinsiu", "pats paskambin"]
 # Keyword question-divert in the ticket dialogue (fallback when the reader did not run).
 ticket_offscript_question: ["kodėl", "kodel", "kiek", "kam ", "kas čia", "kas cia", "kokiu", "koks ", "kokia ", "galima", "ar "]
 # An explicit "do not register" (one confirm round first).
-ticket_cancel: ["neregistruok", "nereikia regi", "nereikia tiket", "atšauk", "atsauk", "nenoriu jokių", "nenoriu jokiu", "nereikia jokių", "nereikia jokiu", "nenoriu registr", "nereikia meistr"]
+ticket_cancel: ["neregistruok", "nereikia regi", "nereikia tiket", "atšauk", "atsauk", "nenoriu jokių", "nenoriu jokiu", "nereikia jokių", "nereikia jokiu", "nenoriu registr", "nereikia meistr", "nenoriu meistr", "nebenoriu meistr", "nebanoriu meistr", "nieko nereikia", "nebenoriu", "nebanoriu"]
 # A plausible call-back-hours answer (a digit or one of these).
 # VALANDOS, pasakytos žodžiais. ASR jas dažnai darko („trilykos" = trylikos, „penkiu" = penkių),
 # tad lyginama PRADŽIA — 5–6 pirmos raidės. Gyvai 2026-10-05 į tiketą pakliuvo „na dvylikos, iki

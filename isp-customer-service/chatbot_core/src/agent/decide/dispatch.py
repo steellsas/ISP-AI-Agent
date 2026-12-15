@@ -43,7 +43,7 @@ def questions() -> list[Question]:
 
 
 def check() -> list[str]:
-    """The startup check: a handler for every answer kind of every question."""
+    """The startup check: a handler for every answer kind and the mixed turn of every question."""
     return missing_handlers(questions())
 
 
@@ -200,4 +200,4 @@ def dispatch(question_id: str, reading: Reading, state: Any, rt: Any) -> Any:
         question=question_id,
         kind=reading.kind.value,
     )
-    return get(question_id).handlers[reading.kind](state, rt, reading)
+    return get(question_id).handler_for(reading)(state, rt, reading)

@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from .head import _clarify_if_not_holder, mark_name_heard
 
 _K = AnswerKind
@@ -122,6 +122,7 @@ QUESTIONS = [
     Question(
         id="name_confirm",
         owner="identify",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.identity.name_confirm_open
             and s.identity.name_confirm_asked

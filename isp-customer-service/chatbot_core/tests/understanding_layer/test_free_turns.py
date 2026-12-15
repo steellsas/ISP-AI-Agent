@@ -74,7 +74,13 @@ def _rules(question_id, text, **context):
         ("reopen_confirm", "Ne", "no", None, []),
         ("reopen_confirm", "Ne, Tilžės gatvė 60", "value", "Ne, Tilžės gatvė 60", ["address"]),
         ("closing_turn", "Ne, ačiū, viso gero", "farewell", None, []),
-        ("closing_turn", "Ačiū, bet vis tiek neveikia", "other_answer", None, ["still_down"]),
+        (
+            "closing_turn",
+            "Ačiū, bet vis tiek neveikia",
+            "other_answer",
+            None,
+            ["still_down", "content"],
+        ),
         (
             "closing_turn",
             "Ačiū, viso gero. Ar galiu dar paskambinti?",

@@ -632,6 +632,19 @@ def detect_reach(text: str | None) -> str | None:
     return outcome.value.lower() if outcome is not None else None
 
 
+def can_now_after_all(text: str | None) -> bool:
+    """„Negaliu dabar. Ai, galiu." — the caller's last word on reaching the router says they can
+    now (#126): the line joins a turn to the one before it, and the later sentence corrects the
+    earlier. A sentence that says neither („Einu prie routerio, palaukite") is passed over."""
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if x.strip()]
+    for sentence in reversed(sentences):
+        cannot = detect_cannot_now(sentence)
+        reach = detect_reach(sentence)
+        if cannot or reach is not None:
+            return reach == "yes" and not cannot
+    return False
+
+
 def detect_others(text: str | None) -> str | None:
     """„Ar turite kitų įrenginių — ar juose veikia?" — „one" kituose veikia, „all" irgi
     neveikia, „single" kito nėra. Read with the negation guard: „neveikia" is not „veikia"."""
@@ -752,12 +765,19 @@ def detect_ticket_consent(text: str | None) -> str | None:
 
 
 def _ticket_consent_in(text: str) -> str | None:
+    """A question takes no action (contract 2.3.9, B): „O kodėl taip yra?" holds a „taip" and
+    „O kodėl ne?" a „ne", neither answers the offer. In a question only a denial word, a verb
+    of consent („registruokit") or a consent that opens it („Taip, ir kada paskambinsit?")
+    counts."""
     low = text.lower()
     if _marked(low, vocab("consent_no")):
         return "no"
-    if vocab_re("bare_no").search(low):
-        return "no"
-    if _marked(low, vocab("consent_yes")):
+    if not is_real_question(text):
+        if vocab_re("bare_no").search(low):
+            return "no"
+        return "yes" if _marked(low, vocab("consent_yes")) else None
+    opener = " ".join(low.split()[:1]).strip(".,!?…")
+    if opener in vocab_set("consent_yes") or _marked(low, vocab("consent_yes_in_question")):
         return "yes"
     return None
 
@@ -879,6 +899,18 @@ def detect_farewell(text: str | None) -> bool:
     # the ticket dialogue to done-with-defaults (observed live 2026-08-10):
     # unknown content words mean the caller is SAYING something, not leaving.
     return all(not t or t in vocab_set("closing_words") for t in tokens)
+
+
+def carries_more(text: str | None) -> bool:
+    """A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą"): words
+    beyond the answer and its courtesy words (`answer_filler`) that are not themselves a goodbye
+    or a wish to stop („Ne, nebenoriu kalbėti")."""
+    tokens = [t.strip('.,!?…;:"„“()') for t in (text or "").lower().split()]
+    rest = [t for t in tokens if len(t) > 1 and t not in vocab_set("answer_filler")]
+    if not rest:
+        return False
+    rest_text = " ".join(rest)
+    return not (detect_farewell(rest_text) or refuses_to_continue(rest_text))
 
 
 def is_backchannel(text: str | None) -> bool:

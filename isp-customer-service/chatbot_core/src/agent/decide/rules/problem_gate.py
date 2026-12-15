@@ -31,7 +31,7 @@ from ...closing import close_call
 from ...contract import limits
 from ...contract.locale import phrase
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules import problem as problem_rules
 
 _K = AnswerKind
@@ -444,6 +444,7 @@ QUESTIONS = [
     Question(
         id="problem_confirm",
         owner="intake",
+        mixed=BY_KIND,
         is_open=_open(guess=True),
         expectation=_expectation_for("problem_confirm"),
         handlers={
@@ -462,6 +463,7 @@ QUESTIONS = [
     Question(
         id="problem",
         owner="intake",
+        mixed=BY_KIND,
         standing=True,
         is_open=_open(guess=False),
         expectation=_expectation_for("problem"),
@@ -481,6 +483,7 @@ QUESTIONS = [
     Question(
         id="problem_service",
         owner="intake",
+        mixed=BY_KIND,
         is_open=_service_live,
         expectation=_expectation_for("problem_service"),
         handlers={

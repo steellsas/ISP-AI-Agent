@@ -25,25 +25,24 @@ AFTER_A_FIX = [
     pytest.param("Viso gero", True, id="viso gero → atsisveikina"),
     pytest.param("Ne, viskas gerai, ačiū", True, id="viskas gerai → atsisveikina"),
     pytest.param("O kiek kainuoja greitesnis planas?", False, id="klausimas → atsako"),
-    pytest.param(
-        "Taip, turiu dar klausimą",
-        False,
-        id="taip, dar klausimas → klauso",
-        marks=pytest.mark.xfail(
-            strict=True, reason="„taip, turiu dar klausimą“ po sutvarkymo baigia pokalbį"
-        ),
-    ),
+    pytest.param("Taip, turiu dar klausimą", False, id="taip, dar klausimas → klauso"),
+    pytest.param("Kadėl tai buvo?", False, id="neatpažintas klausimas → atsako (#130)"),
+    pytest.param("Ne, Tomas", False, id="ne + vardas → ne atsisveikinimas (#124)"),
+    pytest.param("Ne, nebenoriu kalbėti", True, id="ne, nebenoriu kalbėti → atsisveikina"),
 ]
 
 
 @pytest.mark.parametrize(("said", "ends"), AFTER_A_FIX)
 def test_the_answer_after_a_fix(diagnosing, said, ends):
-    """Atsakymas į baigiamąjį klausimą po sutvarkymo"""
+    """Atsakymas į baigiamąjį klausimą po sutvarkymo, ir ėjimas po jo"""
     c = _after_the_fix(diagnosing)
     reply = c.say(said)
     assert c.session.is_complete is ends
     if ends:
         assert "Geros dienos" in reply
+        return
+    assert c.rule == "closing.free_reply"
+    assert "Geros dienos" in c.say("Ne, ačiū") and c.session.is_complete
 
 
 AFTER_THE_NEWS = [
@@ -53,6 +52,8 @@ AFTER_THE_NEWS = [
     pytest.param("Taip, turiu dar klausimą", False, id="taip, dar klausimas → klauso"),
     pytest.param("O kiek kainuoja greitesnis planas?", False, id="klausimas → atsako"),
     pytest.param("Ne", True, id="ne → atsisveikina"),
+    pytest.param("Ne, Tomas, mano vardas.", False, id="ne + vardas → ne atsisveikinimas (#124)"),
+    pytest.param("Ne, nebenoriu kalbėti", True, id="ne, nebenoriu kalbėti → atsisveikina"),
 ]
 
 
@@ -64,6 +65,9 @@ def test_the_answer_after_the_news(diagnosing, said, ends):
     assert "Ar dar kuo galiu padėti" in told or "kuo" in told.lower()
     c.say(said)
     assert c.session.is_complete is ends
+    if not ends:
+        c.say("Ne, ačiū")
+        assert c.session.is_complete
 
 
 def test_silence_after_the_closing_question_says_goodbye(diagnosing):

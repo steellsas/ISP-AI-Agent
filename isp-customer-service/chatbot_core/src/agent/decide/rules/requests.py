@@ -29,7 +29,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.debt import disputes_debt as disputes_debt
 
 _K = AnswerKind
@@ -397,6 +397,7 @@ QUESTIONS = [
     Question(
         id="debt_facts",
         owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.debt_offer == "facts" and _debt_news_open(s),
         expectation=_expectation("debt_facts", "yes_no_or_value"),
         handlers={
@@ -415,6 +416,7 @@ QUESTIONS = [
     Question(
         id="debt_offer",
         owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.debt_offer == "asked" and _debt_news_open(s),
         expectation=_expectation("debt_offer", "yes_no"),
         handlers={
@@ -433,6 +435,7 @@ QUESTIONS = [
     Question(
         id="debt_news",
         owner="inform",
+        mixed=BY_KIND,
         standing=True,
         is_open=dispute_may_open,
         expectation=_expectation("debt_news", "open"),

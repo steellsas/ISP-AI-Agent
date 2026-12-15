@@ -17,7 +17,7 @@ from ...contract import limits
 from ...contract.locale import phrase_or
 from ...execute.ticket import NO_NUMBER, caller_id
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.ticket import same_phone
 from ..plan import Action, Say, TurnPlan
 
@@ -511,6 +511,7 @@ QUESTIONS = [
     Question(
         id="ticket_cancel_confirm",
         owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_cancel_confirm",
         expectation=_cancel_expectation,
         handlers={
@@ -527,6 +528,7 @@ QUESTIONS = [
     Question(
         id="phone_readback",
         owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "phone_readback",
         expectation=_readback_expectation,
         handlers={
@@ -543,6 +545,7 @@ QUESTIONS = [
     Question(
         id="ticket_phone",
         owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_phone",
         expectation=_phone_expectation,
         handlers={
@@ -559,6 +562,7 @@ QUESTIONS = [
     Question(
         id="ticket_hours",
         owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_hours",
         expectation=_hours_expectation,
         handlers={

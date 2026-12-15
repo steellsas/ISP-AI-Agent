@@ -28,7 +28,7 @@ from typing import Any
 
 from ...contract import limits
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ..plan import TurnPlan
 
 _K = AnswerKind
@@ -260,6 +260,7 @@ QUESTIONS = [
     Question(
         id="wrap_handover",
         owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.handover_offer == "asked" and not s.closing.case_closed,
         expectation=_expectation,
         handlers={

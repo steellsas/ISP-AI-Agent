@@ -42,6 +42,14 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
   - Adreso pataisymas lieka atsakymas į bet kurį klausimą (jis tik užduoda patvirtinimo klausimą); vardas iš anksčiau girdėto sakinio skaitomas be vartų (`caller_intro(heard_before=True)`).
   - Atsisveikinimas į `problem_confirm`/`problem_service`/`name_confirm` – paklausto klausimo handleris perduoda pabaigos patvirtinimą (`dialog.confirm_end`), nes `free_turn` nebeperima kito savininko atsakymo.
   - `holder_clarify` knygoje kol kas neregistruojamas (ne layer klausimas).
+- Antro etapo planas patvirtintas („Pritariu, pradėk“). 4–5 punktų sprendimai:
+  - **Mišrus ėjimas** – bendra žymė `mixed`: skaitytuvas ją deda „taip“/„ne“ skaitymui, kai sakinyje lieka žodžių be mandagumo žodžių (`answer_filler`), ir tie žodžiai nėra atsisveikinimas ar „nebenoriu“ (`carries_more`). Kiekvienas klausimas deklaruoja `mixed`: savo handlerį arba `BY_KIND` (jo rūšies handleris skaito likusią dalį); be deklaracijos `dispatch.check()` krenta. Savą handlerį turi `closing_turn` (atsako kaip į klausimą, #124/#130) ir `inform_wrap` („Ne, Tomas“ – reakcija, ne atsisveikinimas, #124); kiti – `BY_KIND`.
+  - **#130**: po „Ar dar kuo?“ sakinys, kurio taisyklės neperskaitė, bet jame yra turinio („Kadėl tai buvo?“), atsakomas kaip klausimas; uždarymo ėjimų riba (`closing_max_turns`) lieka.
+  - **#123**: „nebenoriu (meistro)“, „nenoriu meistro“, „nieko nereikia“ – registracijos atsisakymas (`ticket_cancel`), vienas perklausimas, tada be tiketo.
+  - **B (2.3.9)**: klausimo sakinyje „taip“ ar „ne“ viduje nėra sutikimas ar atsisakymas; sutikimą duoda tik pradžios žodis („Taip, ir kada paskambinsit?“) arba registravimo veiksmažodis.
+  - **#126**: „Negaliu dabar. Ai, galiu.“ – skaitomas paskutinis sakinys apie priėjimą; tai, ką „galiu“ išgirdo tik modelis, perklausiama („Ar jūs jau prie routerio?“), ne išmetama.
+  - **T33 likutis**: modelio „taip“ su gatve prie adreso klausimo – gatvė išgirsta kaip ir modelio VALUE (patikrinta registre, patvirtinama adreso perskaitymu), ne išmetama. `test_a_model_yes_with_a_part_is_not_taken` → `…_hears_the_part`.
+  - `case.resolved` ir kiti Case planai, kai byla uždaryta, knygoje klausimo neįrašo („Ar dar kuo?“ – uždarymo nuolatinis klausimas).
 - Andrius priėmė tris lūkesčių pokyčius: faktas, pasakytas per vardo perklausimą, lieka nugirstas (`notes`, ne `case.facts`); atsisveikinimą į `name_confirm` skaito pats perklausimas (`read=farewell`); atsisveikinus spėjimas paleidžiamas tame ėjime (`guess_passed`, ne `guess_stale`).
 
 ## Rezultatas

@@ -53,7 +53,12 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     new (it answered the caller's question) leaves the question before it out while that
     question's state still holds it open; otherwise nothing is out."""
     asking = state.turn.asking
-    if asking is None and plan is not None and str(plan.rule).startswith(f"{CASE}."):
+    if (
+        asking is None
+        and plan is not None
+        and str(plan.rule).startswith(f"{CASE}.")
+        and not state.closing.case_closed  # „Ar dar kuo galiu padėti?" is the closing's
+    ):
         asking = AskedQuestion(id=f"{CASE}.{plan.awaiting or 'step'}", owner=CASE)
     prev = state.dialog.asked
     if asking is None:

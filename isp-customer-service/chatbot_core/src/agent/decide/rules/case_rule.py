@@ -269,15 +269,23 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
     # not a refusal (U9): a technician is the honest way on.
     heard = state.dialog.last_heard or ""
     if state.case.facts.get("_when_asked") and state.case.awaiting != "later_agreed":
-        from ...perceive.detectors import detect_cannot_now, detect_reach
+        from ...perceive.detectors import can_now_after_all
 
-        if detect_reach(heard) == "yes" and not detect_cannot_now(heard):
+        if can_now_after_all(heard):
             # „Kada galėsite?" — „Šiandien galiu dabar…" (live 2026-11-24 got the homework for
-            # later): they can NOW, and the instruction follows at once.
+            # later), „Negaliu dabar. Ai, galiu." (#126): they can NOW, and the instruction
+            # follows at once.
             ledger.record_client(state, rt, "reachable", "yes")
             state.case.facts.pop("_available_when", None)
             rt.tracer.emit("case", move="can_now_after_all", fault=state.case.fault)
             return None
+        reach = _current(state)
+        model = (state.turn.perception or {}).get("step") or {}
+        if model.get("label") == "yes" and reach is not None and reach.module == "reach":
+            # Only the model heard „I can now" (#126): asked back, never dropped — the
+            # caller's yes records it, a no leaves the call where it was.
+            _park(state, rt, reach, "reachable", "yes")
+            return _confirm_plan(state, rt)
     when = state.case.facts.get("_available_when")
     if not when and state.case.facts.get("_when_asked"):
         when = _when_from(heard)
