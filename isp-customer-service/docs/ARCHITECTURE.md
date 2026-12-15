@@ -412,6 +412,14 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
   re-asks are counted.
+- **The question book** (D-31, `decide/asked.py`): the asker calls `ask(state, id)` while it plans,
+  the execute node commits it once the reply is spoken (`dialog.asked`: id, owner – a phase or
+  `case`, turn, asks). Only the asked question reads the next answer (`dispatch.open_question`,
+  `may_read`); a standing question reads a turn no asked question owns; the Case reads only its own
+  turns, other turns' fault facts are overheard notes. At the end of the turn the book traces
+  whether the question out was answered or asked again (`asked answered / asked_again`). Tests
+  fail on `asked_mismatch` (a question open but not asked) and `asked_over_cap` (one question
+  asked more than `question_asks_max` times in a row: its own limit and phase exit are missing).
 - **Contradiction** (`decide/hypothesis.py`): one open doubt at a time, confirmed with the caller
   before anything changes. Two kinds are asked by the reply layer (`decide/rules/reply.py`):
   `conflict` quotes both readings (“you said X, now Y — which is it?”), `flip` checks a volunteered
@@ -519,7 +527,14 @@ perceive: dispatch.open_question(state) ──► understanding.read(expectation
                confidence → UNCLEAR (the engine asks instead of acting)
           state.turn.reading  (trace `understanding_reading`)
 decide:   reading_for(state, question) ──► dispatch(question, reading) ──► handler[kind]
+                                                                         (mixed → question.mixed)
 ```
+
+A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą") carries the
+signal `mixed` (`reader._mixed`, `detectors.carries_more`). Every question declares its mixed-turn
+handler: its own (`closing_turn`, `inform_wrap`: the caller has more, no goodbye) or `BY_KIND`
+(its kind handler reads the rest); `dispatch.check()` refuses a question without one, as it
+refuses one without a handler per kind.
 
 Moved so far (T20): the ticket contacts — `ticket_phone`, `ticket_hours`, `phone_readback`,
 `ticket_cancel_confirm` (`decide/rules/ticket.py`) and `post_registration_readback`,

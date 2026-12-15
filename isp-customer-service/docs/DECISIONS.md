@@ -574,6 +574,13 @@ planning.*
 - **Rejected.** Reordering the precedence list again (each fix moved the problem); folding
   `dialog.active_question` into the book now (its readers – the analyst, ASR biasing – stay; a later
   cleanup); a new Case field for overheard facts (the D-23 notes already hold heard values).
-- **Consequences.** Every new question names its owner and either is standing or has an asker that
-  calls `ask`; a state built for a test sets the book with `asked.ask_now`. Stage 2 of T31 adds the
-  answer kinds (#123, #124, #126, #130, B) and the `dispatch.check()` rules.
+- **Stage 2 (T31, agreed 2026-12-15).** A yes or no with more in the same turn is marked `mixed`
+  by the reader; every question declares a mixed-turn handler (its own or `BY_KIND`) and
+  `dispatch.check()` fails without one. At the end of the turn the book traces whether the question
+  out was answered or asked again; a question asked more than `question_asks_max` times in a row
+  fails the tests (`asked_over_cap`) – each question's own limit and phase exit come first. No
+  runtime net past the cap (Andrius: option A; a net would need an exit per owner that no path
+  reaches).
+- **Consequences.** Every new question names its owner, declares its mixed turn and either is
+  standing or has an asker that calls `ask`, and has its own limit below `question_asks_max`; a
+  state built for a test sets the book with `asked.ask_now`.

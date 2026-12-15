@@ -23,10 +23,10 @@ Dauguma T27 klaidų – ta pati šaknis: atsakymą perima ne tas klausimas (#121
 Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_rule.py` (N3); pasakojimas (T32); smulkių paketas („koks“, #125, #127, #129, #132); balso delsa ir ėjimo skilimas (#128); promptų keitimai (jei prireiktų – siūlyti ir derinti su Andriumi, žurnalas `docs/review/PROMPTAI.md`).
 
 ## Atlikta, kai
-- [ ] #121–#124, #126, #130, B – kiekvienas turi testą per `stage.plan`, taip pat kitam ėjimui; abu T33 xfail tampa paprastais testais
-- [ ] kiekvienam naujam ar pakeistam klausimui išvardintos visos atsakymų rūšys iš CLAUDE.md sąrašo ir kiekviena ištestuota
-- [ ] `dispatch.check()` aptinka klausimą be FAREWELL, QUESTION ar mišraus ėjimo handlerio (patikrinta testu)
-- [ ] D-31 įrašytas; sutarties 2.4 **[trūksta]** eilutės atnaujintos; `ARCHITECTURE.md`, `STATUS.md` tame pačiame PR
+- [x] #121–#124, #126, #130, B – kiekvienas turi testą per `stage.plan`, taip pat kitam ėjimui; abu T33 xfail tampa paprastais testais
+- [x] kiekvienam naujam ar pakeistam klausimui išvardintos visos atsakymų rūšys iš CLAUDE.md sąrašo ir kiekviena ištestuota
+- [x] `dispatch.check()` aptinka klausimą be FAREWELL, QUESTION ar mišraus ėjimo handlerio (patikrinta testu)
+- [x] D-31 įrašytas; sutarties 2.4 **[trūksta]** eilutės atnaujintos; `ARCHITECTURE.md`, `STATUS.md` tame pačiame PR
 - [ ] pytest ir ruff žali
 - [ ] eval `--runs 3` ne prastesnis už develop bazę `--runs 3` (worktree'e eval nepaleidžiamas – sesija klausia Andriaus)
 
@@ -50,6 +50,7 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
   - **#126**: „Negaliu dabar. Ai, galiu.“ – skaitomas paskutinis sakinys apie priėjimą; tai, ką „galiu“ išgirdo tik modelis, perklausiama („Ar jūs jau prie routerio?“), ne išmetama.
   - **T33 likutis**: modelio „taip“ su gatve prie adreso klausimo – gatvė išgirsta kaip ir modelio VALUE (patikrinta registre, patvirtinama adreso perskaitymu), ne išmetama. `test_a_model_yes_with_a_part_is_not_taken` → `…_hears_the_part`.
   - `case.resolved` ir kiti Case planai, kai byla uždaryta, knygoje klausimo neįrašo („Ar dar kuo?“ – uždarymo nuolatinis klausimas).
+- **6 punktas (Andrius: variantas A, testo sargas).** Testų rinkinyje tas pats klausimas iš eilės klausiamas daugiausia 7 kartus (`ident_part` iki savo saugos ribos), ir visais atvejais suveikia jo paties riba bei fazės išėjimas. Todėl: `question_asks_max: 8` (`limits.yaml`), knyga ėjimo pabaigoje žymi `answered` / `asked_again`, o viršijus ribą – `asked_over_cap`, dėl kurio testas krenta (kaip `asked_mismatch`). Variklio tinklo veikimo metu nėra: kiekvienam savininkui reikėtų savo išėjimo, kurio nė vienas kelias nepasiekia. Case žingsniai skaičiuojami savo ribomis (`step_repeat_max`, `case_fact_asks_max`).
 - Andrius priėmė tris lūkesčių pokyčius: faktas, pasakytas per vardo perklausimą, lieka nugirstas (`notes`, ne `case.facts`); atsisveikinimą į `name_confirm` skaito pats perklausimas (`read=farewell`); atsisveikinus spėjimas paleidžiamas tame ėjime (`guess_passed`, ne `guess_stale`).
 
 ## Rezultatas

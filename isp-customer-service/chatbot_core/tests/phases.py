@@ -75,8 +75,8 @@ CARD_CUSTOMER = {
 }
 
 
-# Questions a reply left open without asking them (D-31 `asked_mismatch`): the conftest fails
-# the test that produced one.
+# Questions a reply left open without asking them (D-31 `asked_mismatch`) and questions asked
+# again past `question_asks_max` (`asked_over_cap`): the conftest fails the test that produced one.
 MISMATCHES: list[dict[str, Any]] = []
 
 
@@ -89,8 +89,8 @@ class CaptureTracer:
 
     def emit(self, event_type: str, **fields: Any) -> None:
         self.events.append({"type": event_type, **fields})
-        if event_type == "asked_mismatch":
-            MISMATCHES.append(fields)
+        if event_type in ("asked_mismatch", "asked_over_cap"):
+            MISMATCHES.append({"type": event_type, **fields})
 
 
 class CallDriver:

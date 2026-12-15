@@ -61,6 +61,11 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     ):
         asking = AskedQuestion(id=f"{CASE}.{plan.awaiting or 'step'}", owner=CASE)
     prev = state.dialog.asked
+    if prev is not None:
+        # Known at the end of the turn (contract 2.4.3): the question out was answered, or the
+        # reply asks it again.
+        again = asking is not None and asking.id == prev.id
+        rt.tracer.emit("asked", action="asked_again" if again else "answered", id=prev.id)
     if asking is None:
         state.dialog.asked = layer_out(state)
         if prev is not None and state.dialog.asked is None:
@@ -69,8 +74,20 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
         asks = prev.asks + 1 if prev is not None and prev.id == asking.id else 1
         state.dialog.asked = asking.model_copy(update={"turn": caller_turn(state), "asks": asks})
         rt.tracer.emit("asked", id=asking.id, owner=asking.owner, asks=asks)
+        _check_cap(rt, state.dialog.asked)
     state.turn.asking = None
     _check_mismatch(state, rt)
+
+
+def _check_cap(rt: Any, asked: AskedQuestion) -> None:
+    """A question asked again past `question_asks_max` turns in a row: its own limit and the
+    phase exit it leads to are missing (contract 2.4.3; tests fail on this trace). Every
+    question's own limit (`limits.yaml`) ends its phase well before this one. The Case's steps
+    share one id and count by their own limits (`step_repeat_max`, `case_fact_asks_max`)."""
+    from ..contract import limits
+
+    if asked.owner != CASE and asked.asks > limits.get("question_asks_max"):
+        rt.tracer.emit("asked_over_cap", id=asked.id, owner=asked.owner, asks=asked.asks)
 
 
 def _check_mismatch(state: Any, rt: Any) -> None:

@@ -169,3 +169,73 @@ def test_a_missing_handler_stops_the_service_at_start(monkeypatch):
     monkeypatch.setattr(dispatch, "questions", lambda: [_q("broken", [AnswerKind.YES])])
     with pytest.raises(KnowledgeError, match="broken"):
         loader._check_questions()
+
+
+# --- contract 2.4.3: known at the end of the turn, and a cap -----------------------------------
+
+
+def _book(make_state, make_runtime):
+    state, rt = make_state("+37060020112"), make_runtime()
+    events = []
+    rt.tracer.emit = lambda kind, **f: events.append({"type": kind, **f})
+    return state, rt, events
+
+
+def _reply_asks(state, rt, question_id):
+    from agent.decide.asked import ask, commit
+
+    ask(state, question_id)
+    commit(state, rt, None)
+
+
+def test_the_end_of_the_turn_knows_whether_the_question_was_answered(make_state, make_runtime):
+    from agent.decide.asked import commit
+
+    state, rt, events = _book(make_state, make_runtime)
+    state.dialog.end_confirm_pending = True
+    _reply_asks(state, rt, "end_confirm")
+    _reply_asks(state, rt, "end_confirm")
+    assert {"type": "asked", "action": "asked_again", "id": "end_confirm"} in events
+    assert state.dialog.asked.asks == 2
+    state.dialog.end_confirm_pending = False
+    commit(state, rt, None)
+    assert {"type": "asked", "action": "answered", "id": "end_confirm"} in events
+    assert state.dialog.asked is None
+
+
+def test_a_question_asked_past_the_cap_is_caught(make_state, make_runtime):
+    """No question is asked more than `question_asks_max` times in a row: its own limit and
+    phase exit come first. The suite fails on `asked_over_cap` (tests/conftest.py)."""
+    from agent.contract import limits
+
+    state, rt, events = _book(make_state, make_runtime)
+    state.dialog.end_confirm_pending = True
+    cap = limits.get("question_asks_max")
+    for _ in range(cap):
+        _reply_asks(state, rt, "end_confirm")
+    assert not [e for e in events if e["type"] == "asked_over_cap"]
+    _reply_asks(state, rt, "end_confirm")
+    assert {
+        "type": "asked_over_cap",
+        "id": "end_confirm",
+        "owner": "dialog",
+        "asks": cap + 1,
+    } in events
+
+
+def test_the_cases_steps_count_by_their_own_limits(make_state, make_runtime):
+    from agent.contract import limits
+    from agent.decide.asked import ask_case, commit
+
+    state, rt, events = _book(make_state, make_runtime)
+    for _ in range(limits.get("question_asks_max") + 2):
+        ask_case(state, None)
+        commit(state, rt, None)
+    assert not [e for e in events if e["type"] == "asked_over_cap"]
+
+
+def test_the_cap_is_above_every_questions_own_limit():
+    """The most asks in a row the suite reaches is 7 (`ident_part` to its safety cap)."""
+    from agent.contract import limits
+
+    assert limits.get("question_asks_max") > limits.get("ident_no_progress_max")
