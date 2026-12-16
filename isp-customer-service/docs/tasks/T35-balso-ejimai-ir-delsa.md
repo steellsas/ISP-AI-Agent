@@ -37,8 +37,19 @@ Variklio taisyklės ir supratimo sluoksnis (#124 atsakymo rūšis jau sutvarkyta
   neatleidžia, nes klientas gali tęsti.
 - **P3.** Laikomi žodžiai, kai klientas jau kalba, tampa to ėjimo pradžia (`_prefix`).
 - **L1.** `_between_turns` vykdomas atskira užduotimi; kitas `_reply` jos nelaukia. Analitikas ir
-  telemetrija rašo tik į inbox (`_record_call` skaičiuoja ant `self._state` kopijos, kuri ėjimo
-  pabaigoje pakeičiama), todėl atskiros kopijos nereikėjo.
+  telemetrija rašo tik į inbox; telemetrijos patikra dirba su būsenos kopija.
+- **Peržiūra (`/code-review high`, 8 radiniai, Andrius: taisyti visus).**
+  - Sulaikytas atsakymas nėra kalba: `gate.busy` jo nelaiko, todėl kliento gabalai tuo metu nėra
+    „per agentą".
+  - Atsakymas, kurio ėjimas dar neprasidėjo, sujungiamas su kitu ateinančiu ėjimu
+    (`EngineProcessor._start_reply`, `reply_merged`); jo rewind'o žodžiai keliauja kartu.
+  - Darbo tarp ėjimų įvykiai žymimi `background=True` (`_BackgroundTracer`), todėl
+    `build_turn_summary` jų neskaičiuoja kito ėjimo suvestinėje.
+  - Retro prijungimas neima gabalo, pasakyto visiškai per agentą („mhm").
+  - Sulaikymą atleidžia ir prijungtas gabalas be naujų žodžių; kiekvienas prijungto ėjimo gabalas
+    pratęsia sulaikymą.
+  - Prijungimo langas skaičiuojamas nuo atsakymo balso pabaigos.
+  - Testai: laiko tikrinimas pakeistas įvykiu, docstring'ai be incidentų nuorodų.
 - **L2.** `rt.cancel.clear()` perkeltas į `AgentSession._graph_input` (ėjimo pradžia);
   `stream_reply` atšauktame ėjime modelio nekviečia.
 - **Skola:** LLM uodegos (timeout + fallback), nenutraukiamas nukirpto ėjimo perception, retesni

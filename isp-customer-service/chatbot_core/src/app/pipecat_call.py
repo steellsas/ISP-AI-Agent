@@ -257,9 +257,12 @@ class EngineSTT(SegmentedSTTService):
         self._over_agent = False
         self._whole_turn = whole_turn_enabled()
         # Each queued segment's (turn, said wholly over the agent, VAD starts so far, seconds
-        # of voice), in queue order: the segment is transcribed later, by when the next turn
-        # may have begun.
-        self._queued: collections.deque[tuple[int, bool, int, float]] = collections.deque()
+        # of voice, goes on with a joined turn, when its voice stopped), in queue order: the
+        # segment is transcribed later, by when the next turn may have begun.
+        self._queued: collections.deque[tuple[int, bool, int, float, bool, float]] = (
+            collections.deque()
+        )
+        self._turn_text = ""  # the last transcript of the turn in `_turn_pcm`
         self._vad_t0 = 0.0  # when the current VAD segment began
         self._turn_open = False  # the caller has spoken since the last turn ended
         self._turn_end_at = 0.0
@@ -297,11 +300,12 @@ class EngineSTT(SegmentedSTTService):
         joined = False
         if isinstance(frame, (VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)):
             self._speaking = isinstance(frame, VADUserStartedSpeakingFrame)
-            self._keep_holding()
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self._vad_starts += 1
             self._vad_t0 = time.monotonic()
-            joined = self._joining = self._join_turn()
+            joined = self._join_turn()
+            # Every piece of a joined turn goes on with it, not only the first.
+            self._joining = joined or (self._joining and self._turn_open)
             if not self._turn_open and not joined:
                 self._clock.turn_speech_at = self._vad_t0
             self._turn_open = True
@@ -315,10 +319,15 @@ class EngineSTT(SegmentedSTTService):
                 self._held, self._held_asked = [], False
         if isinstance(frame, VADUserStoppedSpeakingFrame):
             self._over_agent = self._gate is not None and self._started_over and self._gate.busy
-            voiced = time.monotonic() - self._vad_t0 + self._vad_start_secs
+            now = time.monotonic()
+            voiced = now - self._vad_t0 + self._vad_start_secs
             self._queued.append(
-                (self._turn, self._over_agent, self._vad_starts, voiced, self._joining)
+                (self._turn, self._over_agent, self._vad_starts, voiced, self._joining, now)
             )
+        if self._joining and isinstance(
+            frame, (VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)
+        ):
+            self._keep_holding()  # the caller is still going on with the joined turn
         await super().process_frame(frame, direction)
 
     def _join_turn(self) -> bool:
@@ -349,16 +358,24 @@ class EngineSTT(SegmentedSTTService):
             self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
 
     def _keep_holding(self) -> None:
-        """The caller is still going on with the joined turn: the hold lasts."""
         if self._gate is not None and self._gate.holding:
             self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
 
-    def _close_answer_turn(self, audio: bytes, start: float, voiced: float) -> None:
+    def _release_reply(self) -> None:
+        """The joined turn adds nothing to read: the reply to it is the right one and plays."""
+        self._joining = False
+        if self._gate is not None:
+            self._gate.release_hold()
+
+    def _close_answer_turn(
+        self, audio: bytes, start: float, voiced: float, text: str, stopped_at: float
+    ) -> None:
         """A „taip" / „ne" taken over the agent ends a turn of its own, as Smart Turn would
         end it: its audio is the turn so far, and what the caller says next within
         `TURN_JOIN_SECS` is the same answer („Ne, Tomas." … „mano vardas."), not words kept
-        over the reply and read as the answer to its question. When the caller already began again while the answer was transcribed, that segment
-        joins it now."""
+        over the reply and read as the answer to its question. When the caller already
+        began again while the answer was transcribed, that segment joins it now — unless it
+        is one more piece said wholly over the agent („mhm" over the question's tail)."""
         import io
         import wave
 
@@ -376,20 +393,24 @@ class EngineSTT(SegmentedSTTService):
         self._turn_sent = 1
         self._turn_kept = False
         self._turn_voiced = voiced
+        self._turn_text = text
         self._turn += 1
         self._turn_open = False
-        self._turn_end_at = time.monotonic()
+        self._turn_end_at = stopped_at  # the join window counts from the end of the voice
         self._agent_since_end = False
-        if not self._speaking and not self._queued:
+        if self._queued:
+            turn, over, starts, secs, _joined, stop = self._queued[0]
+            if over:
+                return  # said wholly over the agent: not the rest of the answer
+            self._queued[0] = (self._turn, False, starts, secs, True, stop)
+        elif not self._speaking:
             return
-        # The caller is already going on: that segment is the rest of the answer.
+        # The caller is already going on: that segment is the rest of the answer. One still
+        # being said is not over the agent: the agent ends its phrase now.
         self._turn_of_pcm = self._turn
         self._turn_open = True
         self._started_over = False
         self._joining = True
-        if self._queued:
-            _turn, _over, starts, secs, _joined = self._queued[0]
-            self._queued[0] = (self._turn, False, starts, secs, True)
         self._session.tracer.emit("turn_join", transport="pipecat", after="answer")
         self._hold_reply()
 
@@ -484,6 +505,7 @@ class EngineSTT(SegmentedSTTService):
             self._turn_sent = 0
             self._turn_kept = False
             self._turn_voiced = 0.0
+            self._turn_text = ""
         self._turn_pcm += speech
         self._turn_voiced += voiced
         if self._turn_sent == 0 and not self._turn_kept:
@@ -502,10 +524,10 @@ class EngineSTT(SegmentedSTTService):
         )
 
         await self.start_processing_metrics()
-        turn, over_agent, starts_at_stop, voiced, joined = (
+        turn, over_agent, starts_at_stop, voiced, joined, stopped_at = (
             self._queued.popleft()
             if self._queued
-            else (self._turn, self._over_agent, self._vad_starts, 0.0, False)
+            else (self._turn, self._over_agent, self._vad_starts, 0.0, False, time.monotonic())
         )
         self._recorder.caller(audio)
         segment_end = self._recorder.raw.t
@@ -566,14 +588,14 @@ class EngineSTT(SegmentedSTTService):
             phantom=phantom,
         )
         if dropped:
-            if joined and self._gate is not None:
-                self._gate.release_hold()  # nothing to add: the reply to the turn plays
+            if joined and not taken_over_agent:
+                self._release_reply()  # nothing to add: the reply to the turn plays
             return
         if taken_over_agent:
             # „Taip" to the open yes/no question: the agent ends its phrase, the rest of the
             # reply is not said, and the engine takes the words as the answer.
             if self._whole_turn:
-                self._close_answer_turn(audio, start, voiced)
+                self._close_answer_turn(audio, start, voiced, text, stopped_at)
             if self._gate is not None:
                 await self._gate.finish_phrase()
             await self.push_frame(HeldWordsFrame(text=text, asked=True, answers=True))
@@ -592,6 +614,11 @@ class EngineSTT(SegmentedSTTService):
             return
         if self._whole_turn and turn == self._turn_of_pcm:
             self._turn_sent = 1  # the aggregator now holds one transcript for the turn
+            if joined and replaces and not new_tail(self._turn_text, text):
+                # The joined piece heard again what the turn already said: the aggregator
+                # passes nothing on, so the reply to the turn is the right one.
+                self._release_reply()
+            self._turn_text = text
         if self._prefix and turn == self._prefix_turn:
             # Words held over the agent open the turn (each whole-turn text carries them).
             text = f"{self._prefix} {text}"
@@ -778,8 +805,18 @@ class PacedHoldGate(FrameProcessor):
 
     @property
     def busy(self) -> bool:
-        """The agent is speaking, or holds speech it may still say."""
-        return bool(self._queue) or self._state != "open" or time.monotonic() < self._out_until
+        """The agent is speaking, or holds speech it may still say. A reply held back while
+        the caller goes on with their turn (`hold_new_reply`) is not speech: the agent is
+        silent, and what the caller says meanwhile is not said over it."""
+        now = time.monotonic()
+        if self._state != "open" or now < self._out_until:
+            return True
+        return bool(self._queue) and not self._held_back(self._queue[0], now)
+
+    def _held_back(self, frame, now: float) -> bool:
+        """Audio of a reply that has not begun, while the hold lasts."""
+        ctx = getattr(frame, "context_id", None)
+        return now < self._hold_until and ctx != self._out_context
 
     def finish_then_hold(self) -> None:
         from agent.contract import limits
@@ -897,8 +934,7 @@ class PacedHoldGate(FrameProcessor):
                 if self._state == "finishing" and (self._silent(frame) or now >= self._deadline):
                     self._state = "held"  # the phrase is over: the agent stops here
                     continue
-                ctx = getattr(frame, "context_id", None)
-                if now < self._hold_until and ctx != self._out_context:
+                if self._held_back(frame, now):
                     # A reply not yet begun, while the caller goes on with their turn.
                     self._wake.clear()
                     with contextlib.suppress(asyncio.TimeoutError):
@@ -1232,6 +1268,11 @@ class EngineProcessor(FrameProcessor):
         self._task = None
         self._delivery_task = None
         self._between_task = None  # telemetry re-check and analyst after a reply
+        # (task, words) of a reply queued behind another whose engine turn has not begun:
+        # a turn that comes meanwhile is read together with it (`_start_reply`).
+        self._waiting: tuple | None = None
+        self._superseded: set = set()  # waiting replies whose words went to a later one
+        self._carry: str | None = None  # words a superseded reply had rewound
         self._stop = threading.Event()
         self._checkin_task = None
         self._hangup_task = None
@@ -1261,7 +1302,7 @@ class EngineProcessor(FrameProcessor):
             if text and not self._session.is_complete:  # after the goodbye: no more turns
                 await self._drop_if_stale()
                 self._release_hold()
-                self._task = self.create_task(self._reply(text, self._task))
+                self._start_reply(text)
         elif isinstance(frame, HeldWordsFrame):
             # Words said over the agent, the caller silent since: the engine decides.
             from agent.barge_in import held_words_count
@@ -1283,7 +1324,7 @@ class EngineProcessor(FrameProcessor):
                 else:
                     await self._drop_if_stale()
                     self._release_hold()
-                self._task = self.create_task(self._reply(frame.text, self._task))
+                self._start_reply(frame.text)
         elif isinstance(frame, InterruptionFrame):
             self._cut_reply("interrupted")
             await self.push_frame(frame, direction)
@@ -1349,6 +1390,21 @@ class EngineProcessor(FrameProcessor):
         if self._gate is not None:
             self._gate.drop_reply()
         await self.push_frame(InterruptionFrame(), FrameDirection.DOWNSTREAM)
+
+    def _start_reply(self, text: str) -> None:
+        """Queue the reply to a caller turn. A reply still waiting for its turn to begin (the
+        one before it, or its delivery report, not yet done) has had no engine turn and no
+        audio: the new words go with its words as one turn, and it gives way — otherwise
+        two replies answer one answer („Ne, Tomas." taken over the agent, then „mano
+        vardas." before its reply even began)."""
+        waiting = self._waiting
+        if waiting is not None and not waiting[0].done():
+            self._superseded.add(waiting[0])
+            text = f"{waiting[1]} {text}"
+            self._session.tracer.emit("reply_merged", text=text[:160], transport="pipecat")
+        task = self.create_task(self._reply(text, self._task))
+        self._waiting = (task, text)
+        self._task = task
 
     def _release_hold(self) -> None:
         """A turn is in and the stale reply (if any) dropped: the reply to it may play.
@@ -1509,11 +1565,26 @@ class EngineProcessor(FrameProcessor):
         for task in (previous, self._delivery_task):
             if task is not None and not task.done():
                 await task  # one reply at a time; the last delivery report lands first
+        # Words read before this turn's own: those a superseded reply passed on, and the
+        # turn rewound under this one.
+        prefix = [self._carry] if self._carry else []
+        self._carry = None
         if self._cut_unheard:
             self._cut_unheard = False
             before = await asyncio.to_thread(self._session.rewind_cut_turn)
             if before:
-                text = f"{before} {text}"
+                prefix.append(before)
+        me = asyncio.current_task()
+        if self._waiting is not None and self._waiting[0] is me:
+            self._waiting = None
+        if me in self._superseded:
+            # Its words are read with the reply after it (`_start_reply`), and so is
+            # what it had taken on.
+            self._superseded.discard(me)
+            self._carry = " ".join(prefix) or None
+            return
+        if prefix:
+            text = f"{' '.join(prefix)} {text}"
         stop = self._stop = threading.Event()
         self._checked_in = False
         self._held = False

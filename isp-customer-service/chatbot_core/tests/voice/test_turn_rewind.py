@@ -1,9 +1,10 @@
-"""Ėjimo perdarymas telefono linijoje (T35, T27 #119, #124, #128).
+"""Ėjimo perdarymas telefono linijoje.
 
 One answer said in two pieces is one turn, and the reply to its first piece is never heard:
-- a „taip" / „ne" taken over the agent and the words after it are heard as one answer (#124);
+- a „taip" / „ne" taken over the agent and the words after it are heard as one answer;
 - while the joined piece is heard, the reply not yet begun waits, so a rewind repeats nothing
-  the caller heard (#119: „Malonu, Tom—", then „Malonu, Tomai! …" in full);
+  the caller heard („Malonu, Tom—", then „Malonu, Tomai! …" in full);
+- a reply whose turn has not begun is read together with the turn after it;
 - words kept over the agent open the turn the caller has already begun.
 And the latency causes that cost nothing to fix: the work between turns does not hold up the
 next one, and a cut turn does not generate a reply nobody hears.
@@ -12,6 +13,7 @@ next one, and a cut turn does not generate a reply nobody hears.
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 
 import pytest
@@ -51,10 +53,9 @@ def _answers(call: Call) -> list[str]:
 
 
 class TestTheRestOfAnAnswerTakenOverTheAgent:
-    """#124 (`…132739…0004`): „Ne, Tomas." was taken as the answer to „… Ar teisingai?"; the
-    caller went on 0.4 s later, while the agent still ended its phrase — „Ne, Tomas, mano
-    vardas." was held 19 s over the debt news and then read as the answer to „Ar dar kuo
-    galiu padėti?"."""
+    """„Ne, Tomas." is taken as the answer to „… Ar teisingai?"; the caller goes on 0.4 s
+    later, while the agent still ends its phrase. Kept apart, „mano vardas." would wait over
+    the reply and be read as the answer to a later question."""
 
     def test_the_words_after_it_are_heard_with_it(self, monkeypatch):
         call = _answer_call(monkeypatch, "Ne, Tomas.", "Ne, Tomas, mano vardas.")
@@ -74,7 +75,7 @@ class TestTheRestOfAnAnswerTakenOverTheAgent:
         assert call.gate.holding  # the reply to „Ne, Tomas." waits for the whole answer
 
     def test_when_the_caller_went_on_before_the_answer_was_transcribed(self, monkeypatch):
-        """`…0001`: „Teisingai." began 0.3 s after „Taip." ended, before „Taip." was heard."""
+        """„Teisingai." begins 0.3 s after „Taip." ends, before „Taip." is transcribed."""
         call = _answer_call(monkeypatch, "Taip.", "Taip. Teisingai.")
 
         async def go():
@@ -146,6 +147,39 @@ class TestTheRestOfAnAnswerTakenOverTheAgent:
 
         assert asyncio.run(go()) == "mano vardas."
 
+    def test_a_piece_said_wholly_over_the_agent_is_not_its_rest(self, monkeypatch):
+        """„Ne, Tomas." and then „mhm" over the question's tail, both before „Ne, Tomas." is
+        transcribed: the „mhm" stays a piece over the agent."""
+        call = _answer_call(monkeypatch, "Ne, Tomas.", "Mhm.")
+
+        async def go():
+            for _ in range(2):
+                await call.frame(VADUserStartedSpeakingFrame())
+                await call.frame(VADUserStoppedSpeakingFrame())
+            first = await _transcripts(call)
+            return first, await _transcripts(call)
+
+        first, rest = asyncio.run(go())
+        assert first == [] and _answers(call) == ["Ne, Tomas."]
+        assert not call.gate.holding
+        assert all(f.result["replaces"] == 0 for f in rest)
+        assert not [k for k, _f in call.session.events if k == "turn_join"]
+
+    def test_the_join_window_counts_from_the_end_of_its_voice(self, monkeypatch):
+        call = _answer_call(monkeypatch, "Ne, Tomas.")
+
+        async def go():
+            await call.frame(VADUserStartedSpeakingFrame())
+            await call.frame(VADUserStoppedSpeakingFrame())
+            stopped = time.monotonic()
+            await asyncio.sleep(0.05)  # the ASR takes its time
+            await _transcripts(call)
+            return stopped
+
+        stopped = asyncio.run(go())
+        assert _answers(call) == ["Ne, Tomas."]
+        assert call.stt._turn_end_at <= stopped
+
 
 class TestTheReplyWaitsWhileTheAnswerGoesOn:
     """While a joined piece is heard, a reply that has not begun to play does not begin: it is
@@ -196,7 +230,8 @@ class TestTheReplyWaitsWhileTheAnswerGoesOn:
             return len(gate.out)
 
         assert self._run(gate, body) == 0
-        assert gate.busy  # it still holds speech it may say
+        # The agent is silent: what the caller says meanwhile is not said over it.
+        assert not gate.busy
 
     def test_released_it_plays(self):
         gate = self._gate()
@@ -265,37 +300,120 @@ class TestTheReplyWaitsWhileTheAnswerGoesOn:
         call.say(0.5)  # and on: the hold lasts
         assert call.gate.holds > holds
 
-    def test_the_engine_lets_the_reply_to_the_whole_turn_play(self):
-        from pipecat.frames.frames import LLMContextFrame
-        from pipecat.processors.aggregators.llm_context import LLMContext
+    def test_a_joined_piece_with_no_new_words_lets_the_reply_play(self, monkeypatch):
+        from pipecat.frames.frames import UserStoppedSpeakingFrame
 
-        from tests.voice.test_voice_input_integrity import _engine, _with_processor_setup
+        from tests.voice.test_whole_turn import Call as WholeCall
 
-        engine, _session, gate = _engine("Malonu, Tomai! Skola 49 eurai.", [])
-        engine._clock.turn_speech_at = 10.0
-        engine._reply_audio_at = None
-        replies: list[str] = []
+        call = WholeCall(monkeypatch, "A. Aš mokėjau.", "A. Aš mokėjau.")
+        call.piece(1.0)
+        call.frame(UserStoppedSpeakingFrame())
+        call.say(0.5)
+        assert call.gate.holding
+        call.hear(0.5)  # heard again, nothing more
+        assert not call.gate.holding and call.gate.released == 1
 
-        async def reply(text, _previous):
-            replies.append(text)
 
-        engine._reply = reply
+class TestAReplyNotYetBegunIsReadWithTheNextTurn:
+    """A turn that comes while the reply to the one before still waits for its turn to begin:
+    both are read as one turn, and only one reply is made."""
+
+    def _engine(self, block: threading.Event):
+        from app.pipecat_call import EngineProcessor, SpokenTracker, StandaloneTurns
+
+        class Session:
+            is_complete = False
+
+            def __init__(self) -> None:
+                self.turns: list[str] = []
+                self.events: list[str] = []
+                outer = self
+
+                class Tracer:
+                    def emit(_self, kind, **_fields):
+                        outer.events.append(kind)
+
+                self.tracer = Tracer()
+
+            def handle_turn_stream(self, text):
+                self.turns.append(text)
+                block.wait(5)  # the turn before is still being answered
+                yield "Gerai."
+
+            def refresh_telemetry_next(self) -> None:
+                return None
+
+            def analyst_next(self) -> None:
+                return None
+
+            def rewind_cut_turn(self) -> str:
+                return "Gnomos."
+
+        session = Session()
+        engine = EngineProcessor(session, StandaloneTurns(), SpokenTracker())
+
+        async def push(*_a, **_k):
+            return None
+
+        engine.push_frame = push
+        engine.start_ttfb_metrics = push
+        engine.stop_ttfb_metrics = push
+        engine.create_task = lambda coro: asyncio.get_running_loop().create_task(coro)
+        return engine, session
+
+    def test_the_two_are_one_turn(self):
+        block = threading.Event()
+        engine, session = self._engine(block)
 
         async def go():
-            context = LLMContext(messages=[{"role": "user", "content": "mano vardas."}])
-            await engine.process_frame(LLMContextFrame(context=context), FrameDirection.DOWNSTREAM)
+            engine._start_reply("Labas.")
+            await asyncio.sleep(0.05)  # its turn runs
+            engine._start_reply("Ne, Tomas.")  # waits for it
+            engine._start_reply("mano vardas.")
+            block.set()
             await engine._task
-            await engine._delivery_task
+            await engine._between_task
 
-        asyncio.run(_with_processor_setup(engine, go))
-        assert gate.dropped == 1 and gate.released == 1 and engine._cut_unheard
-        assert replies == ["mano vardas."]
+        asyncio.run(go())
+        assert session.turns == ["Labas.", "Ne, Tomas. mano vardas."]
+        assert "reply_merged" in session.events
+
+    def test_what_it_rewound_goes_with_them(self):
+        block = threading.Event()
+        engine, session = self._engine(block)
+
+        async def go():
+            engine._start_reply("Labas.")
+            await asyncio.sleep(0.05)
+            engine._cut_unheard = True  # the reply it waits for is cut unheard
+            engine._start_reply("Ne, Tomas.")
+            engine._start_reply("mano vardas.")
+            block.set()
+            await engine._task
+            await engine._between_task
+
+        asyncio.run(go())
+        assert session.turns == ["Labas.", "Gnomos. Ne, Tomas. mano vardas."]
+
+    def test_a_turn_after_the_reply_began_is_its_own(self):
+        block = threading.Event()
+        engine, session = self._engine(block)
+        block.set()
+
+        async def go():
+            engine._start_reply("Labas.")
+            await engine._task
+            engine._start_reply("Ne.")
+            await engine._task
+            await engine._between_task
+
+        asyncio.run(go())
+        assert session.turns == ["Labas.", "Ne."]
 
 
 class TestKeptWordsOpenTheTurnAlreadyBegun:
-    """#124 later: „Ne, Tomas, mano vardas." was kept over the agent; the caller began „Aš
-    sumokiau…" 0.1 s before the agent stopped, and the kept words went to the engine as a
-    turn of their own while the caller was speaking."""
+    """Words kept over the agent („Ne, Tomas.") and the caller beginning „Aš sumokiau…" just
+    before the agent stops: one turn, not the kept words alone while the caller speaks."""
 
     def test_they_open_it(self, monkeypatch):
         call = Call(
@@ -329,8 +447,7 @@ class TestKeptWordsOpenTheTurnAlreadyBegun:
 
 
 class TestTheWorkBetweenTurnsWaitsForNoTurn:
-    """T27 `…0005`: the caller waited 12 s — the analyst read 11.7 s between turns, and the next
-    turn waited for it."""
+    """An analyst read between turns can take seconds; the next turn does not wait for it."""
 
     def test_the_next_reply_begins_at_once(self):
         from app.pipecat_call import EngineProcessor, SpokenTracker, StandaloneTurns
@@ -346,11 +463,12 @@ class TestTheWorkBetweenTurnsWaitsForNoTurn:
                 yield "Gerai."
 
             def refresh_telemetry_next(self) -> None:
-                time.sleep(0.6)  # a slow analyst read
+                release.wait(5)  # a slow read, still going when the next turn comes
 
             def analyst_next(self) -> None:
                 return None
 
+        release = threading.Event()
         session = Session()
         engine = EngineProcessor(session, StandaloneTurns(), SpokenTracker())
 
@@ -363,17 +481,37 @@ class TestTheWorkBetweenTurnsWaitsForNoTurn:
         engine.create_task = lambda coro: asyncio.get_running_loop().create_task(coro)
 
         async def go():
-            started = time.monotonic()
             first = engine.create_task(engine._reply("Taip.", None))
             await first
             await engine._reply("Ne.", first)
-            took = time.monotonic() - started
+            still_reading = not engine._between_task.done()
+            release.set()
             await engine._between_task
-            return took
+            return still_reading
 
-        took = asyncio.run(go())
+        assert asyncio.run(go())  # the second turn ran while the read was going on
         assert [t for t, _ in session.turns] == ["Taip.", "Ne."]
-        assert took < 0.4
+
+    def test_its_events_are_not_counted_in_the_turn(self):
+        from app.sessions import build_turn_summary
+
+        events = [
+            {"type": "llm", "model": "m", "input_tokens": 900, "background": True},
+            {"type": "tool_result", "name": "telemetry", "ok": True, "background": True},
+            {"type": "llm", "model": "m", "input_tokens": 10, "output_tokens": 5},
+        ]
+        summary = build_turn_summary(events, wall_ms=100)
+        assert summary["llm_calls"] == 1 and summary["input_tokens"] == 10
+        assert summary["tools"] == []
+
+    def test_the_telemetry_recheck_is_marked_and_leaves_the_call_state(self, diagnosing):
+        c = diagnosing("no_mac_observed")
+        before = c.session._state.model_dump()
+        seen = len(c.tracer.events)
+        c.session.refresh_telemetry_next()
+        new = c.tracer.events[seen:]
+        assert new and all(e.get("background") for e in new)
+        assert c.session._state.model_dump() == before
 
 
 class TestACutTurnSaysNothing:

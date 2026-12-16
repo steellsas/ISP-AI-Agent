@@ -39,6 +39,21 @@ logger = logging.getLogger(__name__)
 TURN_END_WAIT_S = 15
 
 
+class _BackgroundTracer:
+    """The call's tracer for work between turns (analyst, telemetry re-check): every event
+    carries `background=True`, so a turn that runs meanwhile does not count it as its own
+    (`app.sessions.build_turn_summary`)."""
+
+    def __init__(self, tracer: Any) -> None:
+        self._tracer = tracer
+
+    def emit(self, event_type: str, **fields: Any) -> None:
+        self._tracer.emit(event_type, background=True, **fields)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._tracer, name)
+
+
 class AgentSession:
     """One customer support conversation behind a stable turn interface."""
 
@@ -156,7 +171,14 @@ class AgentSession:
         )
         self._state = state
 
-    def _observe_llm(self, role: str, stats: dict) -> None:
+    def _background_runtime(self):
+        """The runtime for work between turns: the same call, its events marked background."""
+        import dataclasses
+
+        rt = self._runtime
+        return dataclasses.replace(rt, tracer=_BackgroundTracer(rt.tracer))
+
+    def _observe_llm(self, role: str, stats: dict, tracer: Any = None) -> None:
         """Every sensor LLM call of this conversation (perception, classifiers, solver,
         analyst) lands in the trace and the call's totals — the speaker reports its
         own streamed call (review finding B: only the speaker's calls were visible)."""
@@ -169,7 +191,7 @@ class AgentSession:
             cached=stats.get("cached", False),
             model=stats.get("model", rt.config.model),
         )
-        rt.tracer.emit(
+        (tracer or rt.tracer).emit(
             "llm",
             role=role,
             model=stats.get("model", rt.config.model),
@@ -183,7 +205,7 @@ class AgentSession:
         )
 
     @contextlib.contextmanager
-    def _observing(self):
+    def _observing(self, tracer: Any = None):
         """The block whose LLM calls belong to THIS conversation.
 
         Two things follow from that: the calls are reported to this session's stats, and they
@@ -193,7 +215,10 @@ class AgentSession:
         from src.services.llm.client import observe_llm_calls
         from src.services.llm.rate_limiter import conversation_scope
 
-        with observe_llm_calls(self._observe_llm), conversation_scope(self.session_id):
+        def observe(role: str, stats: dict) -> None:
+            self._observe_llm(role, stats, tracer)
+
+        with observe_llm_calls(observe), conversation_scope(self.session_id):
             yield
 
     @staticmethod
@@ -288,8 +313,9 @@ class AgentSession:
 
         if mode(self._state) != "async":
             return
-        with self._observing():
-            signals = read(self._state, self._runtime)
+        rt = self._background_runtime()
+        with self._observing(rt.tracer):
+            signals = read(self._state, rt)
         if not signals:
             return
         with self._inbox_lock:
@@ -305,7 +331,14 @@ class AgentSession:
                 return
             from .tooling import telemetry
 
-            result = telemetry(state, self._runtime, mode="recheck", reason="background_refresh")
+            # On a copy: it may run while the next turn does, and the gateway counts the call
+            # on the state it is given.
+            result = telemetry(
+                state.model_copy(deep=True),
+                self._background_runtime(),
+                mode="recheck",
+                reason="background_refresh",
+            )
         except Exception:  # pragma: no cover - background best-effort
             return
         with self._inbox_lock:

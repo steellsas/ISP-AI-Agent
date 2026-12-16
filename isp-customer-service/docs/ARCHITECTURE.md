@@ -884,6 +884,7 @@ it on, `agent/barge_in.py` decides whether to yield or go on.
 | One answer = one turn | pieces close in time are joined and re-transcribed whole; an unfinished phrase is waited for |
 | „taip" over a yes/no question | a short clear yes or no said over the question is taken as the answer; what the caller says on with it is joined to it like any turn (#124) |
 | Reply held while the turn goes on | while a joined piece is heard, a reply that has not begun to play waits; dropped as stale, it is never heard (#119) |
+| A reply not begun joins the next turn | a turn that comes while the reply before it still waits to begin is read with it, as one turn (`reply_merged`); the held reply is not speech, so the caller is not over the agent meanwhile |
 | Kept words open a begun turn | words kept over the agent open the turn the caller began as it stopped, not a turn of their own |
 | Silence after a yes/no question | the same question once more (`voice_repeat_yes_no_s`) |
 
