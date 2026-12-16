@@ -1198,8 +1198,9 @@ name_stop_words:
   - "kada"
   - "kieno"
 
-# A capital, then letters of either case: „PauLius" is one word (ASR capitalises mid-word).
-name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūžA-ZĄČĘĖĮŠŲŪŽ]+"
+# Capitalised parts run together are one word: „PauLius" (ASR capitalises mid-word); an
+# all-caps word („WIFI") is none.
+name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+(?:[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+)*"
 # Vardo klausimo žodžiai, STT sudarkyti į „vardą" („Panavardos sėra gėdras", 2026-10-12).
 name_marker_stems: ["vard", "pavard"]
 # Prisistatymas nepaklaustam: „esu Paulius", „čia Jonas", „mano vardas Ona".

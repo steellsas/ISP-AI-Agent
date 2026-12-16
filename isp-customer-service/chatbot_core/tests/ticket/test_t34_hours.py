@@ -82,3 +82,13 @@ def test_the_hours_reader_maps_only_garbled_parts_of_the_day():
     assert hours_words("Po pietų") == "Po pietų"
     assert hours_words("Popiet") == "po pietų"
     assert hours_words("Nuo 5 iki 6 vokarė") == "nuo 17 iki 18 val."
+
+
+@pytest.mark.parametrize("said", ["Nežinau", "Lemputės dega"], ids=str)
+def test_past_the_retry_words_without_a_time_are_any_time(at_contacts, said):
+    c = at_contacts()
+    c.say("Taip")
+    c.say("Nežinau dar")
+    reply = c.say(said)
+    assert c.state.ticket.contact_hours == "bet kada"
+    assert "jūsų nurodytu laiku" not in reply

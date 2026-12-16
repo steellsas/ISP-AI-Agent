@@ -125,6 +125,10 @@ def test_speech_with_kaip_is_no_spelling(call):
         ("Nesvarbu, koks mano vardas", "refusal", None),
         ("Viso gero", "farewell", None),
         ("Aš esu darbe", "unclear", None),
+        # The name said first stays the caller's; the one after „aš esu" is a relation.
+        ("Tomas, aš esu Jono sūnus", "value", "Tomas"),
+        # An all-caps word is no name.
+        ("Aš sakau, WIFI neveikia", "unclear", None),
     ],
     ids=str,
 )
@@ -144,3 +148,27 @@ def test_a_beginning_of_the_holders_name_matches_only_from_three_letters(make_st
     assert holder_name_matches(state, None, "Pau")
     assert holder_spelling(state, "Pau") is None  # never said back as the holder's name
     assert not holder_name_matches(state, None, "Tomas")
+
+
+def test_speech_with_two_kaip_pairs_still_names_the_city(call):
+    """„Ne taip kaip Vilniuje, o kaip Kaune" is speech, not letters: the city is read."""
+    c = call(UNKNOWN)
+    c.say("Neveikia internetas")
+    c.say("Ne taip kaip Vilniuje, o kaip Kaune")
+    assert c.rule == "identify.city_not_served"
+
+
+def test_a_locality_said_with_a_spelling_is_kept():
+    from agent.understanding.contracts import Expectation
+    from agent.understanding.rules.identify import read_ident
+
+    exp = Expectation(
+        question_id="ident_choice",
+        expects="value",
+        anchor="",
+        use_llm=False,
+        context={"step": "ask_village", "localities": ["Ginkūnai", "Šiauliai"]},
+    )
+    reading, _ = read_ident(exp, "Ginkūnai, G kaip Gediminas, I kaip Ignas")
+    assert reading.part("place") == "Ginkūnai"
+    assert reading.part("city_outside") is None

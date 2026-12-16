@@ -116,10 +116,9 @@ def reports_the_case(text: str | None) -> bool:
 
 def extract_caller_name(text: str | None) -> str | None:
     """Pull the bare NAME out of an intro sentence — "Mano vardas Andrius" -> "Andrius".
-    The pattern after "vardas/vardu" wins, then a name after an introduction marker („Aš
-    esu Paulius"); otherwise the first capitalized token that is not a filler. None when
-    nothing name-like is found (caller stays verbatim-less; the capture records "nenurodyta"
-    via its own filter)."""
+    The pattern after "vardas/vardu" („vardu esu Paulius") wins; otherwise the first
+    capitalized token that is not a filler. None when nothing name-like is found (caller
+    stays verbatim-less; the capture records "nenurodyta" via its own filter)."""
     if not text:
         return None
     import re as _re
@@ -136,9 +135,6 @@ def extract_caller_name(text: str | None) -> str | None:
         # it one (live 2026-11-24: „Šiauliuose, jo, Šiauliai. Giedrius, manau" lost „Giedrius"):
         # the city is skipped as a place below.
         return None
-    introduced = introduced_name(text)
-    if introduced and not _place(introduced):
-        return introduced  # „Net įsingai… Aš vardu esu Paulius": not the first word
     for tok in _re.findall(vocab_text("name_word"), text):
         if tok.lower() not in vocab_set("name_stop_words") and len(tok) >= 3:
             if _place(tok):

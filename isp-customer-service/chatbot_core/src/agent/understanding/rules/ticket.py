@@ -111,8 +111,13 @@ def _daypart_heard(text: str) -> tuple[str, str]:
 
 
 def said_hours(text: str | None) -> str:
-    """The caller's answer as it goes on the ticket when no time could be read from it."""
-    return _clean_hours(text or "")[:80]
+    """The caller's answer as it goes on the ticket when no time could be read from it — only
+    when it speaks of a time („Kai grįšiu iš darbo"); "" for „Nežinau" or a fault report."""
+    said = _clean_hours(text or "")
+    low = said.lower()
+    if not (re.search(r"\d", said) or any(m in low for m in vocab("contact_hours_marks"))):
+        return ""
+    return said[:80]
 
 
 def _hours_only(text: str) -> str:

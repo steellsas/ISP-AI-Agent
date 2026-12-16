@@ -360,6 +360,25 @@ def spelled_unasked(text: str) -> bool:
     return pairs >= 2
 
 
+def spells_letters(text: str) -> bool:
+    """The caller spells letter by letter: at least two pairs of ONE letter, „kaip" and an
+    anchor word („V kaip Vilnius, I kaip Ignas"). Stricter than `spelled_unasked`, where „taip"
+    or „ir" may stand for the letter: here no speech („ne taip kaip Vilniuje, o kaip Kaune")
+    passes for a spelling."""
+    toks = [t.strip(".,!?-…").lower() for t in (text or "").split() if t.strip(".,!?-…")]
+    anchor = vocab("spell_anchor")[0]
+    pairs = sum(
+        1
+        for i, t in enumerate(toks)
+        if t == anchor
+        and 0 < i < len(toks) - 1
+        and len(toks[i - 1]) == 1
+        and toks[i - 1].isalpha()
+        and len(toks[i + 1]) >= 3
+    )
+    return pairs >= 2
+
+
 def introduces_caller(text: str, names: list[str]) -> bool:
     """„Petras, nuomininkas", „Jonas, aš sutartį sudaręs": the caller says who they are."""
     low = text.lower()
@@ -444,10 +463,12 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
             parts.append(Part(key=key, value=str(value), quote=text.strip()))
 
     asked_spelling = bool(ctx.get("spell")) and _spelled(text)
-    unasked = spelled_unasked(text)
+    letters = spells_letters(text)
     heard = {} if asked_spelling else dict(ctx.get("address_reading") or {})
-    spelling = asked_spelling or (
-        unasked and (step == "ask_street" or (step in ADDRESS_STEPS and not heard.get("street")))
+    spelling = (
+        asked_spelling
+        or (step == "ask_street" and spelled_unasked(text))
+        or (letters and step in ADDRESS_STEPS and not heard.get("street"))
     )
     if spelling:
         # The letters are the street; a house or flat said with them unasked still counts.
@@ -486,10 +507,10 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
             signals.append("code_wait")
         if has_marker(text, vocab("served_city_stems")):
             signals.append("served_city")
-    if not (spelling or unasked):
-        # „V kaip Vilnius, I kaip Ignas" spells letters at any step: it names no place.
+    if not (spelling or letters):
+        # „V kaip Vilnius, I kaip Ignas" spells letters at any step: it names no city.
         add("city_outside", unserved_city(text))
-    if not heard.get("city") and not (spelling or unasked):
+    if not heard.get("city") and not spelling:
         locality, named = _place(text, bool(heard.get("street")), ctx.get("localities") or [])
         add("place", locality)
         if named:
