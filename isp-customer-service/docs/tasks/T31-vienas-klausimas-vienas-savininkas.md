@@ -1,6 +1,6 @@
 # T31 – Vienas klausimas, vienas savininkas
 
-**Būsena:** peržiūra · **Šaka:** `claude/question-owner-83abf2` · **ROADMAP:** E8 · **Sutartis:** 2.4.1–2.4.4, 2.1 (QUESTION, REFUSAL, mišrus ėjimas), 2.2.2, 2.3.9, 6.8
+**Būsena:** retro · **Šaka:** `claude/question-owner-83abf2` · **ROADMAP:** E8 · **Sutartis:** 2.4.1–2.4.4, 2.1 (QUESTION, REFUSAL, mišrus ėjimas), 2.2.2, 2.3.9, 6.8
 
 ## Tikslas
 Atsakymą skaito tik tas klausimas, kurį variklis ką tik uždavė. Kiti skaitytuvai faktus gali tik išgirsti (užsirašyti), bet veiksmo nesukelia.
@@ -56,5 +56,6 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
 
 ## Rezultatas
 - PR #207 (sujungtas į `develop`): `c692cce`–`83b5a19` – 1–6 punktai ir peržiūros pataisymai.
-- Po jo (antras PR): `0dc863a` (eval sprendimas), `f9619e9` ir `a71af55` (S9c), eval rezultatas šiame faile ir STATUS.
-- Liko: gyva patikra #121/#124/#126; `/retro` po sujungimo.
+- PR #208 (sujungtas į `develop`): `0dc863a` (eval sprendimas), `f9619e9` ir `a71af55` (S9c), eval rezultatas šiame faile ir STATUS.
+- Liko: gyva patikra #121/#124/#126; pilnas eval `--runs 3` prieš develop bazę nelygintas.
+- Retro: dvi pamokos `docs/lessons.md` (eval kritimo kelias teste; eval ant pataisymo commit'o).

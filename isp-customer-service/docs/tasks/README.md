@@ -37,7 +37,7 @@
 | T29 | Po žinios: žmogaus prašymas ir uždarymo riba | retro | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
 | T30 | Pokalbio sutartis: dokumentas ir D-30 | peržiūra | claude/conversation-contract-5c6018 | ISP-T30 pokalbio sutartis |
 | T33 | N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas | peržiūra | claude/delete-legacy-understanding-0e9913 | ISP-T33 legacy kelio šalinimas |
-| T31 | Vienas klausimas, vienas savininkas | peržiūra | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
+| T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
