@@ -1,6 +1,6 @@
 # T31 – Vienas klausimas, vienas savininkas
 
-**Būsena:** vykdoma · **Šaka:** `claude/question-owner-83abf2` · **ROADMAP:** E8 · **Sutartis:** 2.4.1–2.4.4, 2.1 (QUESTION, REFUSAL, mišrus ėjimas), 2.2.2, 2.3.9, 6.8
+**Būsena:** retro · **Šaka:** `claude/question-owner-83abf2` · **ROADMAP:** E8 · **Sutartis:** 2.4.1–2.4.4, 2.1 (QUESTION, REFUSAL, mišrus ėjimas), 2.2.2, 2.3.9, 6.8
 
 ## Tikslas
 Atsakymą skaito tik tas klausimas, kurį variklis ką tik uždavė. Kiti skaitytuvai faktus gali tik išgirsti (užsirašyti), bet veiksmo nesukelia.
@@ -27,8 +27,8 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
 - [x] kiekvienam naujam ar pakeistam klausimui išvardintos visos atsakymų rūšys iš CLAUDE.md sąrašo ir kiekviena ištestuota
 - [x] `dispatch.check()` aptinka klausimą be FAREWELL, QUESTION ar mišraus ėjimo handlerio (patikrinta testu)
 - [x] D-31 įrašytas; sutarties 2.4 **[trūksta]** eilutės atnaujintos; `ARCHITECTURE.md`, `STATUS.md` tame pačiame PR
-- [ ] pytest ir ruff žali
-- [ ] eval `--runs 3` ne prastesnis už develop bazę `--runs 3` (worktree'e eval nepaleidžiamas – sesija klausia Andriaus)
+- [x] pytest ir ruff žali (3986 passed, 13 skipped, 29 xfailed)
+- [x] eval: Andrius paleido iš pagrindinio checkout'o. Pilnas šakos eval – 306/307 patikrų (krito tik S9c), po pataisymo S9c `--runs 3` – 3/3 stabilus. Pilnas eval `--runs 3` prieš develop bazę nelygintas.
 
 ## Sprendimai eigoje
 - Du etapai su sustojimu (Andrius): po 1–3 – pytest ir ataskaita, antro etapo planas atskirai.
@@ -50,8 +50,12 @@ Case klausimų perkėlimas į sluoksnį ir teksto skaitymo šalinimas iš `case_
   - **#126**: „Negaliu dabar. Ai, galiu.“ – skaitomas paskutinis sakinys apie priėjimą; tai, ką „galiu“ išgirdo tik modelis, perklausiama („Ar jūs jau prie routerio?“), ne išmetama.
   - **T33 likutis**: modelio „taip“ su gatve prie adreso klausimo – gatvė išgirsta kaip ir modelio VALUE (patikrinta registre, patvirtinama adreso perskaitymu), ne išmetama. `test_a_model_yes_with_a_part_is_not_taken` → `…_hears_the_part`.
   - `case.resolved` ir kiti Case planai, kai byla uždaryta, knygoje klausimo neįrašo („Ar dar kuo?“ – uždarymo nuolatinis klausimas).
+- **Eval.** Andrius paleido šakos eval iš pagrindinio checkout'o: 306/307, krito S9c (`disposition`: tiketas vietoj `resolved`). Priežastis – „Gedimo nebėra, viskas susitvarkė“ į „Ar tikrai baigti?“: klausimas `end_confirm` valdė ėjimą, Case rezultatą tik nugirdo. Pataisymas (Andrius: variantas A, „perkelti užrašą“): `end_confirm`, perskaitęs „veikia“, perduoda ėjimą Case'ui (`turn.case_owns`), o tai, ką perceive nugirdo, įrašoma tuo pačiu keliu kaip Case'o paties ėjimo (`perceive.evidence.adopt_overheard`). S9c po pataisymo – 3/3.
 - **6 punktas (Andrius: variantas A, testo sargas).** Testų rinkinyje tas pats klausimas iš eilės klausiamas daugiausia 7 kartus (`ident_part` iki savo saugos ribos), ir visais atvejais suveikia jo paties riba bei fazės išėjimas. Todėl: `question_asks_max: 8` (`limits.yaml`), knyga ėjimo pabaigoje žymi `answered` / `asked_again`, o viršijus ribą – `asked_over_cap`, dėl kurio testas krenta (kaip `asked_mismatch`). Variklio tinklo veikimo metu nėra: kiekvienam savininkui reikėtų savo išėjimo, kurio nė vienas kelias nepasiekia. Case žingsniai skaičiuojami savo ribomis (`step_repeat_max`, `case_fact_asks_max`).
 - Andrius priėmė tris lūkesčių pokyčius: faktas, pasakytas per vardo perklausimą, lieka nugirstas (`notes`, ne `case.facts`); atsisveikinimą į `name_confirm` skaito pats perklausimas (`read=farewell`); atsisveikinus spėjimas paleidžiamas tame ėjime (`guess_passed`, ne `guess_stale`).
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- PR #207 (sujungtas į `develop`): `c692cce`–`83b5a19` – 1–6 punktai ir peržiūros pataisymai.
+- PR #208 (sujungtas į `develop`): `0dc863a` (eval sprendimas), `f9619e9` ir `a71af55` (S9c), eval rezultatas šiame faile ir STATUS.
+- Liko: gyva patikra #121/#124/#126; pilnas eval `--runs 3` prieš develop bazę nelygintas.
+- Retro: dvi pamokos `docs/lessons.md` (eval kritimo kelias teste; eval ant pataisymo commit'o).

@@ -1,6 +1,6 @@
 # T33 – N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas
 
-**Būsena:** peržiūra · **Šaka:** `claude/delete-legacy-understanding-0e9913` · **ROADMAP:** E8 (N4a)
+**Būsena:** retro · **Šaka:** `claude/delete-legacy-understanding-0e9913` · **ROADMAP:** E8 (N4a)
 
 ## Tikslas
 Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29). Legacy kelias ir `UNDERSTANDING=layer|legacy` jungiklis ištrinami.
@@ -55,4 +55,6 @@ Vienas būdas skaityti skambinančiojo atsakymus – supratimo sluoksnis (D-29).
 - `scripts/understanding_inventory.py`: `decide/` tekstą skaito 67 vietose (buvo 214), 62 iš jų `case_rule.py` (N3).
 - Eval (Andrius, pagrindinis checkout ant `8ebd525`, 1 paleidimas): 54/54 scenarijų, 307/307 patikrų, 0 hard fail; `versions.flags` = `layer`. T28 bazė buvo 161/162 per 3 paleidimus.
 - `/code-review high`: 6 radiniai. Ištaisyti 2–5; 1 (modelio „taip“ su gatve prie adreso klausimo – layer dalį išmeta) – T31 ar N4b klausimas; 6 (dashboard `ticket_reader` etiketė) palikta seniems logams.
-- Liko: push ir PR (Andrius).
+- Sujungta: PR #206 (`449a166`).
+- Liko: modelio „taip“ su gatve prie adreso klausimo (layer dalį išmeta) – T31 ar N4b; `refactor_acceptance.py` M3/M4 krenta dėl senų komentarų – maža atskira užduotis; dashboard `ticket_reader` etiketė palikta seniems logams.
+- Retro: pamokos `docs/lessons.md` (2026-12-15).
