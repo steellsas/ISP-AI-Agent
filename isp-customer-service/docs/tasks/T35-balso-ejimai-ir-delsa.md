@@ -1,5 +1,6 @@
 # T35 – Balso užduotis: ėjimo perdarymas, skilimas ir delsa
 Būsena: peržiūra · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
+Būsena: retro · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
 
 ## Kodėl
 Telefono linijoje agentas kartoja jau pasakytą atsakymą (#119: 37 `replaces`; #128: 31), o pavėlavusi antra ASR dalis atkeliauja į jau uždarytą ėjimą (#124). Delsa sumažėjo (p50 1,6 s, p90 3,1 s), bet dar yra ėjimų, kurie trunka ilgiau nei 4 s (maksimaliai 12 s).
@@ -63,3 +64,5 @@ Variklio taisyklės ir supratimo sluoksnis (#124 atsakymo rūšis jau sutvarkyta
 - `--voice` eval (Andrius, 2026-12-16, šakos kodas su `develop`): 54 scenarijai, 307/307 patikrų,
   0 netikėtų nesėkmių.
 - Atvira: #119 ir #128 lieka atviri iki kito gyvo rato; delsos skola — ARCHITECTURE §12.
+- Retro (2026-12-16): PR #211 sujungtas; pamokos `docs/lessons.md`; balso būsenų uždarymo
+  taisyklė perkelta į ISP CLAUDE.md (Design rules).
