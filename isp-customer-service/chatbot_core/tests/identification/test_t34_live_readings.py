@@ -66,14 +66,69 @@ def test_another_name_is_still_a_mismatch(call):
 # --- #129: a spelling is no city ---------------------------------------------------------------
 
 
-def test_live_0008_a_spelling_to_the_address_question_is_no_city(call):
+LIVE_0008 = "V kaip Vilnius, I kaip Ignas, L kaip Linas"
+
+
+def _at_the_choice(call):
     c = call(UNKNOWN)
     c.say("Neveikia internetas")
     assert c.rule == "identify.ask_address"
-    c.say("V kaip Vilnius, I kaip Ignas, L kaip Linas")
-    assert c.rule == "identify.ask_house"  # the letters narrowed the streets, no city named
-    assert c.identity.profile.street.value.startswith("Vil")
+    reply = c.say(LIVE_0008)
+    assert c.rule == "identify.choose_street", c.rule
+    assert "Vilniaus g." in reply and "Vilties g." in reply
+    return c
+
+
+def test_live_0008_a_spelling_to_the_address_question_is_no_city(call):
+    """The letters fit two streets: offered as a choice, no city named, no street guessed."""
+    c = _at_the_choice(call)
     assert "identify.city_not_served" not in c.rules
+    assert not c.identity.profile.street.value
+
+
+@pytest.mark.parametrize(
+    ("said", "street", "rule"),
+    [
+        ("Vilniaus", "Vilniaus g.", "identify.ask_house"),  # a choice is no city
+        ("Antrą", "Vilniaus g.", "identify.ask_house"),
+        ("Ne, Vilniaus gatvė 29", "Vilniaus g.", "identify.address_confirm"),
+        ("Ne", None, "identify.ask_address"),
+        ("O kokių dar yra?", None, "identify.choose_street"),
+        ("Hmm", None, "identify.choose_street"),
+    ],
+    ids=str,
+)
+def test_the_spelled_choice_and_the_turn_after(call, said, street, rule):
+    c = _at_the_choice(call)
+    c.say(said)
+    assert c.identity.profile.street.value == street
+    assert c.rule == rule
+    if street:
+        c.say("29")
+        assert c.rule == "identify.address_confirm"
+        assert c.identity.profile.street.value == "Vilniaus g."
+
+
+def test_a_no_to_the_spelled_choice_does_not_offer_it_again(call):
+    c = _at_the_choice(call)
+    c.say("Ne")
+    c.say("Hmm")
+    assert c.rule != "identify.choose_street"
+
+
+def test_a_goodbye_at_the_spelled_choice_ends(call):
+    c = _at_the_choice(call)
+    c.say("Viso gero")
+    assert c.rule.startswith("identify.give_up")
+
+
+def test_the_spelled_choice_is_offered_twice_then_the_street_is_asked(call):
+    c = _at_the_choice(call)
+    offers = 1
+    for _ in range(5):
+        c.say("Hmm")
+        offers += c.rule == "identify.choose_street"
+    assert offers == 2
 
 
 def test_a_spelled_street_then_the_house(call):

@@ -433,14 +433,18 @@ def _read_reply(state: Any, rt: Any, reading: Reading, answer: dict) -> bool:
         elif chosen:
             p.street = Slot()
             p.street.propose(chosen, 0.95, SlotStatus.RESOLVED)
+            idf.spelled_choices = []
             rt.tracer.emit("identify", action="street_chosen", value=chosen)
         elif kind == "no" and step in ("locality_elsewhere", "house_elsewhere"):
             idf.narrow_street = True
             _apply_said(state)
         elif kind == "no" and not locality:
             p.street = Slot()
+            idf.spelled_choices = []  # none of the offered: the street is asked again
             _apply_said(state)
         elif kind == "value" or (locality and answer.get("value")):
+            if not locality and reading.part("street"):
+                idf.spelled_choices = []  # the caller says the street itself
             _apply_said(state)
         return False
     if reading.has("spelling"):

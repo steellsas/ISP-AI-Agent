@@ -507,15 +507,16 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
             signals.append("code_wait")
         if has_marker(text, vocab("served_city_stems")):
             signals.append("served_city")
-    if not (spelling or letters):
-        # „V kaip Vilnius, I kaip Ignas" spells letters at any step: it names no city.
+    choice = pick(text, exp.choices or [], locality=bool(ctx.get("locality_choice")))
+    if not (spelling or letters or choice):
+        # „V kaip Vilnius, I kaip Ignas" spells letters at any step, and „Vilniaus" picks the
+        # offered Vilniaus g.: neither names a city.
         add("city_outside", unserved_city(text))
     if not heard.get("city") and not spelling:
         locality, named = _place(text, bool(heard.get("street")), ctx.get("localities") or [])
         add("place", locality)
         if named:
             signals.append("place_named")
-    choice = pick(text, exp.choices or [], locality=bool(ctx.get("locality_choice")))
     add("choice", choice)
     if has_marker(text, vocab("offer_this_address")):
         signals.append("this_address")

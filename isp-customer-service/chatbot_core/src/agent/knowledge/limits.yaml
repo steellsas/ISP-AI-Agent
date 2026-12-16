@@ -26,6 +26,7 @@ ident_refusals_max: 2               # D-23: the caller's own refusals to give th
 ident_reader_min_words: 2           # D-23: a shorter identify turn is not given to the identification reader (LLM)
 ident_choice_match_min: 0.6         # D-23: registry match score at which a named locality / street choice is taken
 ident_repeat_heard_min_words: 3     # D-23: an unread answer this long is said back („Išgirdau: …") when the address is asked again
+ident_spelled_choice_asks_max: 2    # the streets the spelled letters fit are offered this often, then the street is asked again
 ident_choices_max: 3                # D-23: closest served localities offered when the locality was not understood
 ident_code_after_stale: 3           # D-23: turns in a row with nothing new before the identify phase asks for the account code
 ident_code_asks_max: 2              # D-23: asks of the account code the phase starts on its own (a turn with nothing new, a city we do not serve)

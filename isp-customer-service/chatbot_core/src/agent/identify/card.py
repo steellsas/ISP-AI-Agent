@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..contract import limits
-from ..contract.locale import lang
+from ..contract.locale import lang, phrase
 from ..slots import SlotStatus
 
 PARTS = ("city", "street", "house", "apartment")
@@ -125,6 +125,23 @@ def next_step(state: Any) -> Step:
             "address_confirm",
             vars={"address": full_address(state)},
             goal="Read the address back and ask whether it is right (yes / no).",
+        )
+    if (
+        state.identify.spelled_choices
+        and not p.street.value
+        and state.identify.asks.get("choose_street", 0)
+        < limits.get("ident_spelled_choice_asks_max")
+    ):
+        cands = list(state.identify.spelled_choices)
+        return Step(
+            "choose_street",
+            part="street",
+            vars={
+                "place": phrase("identification.phase.spelled_place"),
+                "choices": _choices(cands),
+            },
+            choices=cands,
+            goal="The spelled letters fit several streets: the caller picks one.",
         )
     if city.get("status") == "ambiguous":
         cands = [c.get("city") for c in city.get("candidates") or [] if c.get("city")]

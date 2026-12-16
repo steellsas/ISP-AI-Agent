@@ -72,5 +72,8 @@ def test_the_phase_reads_spelling_the_caller_starts(call):
     c = call("unknown")
     c.say("Neveikia internetas")
     c.say("Šiauliai, Tilžiuko gatvė")
-    c.say("Taip kaip Tomas ir kaip Ieva, taip kaip Lina")
-    assert (c.identity.profile.street.value or "").lower().startswith("til")
+    reply = c.say("Taip kaip Tomas ir kaip Ieva, taip kaip Lina")
+    # „TIL" fits Tilžės and Tilvyčio: the letters are offered as a choice, not guessed.
+    assert c.rule == "identify.choose_street" and "Tilžės g." in reply
+    c.say("Tilžės")
+    assert c.identity.profile.street.value == "Tilžės g."

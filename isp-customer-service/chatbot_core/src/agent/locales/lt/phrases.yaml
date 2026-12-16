@@ -204,6 +204,8 @@ identification:
     ask_street_2: "Gatvės neatpažinau — pasakykite jos pavadinimą dar kartą, prašau, lėtai."
     ask_street_3: "Gal galite gatvės pavadinimą pasakyti paraidžiui — pavyzdžiui, Ž kaip Žemaitija?"
     choose_street: "{place} radau {choices} — kuri jūsų?"
+    # The {place} of choose_street when the choices came from the caller's spelled letters.
+    spelled_place: "Pagal raides"
     choose_street_one: "{place} radau {street} — ar ši?"
     ask_house: "{place} — koks namo numeris?"
     ask_house_2: "Koks jūsų namo numeris?"
