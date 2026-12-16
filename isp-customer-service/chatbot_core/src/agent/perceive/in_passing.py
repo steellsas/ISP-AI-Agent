@@ -46,6 +46,7 @@ def hear_in_passing(state: Any, rt: Any) -> None:
     from .overheard import overhear
 
     owns = case_owns_turn(state)
+    overheard: dict[str, str] = {}  # several cards need the same fact: noted once
     for card in catalog.cards().values():
         client = (spec_for(card.fault) or {}).get("client") or {}
         for fact, need in card.needs.items():
@@ -55,9 +56,11 @@ def hear_in_passing(state: Any, rt: Any) -> None:
                 continue
             value = read_pending_answer(fact, heard, client.get(fact))
             if value and not owns:
-                overhear(state, rt, {fact: value}, {}, state.dialog.last_heard)
+                overheard.setdefault(fact, value)
                 continue
             if value and ledger.record_client(state, rt, fact, value):
                 state.case.assumed.pop(fact, None)
                 state.case.unavailable = [f for f in state.case.unavailable if f != fact]
                 rt.tracer.emit("facts", source="in_passing", fact=fact, value=value)
+    if overheard:
+        overhear(state, rt, overheard, {}, state.dialog.last_heard)
