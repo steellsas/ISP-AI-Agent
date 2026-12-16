@@ -22,4 +22,26 @@ Variklio taisyklės ir supratimo sluoksnis (#124 atsakymo rūšis jau sutvarkyta
 - [ ] tikras patikrinimas bus kitame gyvame rate (#119 ir #128 lieka atviri, kol jis neįvyks).
 
 ## Sprendimai eigoje
+- **Diagnozė (17 T27 skambučių).** 81 `replaces` → 60 rewind'ų; iš 66 nukirptų atsakymų girdėtas
+  tik vienas (`…0001`: „Malonu, Tom—" 0,76 s). Rewind'as kainuoja daugiausia delsą, o ne pakartotą
+  sakinį. #124: „Ne, Tomas." paimtas per agentą, tęsinys po 0,4 s pažymėtas „per agentą",
+  laikytas 19 s ir perskaitytas kaip atsakymas į vėlesnį klausimą. Delsa (`asr.end → agent_start`):
+  12-10 p50 2,0 / p90 4,8 s, 12-11 p50 1,6 / p90 3,4 s; 15 atsakymų > 4 s (priežastys
+  ARCHITECTURE §12). Andrius planui pritarė 2026-12-16.
+- **P1.** Atsakymas, paimtas per agentą, uždaro ėjimą kaip Smart Turn (`_close_answer_turn`).
+  Tęsinys per `TURN_JOIN_SECS` prijungiamas esamu keliu (whole-turn, `replaces=1`, rewind).
+  Aggregator'ius `_sent` ima iš `HeldWordsFrame(answers=True)`.
+- **P2.** `PacedHoldGate.hold_new_reply`: kol girdimas prijungtas gabalas, dar nepradėto atsakymo
+  garsas laukia (3 s nuo paskutinio VAD įvykio, pratęsiama). Atleidžia variklis, kai ėjimas ateina
+  (po `_drop_if_stale`), STT, kai gabalas atmestas, arba laikas. Po atsakymo per agentą variklis
+  neatleidžia, nes klientas gali tęsti.
+- **P3.** Laikomi žodžiai, kai klientas jau kalba, tampa to ėjimo pradžia (`_prefix`).
+- **L1.** `_between_turns` vykdomas atskira užduotimi; kitas `_reply` jos nelaukia. Analitikas ir
+  telemetrija rašo tik į inbox (`_record_call` skaičiuoja ant `self._state` kopijos, kuri ėjimo
+  pabaigoje pakeičiama), todėl atskiros kopijos nereikėjo.
+- **L2.** `rt.cancel.clear()` perkeltas į `AgentSession._graph_input` (ėjimo pradžia);
+  `stream_reply` atšauktame ėjime modelio nekviečia.
+- **Skola:** LLM uodegos (timeout + fallback), nenutraukiamas nukirpto ėjimo perception, retesni
+  skilimai (Smart Turn / VAD), `pipecat_latency` matavimo artefaktai.
+
 ## Rezultatas

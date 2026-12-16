@@ -92,6 +92,9 @@ class AgentSession:
         engine's initial state (caller phone, config-derived limits)."""
         with self._inbox_lock:
             inbox, self._inbox = self._inbox, {}
+        # A cut that came between turns never cancels this one; one that comes while it runs
+        # holds until the speaker (`speak.node.stream_reply`).
+        self._runtime.cancel.clear()
         turn = TurnScratch(
             user_input=text,
             bg_diagnosis=inbox.get("bg_diagnosis"),

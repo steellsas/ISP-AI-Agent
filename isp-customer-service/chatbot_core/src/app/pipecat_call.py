@@ -225,6 +225,9 @@ class EngineSTT(SegmentedSTTService):
     # The caller goes on this soon after their turn ended, before the reply to it plays:
     # it is the same answer, heard as one turn (`_join_turn`).
     TURN_JOIN_SECS = 2.0
+    # While a joined piece is being heard, the reply not yet begun waits this long after the
+    # caller's last voice event (`PacedHoldGate.hold_new_reply`).
+    JOIN_HOLD_SECS = 3.0
 
     def __init__(
         self,
@@ -270,6 +273,8 @@ class EngineSTT(SegmentedSTTService):
         self._turn_sent = 0  # transcripts of this turn the aggregator holds
         self._turn_kept = False  # an unfinished start is in `_turn_pcm`, not yet sent
         self._vad_starts = 0  # how many times the caller began to speak
+        self._speaking = False  # between the caller's VAD start and stop
+        self._joining = False  # the segment now spoken goes on with the turn just ended
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -290,10 +295,13 @@ class EngineSTT(SegmentedSTTService):
         if isinstance(frame, BotStoppedSpeakingFrame):
             self._arm_held()
         joined = False
+        if isinstance(frame, (VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)):
+            self._speaking = isinstance(frame, VADUserStartedSpeakingFrame)
+            self._keep_holding()
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self._vad_starts += 1
             self._vad_t0 = time.monotonic()
-            joined = self._join_turn()
+            joined = self._joining = self._join_turn()
             if not self._turn_open and not joined:
                 self._clock.turn_speech_at = self._vad_t0
             self._turn_open = True
@@ -308,7 +316,9 @@ class EngineSTT(SegmentedSTTService):
         if isinstance(frame, VADUserStoppedSpeakingFrame):
             self._over_agent = self._gate is not None and self._started_over and self._gate.busy
             voiced = time.monotonic() - self._vad_t0 + self._vad_start_secs
-            self._queued.append((self._turn, self._over_agent, self._vad_starts, voiced))
+            self._queued.append(
+                (self._turn, self._over_agent, self._vad_starts, voiced, self._joining)
+            )
         await super().process_frame(frame, direction)
 
     def _join_turn(self) -> bool:
@@ -328,7 +338,60 @@ class EngineSTT(SegmentedSTTService):
             return False
         self._turn_of_pcm = self._turn
         self._session.tracer.emit("turn_join", transport="pipecat")
+        self._hold_reply()
         return True
+
+    def _hold_reply(self) -> None:
+        """A joined piece is being heard: the reply to the turn so far must not begin to
+        play — it is dropped once the whole turn is read, and what was heard of it would be
+        said again in full."""
+        if self._gate is not None:
+            self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
+
+    def _keep_holding(self) -> None:
+        """The caller is still going on with the joined turn: the hold lasts."""
+        if self._gate is not None and self._gate.holding:
+            self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
+
+    def _close_answer_turn(self, audio: bytes, start: float, voiced: float) -> None:
+        """A „taip" / „ne" taken over the agent ends a turn of its own, as Smart Turn would
+        end it: its audio is the turn so far, and what the caller says next within
+        `TURN_JOIN_SECS` is the same answer („Ne, Tomas." … „mano vardas."), not words kept
+        over the reply and read as the answer to its question. When the caller already began again while the answer was transcribed, that segment
+        joins it now."""
+        import io
+        import wave
+
+        try:
+            with wave.open(io.BytesIO(audio)) as w:
+                rate = w.getframerate()
+                pcm = w.readframes(w.getnframes())
+        except Exception:  # pragma: no cover - not a WAV: nothing to join to
+            return
+        pad = int(rate * self._trailing_silence_secs) * 2
+        speech = pcm[: len(pcm) - pad] if pad and len(pcm) > pad else pcm
+        self._turn_of_pcm, self._turn_rate = self._turn, rate
+        self._turn_pcm = bytearray(speech)
+        self._turn_start = start
+        self._turn_sent = 1
+        self._turn_kept = False
+        self._turn_voiced = voiced
+        self._turn += 1
+        self._turn_open = False
+        self._turn_end_at = time.monotonic()
+        self._agent_since_end = False
+        if not self._speaking and not self._queued:
+            return
+        # The caller is already going on: that segment is the rest of the answer.
+        self._turn_of_pcm = self._turn
+        self._turn_open = True
+        self._started_over = False
+        self._joining = True
+        if self._queued:
+            _turn, _over, starts, secs, _joined = self._queued[0]
+            self._queued[0] = (self._turn, False, starts, secs, True)
+        self._session.tracer.emit("turn_join", transport="pipecat", after="answer")
+        self._hold_reply()
 
     async def _goes_on(self, starts_at_stop: int) -> bool:
         """After an unfinished phrase: does the caller begin to speak again within
@@ -384,6 +447,13 @@ class EngineSTT(SegmentedSTTService):
             return
         text, asked = " ".join(self._held), self._held_asked
         self._held, self._held_asked = [], False
+        talking = self._speaking or any(not over for _t, over, *_r in self._queued)
+        sent = self._turn_sent and self._turn_of_pcm == self._turn
+        if talking and not sent:
+            # The caller began a turn as the agent ended: the kept words open that turn, not
+            # one of their own.
+            self._prefix, self._prefix_turn = text, self._turn
+            return
         await self.push_frame(HeldWordsFrame(text=text, asked=asked))
 
     def _with_the_turn(
@@ -432,10 +502,10 @@ class EngineSTT(SegmentedSTTService):
         )
 
         await self.start_processing_metrics()
-        turn, over_agent, starts_at_stop, voiced = (
+        turn, over_agent, starts_at_stop, voiced, joined = (
             self._queued.popleft()
             if self._queued
-            else (self._turn, self._over_agent, self._vad_starts, 0.0)
+            else (self._turn, self._over_agent, self._vad_starts, 0.0, False)
         )
         self._recorder.caller(audio)
         segment_end = self._recorder.raw.t
@@ -496,10 +566,14 @@ class EngineSTT(SegmentedSTTService):
             phantom=phantom,
         )
         if dropped:
+            if joined and self._gate is not None:
+                self._gate.release_hold()  # nothing to add: the reply to the turn plays
             return
         if taken_over_agent:
             # „Taip" to the open yes/no question: the agent ends its phrase, the rest of the
             # reply is not said, and the engine takes the words as the answer.
+            if self._whole_turn:
+                self._close_answer_turn(audio, start, voiced)
             if self._gate is not None:
                 await self._gate.finish_phrase()
             await self.push_frame(HeldWordsFrame(text=text, asked=True, answers=True))
@@ -537,6 +611,13 @@ class WholeTurnUserAggregator(LLMUserAggregator):
     Pipecat builds its own in `LLMContextAggregatorPair`; `build_call` swaps the class."""
 
     _sent = ""  # the text this turn already handed to the engine
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        if isinstance(frame, HeldWordsFrame) and frame.answers:
+            # A „taip" taken over the agent went to the engine as it was: what the caller
+            # says on with it is heard together with it, and only the new words go on.
+            self._sent = frame.text
+        await super().process_frame(frame, direction)
 
     async def _handle_transcription(self, frame: TranscriptionFrame):
         replaces = frame.result.get("replaces", 0) if isinstance(frame.result, dict) else 0
@@ -693,6 +774,7 @@ class PacedHoldGate(FrameProcessor):
         self._out_context: str | None = None  # the TTS context of the audio going out
         self.context_started_at = 0.0  # when audio of a new TTS context began to go out
         self._discarded: set[str] = set()  # TTS contexts of stale replies (`drop_reply`)
+        self._hold_until = 0.0  # a reply not yet begun waits until then (`hold_new_reply`)
 
     @property
     def busy(self) -> bool:
@@ -723,6 +805,22 @@ class PacedHoldGate(FrameProcessor):
             if not self._queue and time.monotonic() >= self._out_until:
                 return
             await asyncio.sleep(0.02)
+
+    @property
+    def holding(self) -> bool:
+        return self._hold_until > time.monotonic()
+
+    def hold_new_reply(self, secs: float) -> None:
+        """The caller goes on with the turn just ended: audio of a reply that has not begun
+        to play waits (at most `secs` from now) — it is most likely stale, and once heard it
+        cannot be taken back. Audio already playing goes on. `release_hold` ends the wait."""
+        self._hold_until = time.monotonic() + secs
+        self._wake.set()
+
+    def release_hold(self) -> None:
+        if self._hold_until:
+            self._hold_until = 0.0
+            self._wake.set()
 
     def drop(self) -> None:
         self._queue.clear()
@@ -798,6 +896,13 @@ class PacedHoldGate(FrameProcessor):
                 now = time.monotonic()
                 if self._state == "finishing" and (self._silent(frame) or now >= self._deadline):
                     self._state = "held"  # the phrase is over: the agent stops here
+                    continue
+                ctx = getattr(frame, "context_id", None)
+                if now < self._hold_until and ctx != self._out_context:
+                    # A reply not yet begun, while the caller goes on with their turn.
+                    self._wake.clear()
+                    with contextlib.suppress(asyncio.TimeoutError):
+                        await asyncio.wait_for(self._wake.wait(), self._hold_until - now)
                     continue
                 lead = self._out_until - now
                 if lead > self.LEAD_S:
@@ -1126,6 +1231,7 @@ class EngineProcessor(FrameProcessor):
         self._gate = gate
         self._task = None
         self._delivery_task = None
+        self._between_task = None  # telemetry re-check and analyst after a reply
         self._stop = threading.Event()
         self._checkin_task = None
         self._hangup_task = None
@@ -1154,6 +1260,7 @@ class EngineProcessor(FrameProcessor):
                 await self._reopen_if_still_here(text)
             if text and not self._session.is_complete:  # after the goodbye: no more turns
                 await self._drop_if_stale()
+                self._release_hold()
                 self._task = self.create_task(self._reply(text, self._task))
         elif isinstance(frame, HeldWordsFrame):
             # Words said over the agent, the caller silent since: the engine decides.
@@ -1175,6 +1282,7 @@ class EngineProcessor(FrameProcessor):
                     await self._cut_for_answer()
                 else:
                     await self._drop_if_stale()
+                    self._release_hold()
                 self._task = self.create_task(self._reply(frame.text, self._task))
         elif isinstance(frame, InterruptionFrame):
             self._cut_reply("interrupted")
@@ -1241,6 +1349,13 @@ class EngineProcessor(FrameProcessor):
         if self._gate is not None:
             self._gate.drop_reply()
         await self.push_frame(InterruptionFrame(), FrameDirection.DOWNSTREAM)
+
+    def _release_hold(self) -> None:
+        """A turn is in and the stale reply (if any) dropped: the reply to it may play.
+        Not after a „taip" taken over the agent: the caller may still be going on with it
+        (`EngineSTT._close_answer_turn`)."""
+        if self._gate is not None:
+            self._gate.release_hold()
 
     async def _cut_for_answer(self) -> None:
         """„Taip" / „ne" to the question being asked: the rest of the reply is not said, the
@@ -1423,8 +1538,11 @@ class EngineProcessor(FrameProcessor):
         if self._session.is_complete:
             await self._hang_up()
             return
-        # Between turns, as the voice transport does: fresh telemetry, the analyst.
-        await asyncio.to_thread(self._between_turns)
+        # Between turns, as the voice transport does: fresh telemetry, the analyst. Its own
+        # task: the next reply does not wait for it (an analyst read can take seconds). Its
+        # results reach the turn after it lands, through the session's inbox.
+        if self._between_task is None or self._between_task.done():
+            self._between_task = self.create_task(asyncio.to_thread(self._between_turns))
 
     def _between_turns(self) -> None:
         try:
