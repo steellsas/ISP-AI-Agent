@@ -110,7 +110,7 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
     state.turn.directives.ident = None
     if not user_input or not s.identity.customer_id or s.closing.case_closed or state.ticket.stage:
         return
-    from ..evidence import CLIENT, extract_client_facts, polarity, set_fact
+    from ..evidence import extract_client_facts
 
     # The reading was taken ONCE, by perception.read_turn (wave 2a) — this consumes it.
     # (A caller that ingests without perceiving first gets the reading made here; it is
@@ -164,7 +164,39 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
             for k, item in ((read or {}).get("facts") or {}).items()
         }
         overhear(state, rt, {**facts, **kw_disagreements}, quotes, user_input)
+        # Kept for the turn: the question that owns it may hand the answer to the Case.
+        state.turn.overheard = {"facts": dict(facts), "disagree": dict(kw_disagreements)}
         return
+    _commit_client_facts(state, rt, user_input, facts, kw_disagreements)
+
+
+def adopt_overheard(state: Any, rt: Any) -> bool:
+    """The question that owned this turn handed its answer to the Case (D-31): what was
+    overheard is committed the way the Case's own turn would have committed it, then mirrored
+    into the Case's facts. True when there was anything to adopt."""
+    kept = state.turn.overheard
+    state.turn.overheard = None
+    if not kept or not state.dialog.last_heard:
+        return False
+    rt.tracer.emit("evidence", action="adopted", keys=sorted(kept["facts"]))
+    _commit_client_facts(state, rt, state.dialog.last_heard, kept["facts"], kept["disagree"])
+    from ..ledger import mirror_evidence
+
+    mirror_evidence(state, rt)
+    return True
+
+
+def _commit_client_facts(
+    state: Any,
+    rt: Any,
+    user_input: str,
+    facts: dict[str, Any],
+    kw_disagreements: dict[str, str],
+) -> None:
+    """Commit the facts read from the caller's turn to the evidence ledger."""
+    from ..evidence import CLIENT, extract_client_facts, polarity, set_fact
+
+    s = state
     # The JUST-ASKED evidence question gives short answers their meaning:
     # "Radau." to "Radote?" (no noun -> the general extractor is blind)
     # became a give-up live 2026-08-10. Context read fills ONLY the pending

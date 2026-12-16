@@ -197,6 +197,56 @@ def test_the_fix_said_to_the_end_confirm_closes_as_solved(diagnosing, said):
     assert c.state.ticket.ticket_id is None
 
 
+RESULT = "Man gedimo nebėra, aš išsprendžiau, viskas susitvarkė, ačiū, viso gero."
+
+
+def _model_reads_the_result(monkeypatch):
+    """The model reads `restored=yes` from RESULT, as it did in eval S9c (the keyword readers
+    have no words for it)."""
+    from agent.perceive import perception
+
+    real = perception.read_turn
+
+    def read_turn(state, rt, utterance):
+        out = real(state, rt, utterance)
+        if utterance == RESULT:
+            state.turn.perception = {
+                **(state.turn.perception or {}),
+                "utterance": utterance,
+                "facts": {"restored": {"value": "yes", "quote": utterance}},
+            }
+        return out
+
+    monkeypatch.setattr(perception, "read_turn", read_turn)
+
+
+def test_the_fix_said_to_the_end_confirm_before_the_check_closes_as_solved(diagnosing, monkeypatch):
+    """The eval S9c path: an earlier check said „neveikia", the next fix is done, and the result
+    comes to „Ar tikrai baigti?" before the check is asked. What perceive overheard is handed to
+    the Case with the turn: solved, no ticket."""
+    from tests.diagnosis.test_client_side import OTHERS_WORK_PHONE
+
+    _model_reads_the_result(monkeypatch)
+
+    c = diagnosing("healthy_to_router")
+    for text in [*OTHERS_WORK_PHONE, "Išjungtas", "Įjungiau"]:
+        c.say(text)
+    assert c.state.case.awaiting == "restored"
+    for text in ["Ne, internetas nepradėjo veikti", "Neprisijungęs prie nieko", "Prisijungiau"]:
+        c.say(text)
+    c.say("Ne, neveikia")
+    assert c.rule == "case.wifi_reconnect" and c.state.case.facts.get("restored") == "no"
+    c.say("Pristigiau")
+    c.say("Jau padariau viską, ačiū, viso gero")
+    assert c.rule == "dialog.confirm_end"
+    c.say(RESULT)
+    assert c.state.case.facts.get("restored") == "yes" and c.state.ticket.ticket_id is None
+    assert c.rule != "case.verify"
+    c.say("Ne, ačiū")
+    assert c.session.is_complete and c.state.closing.closed_reason == "resolved"
+    assert c.state.ticket.ticket_id is None
+
+
 def test_a_no_to_the_end_confirm_is_not_handed_to_the_case(diagnosing):
     """Only the result is handed over: „Ne, dar ne" keeps the call on the check."""
     from tests.diagnosis.test_client_side import OTHERS_WORK_PHONE

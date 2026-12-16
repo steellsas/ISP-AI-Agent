@@ -112,6 +112,9 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
         # This question owns the turn (D-31): it hands the answer to the Case, which would
         # otherwise only overhear the result.
         state.turn.case_owns = True
+        from ...perceive.evidence import adopt_overheard
+
+        adopt_overheard(state, rt)
         rt.tracer.emit("decision", intent="end_confirm", action="result_first")
         return False
     return bool(_dispatch(state, rt, question, reading))
