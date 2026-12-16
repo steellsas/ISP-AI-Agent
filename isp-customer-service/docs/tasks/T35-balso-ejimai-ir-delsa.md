@@ -1,5 +1,5 @@
 # T35 – Balso užduotis: ėjimo perdarymas, skilimas ir delsa
-Būsena: vykdoma · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
+Būsena: peržiūra · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
 
 ## Kodėl
 Telefono linijoje agentas kartoja jau pasakytą atsakymą (#119: 37 `replaces`; #128: 31), o pavėlavusi antra ASR dalis atkeliauja į jau uždarytą ėjimą (#124). Delsa sumažėjo (p50 1,6 s, p90 3,1 s), bet dar yra ėjimų, kurie trunka ilgiau nei 4 s (maksimaliai 12 s).
@@ -56,3 +56,10 @@ Variklio taisyklės ir supratimo sluoksnis (#124 atsakymo rūšis jau sutvarkyta
   skilimai (Smart Turn / VAD), `pipecat_latency` matavimo artefaktai.
 
 ## Rezultatas
+- Šaka: 4 commit'ai (užduotis; pataisymai; peržiūros pataisos `d4b49f5`; `develop` sujungimas).
+- `/code-review high`: 8 radiniai (5 svarbūs, 3 smulkūs), visi sutvarkyti.
+- Testai: 26 `tests/voice/test_turn_rewind.py` (nauji krenta su senu kodu); pilnas pytest
+  4006 passed; ruff švarus.
+- `--voice` eval (Andrius, 2026-12-16, šakos kodas su `develop`): 54 scenarijai, 307/307 patikrų,
+  0 netikėtų nesėkmių.
+- Atvira: #119 ir #128 lieka atviri iki kito gyvo rato; delsos skola — ARCHITECTURE §12.
