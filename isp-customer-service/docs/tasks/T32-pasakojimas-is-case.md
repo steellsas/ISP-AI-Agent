@@ -23,12 +23,32 @@ Pasakojimo turinį sudeda variklis iš Case faktų, kortelių, `explain` ir `nee
 N3 (Case klausimų skaitymas), fazių rėmas, bendras promptų perrašymas, naujos kortelės.
 
 ## Atlikta, kai
-- [ ] kiekvienai iš 4 vietų yra testas per `stage.plan` su pasakojimu ir kito ėjimo testas („kodėl?“, „gerai“, atsisakymas, atsisveikinimas);
-- [ ] yra testas, kad jokia suvestinė nesako „pasirinkote“ be kliento pasirinkimo fakto (#131 sakinys);
-- [ ] yra testas, kad pasakojime nėra faktų, kurių variklis neperdavė;
-- [ ] pytest ir ruff žali;
+- [x] kiekvienai iš 4 vietų yra testas per `stage.plan` su pasakojimu ir kito ėjimo testas („kodėl?“, „gerai“, atsisakymas, atsisveikinimas);
+- [x] yra testas, kad jokia suvestinė nesako „pasirinkote“ be kliento pasirinkimo fakto (#131 sakinys);
+- [x] yra testas, kad pasakojime nėra faktų, kurių variklis neperdavė;
+- [x] pytest ir ruff žali (4101 praeina; krenta tik `test_each_task_has_one_row` – README T31/T35 dublikatai, jau `develop`'e);
 - [ ] eval: pilnas `--runs 3` (pasakojimas liečia visus diagnozės kelius, ~0,30 USD; paleidžia Andrius);
-- [ ] `docs/demo/DERINIMO_RADINIAI.md` #131 ir sutarties §2.5 „[trūksta]“ pažymėti ✓, `docs/ARCHITECTURE.md` atnaujinta.
+- [x] `docs/demo/DERINIMO_RADINIAI.md` #131 ir sutarties §2.5 „[trūksta]“ pažymėti ✓, `docs/ARCHITECTURE.md` atnaujinta.
 
 ## Sprendimai eigoje
+- **Vienas failas `knowledge/narration.yaml`** (ne `summary_reasons.yaml`, kaip plane): jame ir linijos
+  faktai (1 vieta), ir suvestinės priežastys (4 vieta). Tikrina `contract/narration.check` per kortelių
+  patikrą: faktai iš kortelių žodyno, frazės yra, frazė su „pasirink“ privalo turėti `chosen`.
+- **#131 priežastis:** `offer_guide.answered_when` įrašo `guide_agreed=no` kaip kliento faktą (kad žingsniai
+  praleistų save). Tas pats įrašas lieka, bet faktas pažymimas `case.derived`; `chosen` taisyklė jo
+  pasirinkimu nelaiko. Grupės: `has_computer=no` prieš `bridge_agreed=no`, `panel_device=no` prieš
+  `guide_agreed=no` – sakoma tik pirma tinkanti.
+- **1 vieta:** visos 7 sprendžiamos kortelės išvadą jau sako pirmame analizės ėjime (patikrinta per visą
+  grafą). Spraga liko tik tada, kai kortelė dar nenusistovėjusi (kelios galimos) – ten `_announce_line`.
+- **2 vieta:** kortelė numetama trijose vietose (`rules_out` naujam faktui, `_fix_did_not_help`,
+  `_retry_or_give_up`) – visos per `case.dropped`. Formuluotės: „Tai nepadėjo, vadinasi, {ne}.“ ir
+  „Tai keičia vaizdą: {ne}.“ (ne „pagal tai, ką pasakėte“ – kortelę atmeta ir telemetrija). `{ne}` iš
+  `verdict.<gedimas>.not`, kurį turi kiekviena sprendžiama kortelė (testas). Su atmesta kryptimi
+  faktų sąrašas nesakomas – tik atmesta kryptis ir nauja išvada (2 sakiniai).
+- **3 vieta:** 5 kortelių `needs` (`no_mac_observed` lights, power_cable, outlet_works, lan_active;
+  `healthy_to_router` fail_device) neturėjo `why`, nors 3 frazės `phrases.yaml` jau buvo – dabar nurodytos,
+  2 naujos. Nauji `step_why`: `reach`, `panel_device`, `offer_guide`, `offer_bridge`, `offer_fix`,
+  `cable_ready`, `wifi_ready`, `guide`. Krovėjas tikrina `needs.why` frazę; testas – kad kiekvienas
+  `ask`/`instruct` žingsnis turi priežastį. `volunteered` faktai (be `ask`) priežasties nereikia.
+- **Kortelės eilutė** (`context_card.py`) – vienintelis modelio kortelės pakeitimas, įrašytas `PROMPTAI.md`.
 ## Rezultatas

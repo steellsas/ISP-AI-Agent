@@ -111,8 +111,11 @@ Formulė: `[ką patikrinau] + [ką tai reiškia / ką manau] + [ką darysime ir 
 | Prieš tiketą | ką patikrinome, ko telefonu nepavyko, ką darys meistras |
 
 - Pasakojimą sudaro **variklis** iš Case (faktai, kortelės, `explain`, `needs.<faktas>.why` per `case.reason_for`). LLM tik suformuluoja.
-  **[trūksta]** pasakojimas iš Case ties hipotezės pasikeitimu ir prieš tiketą (T32, #131).
+  ✓ T32: linijos išvada prieš pirmą klausimą, kai kortelė dar nenusistovėjusi; atmesta kortelė pasakoma prieš
+  naują kryptį (`case.pivot.*` + `verdict.<gedimas>.not`); kiekvienas klausimo ar nurodymo žingsnis turi
+  `step_why` arba `needs.why` (testas); suvestinės priežastys – `knowledge/narration.yaml`.
 - Priežastis visada imama iš faktų, ne iš šablono, kuris jai netinka (#131: „pasirinkote specialistą“).
+  ✓ T32: „pasirinkote“ tik su kliento pasirinkimo faktu (`chosen`).
 - Ilgis toks pat kaip ėjimo formoje: ne daugiau 2 trumpų sakinių prieš klausimą.
 
 ---
@@ -471,7 +474,7 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 | Register keliai | veikia; sutikimo klausimas **trūksta** |
 | Uždarymas | veikia; #116, #117 ✓ T29; klausimas po „Ar dar kuo?“ (#130) ✓ T31 |
 | Vienas klausimas – vienas savininkas (2.4) | veikia (T31, D-31): klausimų knyga, mišraus ėjimo patikra, riba testuose; Case klausimai sluoksnyje – N3 |
-| Pasakojimas iš Case (2.5) | **iš dalies**; T32 |
+| Pasakojimas iš Case (2.5) | veikia (T32) |
 | Fazių rėmas (fazė = YAML su tikslu, išėjimu, reakcijų lentele) | **trūksta**; tik identifikacija yra tikra fazė |
 | Supratimo metrika pagal fazę | **trūksta** |
 
@@ -504,6 +507,6 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 128 | delsa ir pakartotiniai ėjimai telefono linijoje | 2.3.5 | balso užduotis |
 | 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | T34 ✓ |
 | 130 | klausimas po „Ar dar kuo?“ → atsisveikinta | 2.1 QUESTION, 2.2.2, 6.8 | T31 ✓ |
-| 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 |
+| 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 ✓ |
 | 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | T34 ✓ |
 | B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 ✓ |

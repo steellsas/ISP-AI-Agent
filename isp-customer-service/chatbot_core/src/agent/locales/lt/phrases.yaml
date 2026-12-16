@@ -301,6 +301,7 @@ pack:
         phone: "telefone"
         computer: "kompiuteryje"
       question: "Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?"
+      why: "Telefone ir kompiuteryje tikrinsime skirtingai."
       simpler: "Kuo naudojatės internetu — telefonu ar kompiuteriu?"
     connection_type:
       label: "jungimosi būdas"
@@ -460,6 +461,7 @@ pack:
       clarify: "Norėjau patikslinti — ar neturite kompiuterio, ar tiesiog nenorite bandyti per jį?"
     lan_active:
       question: "Tinkle vis dar nesimato jūsų įrenginio. Pažiūrėkite kompiuteryje — ar tinklo (LAN) ryšys rodomas kaip aktyvus, ar dega lemputė prie tinklo lizdo?"
+      why: "Jei kompiuteris ryšį mato, o mes jo nematome, kaltas kabelis iki jūsų."
     ticket_need: "reikalingas naujas maršrutizatorius"
     bridge_failed:
       notice: "Įrenginio linijoje vis dar nesimato — gali būti problema ir su ateinančiu kabeliu. Telefonu to nebeišspręsime."
@@ -958,6 +960,12 @@ case:
   heard_3: "Gerai, {said}."
   still_down: "internetas vis dar neveikia"
   did_not_help: "{tried}, bet internetas vis dar neveikia."
+  # Hipotezė pasikeitė (T32, sutarties §2.5): ką atmetėme, prieš naują kryptį.
+  pivot:
+    did_not_help: "Tai nepadėjo, vadinasi, {ne}."
+    did_not_help_plain: "Tai nepadėjo."
+    ruled_out: "Tai keičia vaizdą: {ne}."
+    ruled_out_plain: "Tai keičia vaizdą."
   next_technician: "reikės perduoti meistrui, nes telefonu to nesutvarkysime"
   next_colleague: "perduosime kolegai, kuris peržiūrės ir jums paskambins"
   # Klientas pats abejoja („lyg ir veikia") — ne „ar tikrai?", o paprašom PAŽIŪRĖTI.
@@ -1027,24 +1035,31 @@ verdict:
     gloss: "mazgo gedimas (neregistruotas)"
   link_down_local:
     gloss: "ryšys iki kliento įrangos nutrūkęs (maitinimas/laidas)"
+    not: "bėda ne laide iki routerio"
     ticket_need: "reikia patikrinti liniją iki jūsų buto"
   foreign_mac:
     gloss: "linijoje matomas kitas įrenginys (MAC) nei registruota"
+    not: "bėda ne įrenginio susiejime"
   crc_errors:
     gloss: "linijos klaidos (CRC) — kabelio/jungties problema"
+    not: "bėda ne kabelio jungtyje"
   dhcp_silent:
     # Be žargono (F-8): klientui nesakom nei „DHCP", nei „gamyklinis atstatymas".
     gloss: "routeris linijoje matomas, bet adreso iš mūsų neprašo — panašu, kad pasimetę jo nustatymai"
+    not: "bėda ne routerio nustatymuose"
     ticket_need: "routerį reikia sukonfigūruoti iš naujo"
   no_mac_observed:
     gloss: "linijoje nematoma jokio įrenginio"
+    not: "bėda ne routerio maitinime"
     ticket_need: "reikalingas naujas maršrutizatorius"
   router_hung:
     gloss: "routeris matomas linijoje, bet srautas nevaikšto — greičiausiai pakibęs"
+    not: "bėda ne pakibusiame routeryje"
     ticket_need: "routeris perkrautas, bet ryšys neatsistatė — tikėtinas routerio gedimas"
   healthy_to_router:
     # Said to the caller too (eval 2026-11-16 #70: „problema yra kliento pusėje" — our word, not theirs).
     gloss: "tinklas iki routerio veikia — problema namų įrenginyje ar Wi-Fi"
+    not: "bėda ne jūsų įrenginyje ar Wi-Fi"
   no_port_data:
     gloss: "nėra prievado duomenų"
   unclear_fault:
@@ -1396,6 +1411,7 @@ summary:
   no_computer: "laikino interneto paleisti nebuvo kuo — kompiuterio prijungti neturėjot"
   lost_the_thread: "telefonu šių žingsnių kartu pabaigti nepavyko"
   declined_guide: "nustatymų kartu neėjom — pasirinkot iš karto specialistą"
+  no_panel_device: "routerio nustatymų kartu atidaryti nebuvo kuo — įrenginio su naršykle neturite"
 
 anamnesis:
   # How the caller's anamnesis reads in Lithuanian (the state keeps the codes).
@@ -1435,3 +1451,11 @@ step_why:
   wifi_join_own: "Internetas ateina tik per jūsų routerio tinklą."
   wifi_join_same: "Taip pamatysime, ar internetas veikia tame pačiame tinkle."
   wifi_reconnect: "Prisijungus iš naujo dažnai dingsta ryšio užstrigimas."
+  reach: "Kitus žingsnius darysime prie pat įrenginio, todėl svarbu, ar galite prie jo prieiti."
+  panel_device: "Routerio nustatymai atidaromi tik per naršyklę įrenginyje, prijungtame prie to paties routerio."
+  offer_guide: "Pasimetusius nustatymus dažnai galima susigrąžinti kartu, be meistro vizito."
+  offer_bridge: "Per kompiuterį internetas veiktų, kol gausite naują routerį."
+  offer_fix: "Mūsų tinklas veikia, tad bėda pačiame įrenginyje — jį sutvarkyti gali meistras."
+  cable_ready: "Kai jungiamasi laidu, dažniausiai kaltas laidas ar išjungta tinklo jungtis."
+  wifi_ready: "Dažniausiai kaltas įrenginio ryšys su Wi-Fi, tad pradėsime nuo jo."
+  guide: "Žingsnis po žingsnio grąžinsime routerio nustatymus, kad jis vėl gautų ryšį iš mūsų."

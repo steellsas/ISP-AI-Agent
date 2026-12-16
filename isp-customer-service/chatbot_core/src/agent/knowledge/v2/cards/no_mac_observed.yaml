@@ -37,12 +37,15 @@ needs:
   # Routerio gyvybė: lemputės atmeta šią kortelę (dega = įrenginys gyvas, ieškom laido).
   lights:
     ask: "pack.no_mac_observed.lights.question"
+    why: "pack.no_mac_observed.lights.why"
     values: {"off": confirms, "on": rules_out, blinking: rules_out}
   power_cable:
     ask: "pack.no_mac_observed.power_cable.question"
+    why: "pack.no_mac_observed.power_cable.why"
     values: {plugged: confirms, unplugged: confirms}
   outlet_works:
     ask: "pack.no_mac_observed.outlet_works.question"
+    why: "pack.no_mac_observed.outlet_works.why"
     values: {tried: confirms, not_working: confirms}
     # „Rozetė neveikia" apverčia istoriją (gedimas ne routeryje, o maitinime): pasakius tai
     # ne į klausimą, pirma pasitikslinam ir tik tada priimam.
@@ -58,6 +61,7 @@ needs:
     values: {"yes": confirms, "no": confirms}
   lan_active:
     ask: "pack.no_mac_observed.lan_active.question"
+    why: "pack.no_mac_observed.lan_active.why"
     when: [has_computer=yes]
     values: {active: confirms, inactive: confirms}
     answers:

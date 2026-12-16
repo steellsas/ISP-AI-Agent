@@ -1,0 +1,40 @@
+# WHAT THE AGENT TELLS ABOUT THE CASE — the facts the engine narrates (contract §2.5, T32).
+#
+# The engine composes the narration from the Case; the speaking model only words it. This file
+# says which facts are narrated where, so a reason is always taken from the facts and never
+# from a template that does not fit them (#131: „pasirinkote specialistą" to a caller who had
+# no device to open the settings with and chose nothing).
+
+# Entering the analysis with no card settled yet (several faults still open, the first
+# question goes to the caller): what the line check showed, in this order. Only the facts
+# known are said; a card's own finding replaces this once a card is settled.
+line_facts: [node_reachable, line_link, device_seen, traffic]
+
+# Before a ticket: what we could not do on the phone, and why. Read top to bottom; within a
+# `group` only the first rule that holds is said (no computer explains the bridge better than
+# „you did not want it").
+#
+#   when    — conditions on Case facts (the cards' vocabulary; `_name` facts are the engine's
+#             own markers)
+#   say     — the phrase key (locales/<lang>/phrases.yaml)
+#   chosen  — the fact that is the caller's CHOICE. The rule holds only when the caller said
+#             it to that question; a value the engine worked out from another answer
+#             (a module's `answered_when`) is not a choice. A phrase that says the caller
+#             chose („pasirinkote") must name it.
+missed:
+  - when: [has_computer=no]
+    say: summary.no_computer
+    group: bridge
+  - when: [bridge_agreed=no]
+    say: summary.declined_bridge
+    chosen: bridge_agreed
+    group: bridge
+  - when: [panel_device=no]
+    say: summary.no_panel_device
+    group: guide
+  - when: [guide_agreed=no]
+    say: summary.declined_guide
+    chosen: guide_agreed
+    group: guide
+  - when: [_lost_the_thread=yes]
+    say: summary.lost_the_thread

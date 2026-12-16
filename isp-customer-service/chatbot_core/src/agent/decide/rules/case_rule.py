@@ -20,6 +20,7 @@ from typing import Any
 from ... import ledger, modules
 from ...case import judge, next_move
 from ...contract import cards as catalog
+from ...contract import narration
 from ...contract.locale import maybe_phrase, phrase, vocab
 from ..plan import Action, Say, TurnPlan
 
@@ -63,10 +64,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         # which `router_hung` lists in `rules_out` — and the engine carried on rebooting a
         # router that was no longer the one on the line. `rules_out` was read when the card
         # was CHOSEN and never again.
-        rt.tracer.emit("case", move="ruled_out", fault=state.case.fault)
-        state.case.fault, state.case.solution, state.case.step = None, None, 0
-        state.case.awaiting, state.case.awaiting_probe = None, False
-        state.case.guide_step, state.case.guide_said = 0, -1
+        _drop_card(state, rt, "ruled_out")
     asked_for = _technician_wanted(state, rt) if mine else None
     if asked_for is not None:
         return asked_for
@@ -546,6 +544,10 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         card = catalog.card(move.fault)
         if card is not None:
             _announce_finding(state, rt, card, facts)
+    elif source.kind == "ask":
+        # Several faults are still open: the caller hears what the line showed (or what we
+        # just ruled out) before the question that separates them (contract §2.5).
+        _announce_line(state, rt, facts)
     if source.kind == "probe":
         # The engine looks and decides again in the SAME turn: the caller is not asked to
         # wait for something we can read ourselves.
@@ -794,10 +796,7 @@ def _fix_did_not_help(state: Any, rt: Any, call: Any, *, by_words: bool = False)
     facts = ledger.facts_of(state)
     if _ruled_out_now(state, facts) or _branch_changed(state, rt, facts):
         if state.case.solution is not None:  # ruled out: the card is dropped
-            rt.tracer.emit("case", move="ruled_out", fault=state.case.fault)
-            state.case.fault, state.case.solution, state.case.step = None, None, 0
-            state.case.awaiting, state.case.awaiting_probe = None, False
-            state.case.guide_step, state.case.guide_said = 0, -1
+            _drop_card(state, rt, "did_not_help")
         if by_words:
             state.case.moved_on_turn = state.dialog.turn_count
         return "reopen"
@@ -914,17 +913,27 @@ def _announce_finding(state: Any, rt: Any, card: Any, facts: dict[str, str]) -> 
     from ...contract.locale import maybe_phrase
     from ...facts import summary
 
-    if card.fault in state.case.announced or _not_about_the_connection(state):
-        return  # a finding is news once, and only to a caller asking about the connection
-    reasons = [str(c.fact) for c in (judge(card, facts).why and _reasons(card))]
-    # Plus whatever else the card says is worth telling (the honest ending matches on
-    # nothing, yet the caller must hear that the line up to their flat was checked).
-    seen = summary(facts, reasons + [f for f in card.explain_facts if f not in reasons])
+    if _not_about_the_connection(state):
+        return  # a finding is news only to a caller asking about the connection
+    pivot = _pivot_words(state, card.fault)
+    if card.fault in state.case.announced and not pivot:
+        return  # a finding is news once
     conclusion = maybe_phrase(card.explain.get("conclusion"))
-    if not seen and not conclusion:
+    if pivot:
+        # The direction changed: what we ruled out and the new conclusion are the two
+        # sentences there is room for before the question (contract §2.5).
+        seen = ""
+    else:
+        reasons = [str(c.fact) for c in (judge(card, facts).why and _reasons(card))]
+        # Plus whatever else the card says is worth telling (the honest ending matches on
+        # nothing, yet the caller must hear that the line up to their flat was checked).
+        seen = summary(facts, reasons + [f for f in card.explain_facts if f not in reasons])
+    if not seen and not conclusion and not pivot:
         return
-    state.case.announced.append(card.fault)
+    if card.fault not in state.case.announced:
+        state.case.announced.append(card.fault)
     told = {
+        "anksciau": pivot,
         "faktai": seen,
         "isvada": conclusion or "",
         "solutions": "",
@@ -937,7 +946,56 @@ def _announce_finding(state: Any, rt: Any, card: Any, facts: dict[str, str]) -> 
     # It is also kept OUTSIDE the turn: if another rule owns this turn (the name question, the
     # ticket intro), the finding is said with that reply instead of being lost.
     state.case.finding = told
-    rt.tracer.emit("case", move="finding", fault=card.fault, facts=seen)
+    rt.tracer.emit("case", move="finding", fault=card.fault, facts=seen, pivot=bool(pivot))
+
+
+LINE = "_line"  # the `announced` mark of the line finding
+
+
+def _announce_line(state: Any, rt: Any, facts: dict[str, str]) -> None:
+    """What the line check showed, before the first question that separates several faults —
+    or, after a card was dropped, what we ruled out. Said once; a card's own finding
+    replaces it once a card is settled."""
+    from ...facts import summary
+
+    if _not_about_the_connection(state) or state.turn.directives.findings:
+        return
+    pivot = _pivot_words(state, None)
+    first = LINE not in state.case.announced and not state.case.announced
+    seen = summary(facts, narration.get().line_facts) if first and not pivot else ""
+    if not seen and not pivot:
+        return
+    if LINE not in state.case.announced:
+        state.case.announced.append(LINE)
+    told = {"anksciau": pivot, "faktai": seen, "isvada": "", "solutions": "", "offer": ""}
+    state.turn.directives.findings = told
+    state.case.finding = told
+    rt.tracer.emit("case", move="finding", fault=None, facts=seen, pivot=bool(pivot))
+
+
+def _drop_card(state: Any, rt: Any, how: str) -> None:
+    """The card we worked on is no longer the hypothesis: forget its place, remember that it
+    was dropped and how — the next narration says so before the new direction."""
+    rt.tracer.emit("case", move="ruled_out", fault=state.case.fault)
+    if state.case.fault:
+        state.case.dropped = {"fault": state.case.fault, "how": how}
+    state.case.fault, state.case.solution, state.case.step = None, None, 0
+    state.case.awaiting, state.case.awaiting_probe = None, False
+    state.case.guide_step, state.case.guide_said = 0, -1
+
+
+def _pivot_words(state: Any, new_fault: str | None) -> str:
+    """„Tai nepadėjo, vadinasi, bėda ne X." — once, from the dropped card's own words
+    (`verdict.<fault>.not`), and only when the new direction is another card."""
+    from ...contract.locale import phrase_or
+
+    dropped = state.case.dropped
+    if not dropped or dropped.get("fault") == new_fault:
+        return ""
+    state.case.dropped = None
+    how = dropped.get("how") or "did_not_help"
+    ne = phrase_or(f"verdict.{dropped.get('fault')}.not", None)
+    return phrase(f"case.pivot.{how}", ne=ne) if ne else phrase(f"case.pivot.{how}_plain")
 
 
 def _reasons(card: Any) -> list:
@@ -2357,6 +2415,8 @@ def _answered_elsewhere(state: Any, rt: Any, call: Any, facts: dict[str, str]) -
         fact, value = rule.set.split("=", 1)
         if facts.get(fact) != value:
             ledger.record_client(state, rt, fact, value)
+            if fact not in state.case.derived:
+                state.case.derived.append(fact)
             rt.tracer.emit(
                 "case", move="answered_elsewhere", module=call.module, by=rule.when, sets=rule.set
             )
@@ -2695,6 +2755,8 @@ def _retry_or_give_up(state: Any, rt: Any) -> str:
     if state.case.fault and state.case.fault not in state.case.spent:
         state.case.spent.append(state.case.fault)
     state.case.awaiting = None
+    if state.case.fault:
+        state.case.dropped = {"fault": state.case.fault, "how": "did_not_help"}
     rt.tracer.emit("case", move="fix_failed", fault=state.case.fault)
     # The fix did not work, and the reading has changed since it started. Before a technician,
     # the CASE looks again: another card may still be open and one cheap question may settle it
@@ -3144,6 +3206,7 @@ def _escalate(
     """
     from ...execute.ticket import request_ticket
 
+    state.case.dropped = None  # nothing new to try: the summary says what was tried
     if why == "sprendimas_baigtas" and state.case.facts.get("_escalate_why"):
         why = state.case.facts["_escalate_why"]  # said on the conclusion turn, kept for this one
     elif state.case.facts.get("_offered_before") and state.case.facts.get("_escalate_why"):
@@ -3544,17 +3607,14 @@ def _summary_words(state: Any, card: Any, facts: dict[str, str]) -> dict[str, st
         words = phrase_or(f"summary.did.{module}", "")
         if words and words not in did:
             did.append(words)
-    missed: list[str] = []
-    if facts.get("has_computer") == "no":
-        # Ne atsisakė — nebuvo kuo. Gyvai 2026-10-02 tikete rašė „nenorėjot", nors klientas
-        # kompiuterio neturėjo.
-        missed.append(phrase_or("summary.no_computer", ""))
-    elif facts.get("bridge_agreed") == "no":
-        missed.append(phrase_or("summary.declined_bridge", ""))
-    if facts.get("guide_agreed") == "no":
-        missed.append(phrase_or("summary.declined_guide", ""))
-    if facts.get("_lost_the_thread") == "yes":
-        missed.append(phrase_or("summary.lost_the_thread", ""))
+    # What we could not do, from the facts (`knowledge/narration.yaml`): „you chose" only for
+    # a choice the caller made, never for one the engine worked out (#131).
+    missed: list[str] = [
+        phrase_or(key, "")
+        for key in narration.missed(
+            {**state.case.facts, **facts}, set(state.case.said), set(state.case.derived)
+        )
+    ]
     for left_out in state.case.declined:
         what = phrase_or(f"summary.step_name.{left_out.get('module')}", None)
         if what:
