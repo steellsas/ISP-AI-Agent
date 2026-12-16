@@ -1179,6 +1179,8 @@ ticket:
   # Ticket dialogue and the ticket text a technician reads.
   declined: "Gerai — gedimo neregistruoju. "
   default_hours: "bet kada"
+  # The hours past the retry are the caller's own words on the ticket; said back as this.
+  hours_as_said: "jūsų nurodytu laiku"
   need_suspected: "įtariama, kad {gloss}; "
   need_not_checked: "patikrinti kartu telefonu nepavyko"
   need_unclear: "gedimo tipas neaiškus — priežastis telefonu nenustatyta, perduota analizei"

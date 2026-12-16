@@ -266,6 +266,8 @@ class TicketContext(BaseModel):
     phone_retry: bool = False
     phone_retries: int = 0  # #80: a hidden number is asked for more than once
     hours_retry: bool = False
+    # The hours on the ticket are the caller's words, unread past the retry (said back generally).
+    hours_as_said: bool = False
     # The next scripted reply is a retry for this stage ("phone" | "hours").
     ask_retry: str | None = None
     # "registruoti, ar tikrai nereikia?" — due next reply / out / already asked once.

@@ -470,11 +470,11 @@ class TestTheHoursAnswerIsAssembled:
         assert hours_words("aaa nu nežinau") == ""
         assert hours_words("99 val") == ""
 
-    def test_unreadable_hours_retry_once_then_default(self, make_state, make_runtime):
+    def test_unreadable_hours_retry_once_then_the_callers_words(self, make_state, make_runtime):
         state, plan = _plan(make_state, make_runtime, "hours", "6 00 123 0", None)
         assert plan.rule == "ticket.retry_hours" and plan.say.text
         state, plan = _plan(make_state, make_runtime, "hours", "6 00 123 0", None, hours_retry=True)
-        assert state.ticket.contact_hours == "bet kada"
+        assert state.ticket.contact_hours == "6 00 123 0"  # what was said, not „bet kada"
 
     def test_the_assembled_time_lands_on_the_ticket(self, make_state, make_runtime):
         state, _plan_ = _plan(

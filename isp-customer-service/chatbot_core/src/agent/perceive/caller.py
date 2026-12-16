@@ -14,7 +14,21 @@ def holder_name_matches(state, rt, caller_name: str) -> bool:
     holder = state.identity.customer_name or (state.identity.phone_candidate or {}).get("name")
     if not holder:
         return True
-    return holder_spelling(state, caller_name) is not None or not _tokens(caller_name, holder)
+    return (
+        holder_spelling(state, caller_name) is not None
+        or _begins_holder(caller_name, holder)
+        or not _tokens(caller_name, holder)
+    )
+
+
+def _begins_holder(caller_name: str, holder: str) -> bool:
+    """The heard name is the start of the holder's („Pau" for „Paulius"): speech cut it short,
+    it is no other name. Only a match, never a spelling: the rest is not said back."""
+    from ..evidence import _fold
+
+    heard = [t for t in _fold(caller_name).split() if len(t) >= 3]
+    names = [_fold(t) for t in str(holder).split() if len(t) >= 3]
+    return any(h.startswith(c) for c in heard for h in names)
 
 
 def _tokens(caller_name: str, holder: str | None) -> bool:
@@ -102,14 +116,17 @@ def reports_the_case(text: str | None) -> bool:
 
 def extract_caller_name(text: str | None) -> str | None:
     """Pull the bare NAME out of an intro sentence — "Mano vardas Andrius" -> "Andrius".
-    The pattern after "vardas/vardu" wins; otherwise the first capitalized token that
-    is not a filler. None when nothing name-like is found (caller stays verbatim-less;
-    the capture records "nenurodyta" via its own filter)."""
+    The pattern after "vardas/vardu" wins, then a name after an introduction marker („Aš
+    esu Paulius"); otherwise the first capitalized token that is not a filler. None when
+    nothing name-like is found (caller stays verbatim-less; the capture records "nenurodyta"
+    via its own filter)."""
     if not text:
         return None
     import re as _re
 
-    m = _re.search(rf"vard(?:as|u)(?:\s+yra)?\s+({vocab_text('name_word')})", text, _re.IGNORECASE)
+    m = _re.search(
+        rf"vard(?:as|u)(?:\s+(?:yra|esu))?\s+({vocab_text('name_word')})", text, _re.IGNORECASE
+    )
     if m and m.group(1).lower() not in vocab_set("name_stop_words") and not _place(m.group(1)):
         return m.group(1).capitalize()
     if about_an_address(text, city_counts=False):
@@ -119,13 +136,16 @@ def extract_caller_name(text: str | None) -> str | None:
         # it one (live 2026-11-24: „Šiauliuose, jo, Šiauliai. Giedrius, manau" lost „Giedrius"):
         # the city is skipped as a place below.
         return None
+    introduced = introduced_name(text)
+    if introduced and not _place(introduced):
+        return introduced  # „Net įsingai… Aš vardu esu Paulius": not the first word
     for tok in _re.findall(vocab_text("name_word"), text):
         if tok.lower() not in vocab_set("name_stop_words") and len(tok) >= 3:
             if _place(tok):
                 continue
             if _garbled_marker(tok):
                 continue  # „Panavardos" — STT of „mano vardas" (live 2026-10-12)
-            return tok
+            return tok.capitalize()
     return None
 
 

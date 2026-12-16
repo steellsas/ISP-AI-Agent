@@ -26,4 +26,10 @@ Pirmas techninis žingsnis: kiekvieną atvejį atkurti per `stage.plan` ant `dev
 - [ ] `docs/demo/DERINIMO_RADINIAI.md` ir sutarties §7 eilutės pažymėtos ✓.
 
 ## Sprendimai eigoje
+- Atkūrimas: ant `develop` visi penki atvejai krito (9 raudoni testai), todėl visiems reikėjo pataisų.
+- #127: `extract_caller_name` šablonas „vardu esu X“; vardas po prisistatymo žymens („aš esu X“) turi pirmenybę prieš pirmą žodį su didžiąja raide.
+- #132: `name_word` uodegoje leidžia didžiąsias raides, vardas grąžinamas `.capitalize()`. **Andrius:** „Pau“ ⊂ „Paulius“ (≥3 raidės) laikomas tik atitikimu (`holder_name_matches`); pakartojama tai, kas išgirsta, į savininko rašybą nekeičiama, kad nebūtų išsakyta tai, ko klientas nepasakė.
+- „koks“: klausiamieji žodžiai įtraukti į `name_stop_words`.
+- #125: ASR dienos dalių formos (`hours_daypart_heard`: vakar/vokar → „vakare“, rytą → „ryte“, popiet → „po pietų“) paverčiamos tikru žodžiu, todėl tikete rašoma „vakare“. Plikas „Vakar“ verčiamas tik tada, kai atsakymą sudaro vienas žodis („Vakar skambinot“ reiškia vakar). **Andrius:** po ribos tikete rašomi kliento žodžiai, balsu sakoma „jūsų nurodytu laiku“ (`ticket.hours_as_said`). „Taip“ ar „Ne“ lieka „bet kada“; tam valandų skaitytuvas dabar skaito YES/NO. Senasis testas `test_unreadable_hours_retry_once_then_default` pakeistas į naują elgesį.
+- #129: priežastis ta, kad nepaklaustas diktavimas buvo tikrinamas tik `ask_street` žingsnyje. Dabar diktavimas jokiame žingsnyje nelaikomas vietove (`city_outside` ir `place` neskaitomi). Adreso klausime (`None`, `ask_address`, `ask_service_address`) tai gatvės raidės, jei tame pačiame sakinyje gatvė dar neišgirsta („Vilniaus gatvė, V kaip Vilnius“ palieka pasakytą gatvę).
 ## Rezultatas

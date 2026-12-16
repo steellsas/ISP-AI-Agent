@@ -36,7 +36,8 @@ def hours_words(text: str) -> str:
     Neperskaitomas atsakymas grąžina "" — tada suveikia esamas vienas perklausimas, o po jo
     „bet kada".
     """
-    low = _CLEAN_RE.sub(" ", (text or "").lower())
+    text, heard = _daypart_heard(text or "")
+    low = _CLEAN_RE.sub(" ", text.lower())
     low = _SPACE_RE.sub(" ", low).strip()
     if not low:
         return ""
@@ -72,6 +73,9 @@ def hours_words(text: str) -> str:
         return f"{prefix}darbo laiku"
     if anytime:
         return f"{prefix}bet kada"
+    if when and heard:
+        # „Vakarė, apsakė": the words around a garbled part of the day are no time either.
+        return f"{prefix}{heard}"
     if when:
         # Dienos dalis perskaitoma ir kliento žodžiais („per pietus arba ryte"), tad sakinys su
         # ja paliekamas, o ne suvienodinamas iki vieno žodžio.
@@ -81,6 +85,34 @@ def hours_words(text: str) -> str:
     if len(hours) == 1:
         return f"{prefix}apie {_clock(hours[0])} val."
     return ""  # nei laiko, nei dienos dalies — perklausiam
+
+
+def _daypart_heard(text: str) -> tuple[str, str]:
+    """The answer with a part of the day as speech recognition wrote it („Vokarė") replaced by
+    the word itself („vakare"), and that word ("" when none was replaced)."""
+    heard = vocab_map("hours_daypart_heard")
+    when = vocab("hours_when_words")
+    alone = set(vocab("hours_daypart_alone"))
+    single = len(re.findall(r"\w+", text)) == 1
+    found = ""
+
+    def _swap(m: re.Match) -> str:
+        nonlocal found
+        word = m.group(0).lower()
+        if any(word.startswith(w) for w in when) or (word in alone and not single):
+            return m.group(0)
+        canon = next((c for stem, c in heard.items() if word.startswith(stem)), None)
+        if canon is None:
+            return m.group(0)
+        found = found or canon
+        return canon
+
+    return re.sub(r"\w+", _swap, text), found
+
+
+def said_hours(text: str | None) -> str:
+    """The caller's answer as it goes on the ticket when no time could be read from it."""
+    return _clean_hours(text or "")[:80]
 
 
 def _hours_only(text: str) -> str:
@@ -353,7 +385,13 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
 
 
 def read_ticket_hours(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
-    from ...perceive.detectors import detect_farewell, is_real_question
+    from ...perceive.detectors import (
+        detect_farewell,
+        detect_ticket_consent,
+        is_backchannel,
+        is_bare_negation,
+        is_real_question,
+    )
 
     first = _prefix(exp, text)
     if first is not None:
@@ -371,6 +409,11 @@ def read_ticket_hours(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         return _reading(exp, text, AnswerKind.FAREWELL), False
     if when:
         return _reading(exp, text, AnswerKind.VALUE, when[:80]), False
+    if is_bare_negation(text):
+        return _reading(exp, text, AnswerKind.NO), False
+    if detect_ticket_consent(text) == "yes" or is_backchannel(text):
+        # „Taip" carries no time: past the retry it is „bet kada", not the word itself.
+        return _reading(exp, text, AnswerKind.YES), False
     return None
 
 

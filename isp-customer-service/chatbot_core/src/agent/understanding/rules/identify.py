@@ -53,6 +53,9 @@ FAMILIES: dict[str, tuple[str | None, ...]] = {
 }
 
 ADDRESS = ("city", "street", "house", "apartment")
+# The address questions before the street: an unasked spelling there is the street when no
+# street was heard with it („Vilniaus gatvė, V kaip Vilnius" keeps the street said).
+ADDRESS_STEPS = (None, "ask_address", "ask_service_address")
 # What the model may read in an identification reply.
 MODEL_PARTS = [*ADDRESS, "account_code", "name"]
 # The signals the rules give (closed set): the engine reads these, never the words.
@@ -441,8 +444,11 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
             parts.append(Part(key=key, value=str(value), quote=text.strip()))
 
     asked_spelling = bool(ctx.get("spell")) and _spelled(text)
-    spelling = asked_spelling or (step == "ask_street" and spelled_unasked(text))
+    unasked = spelled_unasked(text)
     heard = {} if asked_spelling else dict(ctx.get("address_reading") or {})
+    spelling = asked_spelling or (
+        unasked and (step == "ask_street" or (step in ADDRESS_STEPS and not heard.get("street")))
+    )
     if spelling:
         # The letters are the street; a house or flat said with them unasked still counts.
         heard = {k: v for k, v in heard.items() if k in ("house", "apartment")}
@@ -480,9 +486,10 @@ def _parts(exp: Expectation, text: str) -> tuple[list[Part], list[str]]:
             signals.append("code_wait")
         if has_marker(text, vocab("served_city_stems")):
             signals.append("served_city")
-    if not spelling:
+    if not (spelling or unasked):
+        # „V kaip Vilnius, I kaip Ignas" spells letters at any step: it names no place.
         add("city_outside", unserved_city(text))
-    if not heard.get("city") and not spelling:
+    if not heard.get("city") and not (spelling or unasked):
         locality, named = _place(text, bool(heard.get("street")), ctx.get("localities") or [])
         add("place", locality)
         if named:
