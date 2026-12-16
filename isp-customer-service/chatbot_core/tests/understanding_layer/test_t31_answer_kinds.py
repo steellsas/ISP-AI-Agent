@@ -167,3 +167,42 @@ def test_the_last_word_on_reaching_the_router_counts(said, can):
     from agent.perceive.detectors import can_now_after_all
 
     assert can_now_after_all(said) is can
+
+
+# --- S9c: „gedimo nebėra" answering „Ar tikrai baigti?" at the fix check ---------------------
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Man gedimo nebėra, aš išsprendžiau, viskas susitvarkė, ačiū, viso gero.",
+        "Gedimo nebėra, viskas susitvarkė, ačiū",
+    ],
+)
+def test_the_fix_said_to_the_end_confirm_closes_as_solved(diagnosing, said):
+    """The end confirm owns the turn (D-31) and hands the result to the Case (eval S9c): solved,
+    no ticket; the turn after it ends the call."""
+    from tests.diagnosis.test_client_side import OTHERS_WORK_PHONE
+
+    c = diagnosing("healthy_to_router")
+    for text in [*OTHERS_WORK_PHONE, "Išjungtas", "Įjungiau"]:
+        c.say(text)
+    assert c.state.case.awaiting == "restored"
+    c.say("Ačiū, viso gero")
+    assert c.rule == "dialog.confirm_end"
+    c.say(said)
+    assert c.state.case.facts.get("restored") == "yes" and c.state.ticket.ticket_id is None
+    c.say("Ne, ačiū")
+    assert c.session.is_complete and c.state.closing.closed_reason == "resolved"
+    assert c.state.ticket.ticket_id is None
+
+
+def test_a_no_to_the_end_confirm_is_not_handed_to_the_case(diagnosing):
+    """Only the result is handed over: „Ne, dar ne" keeps the call on the check."""
+    from tests.diagnosis.test_client_side import OTHERS_WORK_PHONE
+
+    c = diagnosing("healthy_to_router")
+    for text in [*OTHERS_WORK_PHONE, "Išjungtas", "Įjungiau", "Ačiū, viso gero"]:
+        c.say(text)
+    c.say("Ne, dar ne")
+    assert not c.session.is_complete and "restored" not in c.state.case.facts
