@@ -197,6 +197,10 @@ def test_the_end_of_the_turn_knows_whether_the_question_was_answered(make_state,
     _reply_asks(state, rt, "end_confirm")
     assert {"type": "asked", "action": "asked_again", "id": "end_confirm"} in events
     assert state.dialog.asked.asks == 2
+    commit(state, rt, None)  # the reply answered the caller's own question: still out
+    assert {"type": "asked", "action": "held", "id": "end_confirm"} in events
+    assert {"type": "asked", "action": "answered", "id": "end_confirm"} not in events
+    assert state.dialog.asked.id == "end_confirm"
     state.dialog.end_confirm_pending = False
     commit(state, rt, None)
     assert {"type": "asked", "action": "answered", "id": "end_confirm"} in events

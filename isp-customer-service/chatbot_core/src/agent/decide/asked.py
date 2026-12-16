@@ -61,11 +61,7 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     ):
         asking = AskedQuestion(id=f"{CASE}.{plan.awaiting or 'step'}", owner=CASE)
     prev = state.dialog.asked
-    if prev is not None:
-        # Known at the end of the turn (contract 2.4.3): the question out was answered, or the
-        # reply asks it again.
-        again = asking is not None and asking.id == prev.id
-        rt.tracer.emit("asked", action="asked_again" if again else "answered", id=prev.id)
+    _trace_outcome(state, rt, prev, asking)
     if asking is None:
         state.dialog.asked = layer_out(state)
         if prev is not None and state.dialog.asked is None:
@@ -77,6 +73,22 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
         _check_cap(rt, state.dialog.asked)
     state.turn.asking = None
     _check_mismatch(state, rt)
+
+
+def _trace_outcome(
+    state: Any, rt: Any, prev: AskedQuestion | None, asking: AskedQuestion | None
+) -> None:
+    """Known at the end of the turn (contract 2.4.3): the question out was asked again, is still
+    out after the reply answered the caller's own question (`held`), or was answered."""
+    if prev is None:
+        return
+    if asking is not None and asking.id == prev.id:
+        action = "asked_again"
+    elif asking is None and prev.owner != CASE and layer_out(state) is not None:
+        action = "held"
+    else:
+        action = "answered"
+    rt.tracer.emit("asked", action=action, id=prev.id)
 
 
 def _check_cap(rt: Any, asked: AskedQuestion) -> None:
