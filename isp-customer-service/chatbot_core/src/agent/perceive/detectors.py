@@ -903,10 +903,12 @@ def detect_farewell(text: str | None) -> bool:
 
 def carries_more(text: str | None) -> bool:
     """A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą"): words
-    beyond the answer and its courtesy words (`answer_filler`) that are not themselves a goodbye
+    beyond the answer, its courtesy words (`answer_filler`) and the words that say all is well
+    (`answer_settled`: „Ne, viskas veikia, ačiū" ends the call) that are not themselves a goodbye
     or a wish to stop („Ne, nebenoriu kalbėti")."""
     tokens = [t.strip('.,!?…;:"„“()') for t in (text or "").lower().split()]
-    rest = [t for t in tokens if len(t) > 1 and t not in vocab_set("answer_filler")]
+    plain = vocab_set("answer_filler") | vocab_set("answer_settled")
+    rest = [t for t in tokens if len(t) > 1 and t not in plain]
     if not rest:
         return False
     rest_text = " ".join(rest)

@@ -1299,6 +1299,9 @@ closing_done: ["viskas"]
 # The words around a yes or a no that add nothing to it: „Ne, ačiū, viskas gerai" is a no, „Ne,
 # Tomas" carries more (`carries_more`, a mixed turn, contract 2.4.2).
 answer_filler: ["taip", "ne", "jo", "aha", "mhm", "nu", "na", "gerai", "ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju", "labai", "viskas", "nieko", "daugiau", "nereikia", "tikrai", "aišku", "aisku", "supratau", "teisingai", "tinka", "puiku", "ok", "okei", "tai", "tada", "jau", "tiek", "šiaip", "siaip", "visai", "jums", "man", "ir", "o", "viso", "gero", "iki", "sudie", "geros", "gražios", "grazios", "dienos", "vakaro"]
+# Words beside a yes or a no that say all is well, nothing more („Ne, viskas veikia, ačiū", „Ne, aš
+# patenkintas", „Ne, daugiau klausimų neturiu"): no mixed turn (`carries_more`).
+answer_settled: ["veikia", "susitvarkė", "susitvarke", "sutvarkyta", "sutvarkėte", "sutvarkete", "patenkintas", "patenkinta", "užteks", "uzteks", "užtenka", "uztenka", "to", "viską", "viska", "dabar", "aš", "as", "suprantu", "aiškiai", "aiskiai", "puikiai", "problemų", "problemu", "klausimų", "klausimu", "neturiu", "nėra", "nera", "nebėra", "nebera", "tvarkoje"]
 closing_words: ["ne", "viskas", "ačiū", "aciu", "gerai", "jau", "tiek", "nieko"]
 # A question by its opening words (STT sticks '?' onto rising intonation).
 question_openers: ["kas ", "kaip ", "kam ", "kodėl", "kodel", "negi"]

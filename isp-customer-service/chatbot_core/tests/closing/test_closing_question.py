@@ -29,6 +29,11 @@ AFTER_A_FIX = [
     pytest.param("Kadėl tai buvo?", False, id="neatpažintas klausimas → atsako (#130)"),
     pytest.param("Ne, Tomas", False, id="ne + vardas → ne atsisveikinimas (#124)"),
     pytest.param("Ne, nebenoriu kalbėti", True, id="ne, nebenoriu kalbėti → atsisveikina"),
+    pytest.param("Ne, viskas veikia, ačiū", True, id="ne, viskas veikia → atsisveikina"),
+    pytest.param("Ne, dabar viskas susitvarkė", True, id="ne, susitvarkė → atsisveikina"),
+    pytest.param("Ne, aš patenkintas", True, id="ne, patenkintas → atsisveikina"),
+    pytest.param("Ne, to užteks", True, id="ne, to užteks → atsisveikina"),
+    pytest.param("Ne, daugiau klausimų neturiu", True, id="ne, klausimų neturiu → atsisveikina"),
 ]
 
 
@@ -54,6 +59,8 @@ AFTER_THE_NEWS = [
     pytest.param("Ne", True, id="ne → atsisveikina"),
     pytest.param("Ne, Tomas, mano vardas.", False, id="ne + vardas → ne atsisveikinimas (#124)"),
     pytest.param("Ne, nebenoriu kalbėti", True, id="ne, nebenoriu kalbėti → atsisveikina"),
+    pytest.param("Ne, viskas aišku, ačiū", True, id="ne, viskas aišku → atsisveikina"),
+    pytest.param("Ne, aš viską suprantu", True, id="ne, suprantu → atsisveikina"),
 ]
 
 
