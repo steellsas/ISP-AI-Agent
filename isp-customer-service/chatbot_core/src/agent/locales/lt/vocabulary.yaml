@@ -1181,8 +1181,26 @@ name_stop_words:
   - "sudie"
   - "nežinau"
   - "nezinau"
+  # Question words: „Mano vardas koks? Kęstutis." names Kęstutis.
+  - "koks"
+  - "kokia"
+  - "kokį"
+  - "koki"
+  - "kas"
+  - "kaip"
+  - "kuris"
+  - "kuri"
+  - "ką"
+  - "ka"
+  - "kodėl"
+  - "kodel"
+  - "kur"
+  - "kada"
+  - "kieno"
 
-name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+"
+# Capitalised parts run together are one word: „PauLius" (ASR capitalises mid-word); an
+# all-caps word („WIFI") is none.
+name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+(?:[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+)*"
 # Vardo klausimo žodžiai, STT sudarkyti į „vardą" („Panavardos sėra gėdras", 2026-10-12).
 name_marker_stems: ["vard", "pavard"]
 # Prisistatymas nepaklaustam: „esu Paulius", „čia Jonas", „mano vardas Ona".
@@ -1435,6 +1453,17 @@ hours_day_words:
 hours_pm_words: ["vakar", "po pietų", "po pietu", "popiet"]
 hours_workday_words: ["darbo laik", "darbalaik", "darbo valand", "darbo metu"]
 hours_when_words: ["bet kada", "rytais", "ryte", "vakare", "vakarais", "po pietų", "po pietu", "darbo dienomis", "savaitgalį", "savaitgali", "šiandien", "siandien", "rytoj"]
+# A part of the day as speech recognition writes it („Vokarė", „Vakarė", „Vakariam"): a word
+# starting with the key (and no word of `hours_when_words`) is read as the value.
+hours_daypart_heard:
+  vakar: "vakare"
+  vokar: "vakare"
+  rytą: "ryte"
+  ryta: "ryte"
+  rite: "ryte"
+  popiet: "po pietų"
+# „Vakar" alone is „vakare" cut short; in a sentence („Vakar skambinot") it is yesterday.
+hours_daypart_alone: ["vakar"]
 
 # Joining words the ticket reader may add to the caller's time („per pietus ARBA ryte") — they
 # need not be in the caller's own words for the reading to count as theirs.

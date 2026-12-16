@@ -135,6 +135,8 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
     close_call(state, rt, "registered" if s.ticket.ticket_id else "declined")
     val = s.ticket.contact_hours.rstrip(".")  # the template ends the sentence itself
     val = val[:1].lower() + val[1:]  # mid-sentence: "skambinti galima bet kada"
+    if ctx is not None and ctx.hours_as_said:
+        val = phrase("ticket.hours_as_said")  # the ticket keeps the words, unread
     done = (
         "identification.ticket_done_no_number"
         if s.ticket.contact_phone == NO_NUMBER

@@ -18,7 +18,7 @@ from ...contract.locale import phrase_or
 from ...execute.ticket import NO_NUMBER, caller_id
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import BY_KIND, Question
-from ...understanding.rules.ticket import same_phone
+from ...understanding.rules.ticket import said_hours, same_phone
 from ..plan import Action, Say, TurnPlan
 
 STAGE = "ticket"
@@ -393,7 +393,8 @@ def _hours_value(state: Any, rt: Any, reading: Reading) -> None:
 
 
 def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
-    """One retry; the second unclear answer is „bet kada" (spoken back in the announce)."""
+    """One retry; the second unclear answer goes on the ticket in the caller's own words (the
+    announce says „jūsų nurodytu laiku"), a bare yes or no as „bet kada"."""
     if not _asked(state):
         return
     ctx = _ctx(state)
@@ -402,9 +403,13 @@ def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
         ctx.ask_retry = "hours"
         rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_retry")
         return
-    state.ticket.contact_hours = "bet kada"
+    said = "" if reading.kind in (_K.YES, _K.NO) else said_hours(reading.utterance or reading.quote)
+    state.ticket.contact_hours = said or "bet kada"
+    ctx.hours_as_said = bool(said)
     state.ticket.stage = "done"
-    rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_captured")
+    rt.tracer.emit(
+        "decision", intent="ticket_dialogue", action="hours_captured", as_said=bool(said)
+    )
 
 
 # phone_readback — „Užrašiau {numeris} — ar teisingai?" (before the registration)

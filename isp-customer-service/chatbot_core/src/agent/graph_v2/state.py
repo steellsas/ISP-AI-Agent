@@ -266,6 +266,8 @@ class TicketContext(BaseModel):
     phone_retry: bool = False
     phone_retries: int = 0  # #80: a hidden number is asked for more than once
     hours_retry: bool = False
+    # The hours on the ticket are the caller's words, unread past the retry (said back generally).
+    hours_as_said: bool = False
     # The next scripted reply is a retry for this stage ("phone" | "hours").
     ask_retry: str | None = None
     # "registruoti, ar tikrai nereikia?" — due next reply / out / already asked once.
@@ -798,6 +800,8 @@ class IdentifyState(BaseModel):
     refusals: int = 0
     # The street was not found where the caller is: look only in that locality, looser.
     narrow_street: bool = False
+    # The registry streets the caller's spelled letters fit, offered as a choice.
+    spelled_choices: list[str] = Field(default_factory=list)
     # A locality the registry derived from the street (not said): it goes with that street.
     derived_city: str | None = None
     # The phase gave up: the contact record asks for a callback (variant A).

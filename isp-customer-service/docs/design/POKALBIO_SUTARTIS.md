@@ -495,15 +495,15 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 119 | ėjimas perdaromas, atsakymas kartojamas; delsa | 2.3.5 | balso užduotis |
 | 120 | numeris su tarpu → nežinomas klientas | 3.2 (kelias 1: žinomas numeris) | T28 ✓ |
 | 121 | kortelės įrodymų skaitytuvas perėmė identifikacijos „Ne“ → tiketas | 2.4.1, 2.4.4 | T31 ✓ |
-| 122 | tiketo dialogas perėmė vardo pataisymą; „koks“ paimtas vardu | 2.4.1; 3.2 | T31 ✓; „koks“ – smulkių paketas |
+| 122 | tiketo dialogas perėmė vardo pataisymą; „koks“ paimtas vardu | 2.4.1; 3.2 | T31 ✓; „koks“ – T34 ✓ |
 | 123 | „Nebenoriu meistro“ prarastas, tiketas užregistruotas | 2.1 REFUSAL, 2.4.2 | T31 ✓ |
 | 124 | „Ne, Tomas“ uždarymo metu laikytas atsisakymu | 2.1 mišrus ėjimas, 2.4.2 | T31 ✓ (ėjimo skilimas – balso užduotis) |
-| 125 | „vakare“ neperskaitytas, tikete „bet kada“ | 2.1 VALUE (po ribos rašoma, ką sakė) | smulkių paketas |
+| 125 | „vakare“ neperskaitytas, tikete „bet kada“ | 2.1 VALUE (po ribos rašoma, ką sakė) | T34 ✓ |
 | 126 | „Galiu, einu prie routerio“ nepaleido žingsnio | 2.4.2, 6.4 (žingsnio ciklas: atlikau / dar darau) | T31 ✓ |
-| 127 | vardas „Net“ vietoj „Paulius“ | 3.2 (vardas iš vardo žymens) | smulkių paketas |
+| 127 | vardas „Net“ vietoj „Paulius“ | 3.2 (vardas iš vardo žymens) | T34 ✓ |
 | 128 | delsa ir pakartotiniai ėjimai telefono linijoje | 2.3.5 | balso užduotis |
-| 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | smulkių paketas |
+| 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | T34 ✓ |
 | 130 | klausimas po „Ar dar kuo?“ → atsisveikinta | 2.1 QUESTION, 2.2.2, 6.8 | T31 ✓ |
 | 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 |
-| 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | smulkių paketas |
+| 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | T34 ✓ |
 | B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 ✓ |

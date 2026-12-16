@@ -219,18 +219,22 @@ def _at_street(call):
     ids=str,
 )
 def test_spelling_the_caller_starts_narrows_the_street(call, said):
+    """„TIL" fits Tilžės and Tilvyčio: the streets are offered, the caller picks."""
     c = _at_street(call)
     c.say(said)
-    assert c.rule != "identify.city_not_served"
-    assert (c.identity.profile.street.value or "").lower().startswith("til")
-    spelled = [e for e in c.of("identify") if e.get("action") == "spelled"]
+    assert c.rule == "identify.choose_street"
+    spelled = [e for e in c.of("identify") if e.get("action") == "spelled_choices"]
     assert spelled and spelled[-1]["prefix"] == "til"
+    c.say("Tilžės")
+    assert c.identity.profile.street.value == "Tilžės g."
 
 
 def test_a_house_said_with_unasked_spelling_is_kept(call):
     c = _at_street(call)
     c.say("T kaip Tomas, I kaip Ieva, L kaip Lina, namas 60")
-    assert (c.identity.profile.street.value or "").lower().startswith("til")
+    assert c.identity.profile.house.value == "60"
+    c.say("Tilžės")
+    assert c.identity.profile.street.value == "Tilžės g."
     assert c.identity.profile.house.value == "60"
 
 
