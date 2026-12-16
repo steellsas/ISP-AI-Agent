@@ -7,9 +7,17 @@ from typing import Any
 from ..graph_v2.state import Note
 
 
-def add(state: Any, kind: str, value: str, quote: str, *, part: str | None = None) -> Note:
+def add(
+    state: Any,
+    kind: str,
+    value: str,
+    quote: str,
+    *,
+    part: str | None = None,
+    phase: str | None = None,
+) -> Note:
     """Write down what was heard; the same value heard again keeps its first note."""
-    phase = "identify" if state.identify.active else "intake"
+    phase = phase or ("identify" if state.identify.active else "intake")
     for note in state.notes.items:
         if note.kind == kind and note.part == part and note.value == value:
             return note

@@ -152,6 +152,19 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
                     pass_value=facts[k],
                     kw_value=v,
                 )
+    from ..decide.asked import case_owns_turn
+
+    if not case_owns_turn(state):
+        # The caller answered another phase's question (D-31, #121): what they said about the
+        # fault is overheard — noted, never a fact the Case acts on until they confirm it.
+        from .overheard import overhear
+
+        quotes = {
+            k: (item or {}).get("quote") or ""
+            for k, item in ((read or {}).get("facts") or {}).items()
+        }
+        overhear(state, rt, {**facts, **kw_disagreements}, quotes, user_input)
+        return
     # The JUST-ASKED evidence question gives short answers their meaning:
     # "Radau." to "Radote?" (no noun -> the general extractor is blind)
     # became a give-up live 2026-08-10. Context read fills ONLY the pending

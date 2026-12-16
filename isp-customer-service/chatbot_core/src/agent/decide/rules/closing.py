@@ -54,8 +54,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
 def _reading(state: Any, rt: Any, user_input: str | None) -> Reading | None:
     if not user_input:
         return None
-    from ..dispatch import read_free
+    from ..dispatch import may_read, read_free
 
+    if not may_read(state, "closing_turn"):
+        return None  # the asked question (the read-back) reads this answer
     return read_free(state, rt, "closing_turn", user_input)
 
 
@@ -88,6 +90,30 @@ def _on_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 def _on_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     _finish(state, rt, False)
     return _trailing(state, False)
+
+
+def _on_more(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """The caller has more to say: a yes or a no with more in it („Taip, turiu dar klausimą",
+    „Ne, Tomas"), or words the rules could not read („Kadėl tai buvo?"). Answered like a
+    question, never the goodbye (#124, #130); the closing turns still count to the cap."""
+    _finish(state, rt, False)
+    return _trailing(state, True)
+
+
+def _on_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """A yes or a no with more in it: more to say, unless a ticket was registered (its goodbye
+    stays scripted, `_trailing`)."""
+    if state.ticket.ticket_id:
+        return _on_other(state, rt, reading)
+    return _on_more(state, rt, reading)
+
+
+def _on_unread(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """Words the rules could not place: more to say (#130), unless a ticket was registered —
+    then the goodbye stays scripted (the model must not re-ask what the ticket holds)."""
+    if reading.has("content") and not state.ticket.ticket_id:
+        return _on_more(state, rt, reading)
+    return _on_other(state, rt, reading)
 
 
 def free_reply() -> TurnPlan:
@@ -263,6 +289,9 @@ def _expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="closing_turn",
+        owner="closing",
+        mixed=_on_mixed,
+        standing=True,
         is_open=lambda s: bool(s.closing.case_closed),
         expectation=_expectation,
         handlers={
@@ -272,7 +301,7 @@ QUESTIONS = [
             _K.QUESTION: _on_question,
             _K.REFUSAL: _on_other,
             _K.FAREWELL: _on_goodbye,
-            _K.OTHER_ANSWER: _on_other,
+            _K.OTHER_ANSWER: _on_unread,
             _K.UNCLEAR: _on_other,
         },
         replaces_perception=False,

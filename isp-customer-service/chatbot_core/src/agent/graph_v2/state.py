@@ -35,6 +35,15 @@ class ActiveQuestion(BaseModel):
     data: dict[str, Any] = Field(default_factory=dict)  # owner context
 
 
+class AskedQuestion(BaseModel):
+    """The question the engine last spoke (D-31): only it reads the caller's next answer."""
+
+    id: str  # a layer Question id, or "case.<fact or step>" for a Case question
+    owner: str  # "intake" | "identify" | "ticket" | "closing" | "inform" | "dialog" | "case"
+    turn: int = 0  # the caller turns heard when it was spoken
+    asks: int = 1  # how many times in a row this same question went out
+
+
 class IdentityState(BaseModel):
     """Who is calling and which account the call is about."""
 
@@ -333,6 +342,8 @@ class DialogState(BaseModel):
     max_turns: int = AgentConfig.max_turns
     # The ONE question that owns the next caller turn (agent/decide/question.py).
     active_question: ActiveQuestion | None = None
+    # The question the last reply asked, and its owner (D-31, `agent/decide/asked.py`).
+    asked: AskedQuestion | None = None
     # A farewell mid-process: the confirm question is out.
     end_confirm_pending: bool = False
     # F-27: the end is confirmed and the second question — register the fault? — is out.
@@ -537,6 +548,16 @@ class TurnScratch(BaseModel):
     plan_hops: int = 0
     # The words the plan's action composed (e.g. the ticket dialogue's first question).
     action_text: str | None = None
+    # The question this decide pass puts to the caller (D-31): it becomes `dialog.asked` once
+    # the reply is spoken.
+    asking: AskedQuestion | None = None
+    # The Case owns this turn's answer (D-31): set when the turn is perceived.
+    case_owns: bool | None = None
+    # The asked layer question that was out when the caller spoke (D-31).
+    asked_out: str | None = None
+    # The caller's last word on reaching the router says they can now (#126): read in perceive,
+    # acted on by the Case's „Kada galėsite?" follow-up.
+    can_now: bool = False
 
 
 # The persisted groups, in declaration order (everything but the turn scratch).

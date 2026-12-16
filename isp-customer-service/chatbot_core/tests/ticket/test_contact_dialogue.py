@@ -19,6 +19,7 @@ from agent.graph_v2.state import (
     TurnScratch,
 )
 
+from tests.asked_state import ask_open
 from tests.engine_fakes import as_call
 
 FUNCTION = "Kontaktų dialogas"
@@ -84,7 +85,7 @@ def _state(make_state, stage, text, **ctx):
         turn=TurnScratch(user_input=text),
     )
     state.identity.customer_id = "CUST009"
-    return state
+    return ask_open(state)
 
 
 def _model_reading(understood):

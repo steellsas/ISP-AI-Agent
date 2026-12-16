@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from .head import _clarify_if_not_holder, mark_name_heard
 
 _K = AnswerKind
@@ -18,7 +18,10 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
     s = state
     if not (s.identity.name_confirm_open and s.identity.name_confirm_asked):
         return False
-    from ..dispatch import dispatch, read_now, reading_for
+    from ..dispatch import dispatch, may_read, read_now, reading_for
+
+    if not may_read(state, "name_confirm"):
+        return False
 
     reading = reading_for(state, "name_confirm")
     if reading is None or reading.utterance != (user_input or "").strip():
@@ -80,6 +83,18 @@ def _confirmed(state: Any, rt: Any, reading: Reading) -> bool:
     return True
 
 
+def _goodbye(state: Any, rt: Any, reading: Reading) -> bool:
+    """„Ačiū, viso gero" objects to nothing: the name stands, and the goodbye is the dialog's —
+    the end is confirmed first, as on any free turn (T23)."""
+    from .head import _wants_to_end
+
+    rt.tracer.emit(
+        "decision", intent="caller_name", action="confirmed", value=state.identity.caller_name
+    )
+    _wants_to_end(state, rt, reading)
+    return True
+
+
 def _passed(state: Any, rt: Any, reading: Reading | None) -> bool:
     """Not an answer to it („O ar šitas skambutis kainuos?"): nobody objected to the name — it
     stands, and the turn goes on to what they did say."""
@@ -106,6 +121,8 @@ def _expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="name_confirm",
+        owner="identify",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.identity.name_confirm_open
             and s.identity.name_confirm_asked
@@ -118,7 +135,7 @@ QUESTIONS = [
             _K.VALUE: _corrected,
             _K.QUESTION: _passed,
             _K.REFUSAL: _refused,
-            _K.FAREWELL: _confirmed,  # „Ačiū, viso gero" objects to nothing: the name stands
+            _K.FAREWELL: _goodbye,
             _K.OTHER_ANSWER: _relation,
             _K.UNCLEAR: _passed,
         },

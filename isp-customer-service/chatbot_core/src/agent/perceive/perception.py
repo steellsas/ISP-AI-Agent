@@ -643,7 +643,12 @@ def _spec(state: Any) -> dict[str, Any]:
 
 
 def _needs(state: Any) -> str:
-    """What the active fault still needs to know (empty outside a fault)."""
+    """What the active fault still needs to know (empty outside a fault, and on a turn that
+    answers another phase's question: the Case does not ask through it, D-31)."""
+    from ..decide.asked import case_owns_turn
+
+    if not case_owns_turn(state):
+        return ""
     client = _spec(state).get("client") or {}
     return "; ".join(f"{k}: {item.get('goal', '')}" for k, item in client.items())
 

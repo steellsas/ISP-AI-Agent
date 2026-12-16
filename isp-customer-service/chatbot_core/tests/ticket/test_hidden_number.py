@@ -3,6 +3,8 @@ numeris, iš kurio skambinate?", and „tiks" put "unknown" on the ticket. Witho
 number is asked for; a „tiks" is no number; and the ticket never says "unknown".
 """
 
+from tests.asked_state import next_turn
+
 FUNCTION = "Paslėptas numeris"
 
 
@@ -35,7 +37,7 @@ def _answer(state, rt, text):
 
     state.turn.user_input, state.turn.reading = text, None
     with patch("agent.understanding.reader._llm_read", return_value=None):
-        return ticket.plan(state, rt)
+        return ticket.plan(next_turn(state), rt)
 
 
 def _words(plan):

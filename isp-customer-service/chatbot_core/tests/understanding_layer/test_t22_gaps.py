@@ -88,7 +88,12 @@ def test_a_fault_report_to_the_name_read_back_is_no_name(call):
     c.say("Lemputės dega")
     assert c.identity.caller_name == "Vilma"
     assert c.rule != "identification.caller_name"
-    assert c.state.case.facts.get("lights") == "on"
+    # Said while answering another owner's question: written down, not the Case's fact (D-31).
+    from agent.perceive.overheard import heard
+
+    assert "lights" not in c.state.case.facts
+    note = heard(c.state, "lights")
+    assert note is not None and note.value == "on" and note.phase == "identify"
 
 
 @pytest.mark.parametrize(

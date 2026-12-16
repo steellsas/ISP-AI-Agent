@@ -198,6 +198,27 @@ def db_connection():
 
 
 @pytest.fixture(autouse=True)
+def every_open_question_was_asked(request):
+    """D-31: a reply that leaves a question open must have asked it (`asked_mismatch`), and no
+    question is asked again past `question_asks_max` (`asked_over_cap`)."""
+    from tests.phases import MISMATCHES
+
+    MISMATCHES.clear()
+    yield
+    found = list(MISMATCHES)
+    MISMATCHES.clear()
+    if not found:
+        return
+    log = os.environ.get("ASKED_MISMATCH_LOG")
+    if log:
+        with open(log, "a", encoding="utf-8") as out:
+            for item in found:
+                out.write(f"{request.node.nodeid}\t{item}\n")
+        return
+    pytest.fail(f"the question book was broken: {found}")
+
+
+@pytest.fixture(autouse=True)
 def forget_test_tickets(request):
     """Tickets a DB test registers are removed after it: an open ticket left behind turns
     the next test's call about the same problem into a repeat call (D-12)."""

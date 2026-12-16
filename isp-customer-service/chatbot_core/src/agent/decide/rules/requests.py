@@ -29,7 +29,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.debt import disputes_debt as disputes_debt
 
 _K = AnswerKind
@@ -129,16 +129,20 @@ def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
     c = state.closing
     if not _debt_news_open(state):
         return None
+    from ..dispatch import may_read
+
     if c.debt_offer == "facts":
+        if not may_read(state, "debt_facts"):
+            return None  # another question is out: its answer is not a payment detail
         return _dispatch(state, rt, "debt_facts", user_input)
     if c.debt_offer == "asked":
-        if not _answer_due(state, c.debt_offer_asked_turn):
+        if not may_read(state, "debt_offer") or not _answer_due(state, c.debt_offer_asked_turn):
             # Another rule took the turn after the offer (a goodbye, a greeting): a late answer
             # may answer that question — the offer is asked again.
             rt.tracer.emit("decision", intent="debt_offer", action="stale")
             return _reask(state, rt)
         return _dispatch(state, rt, "debt_offer", user_input)
-    if dispute_may_open(state):
+    if dispute_may_open(state) and may_read(state, "debt_news"):
         return _dispatch(state, rt, "debt_news", user_input)
     return None
 
@@ -392,6 +396,8 @@ def _expectation(question_id: str, expects: str):
 QUESTIONS = [
     Question(
         id="debt_facts",
+        owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.debt_offer == "facts" and _debt_news_open(s),
         expectation=_expectation("debt_facts", "yes_no_or_value"),
         handlers={
@@ -409,6 +415,8 @@ QUESTIONS = [
     ),
     Question(
         id="debt_offer",
+        owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.debt_offer == "asked" and _debt_news_open(s),
         expectation=_expectation("debt_offer", "yes_no"),
         handlers={
@@ -426,6 +434,9 @@ QUESTIONS = [
     ),
     Question(
         id="debt_news",
+        owner="inform",
+        mixed=BY_KIND,
+        standing=True,
         is_open=dispute_may_open,
         expectation=_expectation("debt_news", "open"),
         handlers={

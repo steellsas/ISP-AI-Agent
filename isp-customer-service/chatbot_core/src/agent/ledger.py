@@ -69,6 +69,9 @@ def record_client(state: Any, rt: Any, fact: str, value: str | None) -> bool:
             said_back.append(fact)
     state.case.hedged.pop(fact, None)  # their plain word replaces their doubt
     state.case.facts[fact] = value
+    from .perceive.overheard import settle
+
+    settle(state, fact)  # an overheard value is confirmed or replaced by their own answer
     # One truth for both stores: the reader's older entry must not be mirrored back over what
     # the engine read later (live 2026-11-24: the model heard „dega viena lemputė", the engine
     # „nedega nė viena", and every next turn wrote „dega" back — the ticket said „dega").

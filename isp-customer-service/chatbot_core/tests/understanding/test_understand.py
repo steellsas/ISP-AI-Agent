@@ -411,7 +411,9 @@ class TestTicketUnderstanding:
         agent.state.turn.understanding = {"understood": "Routeris sugedęs", "type": "answer"}
         agent.state.turn.user_input = "bet kada"
         # The perceive node starts every turn with a clean read.
-        perceive(agent.state, agent.runtime, "bet kada")
+        from tests.asked_state import ask_open
+
+        perceive(ask_open(agent.state), agent.runtime, "bet kada")
         with patch("agent.understanding.reader._llm_read", return_value=None):
             upd = run_turn_nodes(agent.state, Runtime(context=agent.runtime))
         state = GraphState(**upd)
