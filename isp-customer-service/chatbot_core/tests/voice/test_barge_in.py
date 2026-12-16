@@ -79,6 +79,14 @@ class FakeGate:
     def __init__(self, busy: bool) -> None:
         self.busy = busy
         self.calls: list[str] = []
+        self.holding = False
+
+    def hold_new_reply(self, _secs: float) -> None:
+        self.holding = True
+        self.calls.append("hold_reply")
+
+    def release_hold(self) -> None:
+        self.holding = False
 
     def finish_then_hold(self):
         self.calls.append("hold")

@@ -56,6 +56,8 @@ def build_turn_summary(events: list[dict[str, Any]], wall_ms: int) -> dict[str, 
     scripted = False
     pending_tool: str | None = None
     for e in events:
+        if e.get("background"):
+            continue  # work between turns that ran alongside this turn (analyst, re-check)
         t = e.get("type")
         if t == "node":
             node = e.get("node")

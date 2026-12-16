@@ -560,6 +560,9 @@ class TurnScratch(BaseModel):
     # The caller's last word on reaching the router says they can now (#126): read in perceive,
     # acted on by the Case's „Kada galėsite?" follow-up.
     can_now: bool = False
+    # What the caller said about the fault while another question owned the turn (D-31): the
+    # owner may still hand it to the Case this turn (`perceive.evidence.adopt_overheard`).
+    overheard: dict[str, Any] | None = None
 
 
 # The persisted groups, in declaration order (everything but the turn scratch).

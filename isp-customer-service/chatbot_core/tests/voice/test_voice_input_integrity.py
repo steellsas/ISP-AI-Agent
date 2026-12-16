@@ -252,10 +252,14 @@ class Session:
 class Gate:
     def __init__(self) -> None:
         self.dropped = 0
+        self.released = 0
         self.context_started_at = 0.0
 
     def drop_reply(self) -> None:
         self.dropped += 1
+
+    def release_hold(self) -> None:
+        self.released += 1
 
 
 def _engine(reply: str, spoken: list[str]) -> tuple[EngineProcessor, Session, Gate]:
