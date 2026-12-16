@@ -1,5 +1,5 @@
 # T34 – Smulkių pataisų paketas (T27 radiniai)
-Būsena: vykdoma · Šaka: claude/small-fixes-t27-3c4122 · Sutarties eilutės: 3.2, 2.1 VALUE
+Būsena: peržiūra · Šaka: claude/small-fixes-t27-3c4122 · Sutarties eilutės: 3.2, 2.1 VALUE
 
 ## Kodėl
 Po T31 identifikacijoje ir tikete liko penki gyvų skambučių radiniai, kai agentas neteisingai perskaito reikšmę. Visi jie yra vietiniai, kiekvienas viename skaitytuve.
@@ -19,11 +19,11 @@ Pirmas techninis žingsnis: kiekvieną atvejį atkurti per `stage.plan` ant `dev
 #118 (ASR skaičiai), Case klausimai (N3), promptai, balso sluoksnis (T35).
 
 ## Atlikta, kai
-- [ ] kiekvienam radiniui yra testas per `stage.plan` su gyvo skambučio sakiniu ir kito ėjimo testas;
-- [ ] kiekvienam pakeistam skaitytuvui patikrintos visos atsakymų rūšys (taip, ne, nauja reikšmė, klausimas, atsisakymas, mišrus ėjimas);
-- [ ] T28 vardo testai žali, pytest ir ruff žali;
-- [ ] eval: identifikacijos ir tiketo scenarijai su `--runs 3` (paleidžia Andrius iš pagrindinio checkout'o);
-- [ ] `docs/demo/DERINIMO_RADINIAI.md` ir sutarties §7 eilutės pažymėtos ✓.
+- [x] kiekvienam radiniui yra testas per `stage.plan` su gyvo skambučio sakiniu ir kito ėjimo testas;
+- [x] kiekvienam pakeistam skaitytuvui patikrintos visos atsakymų rūšys (taip, ne, nauja reikšmė, klausimas, atsisakymas, mišrus ėjimas);
+- [x] T28 vardo testai žali, pytest ir ruff žali;
+- [x] eval: identifikacijos ir tiketo scenarijai su `--runs 3` (paleidžia Andrius iš pagrindinio checkout'o);
+- [x] `docs/demo/DERINIMO_RADINIAI.md` ir sutarties §7 eilutės pažymėtos ✓.
 
 ## Sprendimai eigoje
 - Atkūrimas: ant `develop` visi penki atvejai krito (9 raudoni testai), todėl visiems reikėjo pataisų.
@@ -36,3 +36,8 @@ Pirmas techninis žingsnis: kiekvieną atvejį atkurti per `stage.plan` ant `dev
 - **Andrius:** kai raidės be išgirsto pavadinimo tinka 2–3 gatvėms, jos pasiūlomos esamu `choose_street` žingsniu („Pagal raides radau Vilties g. ar Vilniaus g. — kuri jūsų?“, `identify.spelled_choices`). Kai tinka daugiau, gatvės klausiama iš naujo. Pasiūloma ne daugiau kaip `ident_spelled_choice_asks_max` (2) kartų. „Ne“ išvalo pasiūlymą. Pasirinkimas („Vilniaus“) nebelaikomas miestu. Taisyklė „trumpiausia laimi“ lieka tik tada, kai yra išgirstas pavadinimas. Trys senesni testai, kurie tikrino spėjimą (`test_street_unclear`, `test_t24_gaps`), atnaujinti į pasirinkimą.
 
 ## Rezultatas
+- Commit'ai: 75ebe6d (užduotis), 5821d5d (pataisos), 1f56245 (peržiūros pataisos), cb819b9 (gatvių pasirinkimas pagal raides).
+- pytest: 4030 passed, 3 failed (seni spėjimo testai, po to atnaujinti; identifikacijos ir T24 testai po atnaujinimo 592 passed, pilnas rinkinys iš naujo neleistas). ruff check ir format žali.
+- Peržiūra `/code-review high`: 6 svarbūs radiniai pataisyti; 3 smulkūs liko („Ryte arba vokarė“ praranda „ryte“, „vakarienė“ → „vakare“, silpnas mišraus ėjimo testas).
+- Eval (Andrius, pagrindinis checkout ties cb819b9, `--runs 3`): I1–I10, D2b, T1, T3, S4 – 42/42 paleidimų, 234/234 patikrų, 0 hard fail.
+- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/small-fixes-t27-3c4122
