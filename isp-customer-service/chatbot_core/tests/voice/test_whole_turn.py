@@ -57,8 +57,21 @@ class Asr:
 
 
 class Gate:
+    """The gate as the STT sees it: busy, and the hold on a reply not yet begun."""
+
     def __init__(self) -> None:
         self.busy = False
+        self.holding = False
+        self.holds = 0  # how many times a hold was set or kept
+        self.released = 0
+
+    def hold_new_reply(self, _secs: float) -> None:
+        self.holding = True
+        self.holds += 1
+
+    def release_hold(self) -> None:
+        self.holding = False
+        self.released += 1
 
 
 class Session:

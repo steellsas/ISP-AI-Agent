@@ -882,7 +882,10 @@ it on, `agent/barge_in.py` decides whether to yield or go on.
 | Phone VAD thresholds | their own start time and minimum volume on a phone line |
 | Stale reply dropped | a reply not yet heard, or still being computed when the caller goes on, is dropped; the turns are merged if nothing was heard and no world-changing tool ran |
 | One answer = one turn | pieces close in time are joined and re-transcribed whole; an unfinished phrase is waited for |
-| „taip" over a yes/no question | a short clear yes or no said over the question is taken as the answer |
+| „taip" over a yes/no question | a short clear yes or no said over the question is taken as the answer; what the caller says on with it is joined to it like any turn (#124) |
+| Reply held while the turn goes on | while a joined piece is heard, a reply that has not begun to play waits; dropped as stale, it is never heard (#119) |
+| A reply not begun joins the next turn | a turn that comes while the reply before it still waits to begin is read with it, as one turn (`reply_merged`); the held reply is not speech, so the caller is not over the agent meanwhile |
+| Kept words open a begun turn | words kept over the agent open the turn the caller began as it stopped, not a turn of their own |
 | Silence after a yes/no question | the same question once more (`voice_repeat_yes_no_s`) |
 
 Other timers (hold-on, check-in, closing silence, hang-up) are in `knowledge/limits.yaml`.
@@ -918,6 +921,33 @@ is not made. Measured before / after with the
 eval's ticket scenarios (T20). An identification turn makes at most one `reader` call, in place
 of the former `ident_reader`, and none when the rule reader is sure (T21; measured with the `I*`/`S*`
 scenarios).
+
+### Live calls on the phone line (T27 round, 2026-12-10/11; T35)
+
+`asr.end → agent_start` (end of the caller's audio to the agent's first audio), 17 calls:
+
+| Day | Replies | p50 | p90 | > 4 s | max |
+|---|---|---|---|---|---|
+| 12-10 | 98 | 2.0 s | 4.8 s | 12 | 10.7 s |
+| 12-11 | 97 | 1.6 s | 3.4 s | 3 | 12.0 s |
+
+Causes of the 15 replies over 4 s:
+
+| Cause | Replies | Status |
+|---|---|---|
+| A rewind: the joined turn waits for the cut turn to drain its LLM calls (perception, and its speak call even though cut) | 9 | the cut turn no longer generates a reply (T35); the second perception call remains |
+| The analyst between turns held up the next turn (11.7 s on `…0005`) | 1 (+3 in part) | fixed: between-turn work runs in its own task (T35) |
+| LLM tail on one call (perception 3.0–5.1 s, speak 4.1–4.4 s) | 5 | debt |
+| Measurement: words said over the agent wait until it finishes | 1 | not latency; leave out of reports |
+
+ASR is mostly 0.3–0.45 s, with Groq tails of 1.7–2.2 s that also split turns. TTS first audio is
+≤ 0.6 s. Of 66 replies cut by a joined or stale turn, one had been heard (0.76 s of „Malonu,
+Tom—"), so a rewind mostly costs time and not a repeated sentence. Since T35, a reply that has not
+begun waits while a joined piece is heard (`PacedHoldGate.hold_new_reply`).
+
+**Debt:** an LLM timeout with fallback (a hedge) for the tails; a cut turn's perception call cannot
+be stopped (blocking HTTP); fewer split turns (Smart Turn / VAD stop tuning, needs measuring);
+`pipecat_latency.turn_detection` counts from the first VAD stop of a multi-piece turn.
 
 ---
 

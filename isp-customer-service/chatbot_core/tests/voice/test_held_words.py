@@ -81,9 +81,18 @@ class Gate:
     def __init__(self) -> None:
         self.busy = True  # the agent is speaking
         self.finished = 0
+        self.holding = False
+        self.released = 0
 
     async def finish_phrase(self) -> None:
         self.finished += 1
+
+    def hold_new_reply(self, _secs: float) -> None:
+        self.holding = True
+
+    def release_hold(self) -> None:
+        self.holding = False
+        self.released += 1
 
 
 class Session:

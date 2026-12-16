@@ -111,14 +111,20 @@ def turn(state: Any, rt: Any, user_input: str | None, owner: str):
 def begin_turn(state: Any, rt: Any, user_input: str | None) -> None:
     """Prepare the speaking turn. Reading the caller's words — the heard text, the turn
     intent, the background telemetry fold and the history — happens in the perceive
-    node (wave 1); only the barge-in flag belongs here."""
-    rt.cancel.clear()  # a stale barge-in never cancels a NEW turn
+    node (wave 1). The barge-in flag is cleared where the turn starts
+    (`AgentSession._graph_input`), so a cut during perception still reaches the speaker."""
 
 
 def stream_reply(state: Any, rt: Any, owner: str):
     """Stream the speaker's reply token by token. No tools: the engine already ran every
     check and action, and the plan says what this reply must achieve."""
     from .postprocess import finish
+
+    if rt.cancel.is_set():
+        # Cut before a word was generated (the caller went on while the turn was read):
+        # nothing is said, and the next turn does not wait for a reply nobody hears.
+        on_turn_cancelled(state, rt, "")
+        return
 
     for _attempt in range(rt.config.max_tool_calls_per_response):
         state.dialog.turn_count += 1

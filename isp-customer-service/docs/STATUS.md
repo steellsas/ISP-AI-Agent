@@ -176,6 +176,11 @@ Working document with the measurements and the decisions: [review/DELSA.md](revi
 audio median 1.7 s after the cut, ~2.7 s with the endpoint wait; the LLM read (~0.7 s) and the
 endpoint window (~0.9 s) are now the biggest layers, the speak TTFT is only ~0.26 s.
 
+**Update 2026-12-16 (T35)** from the T27 phone-line calls: p50 2.0 → 1.6 s, p90 4.8 → 3.4 s;
+15 of 195 replies over 4 s, caused by rewinds waiting for the cut turn, the analyst holding up a
+turn, and LLM tails. The first two are fixed in T35, and the LLM tails are debt (ARCHITECTURE §12).
+Not yet measured live.
+
 Older picture (2026-10-05, before Piper and 6b):
 
 ```
