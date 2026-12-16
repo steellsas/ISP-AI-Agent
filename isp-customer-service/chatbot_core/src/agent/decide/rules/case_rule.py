@@ -269,9 +269,7 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
     # not a refusal (U9): a technician is the honest way on.
     heard = state.dialog.last_heard or ""
     if state.case.facts.get("_when_asked") and state.case.awaiting != "later_agreed":
-        from ...perceive.detectors import can_now_after_all
-
-        if can_now_after_all(heard):
+        if state.turn.can_now:
             # „Kada galėsite?" — „Šiandien galiu dabar…" (live 2026-11-24 got the homework for
             # later), „Negaliu dabar. Ai, galiu." (#126): they can NOW, and the instruction
             # follows at once.

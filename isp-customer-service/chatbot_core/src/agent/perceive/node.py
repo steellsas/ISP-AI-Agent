@@ -117,6 +117,9 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
     from ..decide.asked import start_turn
 
     start_turn(state)
+    from .detectors import can_now_after_all
+
+    state.turn.can_now = can_now_after_all(state.dialog.last_heard)
     raise_clarity(state, user_input)
     if user_input:
         remember_utterance(state, user_input)
