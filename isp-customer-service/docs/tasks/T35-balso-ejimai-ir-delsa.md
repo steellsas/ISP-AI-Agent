@@ -1,4 +1,5 @@
 # T35 – Balso užduotis: ėjimo perdarymas, skilimas ir delsa
+Būsena: peržiūra · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
 Būsena: retro · Šaka: claude/voice-turn-rewind-205562 · Sutarties eilutė: 2.3.5
 
 ## Kodėl
