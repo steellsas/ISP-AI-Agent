@@ -17,7 +17,7 @@ from ...contract import limits
 from ...contract.locale import phrase_or
 from ...execute.ticket import NO_NUMBER, caller_id
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.ticket import same_phone
 from ..plan import Action, Say, TurnPlan
 
@@ -26,13 +26,24 @@ STAGE = "ticket"
 
 def caller_owed(state: Any) -> bool:
     """A ticket started right at identification (a request, a no-path fault) still owes
-    the caller-name question: it comes before the contact dialogue."""
+    the caller-name question, its read-back included: it comes before the contact dialogue."""
     s = state
-    return bool(s.identity.customer_id and s.identity.result_pending and not s.identity.caller_name)
+    if not s.identity.customer_id:
+        return False
+    if s.identity.name_confirm_open and not s.closing.case_closed:
+        return True
+    return bool(s.identity.result_pending and not s.identity.caller_name)
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     if not contacts_turn(state) or not state.turn.user_input:
+        return None
+    from ..asked import foreign_open
+
+    if foreign_open(state, "ticket"):
+        # Another phase asked (the caller's name): the answer is its own, the contact dialogue
+        # waits for a turn no other question owns (D-31, #122).
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="wait_for_owner")
         return None
     from ..dispatch import dispatch, read_turn, reading_for
 
@@ -499,6 +510,8 @@ _K = AnswerKind
 QUESTIONS = [
     Question(
         id="ticket_cancel_confirm",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_cancel_confirm",
         expectation=_cancel_expectation,
         handlers={
@@ -514,6 +527,8 @@ QUESTIONS = [
     ),
     Question(
         id="phone_readback",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "phone_readback",
         expectation=_readback_expectation,
         handlers={
@@ -529,6 +544,8 @@ QUESTIONS = [
     ),
     Question(
         id="ticket_phone",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_phone",
         expectation=_phone_expectation,
         handlers={
@@ -544,6 +561,8 @@ QUESTIONS = [
     ),
     Question(
         id="ticket_hours",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_hours",
         expectation=_hours_expectation,
         handlers={

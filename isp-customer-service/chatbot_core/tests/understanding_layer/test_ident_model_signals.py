@@ -202,13 +202,18 @@ def test_a_model_part_never_replaces_a_confirmed_part(call, monkeypatch):
     assert c.identity.profile.city.value == "Ginkūnai"
 
 
-def test_a_model_yes_with_a_part_is_not_taken(call, monkeypatch):
-    """A model's yes to the address question is no answer: its part is dropped and the
-    address is asked again."""
+def test_a_model_yes_with_a_part_hears_the_part(call, monkeypatch):
+    """A model's yes to the address question is no answer, but the street it heard with it is not
+    dropped (T31): heard, checked in the registry, confirmed only by the read-back."""
     c = call(UNKNOWN)
     c.say("Neveikia internetas")
     _model(monkeypatch, "yes", parts={"street": ("Dainų", "dainos gat")})
     c.say("Pas mus dainos gat kažkur")
-    assert c.identity.profile.street.value is None
+    assert c.identity.profile.street.value == "Dainų g."
+    assert c.identity.profile.street.status != SlotStatus.CONFIRMED
     assert c.identity.customer_id is None
-    assert c.rule == "identify.ask_address"
+    assert c.rule == "identify.ask_house"
+    _model_off(monkeypatch)
+    c.say("5-5")
+    assert c.rule == "identify.address_confirm"
+    assert c.identity.customer_id is None

@@ -22,7 +22,9 @@ Signals (what the rules noticed that is no answer kind):
 - `bare_negation` — a bare „ne";
 - `asks_news` — after the news was told (`context["news_out"]`), a question about it;
 - `question` — a question by its form, read apart from the kind (a goodbye or a „not now" may
-  carry one).
+  carry one);
+- `content` — after the case is closed, words the rules could not place that say something (no
+  courtesy words only, no goodbye): the caller has more.
 
 Parts of `caller_name`: `relation`, `holder`, `name`, and `introduced` — a name the caller gives
 of their own („čia Aldona"), read even where no name was asked.
@@ -48,6 +50,7 @@ SIGNALS = (
     "bare_negation",
     "asks_news",
     "question",
+    "content",
 )
 REFUSALS = ["stop", "cannot_now", "no_name"]
 NOTHING = "rules_nothing"
@@ -337,6 +340,7 @@ def read_closing_turn(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     """A turn after the case is closed: a goodbye, a question, a no / yes to „anything else?", and
     in passing a demand to register or „it still does not work"."""
     from ...perceive.detectors import (
+        carries_more,
         detect_farewell,
         detect_refuse_or_ticket,
         detect_ticket_consent,
@@ -361,6 +365,8 @@ def read_closing_turn(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         return _reading(exp, text, _K.NO, signals=signals), True
     if consent == "yes":
         return _reading(exp, text, _K.YES, signals=signals), True
+    if carries_more(text):
+        signals.append("content")
     return _nothing(exp, text, signals)
 
 

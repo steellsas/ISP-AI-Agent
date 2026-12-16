@@ -170,8 +170,10 @@ def test_the_read_back_is_on_the_card_after_a_question(closing_call):
     c = closing_call()
     c.say(f"Skambinkite kitu numeriu {NEW}")
     c.state.turn = TurnScratch(user_input="O kada atvažiuos meistras?")
+    from agent.decide.asked import start_turn
     from agent.decide.rules import closing
 
+    start_turn(c.state)
     closing.plan(c.state, c.rt)
     card = context_card(c.state, c.rt) or ""
     assert f"Užrašiau {NEW} — ar teisingai?" in card

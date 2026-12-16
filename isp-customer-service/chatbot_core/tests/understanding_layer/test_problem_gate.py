@@ -327,7 +327,8 @@ def test_a_guess_left_by_the_end_confirm_is_not_answered_later(call, monkeypatch
     c.say("Ne, ne tas")
     assert c.state.intake.problem_guess is None
     assert c.state.intake.problem_denied is None
-    assert "guess_stale" in _actions(c) and "guess_denied" not in _actions(c)
+    # The guess asked reads the goodbye and lets the guess go (D-31): nothing is left to go stale.
+    assert "guess_passed" in _actions(c) and "guess_denied" not in _actions(c)
 
 
 def test_a_problem_named_at_intake_closes_the_guess(call, monkeypatch):

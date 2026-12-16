@@ -19,7 +19,7 @@ from ...contract import limits
 from ...execute.ticket import request_ticket
 from ...perceive.detectors import refuses_to_continue as refuses_to_continue
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from .identification import reopen_identification
 from .ticket import caller_owed
 
@@ -75,6 +75,12 @@ def _read(state: Any, rt: Any, question_id: str, user_input: str | None) -> Read
     return read_free(state, rt, question_id, user_input)
 
 
+def _may_read(state: Any, question_id: str) -> bool:
+    from ..dispatch import may_read
+
+    return may_read(state, question_id)
+
+
 def _dispatch(state: Any, rt: Any, question_id: str, reading: Reading) -> Any:
     from ..dispatch import dispatch
 
@@ -94,6 +100,8 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     if not (state.dialog.end_confirm_pending and not s.closing.case_closed):
         return False
     question = "end_ticket_offer" if state.dialog.end_ticket_offer else "end_confirm"
+    if not _may_read(state, question):
+        return False
     reading = _read(state, rt, question, user_input)
     state.dialog.end_confirm_pending = False
     if s.case.in_progress and reading.has("works"):
@@ -101,6 +109,12 @@ def end_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
         # užregistruoti?": the result comes first, as on the farewell itself — the Case reads
         # it and closes as solved instead of offering a ticket.
         state.dialog.end_ticket_offer = False
+        # This question owns the turn (D-31): it hands the answer to the Case, which would
+        # otherwise only overhear the result.
+        state.turn.case_owns = True
+        from ...perceive.evidence import adopt_overheard
+
+        adopt_overheard(state, rt)
         rt.tracer.emit("decision", intent="end_confirm", action="result_first")
         return False
     return bool(_dispatch(state, rt, question, reading))
@@ -174,7 +188,7 @@ def reopen_confirm_answer(state: Any, rt: Any, user_input: str) -> bool:
     The SAFETY question's answer is read HERE — in the deterministic turn head, BEFORE the
     solver/walker. An unclear answer does NOT burn the question — one
     re-ask, only then written off as "stay with the current address"."""
-    if not _reopen_open(state):
+    if not _reopen_open(state) or not _may_read(state, "reopen_confirm"):
         return False
     reading = _read(state, rt, "reopen_confirm", user_input)
     return bool(_dispatch(state, rt, "reopen_confirm", reading))
@@ -252,7 +266,7 @@ def free_reading(state: Any, rt: Any, user_input: str | None = None) -> Reading:
 def farewell_mid_process(state: Any, rt: Any, user_input: str) -> bool:
     """A goodbye mid-process asks the end-confirm, never closes (§5 row 7). True when it owns the rest of the turn head."""
     s = state
-    if not _mid_process(s):
+    if not _mid_process(s) or not _may_read(state, "free_turn"):
         return False
     reading = free_reading(state, rt, user_input)
     if s.case.in_progress and reading.has("works"):
@@ -386,7 +400,7 @@ def _intro_open(s: Any) -> bool:
     return bool(s.identity.customer_id and s.identity.result_pending and not s.identity.caller_name)
 
 
-def caller_intro(state: Any, rt: Any, user_input: str) -> bool:
+def caller_intro(state: Any, rt: Any, user_input: str, *, heard_before: bool = False) -> bool:
     """The caller's answer to who is calling; the holder-name check (§5 row 8). True when it owns the rest of the turn head.
 
     The previous reply asked WHO is calling (the identification ladder's last rung): the name is
@@ -394,6 +408,8 @@ def caller_intro(state: Any, rt: Any, user_input: str) -> bool:
     THIS turn's reply."""
     if not _intro_open(state):
         return False
+    if not heard_before and not _may_read(state, "caller_name"):
+        return False  # the caller's words answered another question
     reading = _read(state, rt, "caller_name", user_input)
     return bool(_dispatch(state, rt, "caller_name", reading))
 
@@ -516,6 +532,8 @@ def _expectation(question_id: str, expects: str, refusals: list[str]):
 QUESTIONS = [
     Question(
         id="end_confirm",
+        owner="dialog",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.dialog.end_confirm_pending
             and not s.dialog.end_ticket_offer
@@ -537,6 +555,8 @@ QUESTIONS = [
     ),
     Question(
         id="end_ticket_offer",
+        owner="dialog",
+        mixed=BY_KIND,
         is_open=lambda s: bool(
             s.dialog.end_confirm_pending and s.dialog.end_ticket_offer and not s.closing.case_closed
         ),
@@ -556,6 +576,8 @@ QUESTIONS = [
     ),
     Question(
         id="reopen_confirm",
+        owner="identify",
+        mixed=BY_KIND,
         is_open=_reopen_open,
         expectation=_expectation("reopen_confirm", "yes_no_or_value", []),
         handlers={
@@ -573,6 +595,8 @@ QUESTIONS = [
     ),
     Question(
         id="caller_name",
+        owner="identify",
+        mixed=BY_KIND,
         is_open=_intro_open,
         expectation=_expectation("caller_name", "value", ["no_name", "cannot_now"]),
         handlers={
@@ -590,6 +614,9 @@ QUESTIONS = [
     ),
     Question(
         id="free_turn",
+        owner="dialog",
+        mixed=BY_KIND,
+        standing=True,
         is_open=_mid_process,
         expectation=_expectation("free_turn", "open", ["stop", "cannot_now"]),
         handlers={

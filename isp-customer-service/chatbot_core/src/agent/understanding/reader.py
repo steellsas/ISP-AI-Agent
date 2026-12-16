@@ -79,8 +79,23 @@ def read(exp: Expectation, text: str | None, *, model: str | None = None) -> Rea
         )
     final = rules.adjust(exp, text, final)
     return final.model_copy(
-        update={"side_facts": _merge(facts, final.side_facts), "utterance": text}
+        update={
+            "side_facts": _merge(facts, final.side_facts),
+            "utterance": text,
+            "signals": _mixed(final, text),
+        }
     )
+
+
+def _mixed(reading: Reading, text: str) -> list[str]:
+    """A yes or a no with more in the same turn is marked: its question's mixed handler reads it
+    (contract 2.4.2)."""
+    from ..perceive.detectors import carries_more
+    from .questions import MIXED
+
+    if reading.kind not in (AnswerKind.YES, AnswerKind.NO) or MIXED in reading.signals:
+        return reading.signals
+    return [*reading.signals, MIXED] if carries_more(text) else reading.signals
 
 
 def _consensus(exp: Expectation, ruled: Reading | None, llm: Reading) -> Reading | None:

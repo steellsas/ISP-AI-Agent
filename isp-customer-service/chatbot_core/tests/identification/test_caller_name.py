@@ -6,6 +6,7 @@ import json
 
 import pytest
 
+from tests.asked_state import ask_open
 from tests.diagnosis.test_facts import BASE
 from tests.diagnosis.test_step_refusal import _hear, _Tracer
 
@@ -57,7 +58,7 @@ class TestHolderNameCheck:
         agent.state.identity.customer_name = "Giedrius Giedraitis"
         agent.state.identity.result_pending = True
 
-        caller_intro(agent.state, agent.runtime, "Darius.")
+        caller_intro(ask_open(agent.state), agent.runtime, "Darius.")
 
         assert agent.state.identity.caller_name == "Darius"
         assert agent.state.identity.caller_relation == "unknown"  # jis nieko nesakė apie sutartį
@@ -75,7 +76,7 @@ class TestHolderNameCheck:
         agent.state.identity.customer_name = "Giedrius Giedraitis"
         agent.state.identity.result_pending = True
 
-        caller_intro(agent.state, agent.runtime, "Darius, sutartis žmonos vardu.")
+        caller_intro(ask_open(agent.state), agent.runtime, "Darius, sutartis žmonos vardu.")
 
         assert agent.state.identity.caller_relation == "family"
         assert agent.state.identity.holder_clarify_open is False
@@ -90,11 +91,11 @@ class TestHolderNameCheck:
         agent.state.identity.customer_name = "Giedrius Giedraitis"
         agent.state.identity.result_pending = True
 
-        caller_intro(agent.state, agent.runtime, "Aišku, ačiū, lauksiu")
+        caller_intro(ask_open(agent.state), agent.runtime, "Aišku, ačiū, lauksiu")
         # 2026-10-12 (A4): nothing readable is asked once more, not guessed …
         assert agent.state.identity.caller_name is None
         assert agent.state.identity.caller_name_reasked
-        caller_intro(agent.state, agent.runtime, "Aišku, ačiū, lauksiu")
+        caller_intro(ask_open(agent.state), agent.runtime, "Aišku, ačiū, lauksiu")
 
         assert agent.state.identity.caller_name == "nenurodyta"  # … and then let go
         assert agent.state.identity.holder_clarify_open is False
@@ -160,7 +161,7 @@ class TestNameConfirm:
         agent.state.identity.customer_id = "CUST009"
         agent.state.identity.customer_name = "Giedrius Giedraitis"
         agent.state.identity.result_pending = True
-        caller_intro(agent.state, agent.runtime, "Darius.")
+        caller_intro(ask_open(agent.state), agent.runtime, "Darius.")
         said = scripted_words(agent.state, agent.runtime, "Darius.")
         assert (
             said
@@ -175,7 +176,7 @@ class TestNameConfirm:
         from agent.decide.rules.head import name_confirm_answer
 
         agent = self._mismatch()
-        assert name_confirm_answer(agent.state, agent.runtime, "Taip") is True
+        assert name_confirm_answer(ask_open(agent.state), agent.runtime, "Taip") is True
         assert agent.state.identity.name_confirm_open is False
         assert agent.state.identity.holder_clarify_open is True
         assert agent.state.identity.holder_clarify_soft is False
@@ -184,7 +185,7 @@ class TestNameConfirm:
         from agent.decide.rules.head import name_confirm_answer
 
         agent = self._mismatch()
-        name_confirm_answer(agent.state, agent.runtime, "Ne, Giedrius")
+        name_confirm_answer(ask_open(agent.state), agent.runtime, "Ne, Giedrius")
         assert agent.state.identity.caller_name == "Giedrius"
         assert agent.state.identity.holder_clarify_open is False
         assert agent.state.identity.name_confirm_open is False
@@ -193,7 +194,7 @@ class TestNameConfirm:
         from agent.decide.rules.head import name_confirm_answer
 
         agent = self._mismatch()
-        name_confirm_answer(agent.state, agent.runtime, "Ne")
+        name_confirm_answer(ask_open(agent.state), agent.runtime, "Ne")
         assert agent.state.identity.caller_name is None
         assert agent.state.identity.caller_name_reasked is True
 
@@ -212,7 +213,7 @@ class TestNameConfirm:
         from agent.decide.rules.head import name_confirm_answer
 
         agent = self._mismatch()
-        name_confirm_answer(agent.state, agent.runtime, "Žmonos vardu sudaryta sutartis")
+        name_confirm_answer(ask_open(agent.state), agent.runtime, "Žmonos vardu sudaryta sutartis")
         assert agent.state.identity.caller_name == "Darius"
         assert agent.state.identity.caller_relation == "family"
         assert agent.state.identity.holder_clarify_open is False
@@ -223,7 +224,7 @@ class TestNameConfirm:
 
         agent = self._mismatch()
         owns = name_confirm_answer(
-            agent.state, agent.runtime, "O sakykite, ar šitas skambutis man kainuos?"
+            ask_open(agent.state), agent.runtime, "O sakykite, ar šitas skambutis man kainuos?"
         )
         assert owns is False  # the question is answered by the rest of the turn
         assert agent.state.identity.caller_name == "Darius"
@@ -285,13 +286,13 @@ def test_a4_a_garbled_name_is_asked_again_once(make_state, make_runtime):
     state, rt = make_state("+37060020112"), make_runtime()
     state.identity.customer_id = "CUST112"
     state.identity.result_pending = True
-    caller_intro(state, rt, "Panavardos sėra gėdras.")
+    caller_intro(ask_open(state), rt, "Panavardos sėra gėdras.")
 
     assert state.identity.caller_name is None
     plan = plan_reply(state, rt, "Panavardos sėra gėdras.")
     assert plan.rule == "identification.caller_name" and "pakartoti" in plan.say.text
 
-    caller_intro(state, rt, "Ėėė, nu")  # still nothing readable — no third ask
+    caller_intro(ask_open(state), rt, "Ėėė, nu")  # still nothing readable — no third ask
     assert state.identity.caller_name == "nenurodyta"
 
 
@@ -344,16 +345,18 @@ class TestCallerName:
         from agent.decide.rules.head import caller_intro
 
         state = self._owed(make_state)
-        assert caller_intro(state, make_runtime(), "Nesvarbu, koks mano vardas. Sakyk, ką turiu.")
+        assert caller_intro(
+            ask_open(state), make_runtime(), "Nesvarbu, koks mano vardas. Sakyk, ką turiu."
+        )
         assert state.identity.caller_name == "nenurodyta"
 
     def test_an_unreadable_name_is_not_the_sentence(self, make_state, make_runtime):
         from agent.decide.rules.head import caller_intro
 
         state = self._owed(make_state)
-        caller_intro(state, make_runtime(), "po anas mano vardas.")
+        caller_intro(ask_open(state), make_runtime(), "po anas mano vardas.")
         assert state.identity.caller_name is None  # asked once more (A4, 2026-10-12)
-        caller_intro(state, make_runtime(), "po anas mano vardas.")
+        caller_intro(ask_open(state), make_runtime(), "po anas mano vardas.")
         assert state.identity.caller_name == "nenurodyta"
         assert state.identity.caller_name_heard is False
 
@@ -417,7 +420,7 @@ class TestAnAddressIsNotAName:
         agent.state.identity.result_pending = True
         said = "Ne, aš skambinu, dėl Žeimių 12 būtų 6."
 
-        assert not caller_intro(agent.state, agent.runtime, said)
+        assert not caller_intro(ask_open(agent.state), agent.runtime, said)
         assert agent.state.identity.caller_name is None
         address_correction(agent.state, agent.runtime, said)
         assert agent.state.identity.reopen_confirm_utterance == said

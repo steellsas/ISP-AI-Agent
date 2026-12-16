@@ -11,6 +11,8 @@ from agent.decide.rules.case_rule import fact_words
 from agent.decide.rules.reply import plan_reply
 from agent.fact_catalog import client_facts
 
+from tests.asked_state import next_turn
+
 FUNCTION = "Faktų konfliktas"
 
 CONFLICT_RULE = "diagnosis.evidence_conflict_clarify"
@@ -60,7 +62,7 @@ class TestWording:
 
         a, b = fact_words(key, before), fact_words(key, now)
 
-        plan = plan_reply(state, rt, "Ne, jau kitaip")
+        plan = plan_reply(next_turn(state), rt, "Ne, jau kitaip")
 
         if not a or not b or a == b:
             assert plan is None or plan.rule != CONFLICT_RULE
@@ -77,7 +79,7 @@ class TestWording:
         state, rt = _identified(make_state), make_runtime()
         _doubt(state, rt, "restored", "no", "yes")
 
-        plan = plan_reply(state, rt, "Dabar jau veikia")
+        plan = plan_reply(next_turn(state), rt, "Dabar jau veikia")
 
         assert plan.rule == CONFLICT_RULE
         assert plan.say.text == (
@@ -90,7 +92,7 @@ class TestWording:
         state, rt = _identified(make_state), make_runtime()
         _doubt(state, rt, "restored", "no", "paid")
 
-        plan = plan_reply(state, rt, "Mokėjau")
+        plan = plan_reply(next_turn(state), rt, "Mokėjau")
 
         assert plan is None or plan.rule != CONFLICT_RULE
         assert state.diagnosis.contradiction is None
@@ -109,7 +111,7 @@ class TestWording:
         }
         hypothesis.doubt(state, rt, "conflict", "restored", "no", "paid")
 
-        plan_reply(state, rt, "Mokėjau")
+        plan_reply(next_turn(state), rt, "Mokėjau")
 
         entry = state.diagnosis.evidence["restored"]
         assert entry["value"] == "paid" and not entry["conflict"] and "pending" not in entry
@@ -176,12 +178,12 @@ class TestPrecedence:
 
     def test_registruokit_after_the_offer_starts_the_registration(self, make_state, make_runtime):
         state, rt = _told_debt(make_state), make_runtime()
-        plan_reply(state, rt, "Aš mokėjau")
-        plan_reply(state, rt, "Liepą, 40 eurų, pavedimu")
+        plan_reply(next_turn(state), rt, "Aš mokėjau")
+        plan_reply(next_turn(state), rt, "Liepą, 40 eurų, pavedimu")
         assert state.closing.debt_offer == "asked"
         _doubt(state, rt, "restored", "no", "yes")
 
-        plan = plan_reply(state, rt, "Registruokit.")
+        plan = plan_reply(next_turn(state), rt, "Registruokit.")
 
         assert plan.rule != CONFLICT_RULE
         assert state.ticket.request_type == "billing_request"
@@ -189,11 +191,11 @@ class TestPrecedence:
 
     def test_payment_details_are_read_while_a_contradiction_is_open(self, make_state, make_runtime):
         state, rt = _told_debt(make_state), make_runtime()
-        plan_reply(state, rt, "Aš mokėjau")
+        plan_reply(next_turn(state), rt, "Aš mokėjau")
         assert state.closing.debt_offer == "facts"
         _doubt(state, rt, "restored", "no", "yes")
 
-        plan = plan_reply(state, rt, "Mokėjau 50 eurų liepą per banką")
+        plan = plan_reply(next_turn(state), rt, "Mokėjau 50 eurų liepą per banką")
 
         assert plan.rule != CONFLICT_RULE
         assert state.closing.debt_claim.get("amount") == "50 €"
@@ -207,7 +209,7 @@ class TestPrecedence:
         register(state, rt, owner, "some_question")
         _doubt(state, rt, "restored", "no", "yes")
 
-        plan = plan_reply(state, rt, "Taip")
+        plan = plan_reply(next_turn(state), rt, "Taip")
 
         assert plan is None or plan.rule != CONFLICT_RULE
         assert state.diagnosis.contradiction is None
@@ -222,10 +224,10 @@ class TestPrecedence:
         state.identity.name_confirm_open = True
         _name_confirm_plan(state, rt)
         assert state.dialog.active_question.key == "name_confirm"
-        name_confirm_answer(state, rt, "Taip")
+        name_confirm_answer(next_turn(state), rt, "Taip")
         _doubt(state, rt, "lights", "on", "off")
 
-        plan = plan_reply(state, rt, "Nedega")
+        plan = plan_reply(next_turn(state), rt, "Nedega")
 
         assert plan.rule == CONFLICT_RULE
 
@@ -242,7 +244,7 @@ class TestPrecedence:
         apply_readings(state, rt)
         _doubt(state, rt, "lights", "on", "off")
 
-        plan = plan_reply(state, rt, "Nedega")
+        plan = plan_reply(next_turn(state), rt, "Nedega")
 
         assert plan.rule == CONFLICT_RULE
 
@@ -253,7 +255,7 @@ class TestAnswers:
     def _asked(self, make_state, make_runtime):
         state, rt = _identified(make_state), make_runtime()
         _doubt(state, rt, "lights", "on", "off")
-        assert plan_reply(state, rt, "Nedega").rule == CONFLICT_RULE
+        assert plan_reply(next_turn(state), rt, "Nedega").rule == CONFLICT_RULE
         return state, rt
 
     def _answer(self, state, rt, text, facts=None):
@@ -288,7 +290,7 @@ class TestAnswers:
         assert state.diagnosis.contradiction is None
         assert state.diagnosis.evidence["lights"]["value"] == settled
         assert {"on", "off", settled} <= set(state.diagnosis.conflicts_settled["lights"])
-        plan = plan_reply(state, rt, text)
+        plan = plan_reply(next_turn(state), rt, text)
         assert plan is None or plan.rule != CONFLICT_RULE
 
     def test_a_hang_up_while_it_is_out_still_leaves_the_call_record(self, db_connection, tmp_path):

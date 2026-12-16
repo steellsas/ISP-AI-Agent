@@ -4,6 +4,8 @@ confirms it (T-8, A-2, A-2R); „which address are we talking about?" is answere
 
 import pytest
 
+from tests.asked_state import ask_open
+
 from .helpers import _agent
 
 FUNCTION = "Adreso keitimas"
@@ -40,13 +42,13 @@ class TestReopenConfirmation:
         agent = self._identified()
         agent.state.identity.reopen_confirm_utterance = "dėl Tilžės g. 60"
         agent.state.identity.reopen_confirm_asked = True
-        turn_head(agent.state, agent.runtime, "Taip, dėl kito")
+        turn_head(ask_open(agent.state), agent.runtime, "Taip, dėl kito")
         assert agent.state.identity.customer_id is None  # atidaryta iš naujo
 
         agent2 = self._identified()
         agent2.state.identity.reopen_confirm_utterance = "dėl Tilžės g. 60"
         agent2.state.identity.reopen_confirm_asked = True
-        turn_head(agent2.state, agent2.runtime, "Ne ne, likim prie šito")
+        turn_head(ask_open(agent2.state), agent2.runtime, "Ne ne, likim prie šito")
         assert agent2.state.identity.customer_id == "CUST112"  # liko
         assert agent2.state.identity.reopen_confirm_utterance is None
 
@@ -60,13 +62,13 @@ class TestReopenConfirmation:
         agent.state.identity.reopen_confirm_utterance = "dėl Tilžės g. 60"
         agent.state.identity.reopen_confirm_asked = True
         agent.state.identity.reopen_confirm_asks = 1
-        turn_head(agent.state, agent.runtime, "Nu kaip čia dabar pasakyt")
+        turn_head(ask_open(agent.state), agent.runtime, "Nu kaip čia dabar pasakyt")
         assert agent.state.identity.reopen_confirm_utterance is not None  # klausimas gyvas
         assert agent.state.dialog.resume_hold_due is True  # walker'is nesuvartos turn'o
         r = scripted_words(agent.state, agent.runtime, "Nu kaip čia dabar pasakyt")
         assert r and "KITO adreso" in r  # pakartojimas
         # Antras neaiškus — nurašom (liekam prie esamo), be amžino ciklo.
-        turn_head(agent.state, agent.runtime, "Mhm chm")
+        turn_head(ask_open(agent.state), agent.runtime, "Mhm chm")
         assert agent.state.identity.reopen_confirm_utterance is None
         assert agent.state.identity.customer_id == "CUST112"
 
@@ -91,7 +93,7 @@ class TestReopenConfirmation:
         agent.state.identity.phone_candidate = {"customer_id": "CUST112", "street": "Vilniaus g."}
         agent.state.identity.reopen_confirm_utterance = "mano adresas yra Tilžės gatvė 60"
         agent.state.identity.reopen_confirm_asked = True
-        turn_head(agent.state, agent.runtime, "Taip taip, dėl KITO adreso skambinu")
+        turn_head(ask_open(agent.state), agent.runtime, "Taip taip, dėl KITO adreso skambinu")
         assert agent.state.identity.customer_id is None  # sena tapatybė numesta
         assert agent.state.turn.bg_diagnosis is None  # telemetrija išmesta kartu
         assert agent.state.diagnosis.verdicts == {}  # senų išvadų nebėra
@@ -108,7 +110,9 @@ class TestReopenConfirmation:
         agent = self._identified()
         agent.state.identity.reopen_confirm_utterance = "mano adresas yra Tilžės gatvė 60"
         agent.state.identity.reopen_confirm_asked = True
-        turn_head(agent.state, agent.runtime, "Taip, dėl KITO adreso. Dėl Tildžiai 660-3.")
+        turn_head(
+            ask_open(agent.state), agent.runtime, "Taip, dėl KITO adreso. Dėl Tildžiai 660-3."
+        )
         assert agent.state.identity.profile.house.value == "60"  # ne 660
 
     def test_address_question_mid_ident_without_slots(self, db_connection):
@@ -152,7 +156,7 @@ class TestOtherStreetSignal:
         # Gyva seka: prefill, tada pre_turn_guards —
         # reopen trigeris gyvena guards'uose, ne prefill'e.
         hear(agent, text)
-        turn_head(agent.state, agent.runtime, text)
+        turn_head(ask_open(agent.state), agent.runtime, text)
 
     def test_garbled_correction_triggers_confirm(self, db_connection):
         from agent.decide.rules.reply import scripted_words

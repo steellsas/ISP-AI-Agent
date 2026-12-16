@@ -540,3 +540,47 @@ planning.*
     (section 7) ties each live-call finding to its row and the task that closes it.
 - **Consequences.** N4a, T31, T32, the phase frame and N3 are planned and reviewed against the
   contract; a behaviour change updates the contract in the same PR.
+
+### D-31 · One question, one owner: the engine records the question it spoke
+
+*Agreed 2026-12-15 (T31 stage 1 plan, Andrius).*
+
+- **Context.** `dispatch.open_question()` took the first question in precedence order whose
+  `is_open(state)` was true; each question derived "open" from its own flags, so several were open
+  at once and the answer went to whichever came first (#121 the Case read the name check's „Ne" as
+  `lights=off` and registered a ticket; #122 the contact dialogue took the name correction). The
+  Case read facts in perceive, before any rule knew whose question was out.
+- **Decision.** The engine keeps a question book, `dialog.asked` (`id`, `owner` – a phase or
+  `case`, `turn`, `asks`), in `agent/decide/asked.py`. An asker declares `ask(state, id)` while it
+  plans (most askers through `decide/question.register`); the narrate node commits it once the
+  reply is spoken. A reply that asks nothing new (it answered the caller's question) leaves the
+  asked question out while its state still holds it open (contract 2.4: answer, then the same
+  question); otherwise nothing is out. Who owns the answer is fixed when the caller speaks
+  (`turn.asked_out`, `turn.case_owns`): a handler may close its question before it reads it.
+  - Only the asked question reads the answer (`open_question`, `may_read`); `is_open` stays as its
+    validity check. A **standing** question (`Question.standing`: `problem`, `ident_part`,
+    `free_turn`, `closing_turn`, `debt_news`, `inform_wrap`, `post_registration_phone`) is open
+    from its phase's state and reads a turn no asked layer question owns.
+  - The Case is an owner without being a layer question (N3 moves it): it reads the answer when it
+    asked, or when no other question was out (the caller's own story), fixed at the start of the
+    turn (`turn.case_owns`). Otherwise what the caller says about the fault is **overheard**: a
+    `state.notes` item (`kind="fact"`, `status="heard"`), never a Case fact – it moves its own
+    question to the front, asked as a confirmation, and rules out no card and starts no
+    registration (contract 2.4.4).
+  - A phase working in the background (the contact dialogue) does not take a turn another phase's
+    question owns (`foreign_open`).
+  - Tests fail on `asked_mismatch`: a reply that leaves a non-standing question open without having
+    asked it.
+- **Rejected.** Reordering the precedence list again (each fix moved the problem); folding
+  `dialog.active_question` into the book now (its readers – the analyst, ASR biasing – stay; a later
+  cleanup); a new Case field for overheard facts (the D-23 notes already hold heard values).
+- **Stage 2 (T31, agreed 2026-12-15).** A yes or no with more in the same turn is marked `mixed`
+  by the reader; every question declares a mixed-turn handler (its own or `BY_KIND`) and
+  `dispatch.check()` fails without one. At the end of the turn the book traces whether the question
+  out was answered or asked again; a question asked more than `question_asks_max` times in a row
+  fails the tests (`asked_over_cap`) – each question's own limit and phase exit come first. No
+  runtime net past the cap (Andrius: option A; a net would need an exit per owner that no path
+  reaches).
+- **Consequences.** Every new question names its owner, declares its mixed turn and either is
+  standing or has an asker that calls `ask`, and has its own limit below `question_asks_max`; a
+  state built for a test sets the book with `asked.ask_now`.

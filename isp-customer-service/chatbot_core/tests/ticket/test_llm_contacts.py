@@ -12,6 +12,8 @@ from agent.decide.rules import ticket
 from agent.graph_v2.state import TicketContext, TicketState, TurnScratch
 from agent.understanding.contracts import AnswerKind, Reading
 
+from tests.asked_state import next_turn
+
 FUNCTION = "Kontaktų dialogas: LLM signalai"
 
 CALLER = "+37060012353"
@@ -67,7 +69,7 @@ def _turn(state, rt, text, understood=None):
         patch("agent.perceive.understand.enabled", return_value=understood is not None),
         patch("agent.understanding.reader._llm_read", side_effect=layer_read),
     ):
-        return ticket.plan(state, rt)
+        return ticket.plan(next_turn(state), rt)
 
 
 def _actions(rt):

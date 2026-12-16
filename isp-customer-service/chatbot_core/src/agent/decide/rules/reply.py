@@ -221,16 +221,7 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         return _words(*contradiction)
     # Farewell-mid-process clarify (any stage): ONE deterministic confirm question.
     if state.dialog.end_confirm_pending:
-        if state.dialog.end_ticket_offer:
-            key = (
-                "identification.end_offer_ticket_again"
-                if state.dialog.end_ticket_offer_repeated
-                else "identification.end_offer_ticket"
-            )
-            return _words("dialog.end_offer_ticket", phrase(key))
-        from .head import confirm_end_key
-
-        return _words("dialog.confirm_end", phrase(confirm_end_key(state)))
+        return _end_confirm_plan(state)
     # Uncorroborated bare "ne" tried to route the walker into ESCALATE — ask
     # the solve-or-register choice instead of crossing the one-way door
     # (2026-08-11). The next turn routes normally: a repeated no escalates.
@@ -290,6 +281,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
             # A garbled opener („Atsikai, daro") goes to the gate, never to the LLM. Reaching a
             # problem never ends the call, only never reaching one does.
             reply = _problem_gate_reply(state, rt, s, user_input)
+            if s.intake.problem_type is None and state.dialog.end_confirm_pending:
+                return _end_confirm_plan(state)  # a goodbye to the gate's question
             if s.intake.problem_type is None:
                 return _words("identification.problem_gate", reply)
             # The gate committed the problem: the identify phase asks its first step in this
@@ -420,6 +413,24 @@ CONTRADICTION_RULES = {
     "conflict": "diagnosis.evidence_conflict_clarify",
     "flip": "diagnosis.fact_confirm",
 }
+
+
+def _end_confirm_plan(state: Any) -> TurnPlan:
+    """„Ar tikrai norite baigti?“ (or the technician offer after it): the one end question."""
+    from ...contract.locale import phrase
+    from ..asked import ask
+
+    ask(state, "end_ticket_offer" if state.dialog.end_ticket_offer else "end_confirm")
+    if state.dialog.end_ticket_offer:
+        key = (
+            "identification.end_offer_ticket_again"
+            if state.dialog.end_ticket_offer_repeated
+            else "identification.end_offer_ticket"
+        )
+        return _words("dialog.end_offer_ticket", phrase(key))
+    from .head import confirm_end_key
+
+    return _words("dialog.confirm_end", phrase(confirm_end_key(state)))
 
 
 def askable_contradiction(state: Any, rt: Any) -> tuple[str, str] | None:
@@ -590,14 +601,14 @@ def _name_given_unasked(state: Any, rt: Any) -> bool:
     if noted is not None and noted.status == "heard":
         # D-23: the name written down in passing („Tomas, manau, vardas") is said back now.
         rt.tracer.emit("caller_intro", name=noted.value, volunteered=True, noted=True)
-        caller_intro(state, rt, f"Mano vardas {noted.value}")
+        caller_intro(state, rt, f"Mano vardas {noted.value}", heard_before=True)
         notes.settle(state, "name", "confirmed")
         return bool(state.identity.caller_name)
     for said in state.intake.heard_utterances or []:
         name, relation = _introduced(state, rt, said)
         if name:
             rt.tracer.emit("caller_intro", name=name, volunteered=True)
-            caller_intro(state, rt, f"Mano vardas {name}")
+            caller_intro(state, rt, f"Mano vardas {name}", heard_before=True)
             if state.identity.caller_name == name:
                 state.identity.caller_relation = relation
             return bool(state.identity.caller_name)
@@ -878,6 +889,16 @@ def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return wrap_rest(state, rt, reading.has("content"))
 
 
+def _wrap_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """A yes or a no with more in it: „Ne, Tomas, mano vardas" to „Ar dar kuo galiu padėti?" is
+    no goodbye (#124) — the narrator reacts; a yes is a yes."""
+    if reading.kind == _K.YES:
+        return _wrap_yes(state, rt, reading)
+    if reading.has("wants_more"):
+        return wrap_wants_more(state, rt)
+    return wrap_rest(state, rt, True)
+
+
 def _wrap_handover(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """„Sujunkite su žmogumi" after the news: the engine offers to register it. A value read by
     the perception call alone is no request: the wrap-up treats it as content."""
@@ -917,6 +938,9 @@ def _wrap_expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="inform_wrap",
+        owner="inform",
+        mixed=_wrap_mixed,
+        standing=True,
         is_open=wrap_open,
         expectation=_wrap_expectation,
         handlers={
