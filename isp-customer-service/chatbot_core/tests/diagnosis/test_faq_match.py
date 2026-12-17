@@ -6,6 +6,7 @@ import pytest
 from tests.diagnosis.test_technician_choice import _offered, _turn, dead_router  # noqa: F401
 
 FUNCTION = "FAQ raktažodžiai"
+PART_OF_AREA = ("solution",)
 
 
 def _topics(said):
