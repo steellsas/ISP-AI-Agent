@@ -470,6 +470,19 @@ The Case is a **pure function of facts over cards**.
 - **Escalation**: `escalate.only_after` forces phone work first (e.g. reboot before a technician);
   the conclusion is spoken on its own turn, then `execute/ticket.request_ticket(reason)` with a
   reason from the closed list in `knowledge/registracija.yaml`.
+- **Narration** (contract §2.5, T32): the engine composes what the agent tells about the Case and
+  passes it as a directive; the model only words it.
+
+  | When | What (`state.turn.directives`) | Source |
+  |---|---|---|
+  | a card is settled | `findings`: the card's reasons, its conclusion | `_announce_finding`, `explain` |
+  | several cards open, first question | `findings`: the line facts, no conclusion | `knowledge/narration.yaml` `line_facts` |
+  | a card dropped (spent or ruled out), next narration | `findings.anksciau`: „Tai nepadėjo, vadinasi, bėda ne X.“ | `case.dropped`, `verdict.<fault>.not` |
+  | before a step | „Why this step“ on the card | `step_why.<module>` or `needs.<fact>.why` |
+  | before a ticket | `summary`: done, meaning, not done, why a technician | `_summary_words`; reasons not done from `narration.yaml` `missed` |
+
+  A `missed` rule with `chosen: <fact>` („you chose …“) holds only when the caller gave that fact
+  to its own question: a value a module's `answered_when` worked out is in `case.derived` (#131).
 
 ---
 

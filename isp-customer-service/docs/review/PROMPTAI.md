@@ -577,3 +577,20 @@ po N4a jų niekas neįkelia. Turinys nekeistas, failai pašalinti; jokio veikian
 | `prompts/sensors/ticket_reader_phone.md`, `ticket_reader_hours.md` | sujungtas suvokimas | lieka nepakeisti |
 
 **Matavimas:** kvietimų skaičius layer kelyje nesikeičia (jie ten nebuvo kviečiami); eval – T33 patikra.
+
+### T32 Pasakojimas iš Case: atmesta kryptis prieš naują išvadą (2026-12-16, Andrius pritarė planui)
+
+**Kodėl:** sutarties §2.5 – kai kortelė atmetama ir imama kita, klientas turi išgirsti, ką atmetėme
+(„Tai nepadėjo, vadinasi, bėda ne pakibusiame routeryje.“). Sakinį sudeda variklis iš atmestos
+kortelės (`verdict.<gedimas>.not`); kortelė modeliui jį perduoda kaip citatą. Kvietimų skaičius
+nesikeičia, promptų failai nekeisti.
+
+**Kas pakeista** (`speak/context_card.py` `_goal_recap_and_findings`):
+
+| | Prieš | Po |
+|---|---|---|
+| išvados eilutė | „together we established — {faktai}. Conclusion: {isvada}.“ visada | tuščios dalys praleidžiamos (linijos išvada be kortelės neturi `isvada`) |
+| atmesta kryptis | – | „SAY FIRST, in one short sentence: „{anksciau}“ — what we ruled out; then the new direction and why.“ |
+| atidėta išvada (kito ėjimo atsakyme) | „{faktai} — {isvada}“ | prieš ją „{anksciau}“ citata |
+
+**Matavimas:** eval `--runs 3` (paleidžia Andrius).

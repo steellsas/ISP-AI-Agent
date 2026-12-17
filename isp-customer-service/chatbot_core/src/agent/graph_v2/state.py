@@ -598,6 +598,12 @@ class CaseState(BaseModel):
     # which the line also produces, and on 2026-09-30 that skipped the whole lights / power
     # conversation — the agent never established that the router was alive (wave 6).
     said: list[str] = Field(default_factory=list)
+    # Facts the engine worked out from another answer (a module's `answered_when`): recorded
+    # as the caller's, yet not a choice they made — a summary never says they chose them.
+    derived: list[str] = Field(default_factory=list)
+    # The card just dropped ({fault, how: did_not_help | ruled_out}): the next narration says
+    # it before the new direction (contract §2.5), then clears it.
+    dropped: dict[str, str] | None = None
     # The fault whose solution is running, and where in it.
     fault: str | None = None
     solution: int | None = None

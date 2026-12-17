@@ -1661,7 +1661,9 @@ def _goal_recap_and_findings(state, rt) -> list[str]:
         state.case.finding = None
         instructing = _instruction_turn(state)
         seen = _telling_facts(pending["faktai"], instructing)
-        head = f"{seen} — {pending['isvada']}" if seen else pending["isvada"]
+        head = " — ".join(part for part in (seen, pending["isvada"]) if part)
+        if pending.get("anksciau"):
+            head = f"„{pending['anksciau']}“ {head}".strip()
         unchecked = (
             ""
             if instructing or not pending.get("prielaida")
@@ -1737,6 +1739,14 @@ def _goal_recap_and_findings(state, rt) -> list[str]:
         )
         instructing = _instruction_turn(state)
         seen = _telling_facts(fd["faktai"], instructing)
+        established = f" together we established — {seen}." if seen else ""
+        conclusion = f" Conclusion: {fd['isvada']}." if fd.get("isvada") else ""
+        before = (
+            f" SAY FIRST, in one short sentence: „{fd['anksciau']}“ — what we ruled out; then "
+            "the new direction and why."
+            if fd.get("anksciau")
+            else ""
+        )
         room = (
             " This reply also carries the thing the caller must DO — that part must survive, "
             "so keep the finding to one clause and the whole reply to two sentences."
@@ -1744,8 +1754,8 @@ def _goal_recap_and_findings(state, rt) -> list[str]:
             else " Two or three sentences, no lists or colons."
         )
         out.append(
-            f"PLAN GOAL — FINDINGS MOMENT:{tense} together we established — {seen}. "
-            f"Conclusion: {fd['isvada']}.{unchecked}{solution}{wait}{room}"
+            f"PLAN GOAL — FINDINGS MOMENT:{tense}{before}{established}"
+            f"{conclusion}{unchecked}{solution}{wait}{room}"
         )
     return out
 

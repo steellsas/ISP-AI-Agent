@@ -42,6 +42,7 @@ needs:
   # Koks įrenginys — pirmas ir dažnai jau pasakytas („telefone neveikia").
   fail_device:
     ask: "pack.healthy_to_router.fail_device.question"
+    why: "pack.healthy_to_router.fail_device.why"
     again: "pack.healthy_to_router.fail_device.simpler"
     # „Telefone neveikia" pasakoma bet kada — ir skundo pradžioje (gyvai 2026-11-05).
     heard_anytime: true
