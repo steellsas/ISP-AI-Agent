@@ -57,7 +57,9 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   internetas neveikia“, „Ar gerai užrašėte? Taip, teisingai“). Tests go through `stage.plan`; every open state the
   question creates has a named asker, a closer and a cap: resetting a once-only flag (re-ask,
   retry) for a new round needs a round limit in `limits.yaml`; the closer also covers the turn
-  another rule takes (a goodbye, a greeting), tested with the answer after it.
+  another rule takes (a goodbye, a greeting), tested with the answer after it. A value the engine
+  holds to say later (a dropped card, a held result) is an open state too: it is cleared on every
+  path (said, the same card back, news, escalation), each with a test.
 - **A voice state that waits has a closer on every path.** A hold, a join or kept words in the
   transport (`app/pipecat_call.py`) ends on each way out (dropped, no new words, noise, timeout,
   another turn) and each way has a test. Work moved to run alongside a turn first lists what it
