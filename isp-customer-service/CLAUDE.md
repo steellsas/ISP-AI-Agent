@@ -67,6 +67,10 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
   review finding.
+- **A widened reader rule lists what it must still reject.** A reader rule taken to new input (a
+  new step, a wider character class, a new precedence) first names the neighbouring inputs it
+  must still reject (an acronym, speech that looks like the new form, another person's intro, an
+  answer with no value) and tests them before the review.
 - **What the engine holds back stays off the LLM card.** A rule that withholds a result or a
   fact (the result waits for the name, a holder's name) also checks what the context card gives
   the model: what the model sees, it can say.

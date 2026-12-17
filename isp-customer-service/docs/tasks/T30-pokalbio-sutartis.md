@@ -1,6 +1,6 @@
 # T30 – Pokalbio sutartis: dokumentas ir D-30
 
-**Būsena:** peržiūra · **Šaka:** `claude/conversation-contract-5c6018` · **ROADMAP:** Stage 2
+**Būsena:** retro · **Šaka:** `claude/conversation-contract-5c6018` · **ROADMAP:** Stage 2
 
 ## Tikslas
 Sutartą juodraštį paversti projekto standartu: kaip agentas kalba kiekvienoje fazėje, kaip reaguoja į kiekvieną atsakymo rūšį, ko niekada nedaro, ir kaip atrodo srautai bei bylos medžiai kiekvienoje fazėje.
@@ -43,4 +43,5 @@ Kodo, promptų, testų ir eval keitimų; T31, T32 ar N4a įgyvendinimo.
   `26ad5c4`, `fec64ca` (README dubliai T28/T29, Andriaus pritarimu).
 - `/code-review high`: 6 radiniai, visi ištaisyti. Contract testai 32/32, ruff ir check-json žali. Eval nevykdytas (tik docs).
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/conversation-contract-5c6018
+- Sujungta: PR #205 (`d284b1d`). Retro: pamoka apie dokumento tikrinimą pagal kodą (`docs/lessons.md`).
 - Liko: viskas, kas pažymėta **[trūksta]**, – N4a, T31, T32, fazių rėmas, N3 (ROADMAP E8).
