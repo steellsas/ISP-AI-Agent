@@ -38,7 +38,7 @@ validates the knowledge files at startup (`contract.loader.startup()`), sets
 `SIMULATE_BRIDGE=on` and `SIMULATE_REBOOT=on`, and turns LangSmith tracing off. The DB is
 rebuilt from the versioned seed (`scripts/setup_db.py` + `scripts/seed_data.py`) **before
 each scenario** (bind/reset stubs mutate it — scenarios must not leak state; sub-second).
-`--only` / `--suite` with an unknown name exits with code `2`. `--json` writes, per scenario: `id`,
+`--only` / `--suite` with an unknown name, or a suite naming a scenario that is not there, exits with code `2`. `--json` writes, per scenario: `id`,
 `known_bug`, every check (`name`, `pass`, `detail`), `verdicts_seen`, `disposition` and the
 trace path.
 
@@ -117,7 +117,7 @@ after the PC was plugged in — and the Phase 3.8 dr_intro desync fix closed it.
 
 ## Exit code
 `0` = no UNEXPECTED failures (known_bug scenarios may fail). `1` = a scenario that
-should pass failed — a real regression. `2` = `--only` / `--suite` named nothing.
+should pass failed — a real regression. `2` = `--only` / `--suite` named nothing, or a suite names a missing scenario.
 
 ## Extending
 Add a scenario to `scenarios.json`. New bugs found in testing → add a `known_bug`
