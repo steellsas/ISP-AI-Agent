@@ -1,0 +1,23 @@
+# T36 – Tvarkymas prieš gyvą ratą
+Būsena: vykdoma · Šaka: claude/pre-round-cleanup-83a555
+
+## Kodėl
+Prieš gyvą skambučių ratą (T37) reikia: pigaus smoke eval'o patikrai prieš skambinant, švarių priklausomybių ir realistiškos skolos (dabar demo skola – 2026 m. liepa ir rugpjūtis, o skambinama gruodį).
+
+## Daroma
+1. **Smoke rinkinys:** perkelti `0eb9a31` (šaka `origin/feat/test-groups-eval-smoke`) ant `develop`: cherry-pick ir konfliktų sprendimas. Patikrinti, ar visi 10 smoke scenarijų vis dar egzistuoja ir atitinka sritis po T31–T35; pasenusius pakeisti ir užrašyti „Sprendimai eigoje“. `pytest -m analysis` ir `-m solution` žymės – ant naujų diagnozės testų failų taip pat, jei jų atsirado po `0eb9a31`.
+2. **LangSmith šalinimas:** `langchain` ir `langsmith` iš `chatbot_core/pyproject.toml`, LangSmith blokas `shared/src/utils/config.py` (laukai, `apply_to_environment`, spausdinimas), dvi env eilutės ir komentaras `chatbot_core/src/agent/eval/run_eval.py`, `uv.lock` atnaujinimas. Pirma patikrinti, kad niekas jų neimportuoja (taip pat tranzityviai per kitą paketą). `.env` neliečiamas ir nespausdinamas.
+3. **Skolos datos (variantas B):** demo DB'ės (`database/isp_database.db`, kuria skambinama) sąskaitų mėnesiai skaičiuojami nuo šiandienos: neapmokėti – prieš 2 ir 1 mėn., apmokėtas – prieš 3 mėn. (`paid_date` tame mėnesyje). Testų ir eval DB (`isp_database.test.db`, `isp_database.eval.db`, `eval.sqlite`) lieka su fiksuotomis datomis, kad testai nepriklausytų nuo mėnesio. Išsiaiškinti, kaip DB statoma iš `database/seeds/` ir kur geriausia įdėti santykines datas (seed'o SQL su `date('now', …)` ar statymo skriptas) – variantus su rekomendacija parodyti plane. Patikrinti, kad agento skolos žinia sako teisingus mėnesių pavadinimus (gruodžio skambutyje: spalio ir lapkričio). Aprašyti, kaip demo DB perkuriama (`docs/testing/KAIP_TIKRINTI_IR_TAISYTI.md` arba ten, kur jau aprašyta).
+
+## Nedaroma
+Variklio, supratimo ar promptų pakeitimai; gyvo rato sąrašas (T37).
+
+## Atlikta, kai
+- [ ] pytest ir ruff žali;
+- [ ] `uv sync` ir `uv run pytest` veikia be `langchain`/`langsmith`;
+- [ ] `run_eval.py --suite smoke` veikia (paleidžia Andrius iš pagrindinio checkout'o);
+- [ ] perkurtoje demo DB'ėje skolos mėnesiai – spalis ir lapkritis (šiandien gruodis); testų DB nepakeista;
+- [ ] STATUS.md ir `chatbot_core/src/agent/eval/README.md` atnaujinti.
+
+## Sprendimai eigoje
+## Rezultatas
