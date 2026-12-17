@@ -1,5 +1,5 @@
 # T34 – Smulkių pataisų paketas (T27 radiniai)
-Būsena: peržiūra · Šaka: claude/small-fixes-t27-3c4122 · Sutarties eilutės: 3.2, 2.1 VALUE
+Būsena: retro · Šaka: claude/small-fixes-t27-3c4122 · Sutarties eilutės: 3.2, 2.1 VALUE
 
 ## Kodėl
 Po T31 identifikacijoje ir tikete liko penki gyvų skambučių radiniai, kai agentas neteisingai perskaito reikšmę. Visi jie yra vietiniai, kiekvienas viename skaitytuve.
@@ -40,4 +40,6 @@ Pirmas techninis žingsnis: kiekvieną atvejį atkurti per `stage.plan` ant `dev
 - pytest: 4030 passed, 3 failed (seni spėjimo testai, po to atnaujinti; identifikacijos ir T24 testai po atnaujinimo 592 passed, pilnas rinkinys iš naujo neleistas). ruff check ir format žali.
 - Peržiūra `/code-review high`: 6 svarbūs radiniai pataisyti; 3 smulkūs liko („Ryte arba vokarė“ praranda „ryte“, „vakarienė“ → „vakare“, silpnas mišraus ėjimo testas).
 - Eval (Andrius, pagrindinis checkout ties cb819b9, `--runs 3`): I1–I10, D2b, T1, T3, S4 – 42/42 paleidimų, 234/234 patikrų, 0 hard fail.
-- Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/small-fixes-t27-3c4122
+- Sujungta: PR #214 (ce0d8e3).
+- Retro: 5 iš 6 svarbių peržiūros radinių buvo pačios pirmosios pataisos regresijos (praplėstos taisyklės be gretimų atmetamų atvejų); pamoka – `docs/lessons.md`, taisyklė – ISP `CLAUDE.md` (Design rules).
+- Liko: 3 smulkūs radiniai; `choose_street` į klausimą („O kokių dar yra?“) tik kartoja pasiūlymą; po „Tilžiuko gatvė“ `street_attempts` tuščias, išgirsta forma diktavimui nepadeda (netikrinta).
