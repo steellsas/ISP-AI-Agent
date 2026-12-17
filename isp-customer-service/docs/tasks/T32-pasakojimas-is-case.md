@@ -56,3 +56,13 @@ N3 (Case klausimų skaitymas), fazių rėmas, bendras promptų perrašymas, nauj
   Smulkūs radiniai (žodis „pasirink“ kode, `case.derived` nevalymas, „ONE short clause“) palikti.
 - **Kortelės eilutė** (`context_card.py`) – vienintelis modelio kortelės pakeitimas, įrašytas `PROMPTAI.md`.
 ## Rezultatas
+Visi „Atlikta, kai“ punktai įvykdyti. Pasakojimas keturiose vietose sudedamas iš Case faktų
+(`knowledge/narration.yaml`, `case.pivot.*`, `verdict.<gedimas>.not`, `step_why`); #131 uždarytas.
+46 nauji testai, pilnas suite žalias (krenta tik README dublikatų testas, sutvarkytas retro metu),
+eval `--runs 3` 54/54 STABLE. `/code-review high`: 3 svarbūs pataisyti (`f431820`), 3 smulkūs ir
+3 seni `develop` radiniai palikti. Būsena lieka `peržiūra`, kol PR nesujungtas.
+
+**Liko:** smulkūs radiniai („pasirink“ kode, `case.derived` nevalomas, „ONE short clause“);
+seni radiniai (atsisveikinimas po suvestinės nepatvirtinamas; „nespėjau pasakyti“, kai `fault` None;
+`foreign_mac` → `stuck_backstop`); testas, kad kiekvienas `contract/` modulis su `get()` kešu yra
+`reload()` sąraše.
