@@ -50,5 +50,9 @@ N3 (Case klausimų skaitymas), fazių rėmas, bendras promptų perrašymas, nauj
   2 naujos. Nauji `step_why`: `reach`, `panel_device`, `offer_guide`, `offer_bridge`, `offer_fix`,
   `cable_ready`, `wifi_ready`, `guide`. Krovėjas tikrina `needs.why` frazę; testas – kad kiekvienas
   `ask`/`instruct` žingsnis turi priežastį. `volunteered` faktai (be `ask`) priežasties nereikia.
+- **Peržiūros pataisos** (Andrius: „taisyk 3 svarbius“): `narration` įtrauktas į žinių `reload()`;
+  `case.dropped` išvalomas, kai grįžta ta pati kortelė ar ateina žinia (nebeišlieka iki vėlesnės kitos
+  kortelės); linijos išvada nesakoma kartu su nugirsto fakto patvirtinimu (`OVERHEARD` judesys).
+  Smulkūs radiniai (žodis „pasirink“ kode, `case.derived` nevalymas, „ONE short clause“) palikti.
 - **Kortelės eilutė** (`context_card.py`) – vienintelis modelio kortelės pakeitimas, įrašytas `PROMPTAI.md`.
 ## Rezultatas

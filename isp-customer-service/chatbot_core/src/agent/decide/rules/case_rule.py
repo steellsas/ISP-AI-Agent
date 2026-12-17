@@ -159,6 +159,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         move = next_move(facts, unavailable=ledger.unavailable(state))
     rt.tracer.emit("case", move=move.kind, fact=move.fact, fault=move.fault, why=move.why)
     if move.kind == "inform":
+        state.case.dropped = None  # the news is what they hear, not the card we left
         # Nothing to diagnose: record what the news IS where the inform path reads it, and
         # let that path speak (its templates and clarity rules live in inform.yaml).
         network = state.diagnosis.verdicts.setdefault("network", {})
@@ -511,6 +512,9 @@ def _not_mine(state: Any) -> bool:
     return bool(state.turn.ident_answer) or not case_owns_turn(state)
 
 
+OVERHEARD = "overheard:"  # the `why` of a move that confirms an overheard fact
+
+
 def _overheard_first(state: Any, move: Any, facts: dict[str, str]) -> Any:
     """A fact overheard while the caller answered another phase's question (D-31, 2.4.4) moves
     its own question to the front, asked as a confirmation; it decides nothing by itself."""
@@ -529,7 +533,7 @@ def _overheard_first(state: Any, move: Any, facts: dict[str, str]) -> Any:
                 continue
             ask = next((s for s in sources_for(fact, card) if s.kind == "ask"), None)
             if ask is not None:
-                return Move("learn", fact=fact, source=ask, why="overheard: confirm it first")
+                return Move("learn", fact=fact, source=ask, why=f"{OVERHEARD} confirm it first")
     return move
 
 
@@ -544,9 +548,10 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         card = catalog.card(move.fault)
         if card is not None:
             _announce_finding(state, rt, card, facts)
-    elif source.kind == "ask":
+    elif source.kind == "ask" and not move.why.startswith(OVERHEARD):
         # Several faults are still open: the caller hears what the line showed (or what we
-        # just ruled out) before the question that separates them (contract §2.5).
+        # just ruled out) before the question that separates them (contract §2.5). Not with
+        # an overheard confirmation: that question is the reply's one thing to say.
         _announce_line(state, rt, facts)
     if source.kind == "probe":
         # The engine looks and decides again in the SAME turn: the caller is not asked to
@@ -990,9 +995,11 @@ def _pivot_words(state: Any, new_fault: str | None) -> str:
     from ...contract.locale import phrase_or
 
     dropped = state.case.dropped
-    if not dropped or dropped.get("fault") == new_fault:
+    if not dropped:
         return ""
-    state.case.dropped = None
+    state.case.dropped = None  # said now, or never: the same card came back
+    if dropped.get("fault") == new_fault:
+        return ""
     how = dropped.get("how") or "did_not_help"
     ne = phrase_or(f"verdict.{dropped.get('fault')}.not", None)
     return phrase(f"case.pivot.{how}", ne=ne) if ne else phrase(f"case.pivot.{how}_plain")

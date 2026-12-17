@@ -346,3 +346,69 @@ class TestTheModelHearsOnlyWhatTheEnginePassed:
         everything = "\n".join(c.llm_cards)
         assert "FINDINGS MOMENT" not in everything and "OPEN THE REPLY" not in everything
         assert phrase("verdict.router_hung.gloss") not in everything
+
+
+class TestTheDroppedCardIsSaidAtItsMomentOnly:
+    def test_the_same_card_back_forgets_the_drop(self, call):
+        """A card ruled out and then settled again: nothing to say, and nothing left to say
+        later about another card."""
+        state, rt = call
+        state.case.dropped = {"fault": "dhcp_silent", "how": "ruled_out"}
+        assert case_rule._pivot_words(state, "dhcp_silent") == ""
+        assert state.case.dropped is None
+        assert case_rule._pivot_words(state, "router_hung") == ""
+
+    def test_news_forgets_the_drop(self, call):
+        state, rt = call
+        record_telemetry(state, rt, {**BASE, "billing_suspended": True})
+        state.case.dropped = {"fault": "router_hung", "how": "ruled_out"}
+
+        case_rule.plan(state, rt)
+
+        assert state.case.dropped is None
+
+
+class TestTheLineFindingAndAnOverheardConfirmation:
+    def test_the_overheard_question_goes_alone(self, call, monkeypatch):
+        """„Minėjote, kad … — ar teisingai?" is the reply's one thing: no line finding with it."""
+        from agent.case import Move, Source
+
+        state, rt = call
+        record_telemetry(state, rt, SILENT)
+        state.case.announced = []
+        move = Move(
+            "learn",
+            fact="fail_device",
+            source=Source("ask", "fail_device", ask="pack.healthy_to_router.fail_device.question"),
+            why=f"{case_rule.OVERHEARD} confirm it first",
+        )
+
+        case_rule._learn(state, rt, move, dict(state.case.facts))
+
+        assert state.turn.directives.findings is None
+        assert case_rule.LINE not in state.case.announced
+
+    def test_an_ordinary_separating_question_carries_the_line(self, call):
+        from agent.case import Move, Source
+
+        state, rt = call
+        record_telemetry(state, rt, SILENT)
+        state.case.announced = []
+        move = Move(
+            "learn",
+            fact="fail_device",
+            source=Source("ask", "fail_device", ask="pack.healthy_to_router.fail_device.question"),
+            why="2 faults still open",
+        )
+
+        case_rule._learn(state, rt, move, dict(state.case.facts))
+
+        assert state.turn.directives.findings["faktai"]
+
+
+def test_a_knowledge_reload_reads_narration_again(monkeypatch):
+    from agent.contract import loader
+
+    first = narration.get()
+    loader.reload()
+    assert narration.get() is not first

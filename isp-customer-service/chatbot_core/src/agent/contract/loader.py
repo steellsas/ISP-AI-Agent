@@ -420,7 +420,7 @@ def reload() -> None:
     Call this BEFORE validating an edit, not after — see `revalidate()`.
     """
     from .. import detectors, faq, faults, identification, inform, intents, services, ticket_types
-    from . import cards, equipment, ladders, limits, locale, policies, signals, tools
+    from . import cards, equipment, ladders, limits, locale, narration, policies, signals, tools
 
     read_yaml.cache_clear()
     for module in (
@@ -440,6 +440,7 @@ def reload() -> None:
         cards,
         equipment,
         tools,
+        narration,
     ):
         module.reload()
 
