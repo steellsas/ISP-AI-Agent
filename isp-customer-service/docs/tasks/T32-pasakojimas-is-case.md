@@ -1,5 +1,5 @@
 # T32 – Pasakojimas iš Case
-Būsena: peržiūra · Šaka: claude/case-narration-a14a14 · Sutarties eilutė: 2.5 · Uždaro: #131
+Būsena: retro · Šaka: claude/case-narration-a14a14 · Sutarties eilutė: 2.5 · Uždaro: #131
 
 ## Kodėl
 Agentas turi aiškinti, ką daro: „Patikrinau liniją: iki routerio ryšys geras, bet srauto nėra. Panašu, kad routeris pakibęs, todėl dabar jį perkrausime.“ Šiandien tai pasakoma tik prieš žingsnį (`reason_for`) ir prieš tiketą (`case.summary`). Kai hipotezė pasikeičia, agentas nieko nepaaiškina. Tiketo priežastis kartais imama iš netinkančio šablono, pavyzdžiui, #131: „pasirinkote specialistą“, nors klientas nieko nesirinko (`panel_device=no`).
@@ -60,7 +60,7 @@ Visi „Atlikta, kai“ punktai įvykdyti. Pasakojimas keturiose vietose sudedam
 (`knowledge/narration.yaml`, `case.pivot.*`, `verdict.<gedimas>.not`, `step_why`); #131 uždarytas.
 46 nauji testai, pilnas suite žalias (krenta tik README dublikatų testas, sutvarkytas retro metu),
 eval `--runs 3` 54/54 STABLE. `/code-review high`: 3 svarbūs pataisyti (`f431820`), 3 smulkūs ir
-3 seni `develop` radiniai palikti. Būsena lieka `peržiūra`, kol PR nesujungtas.
+3 seni `develop` radiniai palikti. PR sujungtas į `develop`.
 
 **Liko:** smulkūs radiniai („pasirink“ kode, `case.derived` nevalomas, „ONE short clause“);
 seni radiniai (atsisveikinimas po suvestinės nepatvirtinamas; „nespėjau pasakyti“, kai `fault` None;

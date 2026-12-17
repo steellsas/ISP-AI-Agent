@@ -42,7 +42,7 @@
 | T34 | Smulkių pataisų paketas (T27 radiniai) | retro | claude/small-fixes-t27-3c4122 | ISP-T34 smulkių pataisų paketas |
 | T35 | Balso užduotis: ėjimo perdarymas, skilimas ir delsa | retro | claude/voice-turn-rewind-205562 | ISP-T35 balso ėjimai ir delsa |
 | T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
-| T32 | Pasakojimas iš Case | peržiūra | claude/case-narration-a14a14 | ISP-T32 Pasakojimas iš Case |
+| T32 | Pasakojimas iš Case | retro | claude/case-narration-a14a14 | ISP-T32 Pasakojimas iš Case |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
