@@ -15,6 +15,7 @@ from agent.facts import facts_from_signals
 from tests.diagnosis.test_facts import BASE
 
 FUNCTION = "Kitas žingsnis"
+PART_OF_AREA = ("analysis", "solution")
 
 
 def _facts(**signals) -> dict[str, str]:

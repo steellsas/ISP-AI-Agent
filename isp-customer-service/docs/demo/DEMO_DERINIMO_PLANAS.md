@@ -48,7 +48,7 @@ Sesijos trukmė: ①–⑤ ~1,5–2 val.; ⑥–⑧ — atskirai, kai yra ką ke
 | # | Ką daryti | Kaip |
 |---|---|---|
 | 0.1 | Naujausias kodas | `git switch develop` ir `git pull` (prieš tai sujunk atvirus PR) |
-| 0.2 | Perkurti demo DB (nauji tiketų tipai) | iš projekto šaknies: `uv run python scripts/setup_db.py`, tada `uv run python scripts/seed_data.py` |
+| 0.2 | Perkurti demo DB (nauji tiketų tipai, skolos mėnesiai nuo šiandienos) | iš projekto šaknies: `uv run python scripts/setup_db.py`, tada `uv run python scripts/seed_data.py` ([KAIP_TIKRINTI_IR_TAISYTI.md §8a](../testing/KAIP_TIKRINTI_IR_TAISYTI.md)) |
 | 0.3 | Paleisti serverį | `uv run uvicorn --app-dir chatbot_core src.app.main:app --port 8080` → http://localhost:8080 |
 | 0.4 | Bazinė būsena | iš `chatbot_core`: `uv run pytest -q`. Užsirašyk: kiek praėjo ir kiek spragų |
 | 0.5 | Perskaityti, kaip veikia ėjimas | [ARCHITECTURE.md](../ARCHITECTURE.md) §3–§6 (~30 min): skambutis, ėjimas, taisyklių grandinė, Case, skaitymas |

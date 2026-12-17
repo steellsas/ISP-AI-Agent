@@ -11,6 +11,7 @@ import pytest
 from tests.asked_state import ask_open
 
 FUNCTION = "Klientas ne namie"
+PART_OF_AREA = ("solution",)
 
 
 class _Tracer:

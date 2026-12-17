@@ -27,6 +27,7 @@ from agent.graph_v2.state import (
 from tests.engine_fakes import as_call
 
 FUNCTION = "Kortelės"
+PART_OF_AREA = ("analysis",)
 
 
 class TestACondition:

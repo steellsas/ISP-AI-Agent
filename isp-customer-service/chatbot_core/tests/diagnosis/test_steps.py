@@ -10,6 +10,7 @@ gap in test_phase.py).
 import pytest
 
 FUNCTION = "Atsakymai žingsniuose"
+PART_OF_AREA = ("solution",)
 
 FIRST = "Taip, galiu."
 STEPS = {

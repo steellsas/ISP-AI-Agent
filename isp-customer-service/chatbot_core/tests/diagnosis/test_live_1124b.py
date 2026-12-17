@@ -7,6 +7,7 @@
 import pytest
 
 FUNCTION = "Gyvi skambučiai 11-24 (2)"
+PART_OF_AREA = ("analysis", "solution")
 
 
 def test_the_engines_reading_is_not_mirrored_back(make_state, make_runtime):

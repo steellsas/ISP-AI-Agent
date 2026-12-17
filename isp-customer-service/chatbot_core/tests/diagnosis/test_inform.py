@@ -8,6 +8,7 @@ be jokių — fallback. „Pokalbis visuomet baigiasi aiškumu."
 import pytest
 
 FUNCTION = "Informavimas (skola, avarija)"
+PART_OF_AREA = ("analysis",)
 
 
 def _agent():

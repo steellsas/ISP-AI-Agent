@@ -15,7 +15,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-from agent.db_path import database_path
+from agent.db_path import DEFAULT_DB, database_path
 
 _ROOT = Path(__file__).resolve().parents[3]
 _SCHEMAS = ("crm_schema", "network_schema")
@@ -60,6 +60,11 @@ def reset_db() -> dict:
         for name in _SEEDS:
             sql = (_ROOT / "database" / "seeds" / f"{name}.sql").read_text(encoding="utf-8")
             conn.executescript(sql)
+        # Only the demo DB: the test and eval DBs keep the seed's fixed months.
+        if database_path().resolve() == DEFAULT_DB.resolve():
+            from database.demo_dates import shift_invoices_to
+
+            shift_invoices_to(conn)
         conn.commit()
         # The schema scripts turn the checks back on; a kept call may name a ticket the reset
         # just removed, and that is still the call's history.

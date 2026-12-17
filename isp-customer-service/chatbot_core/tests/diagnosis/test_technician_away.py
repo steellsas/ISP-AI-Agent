@@ -7,6 +7,7 @@ try together, a refusal answers that offer.
 import pytest
 
 FUNCTION = "Meistras iš karto"
+PART_OF_AREA = ("solution",)
 
 GIEDRIUS = "+37060012353"  # CUST009 — the dead router
 

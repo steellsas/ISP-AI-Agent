@@ -116,6 +116,9 @@ network, in the browser, with cloud LLM and ASR.
   (`chatbot_core/replay_stt.py`, `smoke_voice.py`); ad-hoc tests outside pytest
   (`crm_service/test_phone_lookup.py`, `scripts/test_shared.py`); `scripts/refactor_acceptance.py`
   checks rules from the old refactor.
+- **Demo debt dates**: the demo DB dates its invoices from today (the newest seeded month becomes
+  last month, T36); the test and eval DBs keep the seed's fixed months. Rebuild the demo DB when a
+  month starts ([testing/KAIP_TIKRINTI_IR_TAISYTI.md §8a](testing/KAIP_TIKRINTI_IR_TAISYTI.md)).
 - **Flaky test**: `tests/knowledge/test_qdrant_index.py::test_a_model_mismatch_turns_the_semantic_half_off`
   failed once in a full run (T14 merge), green alone.
 
@@ -132,7 +135,7 @@ speaks. Rated against that practice:
 | Telemetry over the caller's words | yes | ★★★ |
 | Knowledge as validated data | yes | ★★★ |
 | Explainability (one plan per turn, traces) | yes | ★★★ |
-| Tests without LLM + eval with LLM | 2 445 + 51 | ★★☆ no audio/noise eval (`--voice` is a text eval with the analyst in the background) |
+| Tests without LLM + eval with LLM | 2 445 + 51 | ★★☆ no audio/noise eval (`--voice` is a text eval with the analyst in the background); `run_eval.py --suite smoke` runs 10 calls, one per area, and `pytest -m analysis` / `-m solution` the two halves of the diagnosis tests (T36) |
 | Latency | ~3 s | ★☆☆ industry < 1 s |
 | Turn-taking, barge-in | own code | ★★☆ works, but reinvented |
 | Production infrastructure | almost none | ☆☆☆ |
@@ -141,7 +144,7 @@ speaks. Rated against that practice:
 |---|---|---|---|
 | **Voice transport** | **Pipecat** over WebRTC in the dashboard (`app/pipecat_call.py`); the own WebSocket voice was deleted (A5, 2026-10-20) | **Pipecat** (cloud telephony: Twilio/Telnyx) or **LiveKit Agents** (customer's own PBX / on-prem SIP); the engine becomes one processor in the pipeline | telephony, streaming STT, turn-detection model, interruption handling, per-service TTFB metrics, maintained by others. Does **not** reduce LLM latency by itself |
 | **Engine** | LangGraph (4 nodes + checkpoints) + plain Python | **keep**, do not deepen the dependency; Case and decide stay plain Python | little of LangGraph is used; a plain state machine would do the same, so switching gains nothing |
-| **LangChain** | not used (litellm) | **do not add** | its strengths (chains, tool agents) are what the design deliberately avoids |
+| **LangChain** | not used (litellm); `langchain` and `langsmith` dropped as dependencies (T36), `langsmith` still comes with `langgraph` (via `langchain-core`), so `load_env` turns its tracing off for the app, the voice bot and the eval | **do not add** | its strengths (chains, tool agents) are what the design deliberately avoids |
 | **Model serving (on-prem)** | Scaleway API | **vLLM or SGLang** with prefix caching | many concurrent calls; the speak prompt is already cache-shaped |
 | **Structured output** | JSON mode + one retry | **guided decoding** (vLLM / Outlines / XGrammar) for perception | valid JSON every time, fewer small-model errors, no retries |
 | **Production observability** | JSONL traces + dashboard | **Langfuse** (self-hosted) | cost/latency per call, datasets from real calls, LLM-as-judge |

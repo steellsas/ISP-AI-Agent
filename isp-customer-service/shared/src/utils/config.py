@@ -33,13 +33,25 @@ def load_env(env_file: Path | None = None) -> bool:
                 break
             current = current.parent
 
-    if env_file and env_file.exists():
+    loaded = bool(env_file and env_file.exists())
+    if loaded:
         load_dotenv(env_file)
         logger.info(f"Loaded environment from: {env_file}")
-        return True
     else:
         logger.warning("No .env file found")
-        return False
+    tracing_off()
+    return loaded
+
+
+# langgraph pulls in langsmith (via langchain-core), which sends every graph run, the caller's
+# words included, to the cloud when one of these is on. The project does not use LangSmith.
+TRACING_VARS = ("LANGCHAIN_TRACING_V2", "LANGSMITH_TRACING")
+
+
+def tracing_off() -> None:
+    """Turn LangSmith tracing off, whatever the env file or the shell says."""
+    for name in TRACING_VARS:
+        os.environ[name] = "false"
 
 
 class Config:
@@ -56,12 +68,6 @@ class Config:
         self.openai_api_key = os.getenv("OPENAI_API_KEY", "")
         self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.gemini_api_key = os.getenv("GEMINI_API_KEY", "")
-
-        # LangSmith (optional)
-        self.langsmith_api_key = os.getenv("LANGCHAIN_API_KEY", "")
-        self.langsmith_tracing = os.getenv("LANGCHAIN_TRACING_V2", "false").lower() == "true"
-        self.langsmith_project = os.getenv("LANGCHAIN_PROJECT", "isp-customer-service")
-        self.langsmith_endpoint = os.getenv("LANGCHAIN_ENDPOINT", "https://api.smith.langchain.com")
 
         # Logging
         self.log_level = os.getenv("LOG_LEVEL", "INFO")
@@ -152,27 +158,6 @@ class Config:
 
         return True
 
-    def apply_to_environment(self) -> None:
-        """
-        Apply configuration to os.environ for LangSmith auto-detection.
-
-        LangSmith automatically reads from os.environ, so we set them here.
-        """
-        # Set LangSmith env vars
-        if self.langsmith_tracing:
-            os.environ["LANGCHAIN_TRACING_V2"] = "true"
-        else:
-            os.environ["LANGCHAIN_TRACING_V2"] = "false"
-
-        if self.langsmith_api_key:
-            os.environ["LANGCHAIN_API_KEY"] = self.langsmith_api_key
-
-        if self.langsmith_project:
-            os.environ["LANGCHAIN_PROJECT"] = self.langsmith_project
-
-        if self.langsmith_endpoint:
-            os.environ["LANGCHAIN_ENDPOINT"] = self.langsmith_endpoint
-
     def print_status(self, verbose: bool = False) -> None:
         """
         Print configuration status.
@@ -193,23 +178,6 @@ class Config:
             print(f"   Model: {self.openai_model}")
         else:
             print("❌ OpenAI API Key: Not set")
-
-        # LangSmith
-        print(
-            f"\n{'✅' if self.langsmith_tracing else '⚠️ '} LangSmith Tracing: {self.langsmith_tracing}"
-        )
-        if self.langsmith_api_key:
-            key_preview = (
-                self.langsmith_api_key[:12] + "..." if len(self.langsmith_api_key) > 12 else "***"
-            )
-            print(f"✅ LangSmith API Key: {key_preview}")
-            print(f"   Project: {self.langsmith_project}")
-            print(f"   Endpoint: {self.langsmith_endpoint}")
-        else:
-            if self.langsmith_tracing:
-                print("⚠️  LangSmith API Key: Not set (tracing enabled but no key)")
-            else:
-                print("ℹ️  LangSmith API Key: Not set (tracing disabled)")
 
         # Database
         db_path = Path(self.database_path)
@@ -254,6 +222,5 @@ def get_config(reload: bool = False) -> Config:
     if _config is None or reload:
         load_env()
         _config = Config()
-        _config.apply_to_environment()  # Apply to os.environ for LangSmith
 
     return _config

@@ -15,6 +15,7 @@ from agent.case import candidates, fallback
 from agent.facts import facts_from_signals
 
 FUNCTION = "Linijos skaitymas"
+PART_OF_AREA = ("analysis",)
 
 
 def _matched(customer_id: str) -> set[str]:

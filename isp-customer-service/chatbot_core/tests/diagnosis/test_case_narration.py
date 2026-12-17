@@ -14,6 +14,7 @@ from agent.ledger import record_telemetry
 from tests.diagnosis.test_case_rule import escalation, said
 from tests.diagnosis.test_facts import BASE
 
+PART_OF_AREA = ("analysis", "solution")
 SILENT = {**BASE, "dhcp_status": "no_requests", "traffic": "flowing"}  # dhcp_silent
 
 

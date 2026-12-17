@@ -6,9 +6,7 @@ requires-python = ">=3.12"
 
 dependencies = [
     "isp-shared",
-    "langchain>=0.1.0",
     "langgraph>=0.0.20",
-    "langsmith>=0.0.87",
     "openai>=1.0.0",
     # RAG dependencies
     # Qdrant: žinių indekso saugykla (RAG planas, E2). Apache 2.0, savame serveryje.

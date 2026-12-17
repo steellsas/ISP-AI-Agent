@@ -15,6 +15,7 @@ call the model's read picks it up.
 import pytest
 
 FUNCTION = "Visa fazė"
+PART_OF_AREA = ("analysis", "solution")
 
 FIRST = "Taip, galiu."
 

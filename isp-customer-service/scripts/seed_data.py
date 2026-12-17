@@ -29,6 +29,11 @@ def get_db_path() -> Path:
     if env:
         path = Path(env)
         return path if path.is_absolute() else get_project_root() / path
+    return demo_db_path()
+
+
+def demo_db_path() -> Path:
+    """The demo DB that live calls use."""
     return get_project_root() / "database" / "isp_database.db"
 
 
@@ -98,6 +103,12 @@ def seed_database():
         print("   - Loading invoices (debt details)...")
         invoices_sql = load_seed_file("invoices")
         cursor.executescript(invoices_sql)
+        # Only the demo DB: the test and eval DBs keep the seed's fixed months.
+        if db_path.resolve() == demo_db_path().resolve():
+            from database.demo_dates import shift_invoices_to
+
+            moved = shift_invoices_to(conn)
+            print(f"   - Invoice months moved {moved} month(s) to today")
 
         # Similar street pairs for the letters-round voice tests.
         print("   - Loading similar streets (letters-round demo)...")
