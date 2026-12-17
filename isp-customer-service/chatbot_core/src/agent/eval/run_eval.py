@@ -82,9 +82,9 @@ def _load_env() -> None:
     # simulation so the bridge can VERIFY + bind (like the update_mac/reset_port stubs).
     os.environ.setdefault("SIMULATE_BRIDGE", "on")
     os.environ.setdefault("SIMULATE_REBOOT", "on")
-    # LangSmith ingest 429s (monthly quota) flooded the eval output and added
-    # latency — the harness scores state, not cloud traces; hard-off here wins
-    # over whatever .env says (load_dotenv below never overrides existing env).
+    # langgraph pulls in langsmith (via langchain-core), which traces to the cloud
+    # whenever these are on; the harness scores state, not cloud traces. Hard-off
+    # here wins over whatever .env says (load_dotenv below never overrides).
     os.environ["LANGCHAIN_TRACING_V2"] = "false"
     os.environ["LANGSMITH_TRACING"] = "false"
     try:
