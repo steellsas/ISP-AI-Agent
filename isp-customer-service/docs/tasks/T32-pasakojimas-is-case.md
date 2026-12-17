@@ -1,5 +1,5 @@
 # T32 – Pasakojimas iš Case
-Būsena: vykdoma · Šaka: claude/case-narration-a14a14 · Sutarties eilutė: 2.5 · Uždaro: #131
+Būsena: peržiūra · Šaka: claude/case-narration-a14a14 · Sutarties eilutė: 2.5 · Uždaro: #131
 
 ## Kodėl
 Agentas turi aiškinti, ką daro: „Patikrinau liniją: iki routerio ryšys geras, bet srauto nėra. Panašu, kad routeris pakibęs, todėl dabar jį perkrausime.“ Šiandien tai pasakoma tik prieš žingsnį (`reason_for`) ir prieš tiketą (`case.summary`). Kai hipotezė pasikeičia, agentas nieko nepaaiškina. Tiketo priežastis kartais imama iš netinkančio šablono, pavyzdžiui, #131: „pasirinkote specialistą“, nors klientas nieko nesirinko (`panel_device=no`).
@@ -27,7 +27,7 @@ N3 (Case klausimų skaitymas), fazių rėmas, bendras promptų perrašymas, nauj
 - [x] yra testas, kad jokia suvestinė nesako „pasirinkote“ be kliento pasirinkimo fakto (#131 sakinys);
 - [x] yra testas, kad pasakojime nėra faktų, kurių variklis neperdavė;
 - [x] pytest ir ruff žali (4101 praeina; krenta tik `test_each_task_has_one_row` – README T31/T35 dublikatai, jau `develop`'e);
-- [ ] eval: pilnas `--runs 3` (pasakojimas liečia visus diagnozės kelius, ~0,30 USD; paleidžia Andrius);
+- [x] eval: pilnas `--runs 3` — 54/54 STABLE, nestabilių 0 (pasakojimas liečia visus diagnozės kelius, ~0,30 USD; paleidžia Andrius).
 - [x] `docs/demo/DERINIMO_RADINIAI.md` #131 ir sutarties §2.5 „[trūksta]“ pažymėti ✓, `docs/ARCHITECTURE.md` atnaujinta.
 
 ## Sprendimai eigoje
