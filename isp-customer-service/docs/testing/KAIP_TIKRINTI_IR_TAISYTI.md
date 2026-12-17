@@ -85,7 +85,7 @@ Tyrimas
 uv run python src/agent/eval/run_eval.py --only S9_client_side_phone_wifi
 uv run python src/agent/eval/run_eval.py --suite smoke                       # 10 skambučių, po vieną kiekvienai vietai
 uv run python src/agent/eval/run_eval.py --only D8_router_hung --runs 3      # ar stabilu: 3 kartus
-uv run python src/agent/eval/run_eval.py                                     # visi 48 (~0,2 USD)
+uv run python src/agent/eval/run_eval.py                                     # visi 54 (~0,2 USD)
 ```
 
 Kiekvieno scenarijaus išvestyje yra `trace:` kelias. Tą skambutį galima atsidaryti
@@ -242,6 +242,25 @@ Paleidimas: `uv run uvicorn --app-dir chatbot_core src.app.main:app --port 8080`
 | **Scenarijai** | demo scenarijai su laukiama kortele ir baigtimi; po skambučio ✓/✗ |
 | **Archyvas** | baigtas skambutis ėjimas po ėjimo; LLM pagal tikslą: tikslas → įvestis → išvestis |
 | **Stebėsena** | baigtys, kur nutrūksta pagal fazę, naudotos kortelės, ko nesuprato, delsa, kaina, peržiūros eilė; gyvi skambučiai arba eval paleidimai, pagal versiją |
+
+## 8a. Demo DB perkūrimas
+
+Demo DB (`database/isp_database.db`) – ta, kuria skambinama ir kurią rodo dashboard'as. Iš projekto
+šaknies (`isp-customer-service/`), sustabdžius serverį:
+
+```powershell
+uv run python scripts/setup_db.py
+uv run python scripts/seed_data.py
+```
+
+Arba dashboard'e – DB reset (scenarijaus ▶ tai daro prieš kiekvieną skambutį; skambučių archyvas lieka).
+
+Skolos mėnesiai demo DB skaičiuojami nuo šiandienos: naujausias seed'o mėnuo
+(`database/seeds/invoices.sql`, 2026-08) tampa praėjusiu mėnesiu, kiti pasislenka kartu
+(`shared/src/database/demo_dates.py`). Gruodį CUST101 skola – už spalį ir lapkritį, paskutinis
+mokėjimas – rugsėjo 5 d. Perkurk demo DB, kai prasideda naujas mėnuo. Testų
+(`isp_database.test.db`) ir eval (`isp_database.eval.db`) DB lieka su seed'o fiksuotais mėnesiais
+(liepa, rugpjūtis), kad testai nepriklausytų nuo mėnesio.
 
 ## 9. Prieš commit
 
