@@ -137,7 +137,18 @@ def _seed_script():
     return module
 
 
-def test_seed_script_moves_the_demo_db_only(tmp_path, monkeypatch):
+DECEMBER = date(2026, 12, 17)
+
+
+@pytest.fixture
+def in_december(monkeypatch):
+    """Build the demo DB as on 17 December, whatever day the tests run."""
+    import database.demo_dates
+
+    monkeypatch.setattr(database.demo_dates, "today", lambda: DECEMBER)
+
+
+def test_seed_script_moves_the_demo_db_only(tmp_path, monkeypatch, in_december):
     seed_data = _seed_script()
     demo, other = tmp_path / "demo.db", tmp_path / "eval.db"
     _schema(demo)
@@ -150,15 +161,10 @@ def test_seed_script_moves_the_demo_db_only(tmp_path, monkeypatch):
     assert seed_data.seed_database()
 
     assert _invoices(other, "CUST101")[-1][0] == "2026-08"
-    assert _invoices(demo, "CUST101")[-1][0] == _expected_last_month(date.today())
+    assert _invoices(demo, "CUST101")[-1][0] == "2026-11"
 
 
-def _expected_last_month(today: date) -> str:
-    year, month = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
-    return f"{year:04d}-{month:02d}"
-
-
-def test_dashboard_reset_moves_the_demo_db_only(db_connection, monkeypatch):
+def test_dashboard_reset_moves_the_demo_db_only(db_connection, monkeypatch, in_december):
     """The test DB is reset with the seed's months; the same reset on the demo DB moves them."""
     from agent.db_path import database_path
     from app import admin
@@ -170,8 +176,43 @@ def test_dashboard_reset_moves_the_demo_db_only(db_connection, monkeypatch):
 
         monkeypatch.setattr(admin, "DEFAULT_DB", test_db)
         admin.reset_db()
-        assert _invoices(test_db, "CUST101")[-1][0] == _expected_last_month(date.today())
+        assert _invoices(test_db, "CUST101")[-1][0] == "2026-11"
     finally:
         monkeypatch.undo()
         admin.reset_db()
     assert _invoices(test_db, "CUST101")[-1][0] == "2026-08"
+
+
+def test_the_newest_month_is_read_from_the_invoices(tmp_path):
+    """A month added to the seed moves with the rest: the newest one is still last month."""
+    db = _seeded(tmp_path / "demo.db")
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "INSERT INTO invoices (invoice_id, customer_id, period, amount, status, paid_date)"
+        " VALUES ('INV101-09', 'CUST101', '2026-09', 24.99, 'unpaid', NULL)"
+    )
+    conn.commit()
+    conn.close()
+    _shift(db, DECEMBER)
+    assert [p for p, status, _ in _invoices(db, "CUST101") if status == "unpaid"] == [
+        "2026-09",
+        "2026-10",
+        "2026-11",
+    ]
+
+
+def test_a_second_shift_moves_nothing(tmp_path):
+    db = _seeded(tmp_path / "demo.db")
+    assert _shift(db, DECEMBER) == 3
+    assert _shift(db, DECEMBER) == 0
+    assert _invoices(db, "CUST101")[-1][0] == "2026-11"
+
+
+def test_a_day_past_the_new_months_end_becomes_its_last_day(tmp_path):
+    db = _seeded(tmp_path / "demo.db")
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE invoices SET paid_date = '2026-08-31' WHERE invoice_id = 'INV112-08'")
+    conn.commit()
+    conn.close()
+    _shift(db, DECEMBER)
+    assert _invoices(db, "CUST112") == [("2026-11", "paid", "2026-11-30")]

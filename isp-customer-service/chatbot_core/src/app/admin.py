@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from datetime import date
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -65,7 +64,7 @@ def reset_db() -> dict:
         if database_path().resolve() == DEFAULT_DB.resolve():
             from database.demo_dates import shift_invoices_to
 
-            shift_invoices_to(conn, date.today())
+            shift_invoices_to(conn)
         conn.commit()
         # The schema scripts turn the checks back on; a kept call may name a ticket the reset
         # just removed, and that is still the call's history.

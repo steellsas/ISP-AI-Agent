@@ -11,7 +11,6 @@ Usage:
 
 import os
 import sqlite3
-from datetime import date
 from pathlib import Path
 
 
@@ -108,7 +107,7 @@ def seed_database():
         if db_path.resolve() == demo_db_path().resolve():
             from database.demo_dates import shift_invoices_to
 
-            moved = shift_invoices_to(conn, date.today())
+            moved = shift_invoices_to(conn)
             print(f"   - Invoice months moved {moved} month(s) to today")
 
         # Similar street pairs for the letters-round voice tests.

@@ -8,38 +8,49 @@ and November, not for July and August.
 
 from __future__ import annotations
 
+import calendar
 import sqlite3
 from datetime import date
 
-# The newest month in invoices.sql; it becomes the month before today.
-SEED_LAST_MONTH = (2026, 8)
+
+def today() -> date:
+    """The day the demo DB is built for (tests replace it)."""
+    return date.today()
 
 
 def _index(year: int, month: int) -> int:
     return year * 12 + month - 1
 
 
-def _month(index: int) -> str:
-    return f"{index // 12:04d}-{index % 12 + 1:02d}"
+def _parts(value: str) -> tuple[int, int]:
+    return int(value[:4]), int(value[5:7])
 
 
-def months_to_today(today: date) -> int:
-    """How many months the seeded invoices move so that the newest is the month before `today`."""
-    return _index(today.year, today.month) - 1 - _index(*SEED_LAST_MONTH)
+def months_to(newest: str, day: date) -> int:
+    """How many months `newest` ('2026-08') moves to become the month before `day`."""
+    return _index(day.year, day.month) - 1 - _index(*_parts(newest))
 
 
 def _shifted(value: str, months: int) -> str:
-    """'2026-06-05' or '2026-06' moved by `months`; the day (at most 28 in the seed) is kept."""
-    index = _index(int(value[:4]), int(value[5:7])) + months
-    return _month(index) + value[7:]
+    """'2026-06-05' or '2026-06' moved by `months`; a day past the new month's end is its last."""
+    index = _index(*_parts(value)) + months
+    year, month = index // 12, index % 12 + 1
+    moved = f"{year:04d}-{month:02d}"
+    if len(value) < 10:
+        return moved
+    day = min(int(value[8:10]), calendar.monthrange(year, month)[1])
+    return f"{moved}-{day:02d}"
 
 
-def shift_invoices_to(conn: sqlite3.Connection, today: date) -> int:
-    """Move every invoice's `period` and `paid_date` so the newest seeded month is last month.
+def shift_invoices_to(conn: sqlite3.Connection, day: date | None = None) -> int:
+    """Move every invoice's `period` and `paid_date` so the newest one is the month before `day`.
 
-    Returns the number of months moved. The caller commits.
+    `day` defaults to `today()`. Returns the number of months moved. The caller commits.
     """
-    months = months_to_today(today)
+    newest = conn.execute("SELECT MAX(period) FROM invoices").fetchone()[0]
+    if not newest:
+        return 0
+    months = months_to(newest, day or today())
     if not months:
         return 0
     rows = conn.execute("SELECT invoice_id, period, paid_date FROM invoices").fetchall()
