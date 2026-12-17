@@ -35,6 +35,7 @@
 | T27 | Gyvų skambučių ratas po T21–T26 | retro | claude/live-round-t21-t26-089d43 | ISP-T27 gyvų skambučių ratas po T21–T26 |
 | T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | retro | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
 | T29 | Po žinios: žmogaus prašymas ir uždarymo riba | retro | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
+| T30 | Pokalbio sutartis: dokumentas ir D-30 | retro | claude/conversation-contract-5c6018 | ISP-T30 pokalbio sutartis |
 | T30 | Pokalbio sutartis: dokumentas ir D-30 | peržiūra | claude/conversation-contract-5c6018 | ISP-T30 pokalbio sutartis |
 | T33 | N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas | peržiūra | claude/delete-legacy-understanding-0e9913 | ISP-T33 legacy kelio šalinimas |
 | T34 | Smulkių pataisų paketas (T27 radiniai) | retro | claude/small-fixes-t27-3c4122 | ISP-T34 smulkių pataisų paketas |
