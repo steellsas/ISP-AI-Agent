@@ -86,10 +86,13 @@ klientas kalba
    klausimų neatidaro ir kliento atsakymų neperima, kol kita fazė dar atvira (#121, #122).
 2. **Kiekvienas klausimas turi handler'į** visoms rūšims iš 2.1, būtinai QUESTION, FAREWELL ir mišriam
    ėjimui („Ne, Tomas“). Tai tikrina testas (`dispatch.check()`), o ne peržiūra (#124, #130).
-   Šiandien `dispatch.check()` tikrina handler'į kiekvienai rūšiai; **[trūksta]** mišraus ėjimo patikra
-   ir Case klausimai (`case_rule.py`, N3), kurie dar neregistruoti `dispatch` sąraše.
+   `dispatch.check()` tikrina handler'į kiekvienai rūšiai ir mišriam ėjimui (T31: kiekvienas klausimas
+   deklaruoja savo arba `BY_KIND`); **[trūksta]** Case klausimai (`case_rule.py`, N3), kurie dar
+   neregistruoti `dispatch` sąraše (Case savininkas knygoje, D-31, bet tekstą skaito pats).
 3. **Ėjimo pabaigoje žinoma, ar atsakyta.** Neatsakytas klausimas perklausiamas, kol pasiekiama riba;
-   tada fazės išėjimas su pavadinta priežastimi.
+   tada fazės išėjimas su pavadinta priežastimi. Knyga ėjimo pabaigoje žymi `answered` / `asked_again`;
+   kiekvieno klausimo riba `limits.yaml`, o klausimas, perklaustas daugiau nei `question_asks_max`
+   kartų iš eilės, testuose yra klaida (`asked_over_cap`, T31).
 4. **Faktas, išgirstas atsakant į kitą klausimą, yra „nugirstas“.** Jis gali tik pakeisti klausimų eilę,
    bet negali atmesti kortelės ar pradėti registracijos, kol klientas jo nepatvirtina (#121).
 
@@ -169,7 +172,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Baigta, kai** | patikra rodo, kad veikia, tiketas užregistruotas ir perskaitytas atgal, arba žinia pasakyta ir suprasta |
 | **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`, kurį variklis keičia: kartu nueitos visos kopėčios → `visi_veiksmai`, linija rodo „veikia“, o klientas sako „ne“ (perskambinimo kortelė) → `nebaigtas` (`case_rule._escalate`); klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` |
 | **Specifinė reakcija** | prašo žmogaus → „Perduoti galiu tik per registraciją — užregistruoti?“ (#116); klausimas į pasiūlymą → atsakyti ir paklausti dar kartą, bet ne kaip sutikimas (B) |
-| **Užduotis** | T26 ✓ (skola), T29 ✓ (#116, pažadų sargas); T31 (#123 atsisakymas registracijai, #126 „galiu dabar“) |
+| **Užduotis** | T26 ✓ (skola), T29 ✓ (#116, pažadų sargas); T31 ✓ (#123 atsisakymas registracijai, #126 „galiu dabar“, B) |
 
 ### 3.5 Uždarymas
 
@@ -181,7 +184,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Išėjimas** | po sprendimo: `closing_max_turns` (2) ėjimai, tada ragelis; po žinios (skola, avarija): `wrap_turns_max` (3) ėjimai, tada vienas registracijos pasiūlymas, atsisveikinimas tik po atsisakymo ar išnaudotų pasiūlymų (`news_handover_offers_max` 2) |
 | **Specifinė reakcija** | „Nežinau“ į „Ar dar kuo?“ → trumpas uždarymas, ne žinios kartojimas; „Nebenoriu kalbėti“ → baigti |
 | **Pavyzdys ✗** | #117: 10 ėjimų, skola ×4, „Geros dienos!“ ir pokalbis tęsiasi |
-| **Užduotis** | T23 ✓, T29 ✓ (#117 riba); T31 (#124 „Ne, <vardas>“ nėra atsisakymas, #130 klausimas po „Ar dar kuo?“) |
+| **Užduotis** | T23 ✓, T29 ✓ (#117 riba); T31 ✓ (#124 „Ne, <vardas>“ nėra atsisakymas, #130 klausimas po „Ar dar kuo?“) |
 
 ---
 
@@ -200,7 +203,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 **Darbų eilė pagal sutartį** (ta pati kaip `docs/ROADMAP.md` Stage 2):
 1. T28 (3.1 + 3.2) ir T29 (3.4 + 3.5) ✓.
 2. **T30** – ši sutartis ir D-30.
-3. **N4a** – legacy kelio ir `UNDERSTANDING` jungiklio šalinimas.
+3. **N4a** (T33) – legacy kelio ir `UNDERSTANDING` jungiklio šalinimas ✓.
 4. **T31 „klausimo savininkas“** (2.4): #121–#124, #126, #130, B.
 5. **T32 „pasakojimas iš Case“** (2.5): #131.
 6. Lygiagrečiai: smulkių pataisų paketas (#125, #127, #129, #132, „koks“) ir balso užduotis (#128, #119; numeris vėliau).
@@ -449,7 +452,7 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 ▶ „Ar dar kuo galiu padėti?“
   ├─ antra problema (K2; pastabose `intake.secondary_problems`) ─► uždarymas jos paklausia vieną kartą;
   │     [trūksta] grįžimas į intake su jau žinomu klientu (identifikacija nekartojama)
-  ├─ klausimas ─► atsakymas, tada vėl „Ar dar kuo?“ [trūksta: šiandien atsisveikinama, #130 → T31]
+  ├─ klausimas (ir „Taip, turiu klausimą“, „Ne, <vardas>“) ─► atsakymas, tada vėl „Ar dar kuo?“ (T31, #124, #130)
   │              ↺ po sprendimo closing_max_turns 2 → ragelis;
   │                po žinios wrap_turns_max 3 → vienas registracijos pasiūlymas (T29)
   ├─ prašo žmogaus ─► sprendžiant TIKETAS(klientas_praso); po žinios TIKETAS(zmogaus_prasymas) su sutikimu (T29)
@@ -466,8 +469,8 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 | Analizė internetui (kortelės, naujienos, kopėčios) | veikia |
 | TV analizė | **tik tiketas**; N3 |
 | Register keliai | veikia; sutikimo klausimas **trūksta** |
-| Uždarymas | veikia; #116, #117 ✓ T29; klausimas po „Ar dar kuo?“ (#130) – T31 |
-| Vienas klausimas – vienas savininkas (2.4) | **trūksta**; T31 |
+| Uždarymas | veikia; #116, #117 ✓ T29; klausimas po „Ar dar kuo?“ (#130) ✓ T31 |
+| Vienas klausimas – vienas savininkas (2.4) | veikia (T31, D-31): klausimų knyga, mišraus ėjimo patikra, riba testuose; Case klausimai sluoksnyje – N3 |
 | Pasakojimas iš Case (2.5) | **iš dalies**; T32 |
 | Fazių rėmas (fazė = YAML su tikslu, išėjimu, reakcijų lentele) | **trūksta**; tik identifikacija yra tikra fazė |
 | Supratimo metrika pagal fazę | **trūksta** |
@@ -491,16 +494,16 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 118 | ASR iškraipyti skaičiai („Penkisdešimt“) | 2.1 VALUE (spėta → „ar teisingai?“; veikė) | nepriskirta, mažas prioritetas |
 | 119 | ėjimas perdaromas, atsakymas kartojamas; delsa | 2.3.5 | balso užduotis |
 | 120 | numeris su tarpu → nežinomas klientas | 3.2 (kelias 1: žinomas numeris) | T28 ✓ |
-| 121 | kortelės įrodymų skaitytuvas perėmė identifikacijos „Ne“ → tiketas | 2.4.1, 2.4.4 | T31 |
-| 122 | tiketo dialogas perėmė vardo pataisymą; „koks“ paimtas vardu | 2.4.1; 3.2 | T31; „koks“ – smulkių paketas |
-| 123 | „Nebenoriu meistro“ prarastas, tiketas užregistruotas | 2.1 REFUSAL, 2.4.2 | T31 |
-| 124 | „Ne, Tomas“ uždarymo metu laikytas atsisakymu | 2.1 mišrus ėjimas, 2.4.2 | T31 (ėjimo skilimas – balso užduotis) |
-| 125 | „vakare“ neperskaitytas, tikete „bet kada“ | 2.1 VALUE (po ribos rašoma, ką sakė) | smulkių paketas |
-| 126 | „Galiu, einu prie routerio“ nepaleido žingsnio | 2.4.2, 6.4 (žingsnio ciklas: atlikau / dar darau) | T31 |
-| 127 | vardas „Net“ vietoj „Paulius“ | 3.2 (vardas iš vardo žymens) | smulkių paketas |
+| 121 | kortelės įrodymų skaitytuvas perėmė identifikacijos „Ne“ → tiketas | 2.4.1, 2.4.4 | T31 ✓ |
+| 122 | tiketo dialogas perėmė vardo pataisymą; „koks“ paimtas vardu | 2.4.1; 3.2 | T31 ✓; „koks“ – T34 ✓ |
+| 123 | „Nebenoriu meistro“ prarastas, tiketas užregistruotas | 2.1 REFUSAL, 2.4.2 | T31 ✓ |
+| 124 | „Ne, Tomas“ uždarymo metu laikytas atsisakymu | 2.1 mišrus ėjimas, 2.4.2 | T31 ✓ (ėjimo skilimas – balso užduotis) |
+| 125 | „vakare“ neperskaitytas, tikete „bet kada“ | 2.1 VALUE (po ribos rašoma, ką sakė) | T34 ✓ |
+| 126 | „Galiu, einu prie routerio“ nepaleido žingsnio | 2.4.2, 6.4 (žingsnio ciklas: atlikau / dar darau) | T31 ✓ |
+| 127 | vardas „Net“ vietoj „Paulius“ | 3.2 (vardas iš vardo žymens) | T34 ✓ |
 | 128 | delsa ir pakartotiniai ėjimai telefono linijoje | 2.3.5 | balso užduotis |
-| 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | smulkių paketas |
-| 130 | klausimas po „Ar dar kuo?“ → atsisveikinta | 2.1 QUESTION, 2.2.2, 6.8 | T31 |
+| 129 | raidžių diktavimas („V kaip Vilnius“) laikytas miestu | 3.2, 2.1 VALUE | T34 ✓ |
+| 130 | klausimas po „Ar dar kuo?“ → atsisveikinta | 2.1 QUESTION, 2.2.2, 6.8 | T31 ✓ |
 | 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 |
-| 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | smulkių paketas |
-| B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 |
+| 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | T34 ✓ |
+| B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 ✓ |

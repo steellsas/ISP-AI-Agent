@@ -2,9 +2,8 @@
 
 „Skambinkite kitu numeriu 868…" after the ticket exists lands on it only once read back
 („Užrašiau … — ar teisingai?") and confirmed. Two questions: the open one (any closing turn
-after a registration — a number said, also as a question) and the read-back. With
-`UNDERSTANDING=layer` both arrive as a `Reading`; this module reads no caller text. The legacy
-path is `ticket_legacy.post_registration_phone`.
+after a registration — a number said, also as a question) and the read-back. Both arrive as a
+`Reading`; this module reads no caller text.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.ticket import same_phone
 from ..plan import Action, Say, TurnPlan
 
@@ -21,12 +20,6 @@ STAGE = "closing"
 
 def plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     """The number after the registration, or None (not this rule's turn — the closing goes on)."""
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .ticket_legacy import post_registration_phone
-
-        return post_registration_phone(state, rt, user_input)
     if not after_registration(state) or not user_input:
         return None
     from ..dispatch import dispatch, read_turn, reading_for
@@ -74,12 +67,15 @@ def _offer_number(state: Any, rt: Any, number: str) -> TurnPlan:
         return _phone_fixed("closing.ticket_phone_kept", s.ticket.contact_phone or known[0])
     s.ticket.context = TicketContext(phone_pending=number)
     rt.tracer.emit("decision", intent="ticket_amend", action="phone_confirm")
-    return _read_back(s.ticket.context)
+    return _read_back(state, s.ticket.context)
 
 
-def _read_back(ctx: Any) -> TurnPlan:
+def _read_back(state: Any, ctx: Any) -> TurnPlan:
     """„Užrašiau {phone} — ar teisingai?" — the next answer is read against it."""
+    from ..asked import ask
+
     ctx.phone_confirm_out = True
+    ask(state, "post_registration_readback")
     return _phone_say("closing.ticket_phone_confirm", "ticket_phone_confirm", ctx.phone_pending)
 
 
@@ -186,7 +182,7 @@ def _rb_unclear(state: Any, rt: Any, reading: Reading) -> TurnPlan:
         if "readback_not_repeated" not in reading.notes:
             ctx.phone_confirm_unclear = True
         rt.tracer.emit("decision", intent="ticket_amend", action="phone_confirm_repeat")
-        return _read_back(ctx)
+        return _read_back(state, ctx)
     return _reask(state, rt, ctx)
 
 
@@ -244,6 +240,8 @@ _K = AnswerKind
 QUESTIONS = [
     Question(
         id="post_registration_readback",
+        owner="closing",
+        mixed=BY_KIND,
         is_open=lambda s: after_registration(s) and readback_out(s),
         expectation=_readback_expectation,
         handlers={
@@ -260,6 +258,9 @@ QUESTIONS = [
     ),
     Question(
         id="post_registration_phone",
+        owner="closing",
+        mixed=BY_KIND,
+        standing=True,
         is_open=lambda s: after_registration(s) and not readback_out(s),
         expectation=_phone_expectation,
         handlers={

@@ -25,6 +25,7 @@ from agent.graph_v2.state import (
     TurnScratch,
 )
 
+from tests.asked_state import ask_open
 from tests.engine_fakes import as_call
 from tests.tool_fakes import install_fake_tools
 
@@ -173,7 +174,7 @@ class TestClosingNode:
             closing=ClosingState(case_closed=True),
             turn=TurnScratch(user_input="Taip"),
         )
-        upd = run_turn_nodes(state, Runtime(context=rt))
+        upd = run_turn_nodes(ask_open(state), Runtime(context=rt))
         assert "Užsirašiau" in upd["turn"].reply
         assert [c[0] for c in rt.tools.provider.calls] == ["append_ticket_note"]
         assert "868321007" in rt.tools.provider.calls[0][1]["note"]
@@ -448,11 +449,11 @@ class TestT1GoodbyeWithAnOpenRegistration:
         assert farewell_mid_process(state, rt, "Viso gero")
         assert state.dialog.end_confirm_pending
 
-        end_confirm_answer(state, rt, "Taip, baigiam")
+        end_confirm_answer(ask_open(state), rt, "Taip, baigiam")
         assert state.dialog.end_ticket_offer  # not closed as „declined"
         assert not state.closing.case_closed
 
-        end_confirm_answer(state, rt, "Taip, užregistruokite")
+        end_confirm_answer(ask_open(state), rt, "Taip, užregistruokite")
         assert state.ticket.stage == "phone"
 
     def test_an_unclear_answer_to_the_technician_offer_is_asked_again(self, dead_router):
@@ -460,13 +461,13 @@ class TestT1GoodbyeWithAnOpenRegistration:
 
         state, rt, _ = dead_router
         farewell_mid_process(state, rt, "Viso gero")
-        end_confirm_answer(state, rt, "Taip, baigiam")
+        end_confirm_answer(ask_open(state), rt, "Taip, baigiam")
 
-        end_confirm_answer(state, rt, "Bet kada")
+        end_confirm_answer(ask_open(state), rt, "Bet kada")
         assert state.dialog.end_ticket_offer and state.dialog.end_confirm_pending
         assert not state.closing.case_closed
 
-        end_confirm_answer(state, rt, "Taip, užregistruokite")
+        end_confirm_answer(ask_open(state), rt, "Taip, užregistruokite")
         assert state.ticket.stage == "phone"
 
     def test_a_second_unclear_answer_ends_the_call_unregistered(self, dead_router):
@@ -474,9 +475,9 @@ class TestT1GoodbyeWithAnOpenRegistration:
 
         state, rt, _ = dead_router
         farewell_mid_process(state, rt, "Viso gero")
-        end_confirm_answer(state, rt, "Taip, baigiam")
-        end_confirm_answer(state, rt, "Bet kada")
-        end_confirm_answer(state, rt, "Nu nežinau")
+        end_confirm_answer(ask_open(state), rt, "Taip, baigiam")
+        end_confirm_answer(ask_open(state), rt, "Bet kada")
+        end_confirm_answer(ask_open(state), rt, "Nu nežinau")
 
         assert state.closing.case_closed
         assert state.ticket.stage is None
@@ -486,8 +487,8 @@ class TestT1GoodbyeWithAnOpenRegistration:
 
         state, rt, _ = dead_router
         farewell_mid_process(state, rt, "Viso gero")
-        end_confirm_answer(state, rt, "Taip, baigiam")
-        end_confirm_answer(state, rt, "Ne, nereikia")
+        end_confirm_answer(ask_open(state), rt, "Taip, baigiam")
+        end_confirm_answer(ask_open(state), rt, "Ne, nereikia")
 
         assert state.closing.case_closed
         assert state.ticket.stage is None

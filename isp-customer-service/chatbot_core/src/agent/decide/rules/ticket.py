@@ -4,9 +4,8 @@ The caller's answer to the number / hours question is taken first (capture, one 
 each, the cancel-confirm, the callback wish); then the dialogue asks its next
 question, registers once both contacts are known, or ends on a confirmed refusal.
 
-With `UNDERSTANDING=layer` (D-29) the answer arrives as a `Reading` and each question's
-handlers below act on it — this module reads no caller text. The legacy path reads the text
-itself (`ticket_legacy.py`).
+The answer arrives as a `Reading` (D-29) and each question's handlers below act on it — this
+module reads no caller text.
 """
 
 from __future__ import annotations
@@ -18,8 +17,8 @@ from ...contract import limits
 from ...contract.locale import phrase_or
 from ...execute.ticket import NO_NUMBER, caller_id
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
-from ...understanding.rules.ticket import same_phone
+from ...understanding.questions import BY_KIND, Question
+from ...understanding.rules.ticket import said_hours, same_phone
 from ..plan import Action, Say, TurnPlan
 
 STAGE = "ticket"
@@ -27,19 +26,24 @@ STAGE = "ticket"
 
 def caller_owed(state: Any) -> bool:
     """A ticket started right at identification (a request, a no-path fault) still owes
-    the caller-name question: it comes before the contact dialogue."""
+    the caller-name question, its read-back included: it comes before the contact dialogue."""
     s = state
-    return bool(s.identity.customer_id and s.identity.result_pending and not s.identity.caller_name)
+    if not s.identity.customer_id:
+        return False
+    if s.identity.name_confirm_open and not s.closing.case_closed:
+        return True
+    return bool(s.identity.result_pending and not s.identity.caller_name)
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .ticket_legacy import plan as legacy_plan
-
-        return legacy_plan(state, rt)
     if not contacts_turn(state) or not state.turn.user_input:
+        return None
+    from ..asked import foreign_open
+
+    if foreign_open(state, "ticket"):
+        # Another phase asked (the caller's name): the answer is its own, the contact dialogue
+        # waits for a turn no other question owns (D-31, #122).
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="wait_for_owner")
         return None
     from ..dispatch import dispatch, read_turn, reading_for
 
@@ -389,7 +393,8 @@ def _hours_value(state: Any, rt: Any, reading: Reading) -> None:
 
 
 def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
-    """One retry; the second unclear answer is „bet kada" (spoken back in the announce)."""
+    """One retry; the second unclear answer goes on the ticket in the caller's own words (the
+    announce says „jūsų nurodytu laiku"), a bare yes or no as „bet kada"."""
     if not _asked(state):
         return
     ctx = _ctx(state)
@@ -398,9 +403,13 @@ def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
         ctx.ask_retry = "hours"
         rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_retry")
         return
-    state.ticket.contact_hours = "bet kada"
+    said = "" if reading.kind in (_K.YES, _K.NO) else said_hours(reading.utterance or reading.quote)
+    state.ticket.contact_hours = said or "bet kada"
+    ctx.hours_as_said = bool(said)
     state.ticket.stage = "done"
-    rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_captured")
+    rt.tracer.emit(
+        "decision", intent="ticket_dialogue", action="hours_captured", as_said=bool(said)
+    )
 
 
 # phone_readback — „Užrašiau {numeris} — ar teisingai?" (before the registration)
@@ -506,6 +515,8 @@ _K = AnswerKind
 QUESTIONS = [
     Question(
         id="ticket_cancel_confirm",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_cancel_confirm",
         expectation=_cancel_expectation,
         handlers={
@@ -521,6 +532,8 @@ QUESTIONS = [
     ),
     Question(
         id="phone_readback",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "phone_readback",
         expectation=_readback_expectation,
         handlers={
@@ -536,6 +549,8 @@ QUESTIONS = [
     ),
     Question(
         id="ticket_phone",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_phone",
         expectation=_phone_expectation,
         handlers={
@@ -551,6 +566,8 @@ QUESTIONS = [
     ),
     Question(
         id="ticket_hours",
+        owner="ticket",
+        mixed=BY_KIND,
         is_open=lambda s: contacts_turn(s) and open_question_id(s) == "ticket_hours",
         expectation=_hours_expectation,
         handlers={

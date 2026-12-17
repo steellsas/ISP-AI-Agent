@@ -113,13 +113,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
 
 def _problem_gate_reply(state: Any, rt: Any, s: Any, user_input: str) -> str | None:
     """The problem gate (intake, before identification): read through the understanding layer
-    (`problem_gate.py`), or from the text with `UNDERSTANDING=legacy`."""
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .problem_gate_legacy import problem_gate_reply as legacy
-
-        return legacy(state, rt, s, user_input)
+    (`problem_gate.py`)."""
     from .problem_gate import gate_reply
 
     return gate_reply(state, rt, user_input)

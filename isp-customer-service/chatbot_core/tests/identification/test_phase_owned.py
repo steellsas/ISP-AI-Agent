@@ -11,16 +11,10 @@ import os
 
 import pytest
 from agent.contract.locale import phrase
-from agent.understanding import layer_on
 
 FUNCTION = "Identifikacijos fazė"
 
 UNKNOWN = "+37000000000"  # a number no customer has: no phone candidate, a callback is possible
-
-_LEGACY_READER = pytest.mark.skipif(
-    layer_on(),
-    reason="legacy identification reader; the layer is covered in test_ident_matrix",
-)
 
 
 def _before_identified(c) -> str:
@@ -317,63 +311,6 @@ def test_phone_candidate_is_offered_first(call):
     assert c.identity.customer_id == "CUST112"
 
 
-# --- the identification reader (LLM signals, D-23 §„Kur LLM padeda") ------------------------
-
-
-def _reader(monkeypatch, reply):
-    from agent.perceive import understand
-
-    monkeypatch.setenv("IDENT_READER", "on")
-    calls = []
-
-    def fake(messages, **kw):
-        calls.append(messages)
-        return reply
-
-    monkeypatch.setattr("src.services.llm.client.llm_json_completion", fake)
-    return understand, calls
-
-
-@_LEGACY_READER
-def test_reader_part_is_heard_then_checked_in_the_registry(call, monkeypatch):
-    _, calls = _reader(
-        monkeypatch,
-        {
-            "parts": [
-                {"part": "street", "value": "Dainų", "quote": "dainos gat", "confidence": 0.8}
-            ],
-            "answer": "value",
-            "name": None,
-        },
-    )
-    c = call(UNKNOWN)
-    c.say("Neveikia internetas")
-    c.say("Ten pas mus dainos gat kažkur")
-    assert calls, "the reader runs when the rules read nothing"
-    assert c.identity.profile.street.value == "Dainų g."  # the registry's name, not the model's
-    assert c.identity.customer_id is None
-    assert c.rule == "identify.ask_house"
-
-
-@_LEGACY_READER
-def test_reader_without_the_callers_words_is_dropped(call, monkeypatch):
-    _reader(
-        monkeypatch,
-        {
-            "parts": [{"part": "street", "value": "Tilžės", "quote": "Tilžės", "confidence": 0.9}],
-            "answer": "farewell",
-            "name": {"value": "Jonas", "quote": "Jonas"},
-        },
-    )
-    c = call(UNKNOWN)
-    c.say("Neveikia internetas")
-    c.say("Ten pas mus kažkur toli")
-    assert c.identity.profile.street.value is None
-    assert not c.state.closing.case_closed  # a goodbye is never taken from the model
-    assert not [n for n in c.state.notes.items if n.kind == "name"]
-    assert c.rule == "identify.ask_address"
-
-
 def test_speaker_gets_the_identify_step_skill(call):
     c = call(UNKNOWN)
     c.say("Neveikia internetas")
@@ -402,25 +339,6 @@ def test_derived_locality_goes_with_its_street(call):
     c.say("Ne, Žeimių gatvė 12")
     assert c.identity.profile.city.value == "Ginkūnai"
     assert c.rule == "identify.ask_apartment"  # no „radau kitur — ar ten?" round
-
-
-@_LEGACY_READER
-def test_reader_never_replaces_a_confirmed_part(call, monkeypatch):
-    _reader(
-        monkeypatch,
-        {
-            "parts": [{"part": "city", "value": "Šiauliai", "quote": "pas mus", "confidence": 0.9}],
-            "answer": "value",
-            "name": None,
-        },
-    )
-    c = call(UNKNOWN)
-    c.say("Neveikia internetas")
-    c.say("Šiaulių rajonas")
-    c.say("Ginkūnai")
-    c.say("Ten pas mus gyvenu, kaime")
-    assert c.identity.profile.city.value == "Ginkūnai"
-    assert any(e.get("action") == "llm_part_ignored" for e in c.of("identify"))
 
 
 def test_reopened_identification_starts_the_phase_over(call):

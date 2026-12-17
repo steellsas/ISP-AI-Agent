@@ -58,9 +58,17 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   question creates has a named asker, a closer and a cap: resetting a once-only flag (re-ask,
   retry) for a new round needs a round limit in `limits.yaml`; the closer also covers the turn
   another rule takes (a goodbye, a greeting), tested with the answer after it.
+- **A voice state that waits has a closer on every path.** A hold, a join or kept words in the
+  transport (`app/pipecat_call.py`) ends on each way out (dropped, no new words, noise, timeout,
+  another turn) and each way has a test. Work moved to run alongside a turn first lists what it
+  shares with the turn (state, tracer, DB, threads) and settles each one (copy, mark, lock).
 - **The engine reads a Reading, not text** (D-29). A question moved to `agent/understanding/`
   declares an Expectation and a handler per AnswerKind; new text matching in `decide/` is a
   review finding.
+- **A widened reader rule lists what it must still reject.** A reader rule taken to new input (a
+  new step, a wider character class, a new precedence) first names the neighbouring inputs it
+  must still reject (an acronym, speech that looks like the new form, another person's intro, an
+  answer with no value) and tests them before the review.
 - **What the engine holds back stays off the LLM card.** A rule that withholds a result or a
   fact (the result waits for the name, a holder's name) also checks what the context card gives
   the model: what the model sees, it can say.

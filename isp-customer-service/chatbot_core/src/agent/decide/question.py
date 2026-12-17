@@ -29,7 +29,38 @@ def register(state: Any, rt: Any, owner: str, key: str, **data: Any) -> ActiveQu
         q.asks = prev.asks + 1
     state.dialog.active_question = q
     rt.tracer.emit("question", owner=owner, key=key, asks=q.asks)
+    question_id = layer_question(key)
+    if question_id is not None:
+        from .asked import ask
+
+        ask(state, question_id)
     return q
+
+
+# The layer question (D-29) each registered key asks; keys without one (the holder
+# clarification) are not in the question book.
+_LAYER_QUESTION = {
+    "ticket_cancel": "ticket_cancel_confirm",
+    "ticket_phone_confirm": "phone_readback",
+    "ticket_phone": "ticket_phone",
+    "ticket_hours": "ticket_hours",
+    "caller_name": "caller_name",
+    "name_confirm": "name_confirm",
+    "reopen_confirm": "reopen_confirm",
+    "debt_offer": "debt_offer",
+    "debt_claim": "debt_facts",
+    "debt_amount_check": "debt_facts",
+    "anything_else": "inform_wrap",
+    "handover_offer": "wrap_handover",
+}
+
+
+def layer_question(key: str) -> str | None:
+    if key.startswith("identify."):
+        from ..understanding.rules.identify import family_of
+
+        return family_of(key.split(".", 1)[1])
+    return _LAYER_QUESTION.get(key)
 
 
 def active(state: Any, rt: Any) -> ActiveQuestion | None:

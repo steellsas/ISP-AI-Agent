@@ -7,6 +7,8 @@ import pytest
 from agent.decide.rules import requests
 from agent.decide.rules.ticket import caller_owed
 
+from tests.asked_state import next_turn
+
 FUNCTION = "Prašymai"
 
 
@@ -79,59 +81,68 @@ class TestDebtDispute:
         state = self._told_debt(make_state)
         rt = make_runtime()
 
-        assert requests.debt_offer_turn(state, rt, "Kaip tai skola, aš sumokėjau") == "ask_facts"
-        assert requests.debt_offer_turn(state, rt, "Liepą, 40 eurų, pavedimu") == "offer"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Kaip tai skola, aš sumokėjau")
+            == "ask_facts"
+        )
+        assert requests.debt_offer_turn(next_turn(state), rt, "Liepą, 40 eurų, pavedimu") == "offer"
         assert state.closing.debt_claim == {
             "when": "liepos mėn.",
             "amount": "40 €",
             "how": "banko pavedimu",
         }
-        assert requests.debt_offer_turn(state, rt, "Taip, užregistruokite") == "start"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Taip, užregistruokite") == "start"
         assert state.ticket.request_type == "billing_request"
         assert state.ticket.request_note == "Kaip tai skola, aš sumokėjau"
 
     def test_the_details_are_asked_twice_at_most(self, make_state, make_runtime):
         state = self._told_debt(make_state)
         rt = make_runtime()
-        assert requests.debt_offer_turn(state, rt, "Bet aš mokiau, žinokit,") == "ask_facts"
-        assert requests.debt_offer_turn(state, rt, "Liepos mėnesį 40 eur.") == "ask_facts"
-        assert requests.debt_offer_turn(state, rt, "Nežinau") == "offer"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Bet aš mokiau, žinokit,") == "ask_facts"
+        )
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Liepos mėnesį 40 eur.") == "ask_facts"
+        )
+        assert requests.debt_offer_turn(next_turn(state), rt, "Nežinau") == "offer"
 
     def test_a_question_while_the_details_are_asked_is_answered_and_kept(
         self, make_state, make_runtime
     ):
         state = self._told_debt(make_state)
         rt = make_runtime()
-        assert requests.debt_offer_turn(state, rt, "Aš mokėjau. Liepos 12 diena? 40 eurų.") == (
-            "ask_facts"
-        )
-        assert requests.debt_offer_turn(state, rt, "Jūs to nematot?") == "facts_question"
+        assert requests.debt_offer_turn(
+            next_turn(state), rt, "Aš mokėjau. Liepos 12 diena? 40 eurų."
+        ) == ("ask_facts")
+        assert requests.debt_offer_turn(next_turn(state), rt, "Jūs to nematot?") == "facts_question"
         assert state.closing.debt_questions == ["Jūs to nematot?"]
 
     def test_details_after_the_offer_add_to_the_way_of_paying(self, make_state, make_runtime):
         state = self._told_debt(make_state)
         rt = make_runtime()
-        requests.debt_offer_turn(state, rt, "Aš mokėjau liepos 12 d. 40 eurų pavedimu")
-        assert requests.debt_offer_turn(state, rt, "Per Svetbanką.") == "noted"
+        requests.debt_offer_turn(next_turn(state), rt, "Aš mokėjau liepos 12 d. 40 eurų pavedimu")
+        assert requests.debt_offer_turn(next_turn(state), rt, "Per Svetbanką.") == "noted"
         assert state.closing.debt_claim["how"] == "banko pavedimu, per Swedbank"
         assert state.closing.debt_offer_unclear == 0
-        assert requests.debt_offer_turn(state, rt, "Taip") == "start"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Taip") == "start"
 
     def _sum_asked(self, make_state, make_runtime):
         """Live 2026-11-16: the month and the way were said, the sum was asked last."""
         state = self._told_debt(make_state)
         rt = make_runtime()
-        assert requests.debt_offer_turn(state, rt, "Aš mokėjau sąskaitą.") == "ask_facts"
-        assert requests.debt_offer_turn(state, rt, "Liepos mėnesį, grynais.") == "ask_facts"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Aš mokėjau sąskaitą.") == "ask_facts"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Liepos mėnesį, grynais.") == "ask_facts"
+        )
         return state, rt
 
     def test_a_bare_number_for_the_asked_sum_is_asked_back(self, make_state, make_runtime):
         state, rt = self._sum_asked(make_state, make_runtime)
         # The phone line lost „eurų": the agent asks, it does not guess.
-        assert requests.debt_offer_turn(state, rt, "39 sol.") == "confirm_amount"
+        assert requests.debt_offer_turn(next_turn(state), rt, "39 sol.") == "confirm_amount"
         assert state.closing.debt_amount_check == "39 €"
         assert "amount" not in state.closing.debt_claim
-        assert requests.debt_offer_turn(state, rt, "Taip, teisingai.") == "offer"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Taip, teisingai.") == "offer"
         assert state.closing.debt_claim["amount"] == "39 €"
         assert requests.debt_claim_text(state) == "liepos mėn., grynais, 39 €"
 
@@ -139,35 +150,38 @@ class TestDebtDispute:
         self, make_state, make_runtime
     ):
         state, rt = self._sum_asked(make_state, make_runtime)
-        requests.debt_offer_turn(state, rt, "39 sol.")
-        assert requests.debt_offer_turn(state, rt, "Ne, 49.") == "confirm_amount"
+        requests.debt_offer_turn(next_turn(state), rt, "39 sol.")
+        assert requests.debt_offer_turn(next_turn(state), rt, "Ne, 49.") == "confirm_amount"
         assert state.closing.debt_amount_check == "49 €"
         # Asked back twice for a guess; a „ne" with a new number is a correction — asked back
         # once more (#81, live: „Ne, 50." was dropped); then the offer goes on without it.
-        assert requests.debt_offer_turn(state, rt, "Ne, 59.") == "confirm_amount"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Ne, 59.") == "confirm_amount"
         assert state.closing.debt_amount_check == "59 €"
-        assert requests.debt_offer_turn(state, rt, "Ne, 69.") == "offer"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Ne, 69.") == "offer"
         assert "amount" not in state.closing.debt_claim
 
     def test_the_correction_said_twice_is_read_by_its_first_number(self, make_state, make_runtime):
         """Call 0005: „Ne, 50. 5 0." — the digits repeated after the number."""
         state, rt = self._sum_asked(make_state, make_runtime)
-        requests.debt_offer_turn(state, rt, "Sveikias 10!")
-        requests.debt_offer_turn(state, rt, "Ne, penkis 10.")
-        assert requests.debt_offer_turn(state, rt, "Ne, 50. 5 0.") == "confirm_amount"
+        requests.debt_offer_turn(next_turn(state), rt, "Sveikias 10!")
+        requests.debt_offer_turn(next_turn(state), rt, "Ne, penkis 10.")
+        assert requests.debt_offer_turn(next_turn(state), rt, "Ne, 50. 5 0.") == "confirm_amount"
         assert state.closing.debt_amount_check == "50 €"
-        assert requests.debt_offer_turn(state, rt, "Taip.") == "offer"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Taip.") == "offer"
         assert state.closing.debt_claim["amount"] == "50 €"
 
     def test_a_sum_with_its_currency_needs_no_asking_back(self, make_state, make_runtime):
         state, rt = self._sum_asked(make_state, make_runtime)
-        assert requests.debt_offer_turn(state, rt, "39 eurus.") == "offer"
+        assert requests.debt_offer_turn(next_turn(state), rt, "39 eurus.") == "offer"
         assert state.closing.debt_claim["amount"] == "39 €"
 
     def test_a_number_before_the_sum_is_asked_is_no_sum(self, make_state, make_runtime):
         state = self._told_debt(make_state)
         # „Aš sumokėjau 30" opens the dispute: 30 may be a day — the details are asked.
-        assert requests.debt_offer_turn(state, make_runtime(), "Aš sumokėjau 30") == "ask_facts"
+        assert (
+            requests.debt_offer_turn(next_turn(state), make_runtime(), "Aš sumokėjau 30")
+            == "ask_facts"
+        )
 
     def test_a_date_is_no_sum(self):
         from agent.perceive.payment_claim import bare_amount
@@ -184,81 +198,90 @@ class TestDebtDispute:
 
     def test_a_sum_after_the_month_is_no_day(self, make_state, make_runtime):
         state = self._told_debt(make_state)
-        requests.debt_offer_turn(state, make_runtime(), "Aš mokėjau liepą 40 eur per banką")
+        requests.debt_offer_turn(
+            next_turn(state), make_runtime(), "Aš mokėjau liepą 40 eur per banką"
+        )
         assert state.closing.debt_claim["when"] == "liepos mėn."
-        requests.debt_offer_turn(state, make_runtime(), "Per Swedbank")
+        requests.debt_offer_turn(next_turn(state), make_runtime(), "Per Swedbank")
         assert state.closing.debt_claim["how"] == "per Swedbank"
 
     def test_an_amount_and_a_month_alone_are_a_claim(self, make_state, make_runtime):
         state = self._told_debt(make_state)
-        assert requests.debt_offer_turn(state, make_runtime(), "Liepos mėnesis 40 eur.") == (
-            "ask_facts"
-        )
+        assert requests.debt_offer_turn(
+            next_turn(state), make_runtime(), "Liepos mėnesis 40 eur."
+        ) == ("ask_facts")
 
     def test_agreeing_with_the_debt_is_no_dispute(self, make_state, make_runtime):
         state = self._told_debt(make_state)
 
-        assert requests.debt_offer_turn(state, make_runtime(), "Aišku, ačiū, sumokėsiu") is None
+        assert (
+            requests.debt_offer_turn(next_turn(state), make_runtime(), "Aišku, ačiū, sumokėsiu")
+            is None
+        )
 
     def test_a_declined_offer_registers_nothing(self, make_state, make_runtime):
         state = self._told_debt(make_state)
         rt = make_runtime()
-        assert requests.debt_offer_turn(state, rt, "Nesutinku su ta skola") == "offer"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola") == "offer"
 
-        assert requests.debt_offer_turn(state, rt, "Ne, nereikia") == "declined"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Ne, nereikia") == "declined"
         assert state.ticket.request_type is None and state.ticket.stage is None
 
     def test_unclear_answers_are_asked_again_never_declined(self, make_state, make_runtime):
         """Live 2026-10-30: the second unclear answer („Pasižiūrėkit.") was a silent decline."""
         state = self._told_debt(make_state)
         rt = make_runtime()
-        requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
+        requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
 
         for unclear in ("Hmm, nežinau, kaip čia", "Nu, kažkaip keista"):
-            assert requests.debt_offer_turn(state, rt, unclear) == "clarify"
-        assert requests.debt_offer_turn(state, rt, "Pasižiūrėkit.") == "start"
+            assert requests.debt_offer_turn(next_turn(state), rt, unclear) == "clarify"
+        assert requests.debt_offer_turn(next_turn(state), rt, "Pasižiūrėkit.") == "start"
 
     def test_unclear_answers_past_the_cap_leave_the_offer_unanswered(
         self, make_state, make_runtime
     ):
         """Andrius (T26): `debt_offer_clarify_max` re-asks; the next unclear answer is no „no" —
-        nothing is registered and the wrap-up goes on. The legacy path asks without a cap."""
-        from agent.understanding import layer_on
-
+        nothing is registered and the wrap-up goes on."""
         state = self._told_debt(make_state)
         rt = make_runtime()
-        requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
+        requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
         for unclear in ("Hmm, nežinau, kaip čia", "Nu, kažkaip keista"):
-            assert requests.debt_offer_turn(state, rt, unclear) == "clarify"
-        third = requests.debt_offer_turn(state, rt, "Ėėė")
-        if not layer_on():
-            assert third == "clarify"
-            return
+            assert requests.debt_offer_turn(next_turn(state), rt, unclear) == "clarify"
+        third = requests.debt_offer_turn(next_turn(state), rt, "Ėėė")
         assert third == "unanswered"
         assert state.closing.debt_offer == "unanswered"
         assert state.ticket.request_type is None and state.ticket.stage is None
         # A request for a person later still opens the offer again.
-        assert requests.debt_offer_turn(state, rt, "Gerai, sujunkite su buhalterija") == "offer"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Gerai, sujunkite su buhalterija")
+            == "offer"
+        )
 
     def test_a_question_in_the_offer_is_explained_and_kept_for_the_ticket(
         self, make_state, make_runtime
     ):
         state = self._told_debt(make_state)
         rt = make_runtime()
-        requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
+        requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
 
-        assert requests.debt_offer_turn(state, rt, "O kodėl jūs nematote mokėjimo?") == "explain"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "O kodėl jūs nematote mokėjimo?")
+            == "explain"
+        )
         assert state.closing.debt_questions == ["O kodėl jūs nematote mokėjimo?"]
 
     def test_a_request_for_a_person_after_a_decline_offers_again(self, make_state, make_runtime):
         """Live 2026-10-30: „Taip, užregistruokit" after the decline got a spoken promise only."""
         state = self._told_debt(make_state)
         rt = make_runtime()
-        requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
-        requests.debt_offer_turn(state, rt, "Ne, nereikia")
+        requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
+        requests.debt_offer_turn(next_turn(state), rt, "Ne, nereikia")
 
-        assert requests.debt_offer_turn(state, rt, "Gerai, sujunkite su buhalterija") == "offer"
-        assert requests.debt_offer_turn(state, rt, "Taip, užregistruokit") == "start"
+        assert (
+            requests.debt_offer_turn(next_turn(state), rt, "Gerai, sujunkite su buhalterija")
+            == "offer"
+        )
+        assert requests.debt_offer_turn(next_turn(state), rt, "Taip, užregistruokit") == "start"
 
 
 @pytest.mark.parametrize(
@@ -299,8 +322,10 @@ def test_a_garbled_start_does_not_decline_the_debt_offer(make_state, make_runtim
     neregistruoju"; the caller needed two more turns to get the ticket."""
     state = TestDebtDispute()._told_debt(make_state)
     rt = make_runtime()
-    requests.debt_offer_turn(state, rt, "Nesutinku su ta skola")
-    assert requests.debt_offer_turn(state, rt, "Būtų ne. Būtinai, registruoju.") == "start"
+    requests.debt_offer_turn(next_turn(state), rt, "Nesutinku su ta skola")
+    assert (
+        requests.debt_offer_turn(next_turn(state), rt, "Būtų ne. Būtinai, registruoju.") == "start"
+    )
 
 
 def test_a_request_ticket_is_about_its_own_intent():

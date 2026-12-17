@@ -13,15 +13,15 @@ Run numbers are the `#` column of `list` (1 = oldest); negative numbers count fr
 Every command takes `--file PATH` (default: `logs/eval/history.jsonl`). Standard library only,
 no LLM, no agent imports — safe to run anywhere.
 
-`versions.flags` carries the behaviour flags (D-29: `understanding`, `legacy` or `layer`);
-lines written while identification had two paths also carry `phase_owned`. `flaky` counts only
+`versions.flags` carries the behaviour flags (D-29: `understanding`, always `layer`; older lines
+may say `legacy`); lines written while identification had two paths also carry `phase_owned`. `flaky` counts only
 the runs whose `versions.flags` equal the latest run's; `diff` lists a changed flag among the
 changed versions.
 
 Line format (`schema` 1):
     {"schema": 1, "ts": ISO-8601, "source": "run" | "import:<file name>",
      "versions": call_versions() | {"code": "unknown"},
-     "args": {"only", "runs", "voice", "no_db", "understanding"},
+     "args": {"only", "runs", "voice", "no_db"} (older lines: "understanding"),
      "summary": {"scenarios", "runs", "results", "passed", "checks_pass", "checks_total",
                  "hard_fails", "exit_code"},
      "results": [{"id", "run", "known_bug", "pass", "checks": {name: bool}}]}

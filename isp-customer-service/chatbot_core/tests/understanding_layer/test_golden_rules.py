@@ -57,18 +57,3 @@ def test_the_layer_reads_every_case_without_a_model():
     for case in CASES:
         kind, *_ = run.read_layer(case)
         assert kind
-
-
-@pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
-def test_the_legacy_adapter_reads_every_case(case):
-    got = run.read_legacy(case)
-    assert got is None or got[0] in {
-        "yes",
-        "no",
-        "value",
-        "question",
-        "refusal",
-        "farewell",
-        "other_answer",
-        "unclear",
-    }

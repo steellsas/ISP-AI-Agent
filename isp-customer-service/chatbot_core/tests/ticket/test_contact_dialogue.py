@@ -18,8 +18,8 @@ from agent.graph_v2.state import (
     TicketState,
     TurnScratch,
 )
-from agent.understanding import layer_on
 
+from tests.asked_state import ask_open
 from tests.engine_fakes import as_call
 
 FUNCTION = "Kontaktų dialogas"
@@ -40,11 +40,6 @@ PHONES = [
         "+37060012345",
         "ticket.hours",
         id="„tiks šis“ (agento pasiūlyta forma)",
-        marks=pytest.mark.xfail(
-            not layer_on(),
-            strict=True,
-            reason="„tiks šis“ neperskaitomas, nors agentas pats jį siūlo (layer jį skaito)",
-        ),
     ),
 ]
 
@@ -90,11 +85,11 @@ def _state(make_state, stage, text, **ctx):
         turn=TurnScratch(user_input=text),
     )
     state.identity.customer_id = "CUST009"
-    return state
+    return ask_open(state)
 
 
 def _model_reading(understood):
-    """The legacy reader's answer as the layer's model reading (`understanding.reader`)."""
+    """The model's answer as a reading (`understanding.reader`)."""
     from agent.understanding.contracts import AnswerKind, Reading
 
     def _read(exp, text, model):
@@ -123,7 +118,6 @@ def _plan(make_state, make_runtime, stage, text, understood=None, **ctx):
     state = _state(make_state, stage, text, **ctx)
     with (
         patch("agent.perceive.understand.enabled", return_value=understood is not None),
-        patch("agent.perceive.understand.understand_ticket", return_value=understood),
         patch("agent.understanding.reader._llm_read", side_effect=_model_reading(understood)),
     ):
         return state, ticket.plan(state, make_runtime())
@@ -476,11 +470,11 @@ class TestTheHoursAnswerIsAssembled:
         assert hours_words("aaa nu nežinau") == ""
         assert hours_words("99 val") == ""
 
-    def test_unreadable_hours_retry_once_then_default(self, make_state, make_runtime):
+    def test_unreadable_hours_retry_once_then_the_callers_words(self, make_state, make_runtime):
         state, plan = _plan(make_state, make_runtime, "hours", "6 00 123 0", None)
         assert plan.rule == "ticket.retry_hours" and plan.say.text
         state, plan = _plan(make_state, make_runtime, "hours", "6 00 123 0", None, hours_retry=True)
-        assert state.ticket.contact_hours == "bet kada"
+        assert state.ticket.contact_hours == "6 00 123 0"  # what was said, not „bet kada"
 
     def test_the_assembled_time_lands_on_the_ticket(self, make_state, make_runtime):
         state, _plan_ = _plan(

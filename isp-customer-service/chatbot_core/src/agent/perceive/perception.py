@@ -455,13 +455,9 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
 
 
 def _layer_read(state: Any, rt: Any, utterance: str) -> Perception | None:
-    """D-29: with `UNDERSTANDING=layer` a question the layer owns is read there. When its
+    """D-29: a question the understanding layer owns is read there. When its
     reading replaces this turn's perception (the contact dialogue), the merged model call is not
     made: the side facts come back as the turn's facts, with their quotes."""
-    from ..understanding import layer_on
-
-    if not layer_on():
-        return None
     from ..decide.dispatch import read_turn as layer_read_turn
 
     question = layer_read_turn(state, rt, utterance, perceive=True)
@@ -647,7 +643,12 @@ def _spec(state: Any) -> dict[str, Any]:
 
 
 def _needs(state: Any) -> str:
-    """What the active fault still needs to know (empty outside a fault)."""
+    """What the active fault still needs to know (empty outside a fault, and on a turn that
+    answers another phase's question: the Case does not ask through it, D-31)."""
+    from ..decide.asked import case_owns_turn
+
+    if not case_owns_turn(state):
+        return ""
     client = _spec(state).get("client") or {}
     return "; ".join(f"{k}: {item.get('goal', '')}" for k, item in client.items())
 

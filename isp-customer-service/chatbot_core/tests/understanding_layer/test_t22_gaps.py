@@ -1,11 +1,11 @@
 """The understanding gaps closed with the layer as default (T22), through the real graph.
 
 - A sound-only yes with a hesitation („Mhm nu") confirms nothing: the address, the name and the
-  number read-back are asked again; a bare „Mhm" and „Nu taip" stay a yes. Both paths.
-- „Lemputės dega" to the name read-back is no new name. Both paths.
+  number read-back are asked again; a bare „Mhm" and „Nu taip" stay a yes.
+- „Lemputės dega" to the name read-back is no new name.
 - „Registruoti, ar tikrai nereikia?" is read by the model too; a no or a cancel only the model
-  heard asks once more, the caller's own words cancel (layer).
-- After the registration the rules alone read the turn, a short number too (layer).
+  heard asks once more, the caller's own words cancel.
+- After the registration the rules alone read the turn, a short number too.
 - „Ar …?" is a question.
 """
 
@@ -19,12 +19,6 @@ from tests.understanding_layer.conftest import NEW, TO_REGISTERED, reading
 from tests.understanding_layer.ident_states import at
 
 FUNCTION = "Supratimo spragos (T22)"
-
-
-@pytest.fixture(params=["legacy", "layer"])
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
 
 
 # --- the words ----------------------------------------------------------------------------------
@@ -67,10 +61,10 @@ def test_ar_opens_a_question(said, asks):
     assert is_real_question(said) == asks
 
 
-# --- the address confirmation (both paths) -----------------------------------------------------
+# --- the address confirmation ------------------------------------------------------------------
 
 
-def test_mhm_nu_never_confirms_the_address(call, mode):
+def test_mhm_nu_never_confirms_the_address(call):
     c = at(call, "ident_confirm")
     c.say("mhm nu")
     assert c.identity.customer_id is None
@@ -80,21 +74,26 @@ def test_mhm_nu_never_confirms_the_address(call, mode):
 
 
 @pytest.mark.parametrize("said", ["Mhm", "Nu taip"], ids=str)
-def test_a_bare_sound_or_a_yes_after_nu_still_confirms(call, mode, said):
+def test_a_bare_sound_or_a_yes_after_nu_still_confirms(call, said):
     c = at(call, "ident_confirm")
     c.say(said)
     assert c.identity.customer_id == "CUST102"
 
 
-# --- the name read-back (both paths) -----------------------------------------------------------
+# --- the name read-back ------------------------------------------------------------------------
 
 
-def test_a_fault_report_to_the_name_read_back_is_no_name(call, mode):
+def test_a_fault_report_to_the_name_read_back_is_no_name(call):
     c = at(call, "name_confirm")
     c.say("Lemputės dega")
     assert c.identity.caller_name == "Vilma"
     assert c.rule != "identification.caller_name"
-    assert c.state.case.facts.get("lights") == "on"
+    # Said while answering another owner's question: written down, not the Case's fact (D-31).
+    from agent.perceive.overheard import heard
+
+    assert "lights" not in c.state.case.facts
+    note = heard(c.state, "lights")
+    assert note is not None and note.value == "on" and note.phase == "identify"
 
 
 @pytest.mark.parametrize(
@@ -102,13 +101,13 @@ def test_a_fault_report_to_the_name_read_back_is_no_name(call, mode):
     ["Ne, mano vardas Jonas, internetas neveikia", "Ne, Jonas. Internetas neveikia"],
     ids=str,
 )
-def test_a_correction_with_a_fault_report_still_corrects_the_name(call, mode, said):
+def test_a_correction_with_a_fault_report_still_corrects_the_name(call, said):
     c = at(call, "name_confirm")
     c.say(said)
     assert c.identity.caller_name == "Jonas"
 
 
-def test_mhm_nu_to_the_name_read_back_confirms_nothing(call, mode):
+def test_mhm_nu_to_the_name_read_back_confirms_nothing(call):
     c = at(call, "name_confirm")
     c.say("mhm nu")
     assert c.identity.caller_name == "Vilma"
@@ -116,10 +115,10 @@ def test_mhm_nu_to_the_name_read_back_confirms_nothing(call, mode):
     assert "confirmed" not in actions and "corrected" not in actions
 
 
-# --- the number read-back (both paths) ---------------------------------------------------------
+# --- the number read-back ----------------------------------------------------------------------
 
 
-def test_mhm_nu_to_the_number_read_back_asks_it_again(at_contacts, mode):
+def test_mhm_nu_to_the_number_read_back_asks_it_again(at_contacts):
     c = at_contacts()
     c.say(f"Skambinkite {NEW}")
     assert c.rule == "ticket.phone_confirm"
@@ -130,7 +129,7 @@ def test_mhm_nu_to_the_number_read_back_asks_it_again(at_contacts, mode):
     assert c.state.ticket.contact_phone == NEW
 
 
-def test_mhm_nu_to_the_read_back_after_the_registration_asks_it_again(at_contacts, mode):
+def test_mhm_nu_to_the_read_back_after_the_registration_asks_it_again(at_contacts):
     c = at_contacts()
     for text in TO_REGISTERED:
         c.say(text)
@@ -143,7 +142,7 @@ def test_mhm_nu_to_the_read_back_after_the_registration_asks_it_again(at_contact
     assert c.state.ticket.contact_phone == NEW
 
 
-def test_a_question_to_the_number_read_back_is_no_yes(at_contacts, mode):
+def test_a_question_to_the_number_read_back_is_no_yes(at_contacts):
     """„Ar …?" with „gerai" in it asks; before T22 its „gerai" took the number."""
     c = at_contacts()
     c.say(f"Skambinkite {NEW}")
@@ -151,19 +150,14 @@ def test_a_question_to_the_number_read_back_is_no_yes(at_contacts, mode):
     assert c.state.ticket.contact_phone is None
 
 
-def test_a_yes_after_its_own_question_takes_the_number(at_contacts, mode):
+def test_a_yes_after_its_own_question_takes_the_number(at_contacts):
     c = at_contacts()
     c.say(f"Skambinkite {NEW}")
     c.say("Ar gerai užrašėte? Taip, teisingai")
     assert c.state.ticket.contact_phone == NEW
 
 
-# --- „Registruoti, ar tikrai nereikia?" (layer) ------------------------------------------------
-
-
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
+# --- „Registruoti, ar tikrai nereikia?" --------------------------------------------------------
 
 
 def _at_cancel_confirm(at_contacts):
@@ -176,7 +170,7 @@ def _at_cancel_confirm(at_contacts):
 @pytest.mark.parametrize(
     ("kind", "value"), [("no", None), ("refusal", "no_ticket"), ("value", "cancel")], ids=str
 )
-def test_a_cancel_only_the_model_heard_asks_once_more(layer, at_contacts, kind, value):
+def test_a_cancel_only_the_model_heard_asks_once_more(at_contacts, kind, value):
     c = _at_cancel_confirm(at_contacts)
     with reading(kind, value) as read:
         c.say("Na kažkaip tai gal ir ne")
@@ -186,7 +180,7 @@ def test_a_cancel_only_the_model_heard_asks_once_more(layer, at_contacts, kind, 
     assert c.rule == "ticket.cancelled"
 
 
-def test_the_model_heard_a_cancel_twice_the_registration_goes_on(layer, at_contacts):
+def test_the_model_heard_a_cancel_twice_the_registration_goes_on(at_contacts):
     c = _at_cancel_confirm(at_contacts)
     with reading("no"):
         c.say("Na kažkaip tai gal ir ne")
@@ -195,7 +189,7 @@ def test_the_model_heard_a_cancel_twice_the_registration_goes_on(layer, at_conta
     assert c.rule == "ticket.phone" and c.state.ticket.stage == "phone"
 
 
-def test_the_model_reads_register_and_the_registration_goes_on(layer, at_contacts):
+def test_the_model_reads_register_and_the_registration_goes_on(at_contacts):
     c = _at_cancel_confirm(at_contacts)
     with reading("value", "register"):
         c.say("Na gerai jau, tegul atvažiuoja")
@@ -204,7 +198,7 @@ def test_the_model_reads_register_and_the_registration_goes_on(layer, at_contact
     assert c.rule == "ticket.hours"
 
 
-# --- after the registration (layer) ------------------------------------------------------------
+# --- after the registration --------------------------------------------------------------------
 
 
 def _model_calls():
@@ -238,7 +232,7 @@ def _model_calls():
     ],
     ids=str,
 )
-def test_no_model_call_after_the_registration(layer, at_contacts, said):
+def test_no_model_call_after_the_registration(at_contacts, said):
     c = at_contacts()
     for text in TO_REGISTERED:
         c.say(text)

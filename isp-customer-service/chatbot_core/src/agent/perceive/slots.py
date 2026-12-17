@@ -24,25 +24,6 @@ def _registry_streets_fold(state, rt) -> list[str]:
         return []
 
 
-def mentions_other_street(state, rt, text: str | None) -> bool:
-    """A-wave P2 (live #4, 2026-09-04: „mano ADARAS yra Tilžės gatvė 60" —
-    STT garbled the word „adresas", the correction detector stayed silent, and
-    the narrator "acknowledged" the change IN WORDS only): an identified
-    caller's turn carrying ANOTHER registry street name + a digit is a
-    correction candidate — whether or not the word „adresas" was said."""
-    if not text or not state.identity.customer_id:
-        return False
-    if not any(ch.isdigit() for ch in text):
-        return False
-    from ..evidence import _fold
-
-    low = _fold(text)
-    current = _fold(str(state.identity.customer_address or ""))
-    return any(
-        len(st) >= 4 and st in low and st not in current for st in _registry_streets_fold(state, rt)
-    )
-
-
 def short_address_part(state: Any, text: str | None) -> bool:
     """While the account code is awaited, a short number („5", „penki", „butas 25") is
     the missing house or flat, not the code: the code has five digits and the street is

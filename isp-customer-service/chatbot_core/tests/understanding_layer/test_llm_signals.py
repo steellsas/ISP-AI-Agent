@@ -9,6 +9,8 @@ from agent.decide.rules import ticket
 from agent.graph_v2.state import TicketContext, TicketState, TurnScratch
 from agent.understanding.contracts import AnswerKind, Reading
 
+from tests.asked_state import new_turn
+
 FUNCTION = "Validatorius"
 
 CALLER = "+37060012353"
@@ -25,7 +27,7 @@ class _Tracer:
 
 
 @pytest.fixture
-def turn(layer, make_state, make_runtime):
+def turn(make_state, make_runtime):
     def _start(stage="phone", **ctx):
         context = TicketContext(phone_asked=True, hours_asked=True, intro_done=True, **ctx)
         state = make_state(
@@ -36,7 +38,7 @@ def turn(layer, make_state, make_runtime):
         return state, make_runtime(tracer=_Tracer())
 
     def _say(state, rt, text, kind=None, value=None, quote=None):
-        state.turn = TurnScratch(user_input=text)
+        new_turn(state, text)
         model = None
         if kind is not None:
             model = Reading(

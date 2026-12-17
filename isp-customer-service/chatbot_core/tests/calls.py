@@ -68,9 +68,12 @@ def make_agent(caller_phone="unknown", language="lt", tracer=None, tools=None):
 def run_turn_nodes(state, runtime):
     """decide -> execute -> narrate on a perceived state (Runtime-wrapped rt); the
     last node's update (the whole state) — a turn without the perceive node."""
+    from agent.decide.asked import start_turn
     from agent.decide.node import decide_node
     from agent.execute.node import execute_node, narrate_node
 
+    state = state.model_copy(deep=True)
+    start_turn(state)  # the part of perceive every turn has: what was asked when it began
     upd = decide_node(state, runtime)
     upd = execute_node(GraphState(**upd), runtime)
     return narrate_node(GraphState(**upd), runtime)

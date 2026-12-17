@@ -18,12 +18,6 @@ TV_CUSTOMER = "+37060020110"  # CUST110, Bubiai, Aušros g. 8 (T27 calls …0006
 ASK = "Kas neveikia — internetas ar televizija?"
 
 
-@pytest.fixture(autouse=True)
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
-    monkeypatch.setenv("CLASSIFIER", "off")
-
-
 def _model(monkeypatch, label, confidence):
     def _no_llm(*a, **k):
         raise RuntimeError("no model in tests")

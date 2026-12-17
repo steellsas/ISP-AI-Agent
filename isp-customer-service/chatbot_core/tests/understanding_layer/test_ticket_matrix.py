@@ -561,7 +561,7 @@ MATRIX = [
     ("question", "kind", "source", "rule", "after", "stage", "registered"), MATRIX
 )
 def test_every_answer_and_the_turn_after(
-    layer, at_contacts, question, kind, source, rule, after, stage, registered
+    at_contacts, question, kind, source, rule, after, stage, registered
 ):
     c = at_contacts()
     to_question(c, question)

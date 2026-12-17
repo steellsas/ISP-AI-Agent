@@ -28,7 +28,7 @@ from typing import Any
 
 from ...contract import limits
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ..plan import TurnPlan
 
 _K = AnswerKind
@@ -135,9 +135,11 @@ def offer(state: Any, rt: Any, key: str) -> TurnPlan:
 
 def offer_turn(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
     """The caller's turn while the offer is out."""
-    from ..dispatch import dispatch, read_free
+    from ..dispatch import dispatch, may_read, read_free
 
-    if _caller_turn(state) > state.closing.handover_offer_asked_turn + 1:
+    if not may_read(state, "wrap_handover") or (
+        _caller_turn(state) > state.closing.handover_offer_asked_turn + 1
+    ):
         # Another rule took the turn after the offer (an address question): a late answer may
         # answer that question — the offer is asked again.
         rt.tracer.emit("decision", intent="handover_offer", action="stale")
@@ -257,6 +259,8 @@ def _expectation(state: Any, rt: Any) -> Expectation:
 QUESTIONS = [
     Question(
         id="wrap_handover",
+        owner="inform",
+        mixed=BY_KIND,
         is_open=lambda s: s.closing.handover_offer == "asked" and not s.closing.case_closed,
         expectation=_expectation,
         handlers={

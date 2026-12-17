@@ -12,6 +12,7 @@ from agent.decide.rules.identification import release_held_outage
 from agent.graph_v2.state import TicketContext
 from agent.speak.context_card import context_card
 
+from tests.asked_state import ask_open
 from tests.tool_fakes import install_fake_tools
 
 from .helpers import _agent
@@ -127,14 +128,14 @@ class TestAddressGuards:
         agent.state.identity.customer_id = "CUST101"
         agent.state.identity.customer_address = "Šiauliai, Tilžės g. 60-3"
         agent.state.diagnosis.verdicts["network"] = {"group": "B1", "reason": "billing_suspended"}
-        turn_head(agent.state, agent.runtime, "Tai ne dėl to adresų skambinu")
+        turn_head(ask_open(agent.state), agent.runtime, "Tai ne dėl to adresų skambinu")
         assert agent.state.identity.customer_id == "CUST101"  # NOT dropped yet
         assert agent.state.identity.reopen_confirm_utterance
         reply = scripted_words(agent.state, agent.runtime, "Tai ne dėl to adresų skambinu")
         assert reply and "tikrai" in reply  # the confirmation question
         # A-2 (2026-09-07): the ANSWER is read in pre_turn_guards (the turn head,
         # before the solver/walker can consume it) — mirror the live sequence.
-        turn_head(agent.state, agent.runtime, "Taip, dėl kito adreso")
+        turn_head(ask_open(agent.state), agent.runtime, "Taip, dėl kito adreso")
         assert agent.state.identity.customer_id is None  # identity dropped after the yes
         assert agent.state.diagnosis.verdicts == {}  # per-account conclusions dropped
         assert agent.state.turn.reopen_note is True

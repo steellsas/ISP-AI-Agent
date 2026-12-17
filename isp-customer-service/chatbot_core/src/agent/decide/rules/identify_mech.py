@@ -1,9 +1,8 @@
-"""The identify phase's mechanics (D-23), shared by both readings of the caller's answer.
+"""The identify phase's mechanics (D-23).
 
 Nothing here reads the caller's words: the registry (`resolve_address`), the address card's next
 step, the counters, the words of each step and the honest end. `identify_phase.py` (the
-understanding layer, D-29) and `identify_phase_legacy.py` (the text readers) decide what the
-answer was and call these.
+understanding layer, D-29) decides what the answer was and calls these.
 """
 
 from __future__ import annotations
@@ -744,14 +743,33 @@ def nothing_found(state: Any, rt: Any, answer: dict, text: str) -> TurnPlan:
     return give_up(state, rt, "nothing_found")
 
 
+def spelled_streets(rt: Any, prefix: str) -> list[str]:
+    """The registry's streets the spelled letters begin, shortest first."""
+    from ...evidence import _fold
+
+    want = _fold(prefix)
+    streets = rt.tools.address_registry().streets
+    return sorted((st for st in streets if _fold(st).startswith(want)), key=len)
+
+
 def _take_spelling(state: Any, rt: Any, prefix: str) -> None:
     """The spelled letters narrow the registry's streets (spell_mode)."""
     from .identification import _street_by_prefix_and_garble
 
     state.identity.spell_mode = False
+    state.identify.spelled_choices = []
     garble = (state.identity.street_attempts or [None])[-1]
     if len(prefix) < (1 if garble else 2):
         return
+    if not garble:
+        # Letters alone that fit several streets („VIL": Vilniaus, Vilties) are offered as a
+        # choice, never guessed; too many to offer, and the street is asked again.
+        fits = spelled_streets(rt, prefix)
+        if len(fits) > 1:
+            if len(fits) <= limits.get("ident_choices_max"):
+                state.identify.spelled_choices = fits
+            rt.tracer.emit("identify", action="spelled_choices", prefix=prefix, streets=fits)
+            return
     street = _street_by_prefix_and_garble(state, rt, prefix, garble)
     if street:
         state.identity.profile.street = Slot()

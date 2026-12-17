@@ -4,26 +4,17 @@ a question, another address, the caller's introduction, the end-confirm and its 
 offer, and the turns after the case is closed.
 
 Every kind is tested with the turn after it, and the mixed turns (an answer with other content in
-one breath). Where the layer keeps the legacy behaviour, both paths are run.
+one breath).
 """
 
 import pytest
 from agent.understanding.contracts import AnswerKind, Expectation
 
+from tests.asked_state import ask_open
+
 FUNCTION = "Laisvi ėjimai (T23)"
 
 CLOSING_Q = "Puiku, internetas vėl veikia. Ar dar kuo galiu padėti?"
-
-
-@pytest.fixture(params=["legacy", "layer"])
-def mode(request, monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", request.param)
-    return request.param
-
-
-@pytest.fixture
-def layer(monkeypatch):
-    monkeypatch.setenv("UNDERSTANDING", "layer")
 
 
 def _rules(question_id, text, **context):
@@ -83,7 +74,13 @@ def _rules(question_id, text, **context):
         ("reopen_confirm", "Ne", "no", None, []),
         ("reopen_confirm", "Ne, Tilžės gatvė 60", "value", "Ne, Tilžės gatvė 60", ["address"]),
         ("closing_turn", "Ne, ačiū, viso gero", "farewell", None, []),
-        ("closing_turn", "Ačiū, bet vis tiek neveikia", "other_answer", None, ["still_down"]),
+        (
+            "closing_turn",
+            "Ačiū, bet vis tiek neveikia",
+            "other_answer",
+            None,
+            ["still_down", "content"],
+        ),
         (
             "closing_turn",
             "Ačiū, viso gero. Ar galiu dar paskambinti?",
@@ -147,7 +144,7 @@ def test_another_address_needs_an_identified_caller():
 
 
 def test_a_reading_kept_for_the_turn_is_read_again_once_the_caller_is_identified(
-    make_state, make_runtime, layer
+    make_state, make_runtime
 ):
     """The redecide loop plans one turn more than once: a free reading taken before the
     identification is not reused after it — the readers see the identified address."""
@@ -207,7 +204,7 @@ def test_a_kind_the_rules_read_is_never_replaced():
     assert from_perception(_free_exp(), ruled, _perception(said)).kind == AnswerKind.FAREWELL
 
 
-# --- mid-fix through the real graph (both paths) -------------------------------------------------
+# --- mid-fix through the real graph --------------------------------------------------------------
 
 
 def _mid_fix(diagnosing):
@@ -217,7 +214,7 @@ def _mid_fix(diagnosing):
     return c
 
 
-def test_a_goodbye_mid_fix_asks_and_a_no_resumes(diagnosing, mode):
+def test_a_goodbye_mid_fix_asks_and_a_no_resumes(diagnosing):
     c = _mid_fix(diagnosing)
     c.say("Ačiū, viso gero")
     assert c.rule == "dialog.confirm_end"
@@ -229,7 +226,7 @@ def test_a_goodbye_mid_fix_asks_and_a_no_resumes(diagnosing, mode):
     assert c.rule != "dialog.confirm_end"
 
 
-def test_a_goodbye_confirmed_offers_the_registration_and_a_mixed_yes_registers(diagnosing, mode):
+def test_a_goodbye_confirmed_offers_the_registration_and_a_mixed_yes_registers(diagnosing):
     c = _mid_fix(diagnosing)
     c.say("Viso gero")
     c.say("Taip")
@@ -238,7 +235,7 @@ def test_a_goodbye_confirmed_offers_the_registration_and_a_mixed_yes_registers(d
     assert c.state.ticket.stage == "phone"
 
 
-def test_an_unclear_answer_to_the_offer_is_asked_once_more(diagnosing, mode):
+def test_an_unclear_answer_to_the_offer_is_asked_once_more(diagnosing):
     c = _mid_fix(diagnosing)
     c.say("Viso gero")
     c.say("Taip")
@@ -248,39 +245,35 @@ def test_an_unclear_answer_to_the_offer_is_asked_once_more(diagnosing, mode):
     assert c.state.closing.closed_reason == "declined"
 
 
-def test_refusing_to_go_on_asks_whether_to_end(diagnosing, mode):
+def test_refusing_to_go_on_asks_whether_to_end(diagnosing):
     c = _mid_fix(diagnosing)
     c.say("Nebenoriu daugiau nieko daryti")
     assert c.rule == "dialog.confirm_end"
 
 
 @pytest.mark.parametrize("said", ["Dabar negaliu, esu darbe", "O kiek tai kainuos?"], ids=str)
-def test_not_now_or_a_question_is_no_wish_to_end(diagnosing, mode, said):
+def test_not_now_or_a_question_is_no_wish_to_end(diagnosing, said):
     c = _mid_fix(diagnosing)
     c.say(said)
     assert c.rule != "dialog.confirm_end"
     assert not c.state.dialog.end_confirm_pending
 
 
-def test_works_with_a_goodbye_goes_to_the_fix_first(diagnosing, mode):
+def test_works_with_a_goodbye_goes_to_the_fix_first(diagnosing):
     c = _mid_fix(diagnosing)
     c.say("Veikia, valio, ačiū, viso gero")
     assert c.rule != "dialog.confirm_end"
 
 
-def test_a_refusal_to_the_end_confirm_ends_the_call_on_the_layer(diagnosing, mode):
-    """„Nebenoriu kalbėti" to „Ar tikrai norite baigti?" ends it (layer: a refusal to go on); the
-    legacy path heard no yes and resumed."""
+def test_a_refusal_to_the_end_confirm_ends_the_call(diagnosing):
+    """„Nebenoriu kalbėti" to „Ar tikrai norite baigti?" ends it: a refusal to go on."""
     c = _mid_fix(diagnosing)
     c.say("Viso gero")
     c.say("Nebenoriu kalbėti")
-    if mode == "layer":
-        assert c.rule == "dialog.end_offer_ticket"
-    else:
-        assert c.rule != "dialog.end_offer_ticket"
+    assert c.rule == "dialog.end_offer_ticket"
 
 
-# --- the caller's introduction (both paths) ---------------------------------------------------
+# --- the caller's introduction ---------------------------------------------------------------
 
 
 @pytest.fixture
@@ -304,20 +297,20 @@ def intro(make_state, make_runtime):
     ],
     ids=str,
 )
-def test_the_introduction_and_the_turn_after(intro, mode, said, owns, name):
+def test_the_introduction_and_the_turn_after(intro, said, owns, name):
     from agent.decide.rules.head import caller_intro
 
     state, rt = intro
-    assert bool(caller_intro(state, rt, said)) is owns
+    assert bool(caller_intro(ask_open(state), rt, said)) is owns
     assert state.identity.caller_name == name
     if name is None:
         state.turn.free_readings.clear()
-        assert caller_intro(state, rt, "Mano vardas Tomas")
+        assert caller_intro(ask_open(state), rt, "Mano vardas Tomas")
         assert state.identity.caller_name == "Tomas"
         assert state.identity.name_confirm_open  # the heard name is said back
 
 
-# --- after the case is closed (both paths) --------------------------------------------------
+# --- after the case is closed ---------------------------------------------------------------
 
 
 def _after_the_fix(diagnosing):
@@ -338,27 +331,27 @@ def _after_the_fix(diagnosing):
     ],
     ids=str,
 )
-def test_the_closing_turn(diagnosing, mode, said, ends):
+def test_the_closing_turn(diagnosing, said, ends):
     c = _after_the_fix(diagnosing)
     c.say(said)
     assert c.session.is_complete is ends
     assert c.state.closing.closed_reason == "resolved"
 
 
-def test_still_down_at_the_goodbye_reopens_for_the_registration(diagnosing, mode):
+def test_still_down_at_the_goodbye_reopens_for_the_registration(diagnosing):
     c = _after_the_fix(diagnosing)
     c.say("Ačiū, bet vis tiek neveikia")
     assert c.rule == "closing.still_down_reopen"
     assert c.state.ticket.stage == "phone"
 
 
-# --- S4b: the fix's result and a question in one breath (layer) ---------------------------------
+# --- S4b: the fix's result and a question in one breath ---------------------------------------
 
 
-def test_the_result_with_a_question_keeps_the_case(make_state, make_runtime, monkeypatch, mode):
+def test_the_result_with_a_question_keeps_the_case(make_state, make_runtime, monkeypatch):
     """Eval S4b: „Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?" when the perception
-    call heard no side topic — the question took the turn and the Case's conclusion was lost. On
-    the layer the Case keeps it and the question is answered alongside."""
+    call heard no side topic — the question took the turn and the Case's conclusion was lost. The
+    Case keeps it and the question is answered alongside."""
     from agent.decide.plan import Say, TurnPlan
     from agent.decide.rules import case_rule, reply, stage
 
@@ -380,7 +373,4 @@ def test_the_result_with_a_question_keeps_the_case(make_state, make_runtime, mon
     monkeypatch.setattr(reply, "scripted_layer", lambda s, r: passthrough)
 
     planned = stage.plan(state, rt)
-    if mode == "layer":
-        assert planned is case_plan and state.turn.also_asked
-    else:
-        assert planned is passthrough  # the legacy path keeps the gap
+    assert planned is case_plan and state.turn.also_asked

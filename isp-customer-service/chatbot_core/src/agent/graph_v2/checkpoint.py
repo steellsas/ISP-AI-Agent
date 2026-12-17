@@ -46,6 +46,7 @@ _STATE_TYPES: list[tuple[str, str]] = [
     ("graph_v2.state", "TurnDirectives"),
     ("graph_v2.state", "TurnScratch"),
     ("graph_v2.state", "ActiveQuestion"),
+    ("graph_v2.state", "AskedQuestion"),
     ("graph_v2.state", "Note"),
     ("graph_v2.state", "NotesState"),
     ("graph_v2.state", "IdentifyState"),

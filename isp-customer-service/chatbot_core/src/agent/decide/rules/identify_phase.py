@@ -12,8 +12,7 @@ Nothing here reads the caller's words: the kind, the parts (the address, the acc
 name, a place, the letters of a spelling) and the signals („tas pats", „palaukit") come from the
 reader (`understanding/rules/identify.py`, then one model call). A yes or no to a confirming
 question stands only on the caller's own word; the model alone, or the model against the rules,
-makes the question asked again (D-23). With `UNDERSTANDING=legacy` the text readers run
-(`identify_phase_legacy.py`); the mechanics are shared (`identify_mech.py`).
+makes the question asked again (D-23). The mechanics are in `identify_mech.py`.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from ...identify import card, notes
 from ...identify.card import PARTS, Step
 from ...slots import Slot, SlotStatus
 from ...understanding.contracts import AnswerKind, Expectation, Reading
-from ...understanding.questions import Question
+from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.identify import ADDRESS, FAMILIES, MODEL_PARTS, REFUSALS, family_of
 from ..plan import TurnPlan
 from .identify_mech import (
@@ -68,18 +67,14 @@ _K = AnswerKind
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """This turn's identify step, or None when the phase does not hold the call."""
-    from ...understanding import layer_on
-
-    if not layer_on():
-        from .identify_phase_legacy import plan as legacy_plan
-
-        return legacy_plan(state, rt)
     if not _phase_turn(state):
         _name_in_passing(state, rt)
         return None
-    from ..dispatch import dispatch, read_now, reading_for
+    from ..dispatch import dispatch, may_read, read_now, reading_for
 
     family = family_of((state.identify.asked or {}).get("step")) or "ident_part"
+    if not may_read(state, family):
+        return None  # another phase's question is out: its answer is not the phase's (D-31)
     reading = reading_for(state, family) or read_now(state, rt, family, state.turn.user_input or "")
     return dispatch(family, reading, state, rt)
 
@@ -194,7 +189,9 @@ def _take_parts(state: Any, rt: Any, reading: Reading) -> None:
         state.turn.address_reading = heard
         rt.tracer.emit("identify", action="bare_number_flat", value=flat)
         return
-    if reading.source != "llm":
+    if reading.source != "llm" and "llm_irreversible" not in reading.notes:
+        # The model's yes to a value question is no answer, but the part it heard with it is
+        # heard like any other (T31): checked in the registry, confirmed by the read-back.
         return
     took = []
     # At a read-back or an offer a part the registry found is not confirmed yet: a different
@@ -436,14 +433,18 @@ def _read_reply(state: Any, rt: Any, reading: Reading, answer: dict) -> bool:
         elif chosen:
             p.street = Slot()
             p.street.propose(chosen, 0.95, SlotStatus.RESOLVED)
+            idf.spelled_choices = []
             rt.tracer.emit("identify", action="street_chosen", value=chosen)
         elif kind == "no" and step in ("locality_elsewhere", "house_elsewhere"):
             idf.narrow_street = True
             _apply_said(state)
         elif kind == "no" and not locality:
             p.street = Slot()
+            idf.spelled_choices = []  # none of the offered: the street is asked again
             _apply_said(state)
         elif kind == "value" or (locality and answer.get("value")):
+            if not locality and reading.part("street"):
+                idf.spelled_choices = []  # the caller says the street itself
             _apply_said(state)
         return False
     if reading.has("spelling"):
@@ -753,6 +754,10 @@ def _handlers() -> dict[AnswerKind, Any]:
 QUESTIONS = [
     Question(
         id=family,
+        owner="identify",
+        mixed=BY_KIND,
+        # An address part is the phase's own question while no other step is out.
+        standing=family == "ident_part",
         is_open=_is_open(family),
         expectation=_expectation_for(family),
         handlers=_handlers(),

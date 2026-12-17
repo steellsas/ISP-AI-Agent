@@ -537,6 +537,14 @@ consent_yes:
   - "lauksiu"  # "lauksiu skambučio" = expects the registration — consent, not decline
   - "lauksim"
 
+# Inside a question only these say yes to an offer (or a consent word that opens it, „Taip, o
+# kada?"): a „taip" inside a question is no consent („O kodėl taip yra?", contract 2.3.9, B).
+consent_yes_in_question:
+  - "registruok"
+  - "užregistruok"
+  - "uzregistruok"
+  - "registruoj"
+  - "sutinku"
 consent_no:
   - "nenoriu"
   - "nereikia"
@@ -1173,8 +1181,26 @@ name_stop_words:
   - "sudie"
   - "nežinau"
   - "nezinau"
+  # Question words: „Mano vardas koks? Kęstutis." names Kęstutis.
+  - "koks"
+  - "kokia"
+  - "kokį"
+  - "koki"
+  - "kas"
+  - "kaip"
+  - "kuris"
+  - "kuri"
+  - "ką"
+  - "ka"
+  - "kodėl"
+  - "kodel"
+  - "kur"
+  - "kada"
+  - "kieno"
 
-name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+"
+# Capitalised parts run together are one word: „PauLius" (ASR capitalises mid-word); an
+# all-caps word („WIFI") is none.
+name_word: "[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+(?:[A-ZĄČĘĖĮŠŲŪŽ][a-ząčęėįšųūž]+)*"
 # Vardo klausimo žodžiai, STT sudarkyti į „vardą" („Panavardos sėra gėdras", 2026-10-12).
 name_marker_stems: ["vard", "pavard"]
 # Prisistatymas nepaklaustam: „esu Paulius", „čia Jonas", „mano vardas Ona".
@@ -1288,6 +1314,12 @@ goodbye_followers: ["pasimatymo", "viso", "gero", "ate", "iki"]
 followup_marks: ["klausim", "dar ", "bet ", "problem", "taip", "tęs", "tes", "toliau", "nebaik"]
 closing_done: ["viskas"]
 # The pure-decline fallback: EVERY token a known closing word ("Ne daganiai 1." is content).
+# The words around a yes or a no that add nothing to it: „Ne, ačiū, viskas gerai" is a no, „Ne,
+# Tomas" carries more (`carries_more`, a mixed turn, contract 2.4.2).
+answer_filler: ["taip", "ne", "jo", "aha", "mhm", "nu", "na", "gerai", "ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju", "labai", "viskas", "nieko", "daugiau", "nereikia", "tikrai", "aišku", "aisku", "supratau", "teisingai", "tinka", "puiku", "ok", "okei", "tai", "tada", "jau", "tiek", "šiaip", "siaip", "visai", "jums", "man", "ir", "o", "viso", "gero", "iki", "sudie", "geros", "gražios", "grazios", "dienos", "vakaro"]
+# Words beside a yes or a no that say all is well, nothing more („Ne, viskas veikia, ačiū", „Ne, aš
+# patenkintas", „Ne, daugiau klausimų neturiu"): no mixed turn (`carries_more`).
+answer_settled: ["veikia", "susitvarkė", "susitvarke", "sutvarkyta", "sutvarkėte", "sutvarkete", "patenkintas", "patenkinta", "užteks", "uzteks", "užtenka", "uztenka", "to", "viską", "viska", "dabar", "aš", "as", "suprantu", "aiškiai", "aiskiai", "puikiai", "problemų", "problemu", "klausimų", "klausimu", "neturiu", "nėra", "nera", "nebėra", "nebera", "tvarkoje"]
 closing_words: ["ne", "viskas", "ačiū", "aciu", "gerai", "jau", "tiek", "nieko"]
 # A question by its opening words (STT sticks '?' onto rising intonation).
 question_openers: ["kas ", "kaip ", "kam ", "kodėl", "kodel", "negi"]
@@ -1350,7 +1382,7 @@ will_call_back_first_person: ["paskambinsiu", "perskambinsiu", "pats paskambin"]
 # Keyword question-divert in the ticket dialogue (fallback when the reader did not run).
 ticket_offscript_question: ["kodėl", "kodel", "kiek", "kam ", "kas čia", "kas cia", "kokiu", "koks ", "kokia ", "galima", "ar "]
 # An explicit "do not register" (one confirm round first).
-ticket_cancel: ["neregistruok", "nereikia regi", "nereikia tiket", "atšauk", "atsauk", "nenoriu jokių", "nenoriu jokiu", "nereikia jokių", "nereikia jokiu", "nenoriu registr", "nereikia meistr"]
+ticket_cancel: ["neregistruok", "nereikia regi", "nereikia tiket", "atšauk", "atsauk", "nenoriu jokių", "nenoriu jokiu", "nereikia jokių", "nereikia jokiu", "nenoriu registr", "nereikia meistr", "nenoriu meistr", "nebenoriu meistr", "nebanoriu meistr", "nieko nereikia", "nebenoriu", "nebanoriu"]
 # A plausible call-back-hours answer (a digit or one of these).
 # VALANDOS, pasakytos žodžiais. ASR jas dažnai darko („trilykos" = trylikos, „penkiu" = penkių),
 # tad lyginama PRADŽIA — 5–6 pirmos raidės. Gyvai 2026-10-05 į tiketą pakliuvo „na dvylikos, iki
@@ -1421,6 +1453,17 @@ hours_day_words:
 hours_pm_words: ["vakar", "po pietų", "po pietu", "popiet"]
 hours_workday_words: ["darbo laik", "darbalaik", "darbo valand", "darbo metu"]
 hours_when_words: ["bet kada", "rytais", "ryte", "vakare", "vakarais", "po pietų", "po pietu", "darbo dienomis", "savaitgalį", "savaitgali", "šiandien", "siandien", "rytoj"]
+# A part of the day as speech recognition writes it („Vokarė", „Vakarė", „Vakariam"): a word
+# starting with the key (and no word of `hours_when_words`) is read as the value.
+hours_daypart_heard:
+  vakar: "vakare"
+  vokar: "vakare"
+  rytą: "ryte"
+  ryta: "ryte"
+  rite: "ryte"
+  popiet: "po pietų"
+# „Vakar" alone is „vakare" cut short; in a sentence („Vakar skambinot") it is yesterday.
+hours_daypart_alone: ["vakar"]
 
 # Joining words the ticket reader may add to the caller's time („per pietus ARBA ryte") — they
 # need not be in the caller's own words for the reading to count as theirs.
