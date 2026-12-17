@@ -33,13 +33,25 @@ def load_env(env_file: Path | None = None) -> bool:
                 break
             current = current.parent
 
-    if env_file and env_file.exists():
+    loaded = bool(env_file and env_file.exists())
+    if loaded:
         load_dotenv(env_file)
         logger.info(f"Loaded environment from: {env_file}")
-        return True
     else:
         logger.warning("No .env file found")
-        return False
+    tracing_off()
+    return loaded
+
+
+# langgraph pulls in langsmith (via langchain-core), which sends every graph run, the caller's
+# words included, to the cloud when one of these is on. The project does not use LangSmith.
+TRACING_VARS = ("LANGCHAIN_TRACING_V2", "LANGSMITH_TRACING")
+
+
+def tracing_off() -> None:
+    """Turn LangSmith tracing off, whatever the env file or the shell says."""
+    for name in TRACING_VARS:
+        os.environ[name] = "false"
 
 
 class Config:

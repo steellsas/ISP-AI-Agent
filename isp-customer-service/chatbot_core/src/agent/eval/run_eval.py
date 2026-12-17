@@ -82,11 +82,11 @@ def _load_env() -> None:
     # simulation so the bridge can VERIFY + bind (like the update_mac/reset_port stubs).
     os.environ.setdefault("SIMULATE_BRIDGE", "on")
     os.environ.setdefault("SIMULATE_REBOOT", "on")
-    # langgraph pulls in langsmith (via langchain-core), which traces to the cloud
-    # whenever these are on; the harness scores state, not cloud traces. Hard-off
-    # here wins over whatever .env says (load_dotenv below never overrides).
-    os.environ["LANGCHAIN_TRACING_V2"] = "false"
-    os.environ["LANGSMITH_TRACING"] = "false"
+    # The harness scores state, not cloud traces; set before load_dotenv below, which
+    # never overrides, so the env file cannot turn tracing back on.
+    from utils.config import tracing_off
+
+    tracing_off()
     try:
         from dotenv import load_dotenv
     except ImportError:
@@ -551,6 +551,10 @@ def main() -> int:
         suites = _load_suites()
         if args.suite not in suites:
             print(f"No suite '{args.suite}' (there are: {', '.join(sorted(suites))})")
+            return 2
+        missing = sorted(set(suites[args.suite]) - {s["id"] for s in scenarios})
+        if missing:
+            print(f"Suite '{args.suite}' names scenarios that are not there: {', '.join(missing)}")
             return 2
         scenarios = _pick(scenarios, suites[args.suite])
 
