@@ -1,5 +1,5 @@
 # T36 – Tvarkymas prieš gyvą ratą
-Būsena: peržiūra · Šaka: claude/pre-round-cleanup-83a555
+Būsena: retro · Šaka: claude/pre-round-cleanup-83a555
 
 ## Kodėl
 Prieš gyvą skambučių ratą (T37) reikia: pigaus smoke eval'o patikrai prieš skambinant, švarių priklausomybių ir realistiškos skolos (dabar demo skola – 2026 m. liepa ir rugpjūtis, o skambinama gruodį).
@@ -32,3 +32,5 @@ Variklio, supratimo ar promptų pakeitimai; gyvo rato sąrašas (T37).
 - **`/code-review high`:** 5 radiniai (1 jau buvęs: programa siųsdavo sekimą į LangSmith, jei `.env` jį įjungdavo; 4 smulkūs), visi pataisyti atskirais commit'ais.
 - **`uv sync`** iš worktree'o nepaleistas: jis būtų nukreipęs pagrindinio venv editable paketus į worktree'ą ir išmetęs balso paketus. Vietoj jo iš pagrindinio venv pašalintas tik `langchain` (`uv pip uninstall`).
 - **Pamoka retro:** merge jau trečią kartą sugrąžino dvigubas eilutes į `docs/tasks/README.md`. Sprendžiant konfliktą tame faile, palikti naujesnę būseną.
+- **Sujungta:** PR #220 (`8bffaed`). Šis rezultato commit'as buvo push'intas po merge, todėl į `develop` pateko tik per retro šaką.
+- **Siūloma tolesnė užduotis:** `pre-commit` hook'as, kuris paleidžia `test_each_task_has_one_row`, kai keičiasi `docs/tasks/README.md` (dvigubos eilutės kartojasi 7-ą kartą; siūlyta jau T11 ir T23 retro).

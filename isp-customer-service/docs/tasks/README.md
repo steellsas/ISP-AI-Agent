@@ -41,7 +41,7 @@
 | T35 | Balso užduotis: ėjimo perdarymas, skilimas ir delsa | retro | claude/voice-turn-rewind-205562 | ISP-T35 balso ėjimai ir delsa |
 | T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
 | T32 | Pasakojimas iš Case | retro | claude/case-narration-a14a14 | ISP-T32 Pasakojimas iš Case |
-| T36 | Tvarkymas prieš gyvą ratą | peržiūra | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
+| T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
