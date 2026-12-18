@@ -227,3 +227,75 @@ Kiekvienam skambučiui sesija paruošia analizės kortelę (pokalbis su delsa, 4
 galėjo būti geriau, sprendimas) – po vieną, aptariama su Andriumi. Radiniai – į
 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md) (nuo #133, su skambučio ID) ir
 [POKALBIO_SUTARTIS.md](../design/POKALBIO_SUTARTIS.md) §7.
+
+---
+
+## Rezultatai – pirmas etapas (2026-12-18, `develop` `8bffaed`, telefono linija)
+
+Keturi skambučiai; ketvirtas nutrūko, kai Groq ASR (`whisper-large-v3`) pasiekė limitą (serveris
+sustabdytas 15:04). D5 ir D6 dar neskambinti. ♻ DB padaryta: skola spalis/lapkritis, ETA ateityje.
+
+**Kaip skaityti žurnalą:** `logs/sessions/<id>.txt` rodo ir tuos agento atsakymus, kurie buvo atšaukti
+(T35 ėjimo perdarymas, `turn_rewind` + `delivery delivered=0`). Ką klientas iš tikrųjų girdėjo, rodo
+`delivery` ir `call_timeline.jsonl`. Pvz. D2 „Kas neveikia — internetas ar televizija?“ žurnale yra 3 kartus,
+bet nuskambėjo 1 kartą.
+
+| # | ID | Baigtis | Laukta | Delsa (mediana / p90 / max, s) |
+|---|---|---|---|---|
+| D1 | `20261218-143035-812308-0001` | `ticket` (billing_request) | žinia be tiketo – Andrius pasirinko „registruoti“, tai leistina šaka | 2,1 / 8,4 / 10,2 |
+| D2 | `20261218-143843-849975-0002` | `informed_outage` | ✓ | 2,6 / 5,0 / 5,0 |
+| D3 | `20261218-144218-732843-0003` | `resolved` | ✓ | 2,3 / 4,8 / 6,1 |
+| D4 | `20261218-150044-668714-0004` | `unfinished` (nutrūko, tiketas `call_unfinished`) | tiltas + tiketas | 2,9 / 10,0 / 10,0 |
+
+Delsa – nuo paskutinės kliento frazės pabaigos (`asr.end`) iki agento kalbos (`agent_start`). T27 antras
+ratas: 1,6 / 3,1. Ilgiausios delsos – ten, kur klientas kalbėjo su pauzėmis (D1 mokėjimo detalės, D4 laido
+perkišimas): ėjimas perdaromas kelis kartus, kol klientas baigia.
+
+### Kas veikė gerai (verta rodyti demo)
+
+| Fazė | Kas | Kur |
+|---|---|---|
+| Supratimas | problema pakartojama („Supratau, neveikia internetas“); „Nevykia paslaugos“ → klausia, kas neveikia, ir priima „ir internetas, ir televizija“ | D1–D4, D2 |
+| Supratimas | ASR klaidingas vardas („Žodžiai“) patikslinamas ir pataisomas be rato | D1 |
+| Identifikacija | telefono adreso pasiūlymas pirmas; adresas iš pirmo sakinio („Vilniaus gatvėje“) patikslinamas iki buto | D1, D2, D4, D3 |
+| Identifikacija | skola ir avarija – tik po vardo (D-09, #114) | D1, D2 |
+| Analizė | pasakojimas iš telemetrijos: „routeris linijoje matomas, bet srautas nevaikšto — panašu, pakibęs“; „Linijoje jūsų įrenginio nematome…“ | D3, D4 |
+| Analizė | telemetrijos liudininkas: kai routeris dar nebuvo perkrautas – „Linijoje nematome, kad routeris būtų išjungtas…“; po to – „srautas dabar vaikšto“ | D3 |
+| Analizė | žingsniai pagal kortelę: lemputės → maitinimas → rozetė → išvada „sugedęs“ → tiltas | D4 |
+| Sprendimas | skolos suma, mėnesiai ir paskutinis mokėjimas – iš faktų; avarijos ETA iš faktų ir „kada sutvarkysit?“ – tas pats laikas | D1, D2 |
+| Balsas | ėjimo perdarymas (T35) sustabdė klaidingus atsakymus, kol klientas dar kalbėjo (D4 „Kada galėsite prieiti prie routerio?“ nenuskambėjo) | D1, D2, D4 |
+| Sprendimas | nutrūkus skambučiui – tiketas su visa istorija (lemputės, maitinimas, rozetė, kompiuteris tiesiai prie linijos) | D4 |
+
+### Kur galėjo būti geriau (pastebėjimai; sprendimai – su Andriumi)
+
+| # | Kas atsitiko | Kur | Pasiūlymas | Tipas (siūlomas) |
+|---|---|---|---|---|
+| P1 | Skolos ginče agentas klausia trijų dalykų iš karto („kada, kokią sumą ir kokiu būdu“). Klientas atsakinėja ilgai su pauzėmis, ėjimas perdaromas 5 kartus, ASR kiekvieną kartą perrašo kitaip („49,18“ vietoj 49,98), delsa iki 10 s | D1 | po vieną klausimą: „Kada mokėjote?“ → „Kokią sumą?“ → „Kokiu būdu?“; pabaigoje vienas perskaitymas atgal | sutarties eilutė (2.1 „vienas klausimas“) + frazė |
+| P2 | „Mokėjau lapkričio 15, 49 eur“ → klausia „mokėjote 15 €?“, „eur.“ paimta kaip „taip“; „Ne, 49 mokėjau“ (pataisymas) dingo; tikete liko tik „per Swedbank“, be datos ir sumos | D1 | data ir suma skaitomos atskirai; pataisymas mišriame ėjime („Ne, 49… Taip, registruoti“) įrašomas | klaida |
+| P3 | Sujungto ėjimo tekstas dubliuojasi: perrašytas visas garsas pridedamas prie ankstesnio teksto („49.18. sumokėjau Ketrašimt devynius… lapkačio mėnesį. 15. 18. …“) | D1 | sujungiant imti naujausią viso intervalo transkripciją, ne prijungti | klaida (balsas, T35) |
+| P4 | Vardas, kuris sutampa su sutarties savininku („Rasa“, „Giedrius“), vis tiek klausiamas „Ar teisingai?“ – papildomas ėjimas kiekviename skambutyje | D2, D3, D4 | tikslus sutapimas su savininku → „Malonu, Rasa!“ be klausimo; patikslinti tik nesutampantį ar ASR iškraipytą | sutarties keitimas (#78 sprendimas) |
+| P5 | Po patvirtinto adreso pasiūlymo („Taip“) agentas dar kartą kartoja „Supratau — Šiauliai, Tilžės g. 60-3“ | D1, D2, D4 | po „taip“ į pasiūlymą – „Ačiū. O kaip jūsų vardas?“ | frazė |
+| P6 | Po pasakojimo apie pakibusį routerį modelis paklausė „Ar teisingai supratau jūsų atsakymą?“ – klientas sutriko („Kažkokį atsakymą… nieko neatsakiau“) | D3 | po rezultato – iškart žingsnio klausimas („Ar galite dabar prieiti prie routerio?“); variklio žodžiai, ne modelio | promptas / klaida (`identification.result_to_procedure` – directive) |
+| P7 | Perkrovimo metu „šį kaišau, perkrauju“ (dar darau) → agentas pakartojo visą instrukciją | D3 | „dar darau“ → tik „Gerai, palauksiu“ | klaida (žingsnio ciklas 6.4) |
+| P8 | Po žinios „ar galite atsiųsti meistrą, kad pasižiūrėtų pas mane?“ → agentas tiesiog pakartojo avarijos žinią, į prašymą neatsakė | D2 | atsakyti į prašymą: „Meistrai jau dirba prie avarijos — atskiro vizito nereikia. Jei po HH:MM neveiks, užregistruosiu.“ arba pasiūlymas registruoti (6.8) | sutarties eilutė (6.8 prašo meistro po žinios) |
+| P9 | Modelio sakinys su klaidomis: „Kaip jau sakiau… Jei po šios laiko ryšys nepajungs…“ | D2 | žinios atsakymą sakyti variklio fraze (`inform.active_outage.reminder`) | promptas |
+| P10 | „Bet kada galit skambint“ (atsakymas) → ASR pridėjo „?“ → agentas atsakė kaip į klausimą | D1 | „bet kada“ laiko klausime yra reikšmė net su „?“ | klaida (skaitytuvas) |
+| P11 | „Ar dar kuo galiu padėti?“ du kartus iš eilės po „Ne, čia viskas gerai“ | D3 | „ne“ / „viskas gerai“ po šio klausimo – atsisveikinimas | klaida (uždarymas 6.8) |
+| P12 | „Turiu savo kompiuterį“ → „laikinas prijungimas jums tinka“ (sutikimas nepaklaustas); „galo?“ (ASR) → „Supratau, galite prieiti“ | D4 | atsakymas „turiu“ – tik kompiuterio faktas; neaiškus „galo?“ – perklausti | klaida (spėjimas) |
+| P13 | Lempučių klausimas – apie vieną lemputę („lemputė su žemės ženkliu… kokia spalva?“), nors kortelė klausia „ar dega bent viena“ | D4 | miręs routeris: pirma „ar dega bent viena lemputė“ | frazė / kortelė |
+| P14 | Delsa p90 5–10 s (buvo 3,1 s) | visi | matuoti kartu su P1/P3: dažniausiai ilgi kliento ėjimai su pauzėmis | balsas |
+
+### Kaip logiškiau sudėlioti dialogą (pasiūlymas)
+
+```
+1 PRIEŽASTIS   „Supratau — neveikia internetas.“           (pakartoti, 1 sakinys)
+2 ADRESAS      „Ar skambinate dėl Tilžės g. 60-3?“ → „Taip“ → be pakartojimo
+3 VARDAS       „Kaip jūsų vardas?“ → sutampa su savininku → „Malonu, Tomai!“ (be „ar teisingai?“)
+4 KĄ RADAU     [ką patikrinau] + [ką tai reiškia]          („Patikrinau liniją — routeris matomas, bet srauto nėra.“)
+5 VIENAS VEIKSMAS / VIENAS KLAUSIMAS                        („Ar galite dabar prieiti prie routerio?“)
+6 ŽINGSNIO CIKLAS  instrukcija → „dar darau“ = laukti → „padariau“ = patikra (telemetrija + žodis)
+7 IŠVADA       kas buvo + ką padarėme + kad veikia / kas bus toliau
+8 UŽDARYMAS    „Ar dar kuo galiu padėti?“ VIENĄ kartą → atsisveikinimas
+```
+Skolos ginčas – tas pats principas: vienas klausimas per ėjimą (kada → kiek → kaip), pabaigoje
+perskaitymas atgal („Užsirašiau: lapkričio 15 d., 49,98 €, per Swedbank — teisingai?“), tada pasiūlymas.
