@@ -375,13 +375,6 @@ KLIENTAS Pilkas.
 AGENTAS  Paspauskite jį.   → „Nusidažė“ →   Ar internetas jau veikia?
 ```
 
-### Siūloma taisymų eilė (sprendžia Andrius)
+### Taisymų planas
 
-| Eilė | Užduotis | Radiniai |
-|---|---|---|
-| 1 | ASR delsa: išmatuoti, pašalinti limitą; sujungto ėjimo tekstas | P14, P3, P27 |
-| 2 | Žingsnio ciklas: „dar darau“ = laukti, agentas pats tęsia, reaguoja į liniją, patikra po pataisymo | P18, P19, P20, P22, P7, P12, P23 |
-| 3 | Vedimas mažais žingsneliais, išvada prieš klausimą, „ar kitur veikia?“ | P15, P16, P17, P13, P21, P6 |
-| 4 | Skolos ginčas po vieną klausimą | P1, P2 (+ trumpesnė skolos žinia) |
-| 5 | Mažiau tuščių ėjimų ir smulkmenos | P4, P5, P8, P9, P10, P11, P26 |
-| 6 | Pertraukimai, tarpai, laukimo garsas | P24, P25 |
+Užduotys, eilė ir sprendimai – [T37_TAISYMU_PLANAS.md](T37_TAISYMU_PLANAS.md).
