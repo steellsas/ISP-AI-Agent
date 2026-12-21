@@ -42,5 +42,7 @@ Kodo, promptų, eval ir frazių pakeitimai (radiniai tampa užduotimis).
 ## Sprendimai eigoje
 - 2026-12-18 · Andrius patvirtino planą: dokumentas → pritarimas → skambučiai → analizės kortelės po vieną → radiniai ir užduotys.
 - 2026-12-18 · Andrius patvirtino scenarijus D1–D6 (`docs/testing/GYVI_SKAMBUCIAI_DEMO.md`); skambina iš pagrindinio checkout'o (`develop` `8bffaed`).
+- 2026-12-21 · Andriaus prašymu skambučiai analizuojami kartu, vienu radinių sąrašu (P1–P25, `GYVI_SKAMBUCIAI_DEMO.md`), ne po vieną kortelę.
+- 2026-12-21 · Andriaus pastebėjimai: vesti klientą mažais žingsneliais; prieš klausimus pasakyti, kas patikrinta ir ką manome; reaguoti į kliento veiksmą linijoje, ne kartoti; tarpai, pertraukimai ir delsa; laukimo garsas – daug vėliau.
 
 ## Rezultatas

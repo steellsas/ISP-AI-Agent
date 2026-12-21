@@ -248,8 +248,7 @@ bet nuskambėjo 1 kartą.
 | D4 | `20261218-150044-668714-0004` | `unfinished` (nutrūko, tiketas `call_unfinished`) | tiltas + tiketas | 2,9 / 10,0 / 10,0 |
 
 Delsa – nuo paskutinės kliento frazės pabaigos (`asr.end`) iki agento kalbos (`agent_start`). T27 antras
-ratas: 1,6 / 3,1. Ilgiausios delsos – ten, kur klientas kalbėjo su pauzėmis (D1 mokėjimo detalės, D4 laido
-perkišimas): ėjimas perdaromas kelis kartus, kol klientas baigia.
+ratas: 1,6 / 3,1. Ilgiausias delsas (D1, D4) sukėlė lėtas ASR atsakymas, žr. P14.
 
 ### Kas veikė gerai (verta rodyti demo)
 
@@ -272,7 +271,7 @@ perkišimas): ėjimas perdaromas kelis kartus, kol klientas baigia.
 |---|---|---|---|---|
 | P1 | Skolos ginče agentas klausia trijų dalykų iš karto („kada, kokią sumą ir kokiu būdu“). Klientas atsakinėja ilgai su pauzėmis, ėjimas perdaromas 5 kartus, ASR kiekvieną kartą perrašo kitaip („49,18“ vietoj 49,98), delsa iki 10 s | D1 | po vieną klausimą: „Kada mokėjote?“ → „Kokią sumą?“ → „Kokiu būdu?“; pabaigoje vienas perskaitymas atgal | sutarties eilutė (2.1 „vienas klausimas“) + frazė |
 | P2 | „Mokėjau lapkričio 15, 49 eur“ → klausia „mokėjote 15 €?“, „eur.“ paimta kaip „taip“; „Ne, 49 mokėjau“ (pataisymas) dingo; tikete liko tik „per Swedbank“, be datos ir sumos | D1 | data ir suma skaitomos atskirai; pataisymas mišriame ėjime („Ne, 49… Taip, registruoti“) įrašomas | klaida |
-| P3 | Sujungto ėjimo tekstas dubliuojasi: perrašytas visas garsas pridedamas prie ankstesnio teksto („49.18. sumokėjau Ketrašimt devynius… lapkačio mėnesį. 15. 18. …“) | D1 | sujungiant imti naujausią viso intervalo transkripciją, ne prijungti | klaida (balsas, T35) |
+| P3 | Sujungto ėjimo tekstas dubliuojasi („49.18. sumokėjau Ketrašimt devynius…“): viso ėjimo garsas atpažįstamas iš naujo ir pridedami tik „nauji“ žodžiai, bet Whisper tą patį kartą rašo skaitmenimis, kitą – žodžiais, todėl senas tekstas palaikomas nauju | D1 | sujungus imti naujausią viso ėjimo tekstą | klaida (balsas, T35) |
 | P4 | Vardas, kuris sutampa su sutarties savininku („Rasa“, „Giedrius“), vis tiek klausiamas „Ar teisingai?“ – papildomas ėjimas kiekviename skambutyje | D2, D3, D4 | tikslus sutapimas su savininku → „Malonu, Rasa!“ be klausimo; patikslinti tik nesutampantį ar ASR iškraipytą | sutarties keitimas (#78 sprendimas) |
 | P5 | Po patvirtinto adreso pasiūlymo („Taip“) agentas dar kartą kartoja „Supratau — Šiauliai, Tilžės g. 60-3“ | D1, D2, D4 | po „taip“ į pasiūlymą – „Ačiū. O kaip jūsų vardas?“ | frazė |
 | P6 | Po pasakojimo apie pakibusį routerį modelis paklausė „Ar teisingai supratau jūsų atsakymą?“ – klientas sutriko („Kažkokį atsakymą… nieko neatsakiau“) | D3 | po rezultato – iškart žingsnio klausimas („Ar galite dabar prieiti prie routerio?“); variklio žodžiai, ne modelio | promptas / klaida (`identification.result_to_procedure` – directive) |
@@ -283,7 +282,7 @@ perkišimas): ėjimas perdaromas kelis kartus, kol klientas baigia.
 | P11 | „Ar dar kuo galiu padėti?“ du kartus iš eilės po „Ne, čia viskas gerai“ | D3 | „ne“ / „viskas gerai“ po šio klausimo – atsisveikinimas | klaida (uždarymas 6.8) |
 | P12 | „Turiu savo kompiuterį“ → „laikinas prijungimas jums tinka“ (sutikimas nepaklaustas); „galo?“ (ASR) → „Supratau, galite prieiti“ | D4 | atsakymas „turiu“ – tik kompiuterio faktas; neaiškus „galo?“ – perklausti | klaida (spėjimas) |
 | P13 | Lempučių klausimas – apie vieną lemputę („lemputė su žemės ženkliu… kokia spalva?“), nors kortelė klausia „ar dega bent viena“ | D4 | miręs routeris: pirma „ar dega bent viena lemputė“ | frazė / kortelė |
-| P14 | Delsa p90 5–10 s (buvo 3,1 s) | visi | matuoti kartu su P1/P3: dažniausiai ilgi kliento ėjimai su pauzėmis | balsas |
+| P14 | Lėtas kalbos atpažinimas: ASR užtrunka 0,3–0,8 s, bet po ~12 užklausų per minutę šokteli iki 6,4–7,1 s ir taip lieka | D1, D4, D4b, D5 | žr. „Iš ko susideda delsa“ | balsas, **pirmas darbas** |
 
 ### Kaip logiškiau sudėlioti dialogą (pasiūlymas)
 
@@ -299,3 +298,86 @@ perkišimas): ėjimas perdaromas kelis kartus, kol klientas baigia.
 ```
 Skolos ginčas – tas pats principas: vienas klausimas per ėjimą (kada → kiek → kaip), pabaigoje
 perskaitymas atgal („Užsirašiau: lapkričio 15 d., 49,98 €, per Swedbank — teisingai?“), tada pasiūlymas.
+
+---
+
+## Rezultatai – antras etapas (2026-12-21, tas pats kodas)
+
+| # | ID | Baigtis | Laukta | Delsa (mediana / p90 / max, s) |
+|---|---|---|---|---|
+| D4b Miręs routeris (pakartotas) | `20261221-095905-403507-0001` | `ticket` (`equipment_replacement`, TKT902F736A) | ✓ tiltas veikia, tiketas pilnas | 3,2 / 7,0 / 9,8 |
+| D5 Tik telefone | `20261221-100957-433562-0002` | `resolved` | ✓ (Wi-Fi buvo išjungtas); „Ar tikrai baigti?“ (S9c) neišbandyta | 2,6 / 8,9 / 15,9 |
+
+D6 (nežinomas numeris) dar neskambintas.
+
+**Veikė gerai:** D4b nuėjo visą kelią (lemputės → maitinimas → tiltas → suvestinė → tiketas su priežastimi ir
+„kodėl taip manome“). D5 pagal telefono modelį („OnePlus“) parinko Android nurodymą ir išsprendė be tiketo.
+
+### Nauji radiniai (sąrašo P1–P14 tęsinys)
+
+„A“ – Andriaus pastebėjimas, patikrintas žurnale; „S“ – sesijos radinys.
+
+| # | Kas atsitiko | Kur | Priežastis | Pasiūlymas | Tipas |
+|---|---|---|---|---|---|
+| P15 (A) | Per daug veiksmų viename ėjime: „Nubraukite… matysite mygtukus… paspauskite… patikrinkite lėktuvėlį… pasakykite“ – 13,5 s kalbos, pasakyta du kartus. Klientė tuo metu jau sakė „Aha“, „Nubraukiau“, bet to negirdėta | D5 | tekstas `equipment.android.how.wifi_state` – keturi veiksmai viename; `BARGE_IN=0`, todėl žodžiai per agentą atmetami | skaidyti į mažus žingsnius: „Nubraukite pirštu nuo viršaus žemyn. Ar matote mygtukus?“ → „Ar Wi-Fi mygtukas spalvotas, ar pilkas?“ → „Paspauskite jį.“ Taisyklė: vienas veiksmas + vienas klausimas | sutarties eilutė (§1, 6.4) + frazės |
+| P16 (A) | Nepasakyta, kas patikrinta ir ką manome: po vardo iškart „Kuriame įrenginyje neveikia?“ | D5 | variklis išvadą davė („internetas iki namų ateina… problema namų įrenginyje ar Wi-Fi“), bet toje pačioje modelio kortelėje buvo ir „Nothing else in this reply“, ir „DID NOT UNDERSTAND“ į atsakymą „Taip“; modelis išvadą praleido, ir niekas to nepatikrino (`required` tuščias) | išvadą sako variklio frazė, atskirai nuo klausimo (dialogas žemiau) | klaida (2.5, T32) |
+| P17 (A) | Neklausiama, per kokį įrenginį klientas dabar jungiasi ir ar kitur internetas veikia | D5 | „ar kituose įrenginiuose veikia?“ – tik nepavykus Wi-Fi žingsniams | po išvados: „Ar kitame įrenginyje internetas veikia?“ – iškart atskiria routerį nuo vieno įrenginio | sutarties keitimas (6.5) |
+| P18 (A) | Agentas kartojo „ištraukite laidą…“, nors linija kompiuterį jau matė: telemetrija `device_seen=yes` pritaikyta 10:02:17, 10:02:19 – ta pati instrukcija, 10:02:34 – „ar pavyko?“, pririšta tik 10:02:42 (po 25 s) | D4b | naują faktą žingsnis panaudoja tik po kliento „pavyko“; „Kišau“ nuėjo klausimo keliu (`dialog.question_passthrough`) | žingsnio metu telemetrija tikrinama kas kelias sekundes; pasikeitus agentas reaguoja pats: „Matau, kad prijungėte kompiuterį.“ | sutarties eilutė (6.4) + kodas |
+| P19 (S) | „Taip, palaukit, tikrinu“ → agentas nusprendė, kad laidas įkištas, ir pasakė „Routeris greičiausiai sugedęs“, kol klientas dar tikrino | D4b; panašiai D4 | iš „taip“ paimtas faktas `cable_seated=yes`, nors tas pats skaitymas grąžino `status: doing` | kol klientas „dar daro“, fakto nerašyti: „Gerai, palauksiu.“ | **klaida, svarbi** |
+| P20 (S) | „…pririšiu jį prie jūsų linijos, sekundėlę“ – ir 15 s tylos, tada „Neskubėkite — aš čia, laukiu“, nors laukė klientas. Darbas pratęstas tik klientui prakalbus (po 22 s) | D4b | po savo veiksmo variklis laukia kliento ėjimo | po „sekundėlę“ agentas pats tęsia: „Pririšau. Ar kompiuteryje internetas jau veikia?“ | **klaida, svarbi** |
+| P21 (S) | „Matau, kad **routeris** dabar yra linijoje“ – linijoje kompiuteris, o routeris sugedęs | D4b | modelio žodžiai, variklis teksto nedavė | variklio frazė su tikru įrenginiu | klaida |
+| P22 (S) | Įjungus Wi-Fi nepaklausta „ar jau veikia?“; klientė siunčiama pamiršti savo tinklą ir vesti slaptažodį, nors internetas jau veikė | D5 | patikros žingsnis turi sąlygą `wifi_on=no`; įjungus ji nebegalioja ir patikra praleidžiama (`ladders/wifi.yaml`) | po kiekvieno pataisymo pirma patikra | **klaida, svarbi** |
+| P23 (S) | „Routeris sugedęs“ pasakyta neklausus apie rozetę | D4b | kortelėje rozetės klausimas yra (`outlet_works`), bet žingsnio jam nerasta | rozetės klausimas prieš išvadą | klaida / kortelė |
+| P24 (A) | Tarpai tarp ėjimų ir pertraukimai: klientas kalba per ilgą agento sakinį ir nėra girdimas | visi | `BARGE_IN=0` (demo režimas) | pirma sutrumpinti ėjimus (P15), tada bandyti pertraukimą | balsas, vėliau |
+| P25 (A) | Tyla, kol agentas galvoja | visi | žr. žemiau | trumpas garsas ar įrašas („Sekundėlę…“), kai atsakymas vėluoja > ~1,5 s | balsas, daug vėliau |
+
+**Pasikartojo** (vadinasi, neatsitiktinai): P4 ir P5 (D4b, D5), P7 instrukcijos kartojimas (D4b ×3), P9 modelio
+kalbos klaidos (D5 „pasižengti“, D4b „patikrinsin“), P10 „Bet kada?“ (D4b), P11 dvigubas „Ar dar kuo…?“ (D5),
+P12 „laikinas prijungimas jums tinka“ ir P13 viena lemputė (D4b – klientas perklausė „kokia lemputė?“).
+
+### Iš ko susideda delsa
+
+Nuo kliento frazės pabaigos iki agento balso:
+
+| Dalis | Įprastai | Blogiausiai |
+|---|---|---|
+| ASR (Groq) | 0,3–0,8 s | **6,4–7,1 s** (D1 6 iš 30 užklausų, D4 4 iš 24, D4b 8 iš 44, D5 19 iš 42) |
+| Supratimas (LLM `perception`) | 0,5–1,8 s | 2,4 s |
+| Atsakymo tekstas (LLM `speak`) | 0,3–1,4 s | 2,2 s |
+| Balso sintezė | 0–1 s | 2,3 s |
+
+Kai ASR greitas, mediana 1,4–3,1 s; kai lėtas – 8–10 s. Lėtumas prasideda po ~12 užklausų per minutę ir
+praeina joms sumažėjus. **Tikėtina** priežastis – Groq limitas: atsakymas „per daug užklausų“, o `openai` klientas
+tyliai palaukia ir kartoja. HTTP kodas nežurnaluojamas, todėl tai dar neįrodyta. Užklausų skaičių didina T35: po
+kiekvienos pauzės siunčiamas visas ėjimo garsas iš naujo.
+
+Kryptys: 1) žurnaluoti ASR kartojimus ir HTTP kodą, patikrinti limitą Groq konsolėje; 2) mažiau užklausų arba
+didesnis limitas ar kitas ASR; 3) supratimą ir tekstą trumpinti ten, kur pakanka taisyklių; 4) tik tada garsas ar įrašas.
+
+### Siūlomas dialogas, kai neveikia telefone (P15–P17, P22)
+
+```
+AGENTAS  Malonu, Aldona! Patikrinau liniją — internetas iki jūsų routerio ateina.
+         Panašu, kad bėda namuose. Kuriame įrenginyje neveikia?
+KLIENTAS Telefone.
+AGENTAS  Supratau. O kitame įrenginyje internetas veikia?
+KLIENTAS Kompiuteryje veikia.
+AGENTAS  Vadinasi, routeris veikia, bėda telefone. Pažiūrėkime kartu. Koks jūsų telefonas?
+KLIENTAS Samsung.
+AGENTAS  Nubraukite pirštu nuo ekrano viršaus žemyn. Ar matote mygtukus?
+KLIENTAS Matau.
+AGENTAS  Ar Wi-Fi mygtukas spalvotas, ar pilkas?
+KLIENTAS Pilkas.
+AGENTAS  Paspauskite jį.   → „Nusidažė“ →   Ar internetas jau veikia?
+```
+
+### Siūloma taisymų eilė (sprendžia Andrius)
+
+| Eilė | Užduotis | Radiniai |
+|---|---|---|
+| 1 | ASR delsa: išmatuoti, pašalinti limitą; sujungto ėjimo tekstas | P14, P3 |
+| 2 | Žingsnio ciklas: „dar darau“ = laukti, agentas pats tęsia, reaguoja į liniją, patikra po pataisymo | P18, P19, P20, P22, P7, P12, P23 |
+| 3 | Vedimas mažais žingsneliais, išvada prieš klausimą, „ar kitur veikia?“ | P15, P16, P17, P13, P21, P6 |
+| 4 | Skolos ginčas po vieną klausimą | P1, P2 (+ trumpesnė skolos žinia) |
+| 5 | Mažiau tuščių ėjimų ir smulkmenos | P4, P5, P8, P9, P10, P11 |
+| 6 | Pertraukimai, tarpai, laukimo garsas | P24, P25 |
