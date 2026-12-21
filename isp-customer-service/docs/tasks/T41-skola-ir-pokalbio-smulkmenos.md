@@ -1,5 +1,5 @@
 # T41 – Skola ir pokalbio smulkmenos
-Būsena: planuojama · Šaka: fix/debt-and-small-talk · Sutarties eilutė: K8, K11, 2.1, 3.2, 6.8
+Būsena: vykdoma · Šaka: claude/debt-and-small-talk-07788e · Sutarties eilutė: K8, K11, 2.1, 3.2, 6.8
 
 ## Tikslas
 Skolos ginčas aiškus ir pilnai užrašytas, o įprastame pokalbyje mažiau nereikalingų ėjimų.
@@ -32,5 +32,10 @@ Galima daryti lygiagrečiai su T38.
 - [ ] ARCHITECTURE.md, sutarties „[trūksta]“ žymos ir radinių būsenos atnaujintos tame pačiame PR.
 
 ## Sprendimai eigoje
+Andrius patvirtino planą su visais keturiais siūlymais (2026-12-21):
+- **P1.** Suma ir paskutinis mokėjimas ginčo pasiūlyme nesakomi, kol klientas nepaklausė (K11).
+- **P2.** Atskiro „Ar teisingai – 49 €?“ nebėra: klausiama po vieną dalį, viską patvirtina perskaitymas pabaigoje.
+- **P3.** Prašymas atsiųsti meistrą po žinios: pirmą kartą paaiškinama, kodėl nereikia, antrą – registracijos pasiūlymas.
+- **P4.** Mokėjimo mėnuo be dienos yra pakankamas atsakymas į „Kada mokėjote?“.
 
 ## Rezultatas
