@@ -40,6 +40,10 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 3. The eval needs `.env` (API keys), which a worktree does not have; never copy or print it.
    To measure `develop`, run the eval from the main checkout while it is on `develop` and clean.
    To measure a branch's own code, ask Andrius how to run it.
+4. Never run `uv sync` from a worktree: it repoints the main venv's editable packages to the
+   worktree and removes packages only the main checkout uses (pipecat). Check a dependency change
+   with `uv sync --dry-run`; to drop a package, run `uv lock` and
+   `uv pip uninstall --python <main venv> <pkg>`.
 
 ## Design rules
 - **The conversation contract is the standard** (D-30, `docs/design/POKALBIO_SUTARTIS.md`): a task names

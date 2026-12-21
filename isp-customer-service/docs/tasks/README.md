@@ -47,6 +47,7 @@
 | T39 | Žingsnio ciklas: agentas laukia, mato ir tikrina | planuojama | fix/step-cycle | ISP-T39 žingsnio ciklas |
 | T40 | Vedimas mažais žingsneliais ir aiški išvada | planuojama | feat/small-step-guidance | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
 | T41 | Skola ir pokalbio smulkmenos | planuojama | fix/debt-and-small-talk | ISP-T41 skola ir pokalbio smulkmenos |
+| T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
