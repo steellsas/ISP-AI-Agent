@@ -307,8 +307,7 @@ perskaitymas atgal („Užsirašiau: lapkričio 15 d., 49,98 €, per Swedbank �
 |---|---|---|---|---|
 | D4b Miręs routeris (pakartotas) | `20261221-095905-403507-0001` | `ticket` (`equipment_replacement`, TKT902F736A) | ✓ tiltas veikia, tiketas pilnas | 3,2 / 7,0 / 9,8 |
 | D5 Tik telefone | `20261221-100957-433562-0002` | `resolved` | ✓ (Wi-Fi buvo išjungtas); „Ar tikrai baigti?“ (S9c) neišbandyta | 2,6 / 8,9 / 15,9 |
-
-D6 (nežinomas numeris) dar neskambintas.
+| D6 Nežinomas numeris | `20261221-105736-257946-0001` | nutrūko po vardo (Groq paros limitas, 429) | ✓ adresas ir vardas; linijos rezultatas ir kabelis neišbandyti | – |
 
 **Veikė gerai:** D4b nuėjo visą kelią (lemputės → maitinimas → tiltas → suvestinė → tiketas su priežastimi ir
 „kodėl taip manome“). D5 pagal telefono modelį („OnePlus“) parinko Android nurodymą ir išsprendė be tiketo.
@@ -330,6 +329,8 @@ D6 (nežinomas numeris) dar neskambintas.
 | P23 (S) | „Routeris sugedęs“ pasakyta neišbandžius kitos rozetės | D4b, D4 | frazėje yra „…ir į rozetę? Jei taip — pabandykite kitą rozetę“, bet vieno klausimo sargas (`speak/guard.py`, `one_question`) atsakymą baigia ties pirmu „?“, todėl antra dalis klientą pasiekti negali | kita rozetė – atskiras žingsnis prieš išvadą; patikrinti ir kitas frazes, kuriose po „?“ yra nurodymas | klaida |
 | P24 (A) | Tarpai tarp ėjimų ir pertraukimai: klientas kalba per ilgą agento sakinį ir nėra girdimas | visi | `BARGE_IN=0` (demo režimas) | pirma sutrumpinti ėjimus (P15), tada bandyti pertraukimą | balsas, vėliau |
 | P25 (A) | Tyla, kol agentas galvoja | visi | žr. žemiau | trumpas garsas ar įrašas („Sekundėlę…“), kai atsakymas vėluoja > ~1,5 s | balsas, daug vėliau |
+| P26 (S) | „25, 45“ (namas ir butas) suprasta kaip namas 2545; du kartus prašyta kartoti skaitmenimis, kol klientas pats pasakė „namo numeris 25“ | D6 | neradus namo 2545, variantas „25-45“ netikrintas | neradus numerio pabandyti padalyti: „Ar 25 namas, 45 butas?“ | klaida (identifikacija) |
+| P27 (S) | Neveikiant atpažinimui klientas negauna jokio atsakymo | D6 | ASR klaida sustoja transporte (`EngineSTT`, `ErrorFrame`), variklis jos nemato ir žurnale jos nėra | atsarginis ASR arba „Atsiprašau, blogai girdžiu…“; klaidą žurnaluoti | **klaida, svarbi** (balsas) |
 
 **Pasikartojo** (vadinasi, neatsitiktinai): P4 ir P5 (D4b, D5), P7 instrukcijos kartojimas (D4b ×3), P9 modelio
 kalbos klaidos (D5 „pasižengti“, D4b „patikrinsin“), P10 „Bet kada?“ (D4b), P11 dvigubas „Ar dar kuo…?“ (D5),
@@ -346,13 +347,16 @@ Nuo kliento frazės pabaigos iki agento balso:
 | Atsakymo tekstas (LLM `speak`) | 0,3–1,4 s | 2,2 s |
 | Balso sintezė | 0–1 s | 2,3 s |
 
-Kai ASR greitas, mediana 1,4–3,1 s; kai lėtas – 8–10 s. Lėtumas prasideda po ~12 užklausų per minutę ir
-praeina joms sumažėjus. **Tikėtina** priežastis – Groq limitas: atsakymas „per daug užklausų“, o `openai` klientas
-tyliai palaukia ir kartoja. HTTP kodas nežurnaluojamas, todėl tai dar neįrodyta. Užklausų skaičių didina T35: po
-kiekvienos pauzės siunčiamas visas ėjimo garsas iš naujo.
+Kai ASR greitas, mediana 1,4–3,1 s; kai lėtas – 8–10 s.
 
-Kryptys: 1) žurnaluoti ASR kartojimus ir HTTP kodą, patikrinti limitą Groq konsolėje; 2) mažiau užklausų arba
-didesnis limitas ar kitas ASR; 3) supratimą ir tekstą trumpinti ten, kur pakanka taisyklių; 4) tik tada garsas ar įrašas.
+**Groq limitas įrodytas** (D6 klaida 429): `whisper-large-v3`, „requests per day: Limit 100, Used 100“, laukti 14 min 24 s –
+tai 24 val. / 100, vadinasi, atsilaisvina maždaug po vieną užklausą. Žurnale: 12-18 – lygiai 100 užklausų,
+12-21 – 102. Vienas skambutis sunaudoja 20–44, todėl paros limito užtenka 2–4 skambučiams.
+Šuoliai iki ~6,5 s **tikėtinai** yra minutės limitas: `openai` klientas tyliai palaukia ir kartoja; tai žurnale nematyti.
+Užklausų skaičių didina T35: po kiekvienos pauzės siunčiamas visas ėjimo garsas iš naujo.
+
+Kryptys: 1) didesnis Groq limitas (Dev Tier) arba kitas ASR; 2) žurnaluoti ASR klaidas ir kartojimus; 3) mažiau
+užklausų per ėjimą; 4) supratimą ir tekstą trumpinti ten, kur pakanka taisyklių; 5) tik tada garsas ar įrašas.
 
 ### Siūlomas dialogas, kai neveikia telefone (P15–P17, P22)
 
@@ -375,9 +379,9 @@ AGENTAS  Paspauskite jį.   → „Nusidažė“ →   Ar internetas jau veikia?
 
 | Eilė | Užduotis | Radiniai |
 |---|---|---|
-| 1 | ASR delsa: išmatuoti, pašalinti limitą; sujungto ėjimo tekstas | P14, P3 |
+| 1 | ASR delsa: išmatuoti, pašalinti limitą; sujungto ėjimo tekstas | P14, P3, P27 |
 | 2 | Žingsnio ciklas: „dar darau“ = laukti, agentas pats tęsia, reaguoja į liniją, patikra po pataisymo | P18, P19, P20, P22, P7, P12, P23 |
 | 3 | Vedimas mažais žingsneliais, išvada prieš klausimą, „ar kitur veikia?“ | P15, P16, P17, P13, P21, P6 |
 | 4 | Skolos ginčas po vieną klausimą | P1, P2 (+ trumpesnė skolos žinia) |
-| 5 | Mažiau tuščių ėjimų ir smulkmenos | P4, P5, P8, P9, P10, P11 |
+| 5 | Mažiau tuščių ėjimų ir smulkmenos | P4, P5, P8, P9, P10, P11, P26 |
 | 6 | Pertraukimai, tarpai, laukimo garsas | P24, P25 |
