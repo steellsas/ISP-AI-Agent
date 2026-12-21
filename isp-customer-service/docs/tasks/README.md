@@ -42,7 +42,11 @@
 | T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
 | T32 | Pasakojimas iš Case | retro | claude/case-narration-a14a14 | ISP-T32 Pasakojimas iš Case |
 | T36 | Tvarkymas prieš gyvą ratą | vykdoma | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
-| T37 | Demo skambučių ratas (6 skambučiai) | vykdoma | claude/demo-call-round-435499 | ISP-T37 Demo skambučių ratas |
+| T37 | Demo skambučių ratas (6 skambučiai) | peržiūra | claude/demo-call-round-435499 | ISP-T37 Demo skambučių ratas |
+| T38 | Balsas: atpažinimo limitas ir klaidos | planuojama | fix/voice-asr-limits | ISP-T38 balsas ir ASR |
+| T39 | Žingsnio ciklas: agentas laukia, mato ir tikrina | planuojama | fix/step-cycle | ISP-T39 žingsnio ciklas |
+| T40 | Vedimas mažais žingsneliais ir aiški išvada | planuojama | feat/small-step-guidance | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
+| T41 | Skola ir pokalbio smulkmenos | planuojama | fix/debt-and-small-talk | ISP-T41 skola ir pokalbio smulkmenos |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

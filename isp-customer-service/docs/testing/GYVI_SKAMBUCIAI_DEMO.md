@@ -378,3 +378,16 @@ AGENTAS  Paspauskite jį.   → „Nusidažė“ →   Ar internetas jau veikia?
 ### Taisymų planas
 
 Užduotys, eilė ir sprendimai – [T37_TAISYMU_PLANAS.md](T37_TAISYMU_PLANAS.md).
+
+---
+
+## Kaip tai veikia – trumpai demo pristatymui
+
+| Skambutis | Ką padaro agentas | Ką verta parodyti | Kol nepataisyta, venk |
+|---|---|---|---|
+| D1 Skola (Tomas) | atpažįsta numerį, randa sustabdytą paslaugą, pasako mėnesius iš sąskaitų, ginčą perduoda žmogui per tiketą | sumas ir datas ima iš sistemos, neišgalvoja | ilgo pasakojimo apie mokėjimą (T41) |
+| D2 Avarija (Rasa) | patvirtinus adresą pasako apie avariją ir numatomą laiką | apie avariją nekalba, kol nežino, kas skambina | prašymo atsiųsti meistrą (T41) |
+| D3 Pakibęs routeris (Paulius) | mato, kad routeris prijungtas, bet srauto nėra; veda per perkrovimą ir patikrina linijoje | diagnozė iš telemetrijos, patikra po taisymo | – |
+| D4 Miręs routeris (Giedrius) | lemputės → maitinimas → laikinas internetas per kompiuterį → tiketas | klientas nelieka be interneto; tikete parašyta kodėl | ilgų pauzių žingsnio metu (T39) |
+| D5 Tik telefone (Aldona) | linija tvarkinga → įrenginys → Wi-Fi žingsniai pagal telefono modelį | išsprendžia be meistro | per greito vedimo (T40) |
+| D6 Nežinomas numeris (Vilma) | randa klientą pagal adresą ir vardą | veikia be numerio atpažinimo | likusi dalis gyvai neišbandyta |

@@ -1,7 +1,8 @@
 # T37 taisymų planas – ką radome ir ką darome
 
-> Būsena: **siūlymas, laukia Andriaus sprendimų** (2026-12-21). Radiniai P1–P27 su skambučių ID ir priežastimis –
-> [GYVI_SKAMBUCIAI_DEMO.md](GYVI_SKAMBUCIAI_DEMO.md). Užduočių numeriai T38–T41 preliminarūs.
+> Būsena: **patvirtinta** (Andrius, 2026-12-21, S1–S5). Radiniai P1–P27 su skambučių ID ir priežastimis –
+> [GYVI_SKAMBUCIAI_DEMO.md](GYVI_SKAMBUCIAI_DEMO.md). Užduotys: `docs/tasks/T38`–`T41`;
+> bendrame sąraše P1–P27 = #133–#159.
 
 ## 1. Kur esame
 
@@ -65,7 +66,7 @@ T39 ir T40 liečia tas pačias vietas, todėl daromi paeiliui. T41 galima daryti
 ROADMAP eilė „fazių rėmas → N3 → N4b“ lieka, tik prieš ją įterpiami šie pataisymai: jie girdimi demo metu.
 T39 iš dalies paliečia N3 (Case žingsniai) – planuojant užduotį nubrėžti ribą, kad darbas nebūtų daromas du kartus.
 
-## 4. Ką turi nuspręsti Andrius
+## 4. Sprendimai (Andrius patvirtino visus, 2026-12-21; sutartyje K8–K12)
 
 | # | Klausimas | Rekomendacija | Kodėl klausiama |
 |---|---|---|---|
