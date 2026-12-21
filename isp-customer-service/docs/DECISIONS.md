@@ -523,7 +523,8 @@ planning.*
 
 ### D-30 · The conversation contract is the standard
 
-*Agreed 2026-12-10 (K1–K7, Andrius), recorded in task T30.*
+*Agreed 2026-12-10 (K1–K7, Andrius), recorded in task T30; K8–K12 agreed 2026-12-21 after the T37
+call round (built in T39–T41).*
 
 - **Context.** The T27 live calls (#111–#132) showed that most errors share one cause: an answer is
   read by a question other than the one just asked. The rules for how the agent talks were spread
