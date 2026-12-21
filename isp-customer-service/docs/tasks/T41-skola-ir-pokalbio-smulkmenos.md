@@ -38,4 +38,9 @@ Andrius patvirtino planą su visais keturiais siūlymais (2026-12-21):
 - **P3.** Prašymas atsiųsti meistrą po žinios: pirmą kartą paaiškinama, kodėl nereikia, antrą – registracijos pasiūlymas.
 - **P4.** Mokėjimo mėnuo be dienos yra pakankamas atsakymas į „Kada mokėjote?“.
 
+Įgyvendinant paaiškėjo:
+- Adresas įrašomas tik klientui pasakius „taip“, todėl frazė `echo_address` pašalinta visai.
+- Vardas, pasakytas dar prieš klausimą „koks jūsų vardas?“, ir toliau tikslinamas: tame ėjime rezultato dar nėra.
+- „kiek ne mokėjau?“ (ASR perskirtas žodis) skaitoma kaip klausimas apie sumą: modelis sumos nebemato, todėl atsakyti turi variklis.
+
 ## Rezultatas

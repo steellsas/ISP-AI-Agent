@@ -12,27 +12,29 @@ nenutrūksta, kai baigiasi bandymai.
 ## Eiga
 
 ```
-Agentas: priežastis (skola 49,98 € už liepą–rugpjūtį, paskutinis mokėjimas birželio 5 d.)
+Agentas: priežastis (paslauga apribota, nes neapmokėtos sąskaitos už liepą ir rugpjūtį)
    │
    ├─ „Gerai, ačiū" / „Ne" ─────────────────────────────► atsisveikina
    │
-   ├─ tikslinasi („kiek?", „kada paskutinis?") ─────────► atsako iš faktų
+   ├─ tikslinasi („kiek?", „kada paskutinis?") ─────────► variklis pasako sumą ar datą iš faktų
    │
-   ├─ „Aš mokėjau" / „Liepą 40 eur" ─► klausia, ko trūksta:
-   │      „Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite —
-   │       kada mokėjote, kokią sumą ir kokiu būdu?"   (≤ 2 kartus)
-   │      klausimas („Jūs to nematot?") ─► „Šio mokėjimo sistemoje nematau — todėl ir
-   │       klausiu…" + ko trūksta; klausimas įrašomas į tiketą
+   ├─ „Atsiųskit meistrą" ──► paaiškina, kodėl nepadės; paprašius dar kartą – registracijos pasiūlymas
+   │
+   ├─ „Aš mokėjau" / „Liepą 40 eur" ─► klausia po vieną dalį, ko trūksta:
+   │      „Kada mokėjote?" → „Kokią sumą sumokėjote?" → „Kaip mokėjote — …?"
+   │       (kiekviena ≤ 2 kartus, iš viso ≤ 4; „nepamenu" – dalis praleidžiama)
+   │      klausimas („Jūs to nematot?") ─► „Šio mokėjimo sistemoje nematau, todėl jo ieškos
+   │       atsakingas asmuo." + tas pats klausimas; klausimas įrašomas į tiketą
    │                    │
    ├─ „Nesutinku" ──────┤
    │                    ▼
-   │   „Ačiū. Sistemoje matau skolą … Jūsų nurodyto mokėjimo (liepos mėn., banko
-   │    pavedimu, 40 €) sistemoje nematau. Galiu perduoti jūsų klausimą atsakingam
-   │    asmeniui — jis paieškos mokėjimo pagal šiuos duomenis. Ar registruoti?"
+   │   „Užsirašiau: liepos 15 d., per Swedbank, 40 €. Šio mokėjimo sistemoje nematau.
+   │    Ar registruoti, kad atsakingas asmuo jį surastų ir jums paskambintų?"
    │                    │
    │     taip / „pasižiūrėkit" ──► kontaktas → tiketas buhalterijai
+   │     „Ne, 49 mokėjau. Taip, registruoti" ──► „Pataisiau: …" + kontaktas
    │     klausimas („kodėl nematot?") ──► faktai + „Į tai atsakyti negaliu … Ar registruoti?"
-   │     dar faktų („Per Swedbank") ──► „Ačiū, užsirašiau — … Ar registruoti?"
+   │     dar faktų („Per Swedbank") ──► „Pataisiau: … Ar registruoti?"
    │     neaišku ──► klausia dar kartą (niekada nelaikoma „ne")
    │     ne ──► „Gerai, neregistruoju. Ar dar kuo galiu padėti?"
    │
@@ -59,7 +61,7 @@ nematote mano mokėjimo? Kontaktas: Tomas, tel. +37060020101, skambinti: bet kad
 | Variklio žodžiai | `decide/rules/reply.py` `_debt_words`; frazės `identification.debt_*` |
 | Mokėjimo teiginys | `perceive/payment_claim.py`; žodynas `payment_*` |
 | Tiketas | `executor_flow.py` `_debt_dispute_details`; frazės `ticket.details.debt_*` |
-| Ribos | `limits.yaml` `debt_claim_asks_max` |
+| Ribos | `limits.yaml` `debt_claim_asks_max`, `debt_part_asks_max` |
 
 ## Testai
 

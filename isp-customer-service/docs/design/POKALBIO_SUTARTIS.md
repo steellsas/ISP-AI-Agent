@@ -228,10 +228,10 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | K5 | Piktas ar skubantis klientas („tiesiog atsiųskite meistrą“) | Fazių nepraleidžiame, bet trumpiname: analizė tik telemetrija, tada tiketas su sutikimu. **[trūksta]** atskiro kelio kode nėra; šiandien prašymas meistro → `klientas_praso` po `escalate.only_after` (6.4) |
 | K6 | Kreipimasis vardu | Vieną kartą po identifikacijos ir per atsisveikinimą, ne kiekviename sakinyje. Po identifikacijos – „Malonu, X!“ (`decide/rules/reply.py`); **[trūksta]** vardas atsisveikinime (`closing.goodbye` be vardo) |
 | K7 | Kur dokumentas gyvena | `docs/design/POKALBIO_SUTARTIS.md` (LT, kaip demo/testing) + D-30 `DECISIONS.md` (EN, trumpai su nuoroda) |
-| K8 | Vardas sutampa su sutarties savininku | „Ar teisingai?“ nebeklausiama. Tik **tikslus** sutapimas (raidžių dydis, diakritika ir linksnis nesvarbu); panašus ar iškraipytas vardas tikslinamas kaip iki šiol, savininko vardas nesakomas (#78 privatumas). **[trūksta]** T41 |
+| K8 | Vardas sutampa su sutarties savininku | „Ar teisingai?“ nebeklausiama. Tik **tikslus** sutapimas (raidžių dydis, diakritika ir linksnis nesvarbu); panašus ar iškraipytas vardas tikslinamas kaip iki šiol, savininko vardas nesakomas (#78 privatumas). Paprieštaravus kitame ėjime („Ne, mano vardas Jonas“) vardas tikslinamas. T41 ✓ |
 | K9 | Ar agentas gali prabilti pirmas, ne po kliento ėjimo | **Taip**, tik žingsnio metu: linijoje pamato kliento veiksmą („Matau, kad prijungėte kompiuterį.“) arba baigia savo darbą („sekundėlę“). **[trūksta]** T39 |
 | K10 | Kada klausti „Ar kitame įrenginyje internetas veikia?“ | Iškart, kai žinomas neveikiantis įrenginys, prieš kopėčias. **[trūksta]** T40 |
-| K11 | Kiek pasakyti apie skolą | Trumpai: paslauga ribota dėl dviejų neapmokėtų mėnesių (mėnesiai iš faktų). Suma ir paskutinis mokėjimas – tik klientui paklausus. **[trūksta]** T41 |
+| K11 | Kiek pasakyti apie skolą | Trumpai: paslauga ribota dėl dviejų neapmokėtų mėnesių (mėnesiai iš faktų). Suma ir paskutinis mokėjimas – tik klientui paklausus; iki tol jų nemato ir modelis. T41 ✓ |
 | K12 | Kiek veiksmų viename nurodyme | **Vienas** veiksmas ir, jei reikia, vienas klausimas apie jo rezultatą („Nubraukite pirštu žemyn. Ar matote mygtukus?“). **[trūksta]** T40 |
 
 ---
@@ -354,7 +354,7 @@ Dvi problemos (K2): imama pirma pasakyta, antra užrašoma ir pasiūloma uždary
   │ adresas rastas
   ▼
 ▶ „Kaip jūsų vardas?“ → {vardas sutampa su savininku?}
-  ├─ taip ──► identifikuota (be „Ar teisingai?“, K8 [trūksta] T41)
+  ├─ taip ──► identifikuota (be „Ar teisingai?“, K8 ✓ T41)
   └─ ne ───► ▶ „Ar jūs sutarties savininkas?“ (holder_clarify) → identifikuota / pastaba tikete
   ▼
 ▶ K1: „Dabar patikrinsiu jūsų liniją“ [trūksta] (K6: „Malonu, X!“ vieną kartą, `reply.py`)   → ANALIZĖ
@@ -518,17 +518,17 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 131 | „pasirinkote specialistą“, nors klientas nesirinko | 2.5 (priežastis iš faktų) | T32 ✓ |
 | 132 | „PauLius“ → „Pau“ → savininko neatitikimas | 3.2 | T34 ✓ |
 | B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 ✓ |
-| 133 | skolos ginče trys klausimai iš karto (kada, kiek, kaip) | 1, 3.4 | T41 |
-| 134 | mokėjimo data ir suma prarastos, pataisymas „Ne, 49 mokėjau“ dingo; tikete tik „per Swedbank“ | 2.1 VALUE | T41 |
+| 133 | skolos ginče trys klausimai iš karto (kada, kiek, kaip) | 1, 3.4 | T41 ✓ |
+| 134 | mokėjimo data ir suma prarastos, pataisymas „Ne, 49 mokėjau“ dingo; tikete tik „per Swedbank“ | 2.1 VALUE | T41 ✓ |
 | 135 | sujungto ėjimo tekstas dubliuojasi | 2.3.5 | T38 |
-| 136 | savininko vardas vis tiek klausiamas „Ar teisingai?“ | K8 | T41 |
-| 137 | patvirtintas adresas kartojamas dar kartą | 2.3.5 | T41 |
+| 136 | savininko vardas vis tiek klausiamas „Ar teisingai?“ | K8 | T41 ✓ |
+| 137 | patvirtintas adresas kartojamas dar kartą | 2.3.5 | T41 ✓ |
 | 138 | „Ar teisingai supratau jūsų atsakymą?“ po rezultato | 2.5 | T40 |
 | 139 | „dar darau“ → kartojama visa instrukcija | 6.4 (dar darau) | T39 |
-| 140 | prašymas atsiųsti meistrą po avarijos žinios – pakartota žinia | 2.2.2, 6.8 | T41 |
-| 141 | modelio kalbos klaidos („pasižengti“, „patikrinsin“) | 2.5 | T41 |
-| 142 | „Bet kada?“ laikoma klausimu | 2.1 VALUE | T41 |
-| 143 | „Ar dar kuo galiu padėti?“ du kartus | 6.8 | T41 |
+| 140 | prašymas atsiųsti meistrą po avarijos žinios – pakartota žinia | 2.2.2, 6.8 | T41 ✓ |
+| 141 | modelio kalbos klaidos („pasižengti“, „patikrinsin“) | 2.5 | T41 ✓ |
+| 142 | „Bet kada?“ laikoma klausimu | 2.1 VALUE | T41 ✓ |
+| 143 | „Ar dar kuo galiu padėti?“ du kartus | 6.8 | T41 ✓ |
 | 144 | „turiu kompiuterį“ laikoma sutikimu, „galo?“ – „galiu“ | 2.1, 2.3.9 | T39 |
 | 145 | klausiama apie vieną lemputę su ženklu | 6.4 | T40 |
 | 146 | ASR atsakymas šokteli iki ~6,5 s | – | T38 |
@@ -543,5 +543,5 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 155 | „pabandykite kitą rozetę“ nukerpa vieno klausimo sargas | 6.4 | T39 |
 | 156 | klientas negirdimas per ilgą agento sakinį | – | atidėta |
 | 157 | tyla, kol agentas galvoja | – | atidėta |
-| 158 | „25, 45“ suprasta kaip namas 2545 | 3.2 | T41 |
+| 158 | „25, 45“ suprasta kaip namas 2545 | 3.2 | T41 ✓ |
 | 159 | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | 2.2.5 | T38 |
