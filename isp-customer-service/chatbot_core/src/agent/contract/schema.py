@@ -125,6 +125,12 @@ class InformEntry(_Model):
     # The figures of a debt, said only when the caller asks for them.
     amount_key: str | None = None
     last_payment_key: str | None = None
+    # „Kada sutvarkysit?", „Atsiųskit meistrą" after the news; `_unknown_key` when a fact the
+    # answer needs (the deadline) is missing.
+    when_key: str | None = None
+    when_unknown_key: str | None = None
+    technician_key: str | None = None
+    technician_unknown_key: str | None = None
     # The system's facts for the responsible person's ticket (a disputed debt).
     ticket_key: str | None = None
     clarity_requirements: list[

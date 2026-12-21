@@ -109,6 +109,9 @@ class IdentityState(BaseModel):
     # match the contract is first checked as a mishearing, like the address.
     name_confirm_open: bool = False
     name_confirm_asked: bool = False
+    # The caller's turn (`len(intake.heard_utterances)`) the holder's exact name was taken on with
+    # no read-back (K8): the next turn may still object to it.
+    name_exact_turn: int | None = None
     # „Tomo vardu sutartis" — the holder's name as the caller said it; the confirm asks „O jūs
     # pats — Tomas?" instead of „Išgirdau — …" (live 2026-11-24).
     name_confirm_holder: str | None = None
@@ -266,6 +269,8 @@ class TicketContext(BaseModel):
     phone_retry: bool = False
     phone_retries: int = 0  # #80: a hidden number is asked for more than once
     hours_retry: bool = False
+    # „Kada skambinsit?" to the hours question: how many times it was explained.
+    hours_explained: int = 0
     # The hours on the ticket are the caller's words, unread past the retry (said back generally).
     hours_as_said: bool = False
     # The next scripted reply is a retry for this stage ("phone" | "hours").
@@ -389,6 +394,10 @@ class ClosingState(BaseModel):
     wrap_capped: bool = False
     # The news said again on „Tai koks gedimas?" (once; then the question goes to the speaker).
     wrap_news_repeats: int = 0
+    # „Kada sutvarkysit?" and „Atsiųskit meistrą" after the news: each answered by the engine
+    # once, then the question goes to the speaker and the request to the registration offer.
+    wrap_when_told: bool = False
+    wrap_technician_told: bool = False
     # Offers to register the caller's wish for a person after the news, debt or outage
     # (`news_handover_offers_max`).
     handover_offers: int = 0

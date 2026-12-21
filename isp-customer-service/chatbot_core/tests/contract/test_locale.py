@@ -19,8 +19,8 @@ def _write(root, language, text):
 
 
 def test_phrase_renders_placeholders():
-    text = locale.phrase("identification.echo_address", address="Vilniaus g. 29")
-    assert text == "Supratau — Vilniaus g. 29."
+    text = locale.phrase("identification.debt_claim_corrected", claim="lapkričio mėn.")
+    assert text == "Pataisiau: lapkričio mėn.."
 
 
 def test_missing_key_fails_loudly():
@@ -29,7 +29,7 @@ def test_missing_key_fails_loudly():
 
 
 def test_unfilled_placeholder_keeps_the_template():
-    assert locale.phrase("identification.echo_address", wrong="x") == "Supratau — {address}."
+    assert locale.phrase("identification.debt_claim_corrected", wrong="x") == "Pataisiau: {claim}."
 
 
 def test_another_language_needs_no_code_change(tmp_path):

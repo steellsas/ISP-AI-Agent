@@ -364,6 +364,8 @@ def test_a_number_outside_the_correction_corrects_nothing():
     [
         ("Kiek aš skolingas?", "asks_amount", True),
         ("Kiek turiu mokėti?", "asks_amount", True),
+        ("O ho, kiek ne mokėjau?", "asks_amount", True),
+        ("Kiek aš jums mokėjau?", "asks_amount", False),
         ("Kiek laiko nemokėjau?", "asks_amount", False),
         ("Kodėl tokia skola?", "asks_amount", False),
         ("Kiek? Aš juk sumokėjau!", "asks_amount", False),

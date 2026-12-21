@@ -281,6 +281,20 @@ debt_question_openers: ["kodėl", "kodel", "kaip", "kada", "kiek", "ką", "ka", 
 news_asked_marks: ["gedim", "neveik", "nevei", "nevyk", "nėra interneto", "nera interneto", "kas atsitiko", "kas nutiko", "kodėl", "kodel", "negirdėjau", "negirdejau", "nesupratau"]
 # „O kada sutvarkysit?" after the news asks about THAT fault: answered from the news only (#59).
 news_when_marks: ["kada", "sutvark", "pataisys", "kiek laiko", "kiek ilgai", "įjungs", "ijungs", "atstatys"]
+# „Kada sutvarkysit?": a word of time and a word of the repair, both at the start of a word. „Kada
+# skambinsit?" or „kada mokėjau" is no such question.
+news_when_ask: ["kada", "kiek laiko", "kiek ilgai", "iki kada", "per kiek", "kelintą", "kelinta"]
+news_when_about: ["sutvark", "sutais", "pataisy", "taisy", "veiks", "atsiras", "įjung", "ijung", "atstaty", "atsistaty", "bus", "baig", "užtruk", "uztruk", "truks", "lauk", "meistr", "atvaž", "atvaz", "atvyk", "ryš", "rys", "internet"]
+# „Atsiųskit meistrą": the noun, the verb of wanting one, and what says the opposite.
+technician_nouns: ["meistr", "technik"]
+technician_wanted: ["atsiųs", "atsius", "siųsk", "siusk", "siųst", "siust", "išsiųs", "issius", "atvažiuok", "atvaziuok", "iškvies", "iskvies", "kvies", "noriu", "norėč", "norec", "reikia", "reikės", "reikes", "reikėt", "reiket", "registruok", "užregistruok", "uzregistruok"]
+technician_send_alone: ["atvažiuokit", "atvaziuokit"]
+technician_denied: ["nereik", "nenor", "nesiųs", "nesius", "neatsiųs", "neatsius", "nekvies"]
+# Words that keep the call open after „Ar dar kuo galiu padėti?" whatever is around them: what is
+# wrong, wanted or asked („Ne, bet televizija neveikia", „Ne, mano vardas…"), by word start.
+wrap_not_done: ["neveik", "nevei", "nevyk", "nebeveik", "dingo", "gedim", "televiz", "nera", "nėra", "lėt", "blog", "strig", "vard", "pavard", "adres", "numer", "kod", "sąskait", "saskait", "mok", "sumok", "apmok", "skol", "meistr", "technik", "registr", "nori", "norė", "reik", "galit", "galėt", "paskamb", "skamb", "klaus", "palauk", "žmog", "zmog", "sutart", "kodėl", "kodel", "kaip", "kada", "kiek", "kur"]
+wrap_not_done_words: ["dar", "bet", "tačiau", "taciau", "o"]
+wrap_thanks: ["ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju"]
 repeat_request:
   - "pakartok"
   - "pakartot"
@@ -1434,6 +1448,11 @@ hour_words:
 # Dienos dalys ir dienos, kurias verta išsaugoti tikete.
 # „Kada tik norit", „nesvarbu" — tiketui tai ta pati „bet kada".
 hours_anytime_words: ["bet kada", "bet kuriuo", "kada tik", "kada jums", "nesvarbu", "visada", "visą dieną", "visa dieną", "visa diena"]
+# „Bet kada?" with only these beside it (word starts) is the answer, whatever its question mark.
+hours_anytime_said: ["bet kada", "bet kuriuo metu", "bet kuriuo laiku", "kada tik norit", "visada"]
+hours_calling_words: ["nuo", "galit", "galite", "galima", "skamb", "paskamb", "tinka", "tiks", "man", "nu", "na", "tai", "taip", "gerai", "jums", "patogu", "nesvarbu"]
+# „Kada skambinsit?" to our question when to call.
+hours_we_call: ["skambins", "paskambins", "susisieks"]
 # Kada skambinti: diena ir dienos dalis yra laiko dalis (gyvai 2026-10-12 „vakare" ir „rytoj"
 # dingdavo iš tiketo). Raktas — žodžio pradžia, reikšmė — kaip užrašoma tikete.
 hours_day_words:

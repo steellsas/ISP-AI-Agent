@@ -61,6 +61,8 @@ def asks_amount(text: str | None) -> bool:
         return False
     if any(m in low for m in vocab("debt_dispute_strong")):
         return False
+    # „Kiek ne mokėjau?": speech recognition splits the word. Only right after „kiek".
+    low = re.sub(r"\bkiek ne (?=mok)", "kiek ne", low)
     words = re.findall(r"\w+", low)
     return any(w in vocab("debt_measure_words") for w in words) and any(
         w.startswith(tuple(vocab("debt_amount_nouns"))) for w in words
@@ -232,8 +234,10 @@ def read_debt_news(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     """A turn after the debt news: a dispute or a request for a person is the VALUE; anything else
     („Aišku, ačiū, sumokėsiu", „O kiek nemokėjau?") is not this dialogue's."""
     from ...perceive.detectors import detect_ticket_consent
+    from .inform import asks_technician
 
-    if disputes_debt(text) or wants_handover(text):
+    # „Atsiųskit meistrą" is the wrap-up's to answer: a technician does not lift a debt.
+    if disputes_debt(text) or (wants_handover(text) and not asks_technician(text)):
         return _reading(exp, text, _K.VALUE, "dispute")
     consent = detect_ticket_consent(text)
     reading = _rest(exp, text)

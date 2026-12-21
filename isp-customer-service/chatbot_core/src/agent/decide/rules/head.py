@@ -423,14 +423,27 @@ def _intro_done(state: Any, rt: Any) -> bool:
     _q_clear(state, rt, "caller_name")
     if s.identity.caller_name not in (None, "nenurodyta"):
         if s.identity.caller_relation in ("holder", "unknown"):
-            from ...perceive.caller import holder_spelling
+            from ...perceive.caller import holder_name_exact, holder_spelling
+
+            # Only as the answer to our question: a name said before it is still read back — on
+            # that turn the line was only just checked and there is no result to tell (#84).
+            asked = state.turn.asked_out == "caller_name"
+            own = not s.identity.name_confirm_holder
+            if asked and own and holder_name_exact(state, s.identity.caller_name):
+                # K8: the holder's own name needs no read-back. The caller may still object on
+                # the next turn (`name_confirm._objected`).
+                s.identity.caller_name = str(s.identity.customer_name).split()[0].capitalize()
+                s.identity.name_exact_turn = len(s.intake.heard_utterances or [])
+                mark_name_heard(state)
+                rt.tracer.emit("decision", intent="caller_name", action="exact")
+                return True
 
             spelled = holder_spelling(state, s.identity.caller_name)
             if spelled and spelled != s.identity.caller_name:
                 # „Gedrus" was „Giedrius" — the caller said it, speech garbled it.
                 rt.tracer.emit("caller_intro", name=spelled, heard=s.identity.caller_name)
                 s.identity.caller_name = spelled
-        # The heard name is ALWAYS said back — „Išgirdau — Roma. Ar
+        # Any other heard name is said back — „Išgirdau — Roma. Ar
         # teisingai?" — and the caller corrects it there. Whose name the contract is in comes after.
         state.identity.name_confirm_open = True
         state.identity.name_confirm_asked = False

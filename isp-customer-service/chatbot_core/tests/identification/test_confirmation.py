@@ -36,7 +36,8 @@ def test_an_offered_address_waits_for_the_yes(call):
     c.say("Neveikia internetas")
     assert c.identity.customer_id is None
     reply = c.say("Taip")
-    assert c.identity.customer_id == "CUST112" and "Vilniaus g. 33-2" in reply
+    assert c.identity.customer_id == "CUST112"
+    assert "Vilniaus" not in reply  # said and confirmed one turn ago
 
 
 # --- from test_identification_gate.py ---

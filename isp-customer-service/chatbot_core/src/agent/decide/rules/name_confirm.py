@@ -17,7 +17,7 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
     """True when the answer owns the rest of the turn head (as the legacy reading)."""
     s = state
     if not (s.identity.name_confirm_open and s.identity.name_confirm_asked):
-        return False
+        return _objected(state, rt, user_input)
     from ..dispatch import dispatch, may_read, read_now, reading_for
 
     if not may_read(state, "name_confirm"):
@@ -33,6 +33,35 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
     _q_clear(state, rt, "name_confirm")
     state.turn.ident_answer = True  # not an answer to the Case
     return bool(dispatch("name_confirm", reading, state, rt))
+
+
+def _objected(state: Any, rt: Any, user_input: str) -> bool:
+    """The turn right after the holder's exact name was taken without a read-back: „Ne, mano
+    vardas Jonas", „Ne, aš ne Tomas". The name goes to the read-back; the holder's is not
+    repeated (#78). Any other turn leaves it standing."""
+    s = state
+    taken = s.identity.name_exact_turn
+    if taken is None:
+        return False
+    heard = len(s.intake.heard_utterances or [])
+    if heard == taken:
+        return False  # still the turn the name came on
+    s.identity.name_exact_turn = None
+    if s.closing.case_closed or heard != taken + 1:
+        return False
+    from ..dispatch import read_quiet
+
+    reading = read_quiet(state, rt, "name_confirm", user_input)
+    name = reading.part("name") if reading.has("names_self") else None
+    if not name and not reading.has("not_me"):
+        return False
+    s.identity.caller_name = name or "nenurodyta"
+    s.identity.caller_relation = "unknown"
+    s.identity.name_confirm_open = True
+    s.identity.name_confirm_asked = False
+    state.turn.ident_answer = True
+    rt.tracer.emit("decision", intent="caller_name", action="objected", value=name)
+    return True
 
 
 def _relation(state: Any, rt: Any, reading: Reading) -> bool:
@@ -67,8 +96,9 @@ def _corrected(state: Any, rt: Any, reading: Reading) -> bool:
 
 
 def _denied(state: Any, rt: Any, reading: Reading) -> bool:
-    # „Ne" and no name in it — the name is asked again (the ladder does).
-    state.identity.caller_name = None
+    # „Ne" and no name in it — the name is asked again (the ladder does); once the result is told
+    # there is no ladder left, and the name stays unknown.
+    state.identity.caller_name = None if state.identity.result_pending else "nenurodyta"
     state.identity.caller_name_reasked = True
     rt.tracer.emit("decision", intent="caller_name", action="confirm_denied")
     return True

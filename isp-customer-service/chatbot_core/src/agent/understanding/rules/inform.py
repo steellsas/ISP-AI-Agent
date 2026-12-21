@@ -11,6 +11,9 @@ Signals:
   from the knowledge base;
 - `handover` — the caller asks for a person („sujunkite su žmogumi"): the turn's VALUE, the engine
   offers to register it (people are reached only through a ticket); it is no wish for more;
+- `asks_when` — a question when it will work or who comes when („Kada sutvarkysit?");
+- `technician` — a request to send a technician („Atsiųskit meistrą"): the turn's VALUE too; a
+  question about one („Ar meistras jau dirba?") or a refusal („meistro nereikia") is none;
 - `asks_amount`, `asks_last_payment` — how much is owed, when the last payment came: after the debt
   news the engine answers from its facts;
 - `wants_more` — „noriu dar paklausti": a stem that starts a word, so „Nebenoriu kalbėti" and
@@ -30,6 +33,8 @@ SIGNALS = (
     "asks_fault",
     "asks_amount",
     "asks_last_payment",
+    "asks_when",
+    "technician",
     "handover",
     "wants_more",
     "content",
@@ -58,6 +63,10 @@ def _signals(exp: Expectation, text: str) -> list[str]:
         signals.append("asks_news")
     if exp.context.get("news_out") and asks_when_fixed_text(text):
         signals.append("asks_fault")
+    if exp.context.get("news_out") and asks_when(text):
+        signals.append("asks_when")
+    if exp.context.get("news_out") and asks_technician(text):
+        signals.append("technician")
     if exp.context.get("news_out") and asks_amount(text):
         signals.append("asks_amount")
     if exp.context.get("news_out") and asks_last_payment(text):
@@ -76,6 +85,65 @@ def _signals(exp: Expectation, text: str) -> list[str]:
     ):
         signals.append("content")
     return signals
+
+
+def _words_of(text: str) -> list[str]:
+    return [t.strip('.,!?…;:"„“()') for t in text.lower().split()]
+
+
+def asks_when(text: str) -> bool:
+    """„Kada sutvarkysit?", „Kiek laiko užtruks?" — a word of time and a word of the repair."""
+    from ...perceive.detectors import starts_a_word
+
+    return starts_a_word(text, vocab("news_when_ask")) and starts_a_word(
+        text, vocab("news_when_about")
+    )
+
+
+def asks_technician(text: str) -> bool:
+    """„Atsiųskit meistrą", „O jūs galite atsiųsti meistrą, kad…" — a technician and a verb of
+    wanting one, neither denied nor asked about in time."""
+    from ...perceive.detectors import denies_consent, starts_a_word
+
+    words = _words_of(text)
+    if denies_consent(text) or any(w.startswith(tuple(vocab("technician_denied"))) for w in words):
+        return False
+    if starts_a_word(text, vocab("news_when_ask")):
+        return False
+    if any(w.startswith(tuple(vocab("technician_send_alone"))) for w in words):
+        return True  # „Atvažiuokit" needs no „meistras"
+    return any(w.startswith(tuple(vocab("technician_nouns"))) for w in words) and any(
+        w.startswith(tuple(vocab("technician_wanted"))) for w in words
+    )
+
+
+def garbled_done(text: str) -> bool:
+    """The answer to our „Ar dar kuo galiu padėti?" that ends the call though speech recognition
+    garbled the rest: a „ne" with at most `wrap_garbled_words_max` unknown words („Mhm. Ne, čia
+    visai gado."), or a thank-you with unknown words („Vanžykiu…, už kas ačiū, sagar."). Never
+    with a question mark, a number, a name („Ne, Tomas"), „dar" / „bet" or a word that says what
+    is wrong or wanted (`wrap_not_done`)."""
+    from ...contract import limits
+    from ...contract.locale import vocab_set
+
+    if "?" in text or any(ch.isdigit() for ch in text):
+        return False
+    raw = text.split()
+    names = any(
+        w.strip('.,!…„"')[:1].isupper() and not raw[i - 1].endswith((".", "!", "…"))
+        for i, w in enumerate(raw)
+        if i
+    )
+    words = [w for w in _words_of(text) if w]
+    if names or any(w.startswith(tuple(vocab("wrap_not_done"))) for w in words):
+        return False
+    if set(words) & vocab_set("wrap_not_done_words"):
+        return False
+    known = vocab_set("answer_filler") | vocab_set("answer_settled")
+    unknown = [w for w in words if len(w) > 1 and w not in known]
+    if "ne" in words and len(unknown) <= limits.get("wrap_garbled_words_max"):
+        return True
+    return bool(set(words) & vocab_set("wrap_thanks"))
 
 
 def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
@@ -101,11 +169,16 @@ def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None
             utterance=text,
         ), True
 
+    if "technician" in signals:
+        return reading(_K.VALUE, "technician")
     if "handover" in signals:
         return reading(_K.VALUE, "handover")
-    if {"asks_news", "asks_amount", "asks_last_payment", "question"} & set(signals):
+    if {"asks_when", "asks_news", "asks_amount", "asks_last_payment", "question"} & set(signals):
         return reading(_K.QUESTION)
     if detect_farewell(text):
+        return reading(_K.FAREWELL)
+    if exp.context.get("asked_more") and "wants_more" not in signals and garbled_done(text):
+        signals = [s for s in signals if s != "content"]
         return reading(_K.FAREWELL)
     if detect_ticket_consent(text) == "no":
         return reading(_K.NO)

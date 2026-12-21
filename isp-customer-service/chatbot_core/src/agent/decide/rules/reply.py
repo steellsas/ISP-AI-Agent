@@ -254,6 +254,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         and not state.identity.spell_mode
         # After the news the wrap-up reads the question itself: its turns are counted there.
         and not wrap_open(state)
+        # „Mano vardas koks? Kęstutis." gave the name: the result it unlocked goes out.
+        and not _name_just_taken(state)
         and _question_to_pass(state, rt, user_input)
     ):
         return _plan(
@@ -307,6 +309,11 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         and (state.diagnosis.news_delivered or s.diagnosis.outage_reported)
         and not state.identity.result_pending
     ):
+        if state.turn.ident_answer:
+            # The name or the holder settled after the news: the answer was to that question.
+            asked_anything_else(state, rt)
+            more = phrase("identification.anything_else")
+            return _words("inform.name_settled", f"{_thanks(state)} {more}")
         return _inform_wrap(state, rt, user_input)
     if not state.identity.result_pending:
         return None
@@ -315,31 +322,21 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
         # name question (#84, live 2026-11-23: „čia Aldonas…" skipped „Išgirdau — Aldona. Ar
         # teisingai?", no result was ready, and the model asked about router lights of its own).
         if state.identity.name_confirm_open and not state.identity.name_confirm_asked:
-            parts = []
-            if state.identity.just_identified and s.identity.customer_address:
-                parts.append(
-                    phrase("identification.echo_address", address=s.identity.customer_address)
-                )
             state.identity.just_identified = False
-            confirm = _name_confirm_plan(state, rt)
-            confirm.say.text = " ".join([*parts, confirm.say.text or ""]).strip()
-            return confirm
+            return _name_confirm_plan(state, rt)
     if not s.identity.caller_name:
-        # The caller-intro question turn (with the address echo on a fresh commit). The line is
-        # checked silently; nothing about the check is said before the name (D-23, T28): the
+        # The caller-intro question turn. The address is not said again: it is committed only on
+        # the caller's yes to it (`identify_mech._commit`). The line is checked silently; nothing about the check is said before the name (D-23, T28): the
         # result opens with „Patikrinau…" once the identification is complete.
-        parts = []
-        if state.identity.just_identified and s.identity.customer_address:
-            parts.append(phrase("identification.echo_address", address=s.identity.customer_address))
         state.identity.just_identified = False
         from ..question import register as _q_register
 
         _q_register(state, rt, "ident", "caller_name")
         if s.identity.caller_name_reasked:
-            parts = [phrase("identification.questions.caller_again")]
-        else:
-            parts.append(caller_question())
-        return _words("identification.caller_name", " ".join(p for p in parts if p))
+            return _words(
+                "identification.caller_name", phrase("identification.questions.caller_again")
+            )
+        return _words("identification.caller_name", caller_question())
     if state.identity.name_confirm_open or state.identity.holder_clarify_open:
         # D-23 (T28): the identification is the address, the name and — when the name is not the
         # holder's — whose the contract is. The result waits until all of them are closed.
@@ -654,10 +651,13 @@ def _name_confirm_plan(state: Any, rt: Any) -> TurnPlan:
                 name=state.identity.caller_name or "",
             ),
         )
-    return _words(
-        "identification.name_confirm",
-        phrase("identification.name_confirm", name=state.identity.caller_name or ""),
-    )
+    name = state.identity.caller_name
+    if not name or name == "nenurodyta":
+        # „Ne, aš ne Tomas": no name to say back — it is asked.
+        return _words(
+            "identification.name_confirm", phrase("identification.questions.caller_again")
+        )
+    return _words("identification.name_confirm", phrase("identification.name_confirm", name=name))
 
 
 def _words(rule: str, words: str | None) -> TurnPlan:
@@ -734,6 +734,11 @@ def _bare_negation(state: Any, rt: Any, user_input: str | None) -> bool:
     if not user_input:
         return False
     return _free(state, rt, user_input).has("bare_negation")
+
+
+def _name_just_taken(state: Any) -> bool:
+    """The holder's exact name was taken on this very turn, with no read-back (K8)."""
+    return state.identity.name_exact_turn == len(state.intake.heard_utterances or [])
 
 
 def _question_to_pass(state: Any, rt: Any, user_input: str | None) -> bool:
@@ -877,6 +882,10 @@ def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
         plan = _wrap_figures(state, rt, reading)
         if plan is not None:
             return plan
+    if reading.has("asks_when"):
+        plan = _wrap_when(state, rt)
+        if plan is not None:
+            return plan
     if reading.has("asks_news") and state.closing.wrap_news_repeats < 1:
         plan = wrap_news_answer(state, rt)
         if plan is not None:
@@ -892,7 +901,6 @@ def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 
 def _wrap_figures(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
     """„Kiek aš skolingas?", „Kada paskutinį kartą mokėjau?" after the debt news."""
-    from ...contract.locale import phrase
     from ...faults import verdict_flag
     from .requests import debt_figures
 
@@ -901,12 +909,7 @@ def _wrap_figures(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
         return None
     figures = debt_figures(state, rt, reading)
     rt.tracer.emit("decision", intent="inform", action="debt_figures")
-    asked_anything_else(state, rt)
-    return _plan(
-        "inform.debt_figures",
-        f"{figures} {phrase('identification.anything_else')}",
-        required=figures,
-    )
+    return _with_more(state, rt, "inform.debt_figures", figures)
 
 
 def wrap_asked(state: Any, rt: Any) -> TurnPlan:
@@ -914,6 +917,57 @@ def wrap_asked(state: Any, rt: Any) -> TurnPlan:
     answers it from the knowledge base, like any passed-through question, and offers more."""
     asked_anything_else(state, rt)
     return _plan("dialog.question_passthrough", None, directive=True)
+
+
+def _wrap_when(state: Any, rt: Any) -> TurnPlan | None:
+    """„Kada sutvarkysit?" after the news, once: the outage's deadline from its facts, or that no
+    exact time is known."""
+    if state.closing.wrap_when_told:
+        return None
+    text = _news_answer(state, rt, "when")
+    if text is None:
+        return None
+    state.closing.wrap_when_told = True
+    rt.tracer.emit("decision", intent="inform", action="when")
+    return _with_more(state, rt, "inform.when", text)
+
+
+def _wrap_technician(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
+    """„Atsiųskit meistrą" after the news: first why none is needed, then — asked again — the
+    offer to register the request (after the debt news the debt dialogue's)."""
+    from ...faults import verdict_flag
+    from . import requests
+    from .wrap_handover import handover_request
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    if not state.closing.wrap_technician_told:
+        text = _news_answer(state, rt, "technician")
+        if text is None:
+            return None
+        state.closing.wrap_technician_told = True
+        rt.tracer.emit("decision", intent="inform", action="technician")
+        return _with_more(state, rt, "inform.technician", text)
+    if verdict_flag(reason, "inform") == "debt" and requests.dispute_may_open(state):
+        return _debt_words(state, rt, requests._offer(state, rt))
+    return handover_request(state, rt, reading)
+
+
+def _news_answer(state: Any, rt: Any, key: str) -> str | None:
+    """The news entry's own answer (`<key>_key`), or the one for a missing fact
+    (`<key>_unknown_key`)."""
+    from ...inform import inform_text
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    return inform_text(state, rt, reason, key=f"{key}_key", fallback=False) or inform_text(
+        state, rt, reason, key=f"{key}_unknown_key"
+    )
+
+
+def _with_more(state: Any, rt: Any, rule: str, text: str) -> TurnPlan:
+    from ...contract.locale import phrase
+
+    asked_anything_else(state, rt)
+    return _plan(rule, f"{text} {phrase('identification.anything_else')}", required=text)
 
 
 def _wrap_yes(state: Any, rt: Any, reading: Reading) -> TurnPlan:
@@ -944,6 +998,10 @@ def _wrap_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 def _wrap_handover(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """„Sujunkite su žmogumi" after the news: the engine offers to register it. A value read by
     the perception call alone is no request: the wrap-up treats it as content."""
+    if reading.has("technician"):
+        plan = _wrap_technician(state, rt, reading)
+        if plan is not None:
+            return plan
     if not reading.has("handover"):
         return _wrap_other(state, rt, reading)
     from .wrap_handover import handover_request

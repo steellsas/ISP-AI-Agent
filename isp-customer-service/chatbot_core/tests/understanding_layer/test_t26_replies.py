@@ -279,7 +279,7 @@ def _outage(diagnosing):
         ("Ne, ačiū", "closing.closed_this_turn", True),
         ("Taip, viso gero", "closing.closed_this_turn", True),
         # A question by its form: the wrap-up reads it (and counts it, T29).
-        ("O kada sutvarkys?", "inform.wants_more", False),
+        ("O kada sutvarkys?", "inform.when", False),
         ("Noriu dar paklausti", "inform.wants_more", False),
         ("Tai koks gedimas?", "inform.remind", False),
         ("Vilma", "inform.wrap_react", False),

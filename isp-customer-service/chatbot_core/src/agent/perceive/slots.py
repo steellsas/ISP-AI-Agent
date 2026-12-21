@@ -252,6 +252,25 @@ def _slot_args(p: Any) -> dict[str, str]:
     return args
 
 
+def _split_house(state: Any, res: dict) -> list[tuple[str, str]]:
+    """„25, 45" heard as house 2545: the ways to cut one long number into a house and a flat, when
+    the street has no such house and no flat was said. No part starts with a zero, a number said
+    twice („40 40") is one number, and the account code's digits are never an address."""
+    p = state.identity.profile
+    house = str(p.house.value or "")
+    status = (res.get("resolution") or {}).get("house") or {}
+    if (
+        p.apartment.value
+        or not (house.isdigit() and 3 <= len(house) <= 5)
+        or status.get("status") != "not_found"
+        or status.get("found_elsewhere")
+        or (state.identify.asked or {}).get("step") in ("ask_code", "code_go")
+    ):
+        return []
+    cuts = [(house[:i], house[i:]) for i in range(1, len(house))]
+    return [(h, a) for h, a in cuts if "0" not in (h[0], a[0]) and h != a]
+
+
 def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, str], dict]:
     """The registry's answer for the address heard so far, read-only.
 
@@ -268,7 +287,7 @@ def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, st
     if res.get("success") or not p.house.value:
         return args, res
     matches: list[tuple[str, str | None, dict, dict]] = []
-    for house, flat in state.identity.address_readings:
+    for house, flat in [*state.identity.address_readings, *_split_house(state, res)]:
         alt = {k: v for k, v in args.items() if k not in ("house_number", "apartment_number")}
         alt["house_number"] = house
         if flat:

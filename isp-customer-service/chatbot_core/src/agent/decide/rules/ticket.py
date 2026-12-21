@@ -392,6 +392,20 @@ def _hours_value(state: Any, rt: Any, reading: Reading) -> None:
     rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_captured")
 
 
+def _hours_question(state: Any, rt: Any, reading: Reading) -> None:
+    """„Kada skambinsit?" is our own question turned back: explained, up to
+    `ticket_hours_explain_max` times, then read as unclear. Any other question is the narrator's."""
+    ctx = _ctx(state)
+    if not reading.has("asks_call_time"):
+        _offscript(state, rt, reading)
+    elif ctx.hours_explained < limits.get("ticket_hours_explain_max"):
+        ctx.hours_explained += 1
+        ctx.ask_retry = "hours_explain"
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_explain")
+    else:
+        _hours_unclear(state, rt, reading)
+
+
 def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
     """One retry; the second unclear answer goes on the ticket in the caller's own words (the
     announce says „jūsų nurodytu laiku"), a bare yes or no as „bet kada"."""
@@ -574,7 +588,7 @@ QUESTIONS = [
             _K.YES: _hours_unclear,
             _K.NO: _hours_unclear,
             _K.VALUE: _hours_value,
-            _K.QUESTION: _offscript,
+            _K.QUESTION: _hours_question,
             _K.REFUSAL: _refusal,
             _K.FAREWELL: _farewell,
             _K.OTHER_ANSWER: _hours_unclear,
@@ -730,6 +744,11 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         if not caller_id(state):
             return phrase("identification.ticket_phone_hidden_retry")
         return phrase("identification.ticket_phone_retry")
+    if retry == "hours_explain":
+        ctx.hours_asked = True
+        ctx.last_kind = "hours_explain"
+        _q_register(state, rt, "ticket", "ticket_hours")
+        return phrase("identification.ticket_hours_explain")
     if retry == "hours":
         ctx.last_kind = "retry_hours"
         _q_register(state, rt, "ticket", "ticket_hours")

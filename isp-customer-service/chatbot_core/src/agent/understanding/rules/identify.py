@@ -70,6 +70,8 @@ SIGNALS = (
     "this_address",  # „dėl šito adreso": the yes points at the address offered
     "same_address",  # „tas pats", „jau sakiau"
     "said_before",  # „jau sakiau", „nebesakysiu" — the value was given already
+    "names_self",  # „mano vardas Jonas": the name given as the caller's own
+    "not_me",  # „aš ne Tomas": the name held is denied by name
 )
 REFUSALS = ["no_address", "no_code"]
 
@@ -627,11 +629,15 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if corrected and corrected.lower().startswith(yes_like):
         corrected = None  # a misheard „tinka / teisingai" is never the name
     held = str(exp.context.get("name") or "").lower()
+    denied = ["not_me"] if held and re.search(rf"\bne {re.escape(held)}\b", low) else []
     if corrected and corrected.lower() != held:
         part = Part(key="name", value=corrected, quote=text.strip())
-        return _reading(exp, text, AnswerKind.VALUE, corrected, parts=[part]), True
-    if answer is Outcome.NO and not asking:
-        return _reading(exp, text, AnswerKind.NO), True
+        own = ["names_self"] if names_self else []
+        return _reading(
+            exp, text, AnswerKind.VALUE, corrected, parts=[part], signals=own + denied
+        ), True
+    if (answer is Outcome.NO or denied) and not asking:
+        return _reading(exp, text, AnswerKind.NO, signals=denied), True
     if answer is not Outcome.YES:
         kind = AnswerKind.QUESTION if asking else AnswerKind.OTHER_ANSWER
         return _reading(exp, text, kind), True

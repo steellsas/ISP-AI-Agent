@@ -31,7 +31,6 @@ identification:
   ask_service_why: "Klausiu, kad žinočiau, ką tikrinti. Kas neveikia — {options}?"
   ask_service_address: "Adresą užsirašiau. O kas neveikia — {options}?"
   address_offer: "Ar skambinate dėl {address}?"
-  echo_address: "Supratau — {address}."
   check_result: "Patikrinau ryšį iki jūsų buto. {news}"
   billing_extra: "Apmokėjus sąskaitą, paslauga bus įjungta."
   # The caller disputes the debt or does not understand it (D-11): not explained — offered
@@ -106,6 +105,7 @@ identification:
   ticket_phone_reask: "Gerai — pasakykite numerį dar kartą, skaitmenimis."
   ticket_done_no_number: "Užregistravau. Kadangi numerio neturime, kolegos jums paskambinti negalės — paskambinkite mums patys ir pasakykite, kad gedimas užregistruotas. Ar dar kuo padėti?"
   ticket_hours: "Gerai. O kada patogiausia jums skambinti?"
+  ticket_hours_explain: "Paskambinsime jums patogiu metu. Kada geriausia — bet kada ar, pavyzdžiui, po 17 valandos?"
   ticket_hours_retry: "Nesupratau. Pavyzdžiui — „bet kada“ arba „po 17 valandos“?"
   ticket_done: "Užregistravau. Skambinsime {phone}, {hours}. Ar dar kuo padėti?"
   evidence_conflict: "Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?"
@@ -221,9 +221,9 @@ identification:
     no_contract: "Adresu {place} sutarties neradau. Patikrinkime — koks tikslus namo ir buto numeris?"
     address_confirm: "Ar teisingai supratau — {address}?"
     # „5 5" found as house 5, flat 5 (another reading of the digits): the read-back names each.
-    reading_confirm: "Ar teisingai supratau — {street}, {parts}?"
-    reading_house: "namas {house}"
-    reading_apartment: "butas {apartment}"
+    reading_confirm: "Ar {street}, {parts}?"
+    reading_house: "{house} namas"
+    reading_apartment: "{apartment} butas"
     # The read-back repeated in part, without a yes: the part left out is asked.
     confirm_missing: "{said} — o {missing}, ar teisingai?"
     address_confirm_2: "Atsiprašau, nesupratau atsakymo. Ar teisingai supratau — {address}? Pasakykite „taip“ arba „ne“."
@@ -653,6 +653,7 @@ inform:
     amount: "Skola — {amount} už {months}. Detalesnę išklotinę rasite savitarnoje."
     last_payment: "Paskutinis gautas mokėjimas — {last_payment}."
     last_payment_unknown: "Paskutinio mokėjimo datos nematau."
+    technician: "Meistras čia nepadėtų — paslauga apribota dėl neapmokėtų sąskaitų. Apmokėjus ji įsijungs automatiškai."
     # Ką sakyti, kai klientas pokalbio gale pasako, kad susimokėjo. DEMO: „per valandą".
     # Produkcijoje — tikras terminas; keičiama čia, be kodo (Andrius, 2026-09-23).
     paid_just_now: "paslauga atsistato automatiškai per valandą po apmokėjimo"
@@ -660,6 +661,13 @@ inform:
     template: "Patikrinau — jūsų rajone įvykusi tinklo avarija ({location}). Meistrai jau dirba, numatomas atstatymas iki {eta}. Jums nieko daryti nereikia — kai gedimas bus pašalintas, gausite pranešimą."
     fallback: "Patikrinau — jūsų rajone įvykusi tinklo avarija, meistrai jau dirba. Jums nieko daryti nereikia — kai gedimas bus pašalintas, gausite pranešimą."
     reminder: "Primenu — tai tinklo avarija jūsų rajone ({location}). Meistrai jau dirba, internetas turėtų veikti iki {eta}. Jei gausite žinutę, kad sutvarkyta, o jums vis tiek neveiks — paskambinkite mums."
+    when: "Meistrai jau dirba, internetas turėtų veikti iki {eta}."
+    technician: "Meistrai jau dirba prie šios avarijos, todėl atskiro vizito pas jus nereikia. Internetas turėtų veikti iki {eta}. Jei vėliau neveiks — paskambinkite mums."
+    technician_unknown: "Meistrai jau dirba prie šios avarijos, todėl atskiro vizito pas jus nereikia. Jei vėliau neveiks — paskambinkite mums."
+  # The time when none is known, and the technician when the fault is in our network.
+  network_fault:
+    when: "Tikslaus laiko pasakyti negaliu. Meistrai gedimą tvarkys, o kai jis bus pašalintas, jus informuosime."
+    technician: "Gedimas mūsų tinkle, ne jūsų bute, todėl meistro pas jus siųsti nereikia. Gedimą užregistravau, meistrai jį tvarkys."
   node_fault_unregistered:
     template: "Patikrinau — matau gedimą tinkle iki jūsų namo, ne tik jūsų bute. Jums nieko daryti nereikia — gedimą užregistravau, meistrai jį tvarkys. Kai gedimas bus pašalintas, jus informuosime."
     reminder: "Primenu — gedimas tinkle iki jūsų namo, ne jūsų bute. Gedimą užregistravau, meistrai jį tvarkys. Jei gavę pranešimą, kad sutvarkyta, internetas vis tiek neveiks — paskambinkite mums."

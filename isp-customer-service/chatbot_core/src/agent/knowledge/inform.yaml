@@ -21,6 +21,7 @@ billing_suspended:
   # Said only when the caller asks (K11), from the same facts as the news.
   amount_key: "inform.billing_suspended.amount"
   last_payment_key: "inform.billing_suspended.last_payment"
+  technician_key: "inform.billing_suspended.technician"
   ticket_key: "ticket.details.debt_system"
   clarity_requirements: [what_is_wrong, what_to_do, when_restored]
 
@@ -28,6 +29,11 @@ active_outage:
   template_key: "inform.active_outage.template"
   # Klientas po žinios vėl klausia apie gedimą — trumpas priminimas iš tų pačių faktų.
   asked_again_key: "inform.active_outage.reminder"
+  # „Kada sutvarkysit?" and „Atsiųskit meistrą" after the news; `_unknown_key` with no deadline.
+  when_key: "inform.active_outage.when"
+  when_unknown_key: "inform.network_fault.when"
+  technician_key: "inform.active_outage.technician"
+  technician_unknown_key: "inform.active_outage.technician_unknown"
   fallback_key: "inform.active_outage.fallback"
   clarity_requirements: [what_is_wrong, what_is_being_done, when_restored, how_notified]
 
@@ -35,12 +41,16 @@ node_fault_unregistered:
   template_key: "inform.node_fault_unregistered.template"
   # Klientas po žinios vėl klausia apie gedimą — trumpas priminimas iš tų pačių faktų.
   asked_again_key: "inform.node_fault_unregistered.reminder"
+  when_key: "inform.network_fault.when"
+  technician_key: "inform.network_fault.technician"
   clarity_requirements: [what_is_wrong, what_is_being_done, how_notified]
 
 switch_unreachable:
   template_key: "inform.switch_unreachable.template"
   # Klientas po žinios vėl klausia apie gedimą — trumpas priminimas iš tų pačių faktų.
   asked_again_key: "inform.switch_unreachable.reminder"
+  when_key: "inform.network_fault.when"
+  technician_key: "inform.network_fault.technician"
   clarity_requirements: [what_is_wrong, what_is_being_done, how_notified]
 
 # The caller's complaint is about a service their contract does not have (D-10).

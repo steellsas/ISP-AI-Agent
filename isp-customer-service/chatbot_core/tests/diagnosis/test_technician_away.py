@@ -33,7 +33,6 @@ def _at_the_reach_question(call):
     c.say("Neveikia internetas")
     c.say("Taip")
     c.say("Giedrius")
-    c.say("Taip")
     assert c.state.case.awaiting == "reachable"  # „Ar galite dabar prieiti prie routerio?"
     return c
 
