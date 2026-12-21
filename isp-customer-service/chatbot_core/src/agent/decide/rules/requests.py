@@ -10,11 +10,10 @@ The debt dialogue reads the caller through the understanding layer (D-29,
 `understanding/rules/debt.py`): three questions, a handler per answer kind.
 
 Open states, each with its asker, its closer and its cap:
-- `debt_offer == "facts"` — asked by `_facts`; closed by `_offer` (details in, or
-  `debt_claim_asks_max` asks);
-- `debt_amount_check` — „Ar teisingai — 39 €?", asked by `_amount_to_check`; answered only on the
-  caller's next turn (`debt_check_asked_turn`), else dropped; at most `AMOUNT_CHECKS_MAX` (+1 for a
-  correction);
+- `debt_offer == "facts"` — one detail asked at a time by `_facts` (`debt_part_asked`), each at
+  most `debt_part_asks_max` times and all together `debt_claim_asks_max`; closed by `_offer` (the
+  details in, not remembered or past the caps, a wish to stop, a request for a person). A lone
+  number is read as the asked detail only on the caller's next turn (`debt_part_asked_turn`);
 - the dispute opens again after a no only while offers after the news are left
   (`news_handover_offers_max`, shared with the outage offer in `wrap_handover.py`);
 - `debt_offer == "asked"` — asked by `_offer`; closed by a yes, a no or `debt_offer_clarify_max`
@@ -33,8 +32,6 @@ from ...understanding.questions import BY_KIND, Question
 from ...understanding.rules.debt import disputes_debt as disputes_debt
 
 _K = AnswerKind
-
-AMOUNT_CHECKS_MAX = 2  # „Ar teisingai — 39 €?" asked at most twice; then the sum stays unsaid
 
 
 def start_request(state: Any, rt: Any, ticket_type: str | None = None) -> None:
@@ -114,8 +111,9 @@ def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
     payment details (when, how, how much: the payment is searched by them).
 
     Returns what the engine says this turn:
-      "ask_facts" — the caller says they paid: ask for the missing details (twice at most);
-      "confirm_amount" — a bare number for the asked sum („39 sol."): „Ar teisingai — 39 €?";
+      "ask_first" — the caller says they paid: ask for the first missing detail;
+      "ask_facts" — a detail came in: ask for the next one;
+      "ask_again" — the asked detail was not in the answer: the same question once more;
       "facts_question" — a question while the details are asked: answered, then asked again;
       "offer"     — the details are in (or it is not about a payment): offer to register;
       "explain"   — a question while the offer stands: what the agent sees, then the offer;
@@ -123,6 +121,7 @@ def debt_offer_turn(state: Any, rt: Any, user_input: str | None) -> str | None:
       "clarify"   — an unclear answer to the offer: asked again, never taken as a no;
       "unanswered" — the offer was left unanswered too often: nothing registered, the wrap-up goes on;
       "start"     — yes: the contact dialogue starts;
+      "start_corrected" — yes, and a detail changed in the same breath: said back first;
       "declined"  — a clear no;
       None        — not this rule's turn.
     """
@@ -153,22 +152,29 @@ def _dispatch(state: Any, rt: Any, question_id: str, user_input: str | None) -> 
     return dispatch(question_id, read_free(state, rt, question_id, user_input), state, rt)
 
 
-def _note(state: Any, reading: Reading) -> None:
-    """What the caller said in the dispute: the payment details and their questions."""
-    from ...perceive.payment_claim import PARTS, merge_claim
+def _note(state: Any, reading: Reading) -> bool:
+    """What the caller said in the dispute: the payment details and their questions. True when a
+    detail was added or changed."""
+    from ...perceive.payment_claim import PARTS, merge_claim, with_day
 
     c = state.closing
+    before = c.debt_claim
     said_claim = {p: reading.part(p) for p in PARTS if reading.part(p)}
-    c.debt_claim = merge_claim(c.debt_claim, said_claim)
+    if reading.part("day") and not said_claim.get("when"):
+        said_claim["when"] = with_day(before, reading.part("day"))
+    c.debt_claim = merge_claim(before, said_claim)
     said = reading.part("said")
-    if said and reading.has("asks") and said not in c.debt_questions:
+    answered = reading.has("asks_amount") or reading.has("asks_last_payment")
+    if said and reading.has("asks") and not answered and said not in c.debt_questions:
         c.debt_questions = [*c.debt_questions, said]
+    return c.debt_claim != before
 
 
 def _offer(state: Any, rt: Any) -> str:
     from ..question import register
 
     state.closing.debt_offer = "asked"
+    state.closing.debt_part_asked = None
     state.closing.debt_offer_asked_turn = _caller_turn(state)
     state.closing.handover_offers += 1
     register(state, rt, "inform", "debt_offer")
@@ -183,8 +189,7 @@ def _news_dispute(state: Any, rt: Any, reading: Reading) -> str:
     if not state.ticket.request_note:
         state.ticket.request_note = (reading.part("said") or "")[:200]
     if state.closing.debt_claim or reading.has("paid"):
-        state.closing.debt_offer = "facts"
-        return _facts(state, rt, reading, corrected=False)
+        return _open_facts(state, rt, reading)
     _note(state, reading)
     return _offer(state, rt)
 
@@ -194,86 +199,66 @@ def _not_a_dispute(state: Any, rt: Any, reading: Reading) -> None:
     return None
 
 
-# debt_facts: „Kada, kaip ir kiek mokėjote?"
+# debt_facts: „Kada mokėjote?" → „Kokią sumą sumokėjote?" → „Kaip mokėjote…?"
 
 
-def _settle_amount(state: Any, reading: Reading) -> bool:
-    """The answer to „Ar teisingai supratau — 39 €?": a yes makes it the caller's sum; anything
-    else leaves the sum unsaid (a new number in the answer is read again). True when it was a no —
-    the number in it is the caller's correction."""
-    c = state.closing
-    guessed, c.debt_amount_check = c.debt_amount_check, None
-    if guessed and reading.kind == _K.YES:
-        c.debt_claim = {**c.debt_claim, "amount": guessed}
-    return bool(guessed) and reading.kind == _K.NO
+def _open_facts(state: Any, rt: Any, reading: Reading) -> str:
+    state.closing.debt_offer = "facts"
+    return _facts(state, rt, reading)
 
 
-def _amount_to_check(state: Any, reading: Reading, corrected: bool) -> bool:
-    """A bare number after the sum was asked („39 sol." — the phone line lost „eurų") is the sum
-    the agent heard — asked back, never taken on a guess.
-    A correction („Ne, 50.") is not a guess: asked back once more even at the limit, by the first
-    number said („Ne, 50. 5 0.")."""
-    from ...perceive.payment_claim import missing_parts
-
-    c = state.closing
-    limit = AMOUNT_CHECKS_MAX + (1 if corrected else 0)
-    if (
-        c.debt_claim_asks == 0
-        or "amount" not in missing_parts(c.debt_claim)
-        or c.debt_amount_checks >= limit
-    ):
-        return False
-    guess = reading.part("bare_amount") or (reading.part("first_amount") if corrected else None)
-    if guess:
-        c.debt_amount_check = guess
-        c.debt_amount_checks += 1
-        c.debt_check_asked_turn = _caller_turn(state)
-    return bool(guess)
-
-
-def _facts(state: Any, rt: Any, reading: Reading, corrected: bool) -> str:
+def _next_part(state: Any) -> str | None:
+    """The detail to ask for: the first one missing that may still be asked."""
     from ...contract import limits
     from ...perceive.payment_claim import missing_parts
+
+    c = state.closing
+    if sum(c.debt_part_asks.values()) >= limits.get("debt_claim_asks_max"):
+        return None
+    return next(
+        (
+            p
+            for p in missing_parts(c.debt_claim)
+            if p not in c.debt_parts_unknown
+            and c.debt_part_asks.get(p, 0) < limits.get("debt_part_asks_max")
+        ),
+        None,
+    )
+
+
+def _facts(state: Any, rt: Any, reading: Reading) -> str:
+    """Any answer while the details are asked: what it holds is noted, then the next missing
+    detail — or the offer, once there is nothing left to ask."""
     from ..question import register
 
     c = state.closing
-    _note(state, reading)
-    if _amount_to_check(state, reading, corrected):
-        register(state, rt, "inform", "debt_amount_check")
-        rt.tracer.emit(
-            "decision", intent="debt_offer", action="confirm_amount", amount=c.debt_amount_check
-        )
-        return "confirm_amount"
-    if (
-        missing_parts(c.debt_claim)
-        and c.debt_claim_asks < limits.get("debt_claim_asks_max")
-        and not reading.has("handover")
-    ):
-        # „Jūs to nematot?" is answered before the details are asked again; the opening
-        # „Kaip tai skola, aš sumokėjau" is the dispute itself and gets the plain ask.
-        asked = c.debt_claim_asks > 0 and reading.has("asks")
-        c.debt_claim_asks += 1
-        register(state, rt, "inform", "debt_claim")
-        action = "facts_question" if asked else "ask_facts"
-        rt.tracer.emit("decision", intent="debt_offer", action=action)
-        return action
-    return _offer(state, rt)
+    asked, due = c.debt_part_asked, _answer_due(state, c.debt_part_asked_turn)
+    changed = _note(state, reading)
+    if asked and due and reading.has("dont_know") and not c.debt_claim.get(asked):
+        c.debt_parts_unknown = [*c.debt_parts_unknown, asked]
+    part = _next_part(state)
+    if part is None or reading.has("handover") or reading.kind == _K.REFUSAL:
+        return _offer(state, rt)
+    # The opening „Kaip tai skola, aš sumokėjau" is the dispute itself and gets the plain ask;
+    # after a turn another rule took the question is asked again with no „neišgirdau".
+    if asked is None:
+        action = "ask_first"
+    elif _asks(reading):
+        action = "facts_question"
+    elif due and part == asked and not changed:
+        action = "ask_again"
+    else:
+        action = "ask_facts"
+    c.debt_part_asked = part
+    c.debt_part_asked_turn = _caller_turn(state)
+    c.debt_part_asks = {**c.debt_part_asks, part: c.debt_part_asks.get(part, 0) + 1}
+    register(state, rt, "inform", "debt_claim")
+    rt.tracer.emit("decision", intent="debt_offer", action=action, part=part)
+    return action
 
 
-def _facts_yes(state: Any, rt: Any, reading: Reading) -> str:
-    _settle_amount(state, reading)
-    return _facts(state, rt, reading, corrected=False)
-
-
-def _facts_no(state: Any, rt: Any, reading: Reading) -> str:
-    return _facts(state, rt, reading, corrected=_settle_amount(state, reading))
-
-
-def _facts_other(state: Any, rt: Any, reading: Reading) -> str:
-    """A value, a question, a goodbye that reached the dialogue, unclear: the sum being checked is
-    left unsaid; the details are asked again up to the cap, then the offer."""
-    _settle_amount(state, reading)
-    return _facts(state, rt, reading, corrected=False)
+def _asks(reading: Reading) -> bool:
+    return any(reading.has(s) for s in ("asks", "asks_amount", "asks_last_payment"))
 
 
 # debt_offer: „Ar užregistruoti atsakingam asmeniui?"
@@ -282,15 +267,38 @@ def _facts_other(state: Any, rt: Any, reading: Reading) -> str:
 def _offer_yes(state: Any, rt: Any, reading: Reading) -> str:
     from ..question import clear
 
+    had = bool(debt_claim_text(state))
+    changed = _note(state, reading)
     state.closing.debt_offer = "answered"
     clear(state, rt, "debt_offer")
     start_request(state, rt, "billing_request")
-    return "start"
+    return "start_corrected" if had and changed else "start"
+
+
+def _first_claim(state: Any, reading: Reading) -> bool:
+    """„Aš jau sumokėjau" to an offer made before any payment was spoken of (the wrap-up's cap,
+    „nesutinku su skola"): the details were never asked. A detail said right away is noted
+    instead, and a question („Kodėl nematote mano mokėjimo?") claims nothing."""
+    from ...perceive.payment_claim import PARTS
+
+    c = state.closing
+    if not reading.has("paid") or reading.has("denies") or reading.kind == _K.QUESTION:
+        return False
+    said = any(reading.part(p) for p in (*PARTS, "day"))
+    return not (c.debt_part_asks or c.debt_claim or said)
 
 
 def _offer_no(state: Any, rt: Any, reading: Reading) -> str:
+    """A no — unless it corrects („Ne, 49 mokėjau": read back again) or claims the payment for the
+    first time („Ne, aš jau sumokėjau")."""
+    from ...perceive.payment_claim import PARTS
     from ..question import clear
 
+    if not reading.has("denies"):
+        if _first_claim(state, reading):
+            return _open_facts(state, rt, reading)
+        if any(reading.part(p) for p in (*PARTS, "day")):
+            return _offer_noted(state, rt, reading)
     state.closing.debt_offer = "declined"
     clear(state, rt, "debt_offer")
     rt.tracer.emit("decision", intent="debt_offer", action="declined")
@@ -325,6 +333,8 @@ def _offer_noted(state: Any, rt: Any, reading: Reading) -> str:
     """„Per Swedbank." after the offer adds to the details: noted, the offer stands."""
     from ..question import register
 
+    if _first_claim(state, reading):
+        return _open_facts(state, rt, reading)
     if _explained_enough(state):
         return _offer_unclear(state, rt, reading)
     _note(state, reading)
@@ -335,6 +345,8 @@ def _offer_noted(state: Any, rt: Any, reading: Reading) -> str:
 
 
 def _offer_unclear(state: Any, rt: Any, reading: Reading) -> str:
+    if _first_claim(state, reading):
+        return _open_facts(state, rt, reading)
     _note(state, reading)
     return _clarify(state, rt)
 
@@ -370,6 +382,42 @@ def _clarify(state: Any, rt: Any) -> str:
     return "clarify"
 
 
+# --- the figures the caller asks for (K11) --------------------------------------------------------
+
+
+def debt_figures(state: Any, rt: Any, reading: Reading) -> str:
+    """The sum owed, the last payment — what the caller asked about, from the news' facts; empty
+    when they asked for neither. What is said here the context card may then hold."""
+    from ...contract.locale import phrase
+    from ...inform import inform_text
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    said = []
+    if reading.has("asks_amount"):
+        text = inform_text(state, rt, reason, key="amount_key", fallback=False)
+        said.append(text or phrase("faq.debt_amount"))
+        if text:
+            mark_told(state, "amount")
+    if reading.has("asks_last_payment"):
+        text = inform_text(state, rt, reason, key="last_payment_key", fallback=False)
+        said.append(text or phrase("inform.billing_suspended.last_payment_unknown"))
+        if text:
+            mark_told(state, "last_payment")
+    return " ".join(said)
+
+
+def mark_told(state: Any, figure: str) -> None:
+    if figure not in state.closing.debt_told:
+        state.closing.debt_told = [*state.closing.debt_told, figure]
+
+
+def _said_day(claim: dict[str, str]) -> str | None:
+    import re
+
+    m = re.search(r"(\d{1,2}) d\.", claim.get("when") or "")
+    return m.group(1) if m else None
+
+
 # --- the questions -------------------------------------------------------------------------------
 
 
@@ -377,10 +425,12 @@ def _expectation(question_id: str, expects: str):
     def build(state: Any, rt: Any) -> Expectation:
         c = state.closing
         context: dict[str, Any] = {}
-        if question_id == "debt_facts":
-            context["amount_check"] = bool(
-                c.debt_amount_check and _answer_due(state, c.debt_check_asked_turn)
-            )
+        if question_id == "debt_facts" and _answer_due(state, c.debt_part_asked_turn):
+            context["asked"] = c.debt_part_asked
+            context["corrects"] = c.debt_part_asked == "how"
+            context["day"] = _said_day(c.debt_claim)
+        elif question_id == "debt_offer":
+            context["corrects"] = bool(c.debt_claim)
         return Expectation(
             question_id=question_id,
             expects=expects,
@@ -399,16 +449,16 @@ QUESTIONS = [
         owner="inform",
         mixed=BY_KIND,
         is_open=lambda s: s.closing.debt_offer == "facts" and _debt_news_open(s),
-        expectation=_expectation("debt_facts", "yes_no_or_value"),
+        expectation=_expectation("debt_facts", "value"),
         handlers={
-            _K.YES: _facts_yes,  # „Taip" to „Ar teisingai — 39 €?"
-            _K.NO: _facts_no,  # „Ne, 50." — a correction
-            _K.VALUE: _facts_other,
-            _K.QUESTION: _facts_other,  # answered, the details asked again
-            _K.REFUSAL: _facts_other,
-            _K.FAREWELL: _facts_other,  # the head's end-confirm takes a goodbye first
-            _K.OTHER_ANSWER: _facts_other,
-            _K.UNCLEAR: _facts_other,
+            _K.YES: _facts,
+            _K.NO: _facts,
+            _K.VALUE: _facts,
+            _K.QUESTION: _facts,  # answered, the detail asked again
+            _K.REFUSAL: _facts,  # no more details: the offer
+            _K.FAREWELL: _facts,  # the head's end-confirm takes a goodbye first
+            _K.OTHER_ANSWER: _facts,
+            _K.UNCLEAR: _facts,
         },
         replaces_perception=False,
         lazy=True,

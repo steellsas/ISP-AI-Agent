@@ -410,20 +410,23 @@ class ClosingState(BaseModel):
     debt_offer: str | None = None
     # The caller's payment as they told it — {"when", "how", "amount"}; the ticket carries it.
     debt_claim: dict[str, str] = Field(default_factory=dict)
-    debt_claim_asks: int = 0
-    # A bare number said when the sum was asked („39 sol." — ASR lost „eurų"): the sum the
-    # agent heard, waiting for the caller's „taip" (patikslinti, ne spėti; live 2026-11-16).
-    debt_amount_check: str | None = None
-    debt_amount_checks: int = 0
+    # The questions about it, one part at a time: how many times each was asked, the one that is
+    # out, the caller's turn it was asked on, and the parts the caller does not remember.
+    debt_part_asks: dict[str, int] = Field(default_factory=dict)
+    debt_part_asked: str | None = None
+    debt_part_asked_turn: int = 0
+    debt_parts_unknown: list[str] = Field(default_factory=list)
+    # The figures of the debt the caller asked for and heard ("amount", "last_payment"); the
+    # context card gives the model no other (K11).
+    debt_told: list[str] = Field(default_factory=list)
     # The caller's questions the agent could not answer — the responsible person answers them.
     debt_questions: list[str] = Field(default_factory=list)
     debt_offer_unclear: int = 0
     # Questions explained / details noted while the offer stands (`debt_offer_explain_max`).
     debt_offer_explained: int = 0
-    # The caller's turn (`len(intake.heard_utterances)`) when the offer / the sum check was asked:
-    # the answer is read only on the turn right after it.
+    # The caller's turn (`len(intake.heard_utterances)`) when the offer was asked: the answer is
+    # read only on the turn right after it.
     debt_offer_asked_turn: int = 0
-    debt_check_asked_turn: int = 0
     # Why a call ended before the caller was identified ("stuck", "not_a_customer") —
     # the contact record's unidentified_reason (D-14).
     unidentified_reason: str | None = None

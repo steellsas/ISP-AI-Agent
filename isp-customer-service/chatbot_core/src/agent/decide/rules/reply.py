@@ -502,27 +502,34 @@ def _thanks(state: Any) -> str:
 def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
     """The engine's words for one step of the debt dialogue."""
     from ...contract.locale import phrase
-    from ...inform import inform_text
-    from ...perceive.payment_claim import missing_parts
     from .requests import debt_claim_text
 
     c = state.closing
-    if offer == "start":
+    if offer in ("start", "start_corrected"):
         from .ticket import ticket_question_turn
 
-        return _words(*ticket_question_turn(state, rt))
-    if offer in ("ask_facts", "facts_question"):
-        parts = [phrase(f"identification.debt_claim_part_{p}") for p in missing_parts(c.debt_claim)]
-        joined = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} ir {parts[-1]}"
-        key = "debt_claim_ask" if c.debt_claim_asks == 1 else "debt_claim_ask_again"
-        if offer == "facts_question":
-            key = "debt_claim_question"
-        return _words("inform.debt_claim", phrase(f"identification.{key}", parts=joined))
-    if offer == "confirm_amount":
-        return _words(
-            "inform.debt_claim",
-            phrase("identification.debt_amount_confirm", amount=c.debt_amount_check),
-        )
+        rule, words = ticket_question_turn(state, rt)
+        if offer == "start_corrected":
+            # The correction is the engine's to say, so the question after it is too: the
+            # narrator wording the question could drop it.
+            asked = words or (state.turn.directives.ticket or {}).get("fallback") or ""
+            state.turn.directives.ticket = None
+            claim = debt_claim_text(state)
+            words = f"{phrase('identification.debt_claim_corrected', claim=claim)} {asked}"
+        return _words(rule, words)
+    figures = _debt_figures(state, rt) if offer in ("facts_question", "explain") else ""
+    if offer in ("ask_first", "ask_facts", "ask_again", "facts_question"):
+        question = phrase(f"identification.debt_claim_q_{c.debt_part_asked}")
+        if offer == "ask_facts":
+            return _words("inform.debt_claim", question)
+        if figures:
+            return _words("inform.debt_claim", f"{figures} {question}")
+        key = {
+            "ask_first": "debt_claim_ask",
+            "ask_again": "debt_claim_ask_again",
+            "facts_question": "debt_claim_question",
+        }[offer]
+        return _words("inform.debt_claim", phrase(f"identification.{key}", question=question))
     if offer == "noted":
         return _words(
             "inform.debt_offer",
@@ -540,21 +547,27 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
     if offer == "clarify":
         key = "debt_dispute_clarify" if c.debt_offer_unclear == 1 else "debt_dispute_clarify_short"
         return _words("inform.debt_offer", phrase(f"identification.{key}"))
-    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
-    seen = inform_text(state, rt, reason, key="dispute_key") or ""
     if offer == "offer":
         claim = debt_claim_text(state)
         if claim:
             return _words(
-                "inform.debt_offer",
-                phrase("identification.debt_offer_claim", seen=seen, claim=claim),
+                "inform.debt_offer", phrase("identification.debt_offer_claim", claim=claim)
             )
         return _words("inform.debt_offer", phrase("identification.debt_dispute_offer"))
     # "explain": a question while the offer stands
-    return _words(
-        "inform.debt_explain",
-        f"{seen} {phrase('identification.debt_cannot_answer')}".strip(),
-    )
+    if figures:
+        return _words(
+            "inform.debt_explain", f"{figures} {phrase('identification.debt_dispute_ask_again')}"
+        )
+    return _words("inform.debt_explain", phrase("identification.debt_cannot_answer"))
+
+
+def _debt_figures(state: Any, rt: Any) -> str:
+    from ..dispatch import read_quiet
+    from .requests import debt_figures
+
+    question = "debt_facts" if state.closing.debt_offer == "facts" else "debt_offer"
+    return debt_figures(state, rt, read_quiet(state, rt, question, state.turn.user_input))
 
 
 def _owner(state: Any, rule: str) -> str:
@@ -768,7 +781,13 @@ def _inform_wrap(state: Any, rt: Any, user_input: str | None) -> TurnPlan:
     if state.closing.handover_offer == "asked":
         return wrap_handover.offer_turn(state, rt, user_input)
     reading = read_free(state, rt, "inform_wrap", user_input)
-    return wrap_handover.counted(state, rt, dispatch("inform_wrap", reading, state, rt))
+    told = len(state.closing.debt_told)
+    plan = dispatch("inform_wrap", reading, state, rt)
+    if len(state.closing.debt_told) > told:
+        # The sum or the last payment asked for the first time: K11 left it out of the news, so
+        # the caller's question costs them no wrap-up turn.
+        return plan
+    return wrap_handover.counted(state, rt, plan)
 
 
 def wrap_news_answer(state: Any, rt: Any) -> TurnPlan | None:
@@ -854,6 +873,10 @@ def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """A question about the news gets the news again once (or its cut end); a later one, and one
     about when the fault is fixed, goes to the narrator with the news; any other question is
     passed through with its knowledge-base answer."""
+    if reading.has("asks_amount") or reading.has("asks_last_payment"):
+        plan = _wrap_figures(state, rt, reading)
+        if plan is not None:
+            return plan
     if reading.has("asks_news") and state.closing.wrap_news_repeats < 1:
         plan = wrap_news_answer(state, rt)
         if plan is not None:
@@ -865,6 +888,25 @@ def _wrap_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     if reading.has("question") or reading.has("wants_more"):
         return wrap_wants_more(state, rt)
     return wrap_rest(state, rt, reading.has("content"))
+
+
+def _wrap_figures(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
+    """„Kiek aš skolingas?", „Kada paskutinį kartą mokėjau?" after the debt news."""
+    from ...contract.locale import phrase
+    from ...faults import verdict_flag
+    from .requests import debt_figures
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    if verdict_flag(reason, "inform") != "debt":
+        return None
+    figures = debt_figures(state, rt, reading)
+    rt.tracer.emit("decision", intent="inform", action="debt_figures")
+    asked_anything_else(state, rt)
+    return _plan(
+        "inform.debt_figures",
+        f"{figures} {phrase('identification.anything_else')}",
+        required=figures,
+    )
 
 
 def wrap_asked(state: Any, rt: Any) -> TurnPlan:

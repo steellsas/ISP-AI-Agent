@@ -18,12 +18,9 @@
 billing_suspended:
   template_key: "inform.billing_suspended.template"
   fallback_key: "inform.billing_suspended.fallback"
-  # Ką atsakyti, kai klientas PO žinios klausia apie sumą. Iš tų pačių faktų: atsakymas
-  # „tikslios sumos nematau" po to, kai ką tik pasakėm 49,98 €, yra prieštaravimas sau
-  # (gyvai 2026-09-23).
-  asked_again_key: "inform.billing_suspended.amount_again"
-  # Klientas ginčija skolą ir klausia, kodėl nematom jo mokėjimo — ką matom, iš tų pačių faktų.
-  dispute_key: "inform.billing_suspended.dispute"
+  # Said only when the caller asks (K11), from the same facts as the news.
+  amount_key: "inform.billing_suspended.amount"
+  last_payment_key: "inform.billing_suspended.last_payment"
   ticket_key: "ticket.details.debt_system"
   clarity_requirements: [what_is_wrong, what_to_do, when_restored]
 

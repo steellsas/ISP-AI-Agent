@@ -11,6 +11,8 @@ Signals:
   from the knowledge base;
 - `handover` — the caller asks for a person („sujunkite su žmogumi"): the turn's VALUE, the engine
   offers to register it (people are reached only through a ticket); it is no wish for more;
+- `asks_amount`, `asks_last_payment` — how much is owed, when the last payment came: after the debt
+  news the engine answers from its facts;
 - `wants_more` — „noriu dar paklausti": a stem that starts a word, so „Nebenoriu kalbėti" and
   „niekada" are not one;
 - `content` — the turn says something: not a goodbye, not a backchannel, not a „no", not a wish
@@ -23,7 +25,16 @@ from __future__ import annotations
 from ...contract.locale import vocab
 from ..contracts import AnswerKind, Expectation, Reading, SideFact
 
-SIGNALS = ("asks_news", "asks_fault", "handover", "wants_more", "content", "question")
+SIGNALS = (
+    "asks_news",
+    "asks_fault",
+    "asks_amount",
+    "asks_last_payment",
+    "handover",
+    "wants_more",
+    "content",
+    "question",
+)
 REFUSALS = ["stop"]
 
 _K = AnswerKind
@@ -40,13 +51,17 @@ def _signals(exp: Expectation, text: str) -> list[str]:
         refuses_to_continue,
         starts_a_word,
     )
-    from .debt import wants_handover
+    from .debt import asks_amount, asks_last_payment, wants_handover
 
     signals = []
     if exp.context.get("news_out") and asks_about_news_text(text):
         signals.append("asks_news")
     if exp.context.get("news_out") and asks_when_fixed_text(text):
         signals.append("asks_fault")
+    if exp.context.get("news_out") and asks_amount(text):
+        signals.append("asks_amount")
+    if exp.context.get("news_out") and asks_last_payment(text):
+        signals.append("asks_last_payment")
     if wants_handover(text):
         signals.append("handover")
     elif starts_a_word(text, vocab("inform_wants_more")):
@@ -88,7 +103,7 @@ def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None
 
     if "handover" in signals:
         return reading(_K.VALUE, "handover")
-    if "asks_news" in signals or "question" in signals:
+    if {"asks_news", "asks_amount", "asks_last_payment", "question"} & set(signals):
         return reading(_K.QUESTION)
     if detect_farewell(text):
         return reading(_K.FAREWELL)

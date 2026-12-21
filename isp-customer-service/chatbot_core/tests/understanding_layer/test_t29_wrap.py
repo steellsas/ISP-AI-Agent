@@ -276,8 +276,9 @@ def test_the_live_wrap_up_ends_at_the_cap_with_one_offer(diagnosing):
     from agent.contract import limits
 
     c = _debt(diagnosing)
+    # The first answer about the sum costs no turn (K11 left it out of the news).
     turns = ["Nežinau.", "Nežinau. nesimenu.", "O kiek aš tiksliai skolingas? Kokia suma?"]
-    for said in turns:
+    for said in [*turns, "Nu nežinau."]:
         c.say(said)
         assert not c.session.is_complete
     assert c.state.closing.wrap_turns == limits.get("wrap_turns_max")

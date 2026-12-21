@@ -38,15 +38,16 @@ identification:
   # to the responsible person.
   debt_dispute_offer: "Suprantu. Sąskaitų detalių aš nematau, bet galiu užregistruoti jūsų klausimą — atsakingas žmogus su jumis susisieks ir aptars skolą. Ar registruoti?"
   # Klientas sako, kad mokėjo: atsakingas asmuo ieško mokėjimo pagal šiuos duomenis (Andrius, 2026-10-30).
-  debt_claim_ask: "Suprantu. Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — {parts}?"
-  debt_claim_ask_again: "Dar pasakykite — {parts}?"
-  debt_claim_question: "Šio mokėjimo sistemoje nematau — todėl ir klausiu, kad atsakingas asmuo galėtų jį rasti. Jūsų klausimą jam taip pat perduosiu. Pasakykite — {parts}?"
-  debt_claim_noted: "Ačiū, užsirašiau — {claim}. Ar registruoti jūsų klausimą atsakingam asmeniui?"
-  debt_claim_part_when: "kada mokėjote"
-  debt_claim_part_how: "kokiu būdu — banku, savitarnoje ar grynais"
-  debt_claim_part_amount: "kokią sumą"
-  debt_amount_confirm: "Ar teisingai supratau — mokėjote {amount}?"
-  debt_offer_claim: "Ačiū. {seen} Jūsų mokėjimo ({claim}) sistemoje nematau. Atsakingas asmuo jį paieškos ir jums paskambins — ar registruoti?"
+  debt_claim_ask: "Suprantu. Patikslinkime, kad atsakingas asmuo rastų jūsų mokėjimą. {question}"
+  debt_claim_ask_again: "Atsiprašau, neišgirdau. {question}"
+  debt_claim_question: "Šio mokėjimo sistemoje nematau, todėl jo ieškos atsakingas asmuo. {question}"
+  debt_claim_noted: "Pataisiau: {claim}. Ar registruoti?"
+  debt_claim_q_when: "Kada mokėjote?"
+  debt_claim_q_amount: "Kokią sumą sumokėjote?"
+  debt_claim_q_how: "Kaip mokėjote — per banką, savitarnoje ar grynais?"
+  # A detail corrected in the breath that agrees to register („Ne, 49 mokėjau. Taip, registruoti").
+  debt_claim_corrected: "Pataisiau: {claim}."
+  debt_offer_claim: "Užsirašiau: {claim}. Šio mokėjimo sistemoje nematau. Ar registruoti, kad atsakingas asmuo jį surastų ir jums paskambintų?"
   debt_cannot_answer: "Į tai atsakyti negaliu — galiu perduoti jūsų klausimą atsakingam asmeniui, jis paaiškins. Ar registruoti?"
   debt_dispute_ask_again: "Ar užregistruoti jūsų klausimą?"
   debt_declined: "Gerai, neregistruoju. Ar dar kuo galiu padėti?"
@@ -646,15 +647,15 @@ inform:
   service_not_subscribed:
     template: "Patikrinau jūsų sutartį — {service} paslaugos joje nėra, todėl jos gedimo patikrinti negaliu."
   billing_suspended:
-    template: "Patikrinau — paslauga sustabdyta dėl neapmokėtų sąskaitų. Skola {amount} už {months}. Paskutinis mokėjimas gautas {last_payment}. Apmokėjus, paslauga įsijungs automatiškai — nieko papildomai daryti nereikia."
-    fallback: "Patikrinau — paslauga sustabdyta dėl neapmokėtos sąskaitos. Apmokėjus sąskaitą, paslauga bus įjungta automatiškai."
-    # Klientas klausia sumos po to, kai ji jau nuskambėjo — kartojam tą patį skaičių, o
-    # išklotinę paliekam tiems, kas ją mato.
-    amount_again: "Matau tą pačią sumą — {amount} už {months}. Detalesnę išklotinę rasite savitarnoje arba pasakys kolegos iš buhalterijos."
+    # K11: the sum and the last payment are said only when the caller asks.
+    template: "Patikrinau — paslauga apribota, nes neapmokėtos sąskaitos už {months}. Apmokėjus ji įsijungs automatiškai."
+    fallback: "Patikrinau — paslauga apribota dėl neapmokėtų sąskaitų. Apmokėjus ji įsijungs automatiškai."
+    amount: "Skola — {amount} už {months}. Detalesnę išklotinę rasite savitarnoje."
+    last_payment: "Paskutinis gautas mokėjimas — {last_payment}."
+    last_payment_unknown: "Paskutinio mokėjimo datos nematau."
     # Ką sakyti, kai klientas pokalbio gale pasako, kad susimokėjo. DEMO: „per valandą".
     # Produkcijoje — tikras terminas; keičiama čia, be kodo (Andrius, 2026-09-23).
     paid_just_now: "paslauga atsistato automatiškai per valandą po apmokėjimo"
-    dispute: "Sistemoje matau skolą {amount} už {months}. Paskutinis gautas mokėjimas — {last_payment}."
   active_outage:
     template: "Patikrinau — jūsų rajone įvykusi tinklo avarija ({location}). Meistrai jau dirba, numatomas atstatymas iki {eta}. Jums nieko daryti nereikia — kai gedimas bus pašalintas, gausite pranešimą."
     fallback: "Patikrinau — jūsų rajone įvykusi tinklo avarija, meistrai jau dirba. Jums nieko daryti nereikia — kai gedimas bus pašalintas, gausite pranešimą."

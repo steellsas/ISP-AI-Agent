@@ -122,9 +122,9 @@ class InformEntry(_Model):
     # What to say when the caller asks about this news AFTER hearing it — rendered from the
     # same facts, so the answer can never contradict what was just delivered.
     asked_again_key: str | None = None
-    # What to say when the caller questions the news while the registration is offered
-    # („O kodėl jūs nematote mano mokėjimo?") — what the agent sees, from the same facts.
-    dispute_key: str | None = None
+    # The figures of a debt, said only when the caller asks for them.
+    amount_key: str | None = None
+    last_payment_key: str | None = None
     # The system's facts for the responsible person's ticket (a disputed debt).
     ticket_key: str | None = None
     clarity_requirements: list[
