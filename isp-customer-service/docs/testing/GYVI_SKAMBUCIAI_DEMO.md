@@ -327,7 +327,7 @@ D6 (nežinomas numeris) dar neskambintas.
 | P20 (S) | „…pririšiu jį prie jūsų linijos, sekundėlę“ – ir 15 s tylos, tada „Neskubėkite — aš čia, laukiu“, nors laukė klientas. Darbas pratęstas tik klientui prakalbus (po 22 s) | D4b | po savo veiksmo variklis laukia kliento ėjimo | po „sekundėlę“ agentas pats tęsia: „Pririšau. Ar kompiuteryje internetas jau veikia?“ | **klaida, svarbi** |
 | P21 (S) | „Matau, kad **routeris** dabar yra linijoje“ – linijoje kompiuteris, o routeris sugedęs | D4b | modelio žodžiai, variklis teksto nedavė | variklio frazė su tikru įrenginiu | klaida |
 | P22 (S) | Įjungus Wi-Fi nepaklausta „ar jau veikia?“; klientė siunčiama pamiršti savo tinklą ir vesti slaptažodį, nors internetas jau veikė | D5 | patikros žingsnis turi sąlygą `wifi_on=no`; įjungus ji nebegalioja ir patikra praleidžiama (`ladders/wifi.yaml`) | po kiekvieno pataisymo pirma patikra | **klaida, svarbi** |
-| P23 (S) | „Routeris sugedęs“ pasakyta neklausus apie rozetę | D4b | kortelėje rozetės klausimas yra (`outlet_works`), bet žingsnio jam nerasta | rozetės klausimas prieš išvadą | klaida / kortelė |
+| P23 (S) | „Routeris sugedęs“ pasakyta neišbandžius kitos rozetės | D4b, D4 | frazėje yra „…ir į rozetę? Jei taip — pabandykite kitą rozetę“, bet vieno klausimo sargas (`speak/guard.py`, `one_question`) atsakymą baigia ties pirmu „?“, todėl antra dalis klientą pasiekti negali | kita rozetė – atskiras žingsnis prieš išvadą; patikrinti ir kitas frazes, kuriose po „?“ yra nurodymas | klaida |
 | P24 (A) | Tarpai tarp ėjimų ir pertraukimai: klientas kalba per ilgą agento sakinį ir nėra girdimas | visi | `BARGE_IN=0` (demo režimas) | pirma sutrumpinti ėjimus (P15), tada bandyti pertraukimą | balsas, vėliau |
 | P25 (A) | Tyla, kol agentas galvoja | visi | žr. žemiau | trumpas garsas ar įrašas („Sekundėlę…“), kai atsakymas vėluoja > ~1,5 s | balsas, daug vėliau |
 
@@ -341,7 +341,7 @@ Nuo kliento frazės pabaigos iki agento balso:
 
 | Dalis | Įprastai | Blogiausiai |
 |---|---|---|
-| ASR (Groq) | 0,3–0,8 s | **6,4–7,1 s** (D1 6 iš 30 užklausų, D4 4 iš 24, D4b 8 iš 44, D5 19 iš 42) |
+| ASR (Groq) | 0,3–0,8 s | **6,4–7,1 s** (D1 6 iš 30 užklausų, D4 4 iš 24, D4b 9 iš 44, D5 19 iš 42) |
 | Supratimas (LLM `perception`) | 0,5–1,8 s | 2,4 s |
 | Atsakymo tekstas (LLM `speak`) | 0,3–1,4 s | 2,2 s |
 | Balso sintezė | 0–1 s | 2,3 s |
