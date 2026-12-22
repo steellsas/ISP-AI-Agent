@@ -21,3 +21,12 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=2048]
       - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: doc-table-keys
+        name: doc tables have no repeated rows
+        language: python
+        entry: python isp-customer-service/scripts/check_doc_tables.py
+        files: ^isp-customer-service/docs/.*\.md$
+        pass_filenames: false
