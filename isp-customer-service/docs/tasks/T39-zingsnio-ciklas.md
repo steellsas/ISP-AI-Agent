@@ -1,5 +1,5 @@
 # T39 – Žingsnio ciklas: agentas laukia, mato ir tikrina
-Būsena: peržiūra · Šaka: claude/step-cycle-9cf0e6 · Sutarties eilutė: 6.4, K9, 2.1, 2.3.9
+Būsena: retro · Šaka: claude/step-cycle-9cf0e6 · Sutarties eilutė: 6.4, K9, 2.1, 2.3.9
 
 ## Tikslas
 Agentas žingsnio metu elgiasi kaip meistras: palaukia, pamato, ką klientas padarė, ir patikrina prieš eidamas toliau.
@@ -113,8 +113,11 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
   Testai: 4606 praėjo, 0 nepraėjo; `ruff check` / `format --check` švarūs.
 - Andrius pritarė: `plan_redecide_max` 5, nutrauktas ėjimas nesako parašytų žodžių, nauji
   supratimo aprašai (`PROMPTAI.md`).
-- Eval neleistas: worktree be `.env` (API raktų); eval (miręs routeris, pakibęs routeris, Wi-Fi)
-  šakos kodui Andrius leidžia pagrindiniame checkout'e prieš merge.
+- Eval (Andrius, pagrindinis checkout, šakos kodas 930a159, 2026-12-22): `--suite smoke` –
+  10/10 scenarijų, 60/60 patikrų, tarp jų miręs routeris (`S4_dead_router_bridge`), pakibęs
+  routeris (`D8_router_hung`) ir Wi-Fi (`S9_client_side_phone_wifi`).
+- Sujungta PR #229 (be eval rezultato commit'o – jis push'intas po merge, įrašytas retro šakoje).
+  Retro 2026-12-22.
 - Liko (atskiros užduotys): K9; `detect_reach("iki galo")` = taip; `device_registered` po
   pririšimo lieka „foreign“; raktažodžių skaitytuvas „Turiu, bet nenoriu“ / „Tik telefoną turiu“
   → `has_computer=yes`.
