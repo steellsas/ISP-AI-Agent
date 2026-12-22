@@ -612,7 +612,7 @@ mokėjau?“ po žinios atsako variklis, ne modelis.
 
 **Matavimas:** eval skolos scenarijai `S8_billing*`, `R4*` (paleidžia Andrius).
 
-### T39 Nauji žingsnio atsakymų aprašai supratimo modeliui (2026-12-22, laukia Andriaus pritarimo)
+### T39 Nauji žingsnio atsakymų aprašai supratimo modeliui (2026-12-22, Andrius pritarė)
 
 **Kodėl:** T39 tilto pasiūlymą padalijo į du klausimus (#144), o kitą rozetę padarė atskiru žingsniu
 (#155). Supratimo kvietimas (`perceive/understand`) gauna žingsnio atsakymų etiketes su aprašais

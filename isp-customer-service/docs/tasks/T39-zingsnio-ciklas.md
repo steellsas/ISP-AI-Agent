@@ -1,5 +1,5 @@
 # T39 – Žingsnio ciklas: agentas laukia, mato ir tikrina
-Būsena: vykdoma · Šaka: claude/step-cycle-9cf0e6 · Sutarties eilutė: 6.4, K9, 2.1, 2.3.9
+Būsena: peržiūra · Šaka: claude/step-cycle-9cf0e6 · Sutarties eilutė: 6.4, K9, 2.1, 2.3.9
 
 ## Tikslas
 Agentas žingsnio metu elgiasi kaip meistras: palaukia, pamato, ką klientas padarė, ir patikrina prieš eidamas toliau.
@@ -53,13 +53,13 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
   klausimas atsakomas tame pačiame atsakyme.
 - **`plan_redecide_max` 3 → 5.** Planas sakė, kad 3 pakaks; testas parodė, kad demo tilte
   grandinė yra reflect → linijos skaitymas → bind → port_reset → patikra (4 perplanavimai).
-  Kiekvienas – variklio ėjimas be LLM. **Reikia Andriaus patvirtinimo.**
+  Kiekvienas – variklio ėjimas be LLM. Andrius pritarė (2026-12-22).
 - **„Pririšau“ sakoma tik po sėkmingo įrankio** (`turn.tool_ok`) ir kai linijoje eina srautas.
   Su nepavykusiu `update_mac` (`success: false`) agentas būtų pasakęs „pririšau“, nes
   `_action_ran` skaičiuoja iškvietimus, ne sėkmę.
 - **Nutrauktas ėjimas nesako ir parašytų žodžių** (`execute/say.py`). Modelio kelias tai jau darė,
   parašytų žodžių kelias – ne (senesnė spraga). T39 ją išryškino, nes „palaukit“ dabar gauna
-  parašytą frazę. Atskiras commit'as. **Reikia Andriaus patvirtinimo.**
+  parašytą frazę. Atskiras commit'as. Andrius pritarė (2026-12-22).
 - `test_steps` „Palaukite“ perkrovimo žingsnyje: laukiama `case.wait_doing` vietoj `case.reboot`
   (sutarties 6.4 elgesys).
 - **C4 – patikra po pataisymo**: pasakytas nurodymas, kurio `run_when` nustojo galioti dėl kliento
@@ -98,3 +98,23 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
     perkrovimo.
 
 ## Rezultatas
+
+- „Dar darau“ (#139, #151): žingsnio faktas nerašomas, agentas sako parašytą „Gerai, palauksiu.“
+  ir nurodymo nekartoja; po `step_doing_max` (3) – įprasta žingsnio pagalba. Klausimas,
+  nesupratimas ar prašymas pakartoti po „palaukit“ atsakomas, „pažiūrėsiu, ar dega“ – laukiama.
+- Linija kliento ėjime (#150 A): pasikeitusi po nurodymo linija baigia žingsnį; pririšimas,
+  prievado perkrovimas ir patikra – tame pačiame ėjime (#152), „pririšau“ – tik po sėkmingo
+  įrankio. #150 B (agentas prabyla tylos metu, K9) – atskira užduotis, brief'as perduotas.
+- Patikra po kiekvieno pasakyto pataisymo (#154), tik dėl fakto, kurį pataisymas keičia (`changes`).
+- Tiltas – du klausimai (#144): turėjimas tik faktas, tada sutikimas; „galo?“ nėra „galiu“.
+- Kita rozetė – savas žingsnis (#155); visos žingsnių frazės baigiasi klausimu (testas saugo).
+- Giedriaus (`…095905…`) ir Aldonos (`…100957…`) eigos atkartotos `tests/diagnosis/test_t39_step_cycle.py`.
+- `/code-review high`: 6 svarbūs radiniai, visi pataisyti atskirais commit'ais su testais.
+  Testai: 4606 praėjo, 0 nepraėjo; `ruff check` / `format --check` švarūs.
+- Andrius pritarė: `plan_redecide_max` 5, nutrauktas ėjimas nesako parašytų žodžių, nauji
+  supratimo aprašai (`PROMPTAI.md`).
+- Eval neleistas: worktree be `.env` (API raktų); eval (miręs routeris, pakibęs routeris, Wi-Fi)
+  šakos kodui Andrius leidžia pagrindiniame checkout'e prieš merge.
+- Liko (atskiros užduotys): K9; `detect_reach("iki galo")` = taip; `device_registered` po
+  pririšimo lieka „foreign“; raktažodžių skaitytuvas „Turiu, bet nenoriu“ / „Tik telefoną turiu“
+  → `has_computer=yes`.
