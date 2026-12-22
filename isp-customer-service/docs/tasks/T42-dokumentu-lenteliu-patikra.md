@@ -1,6 +1,6 @@
 # T42 — Dokumentų lentelių patikra ir pasenusios būsenos
 
-**Būsena:** peržiūra · **Šaka:** `claude/doc-table-checks-fd7b36` · **ROADMAP:** tooling / docs
+**Būsena:** retro · **Šaka:** `claude/doc-table-checks-fd7b36` · **ROADMAP:** tooling / docs
 
 ## Tikslas
 Po PR sujungimų `docs/tasks/README.md` ir `docs/STATUS.md` neturi dubliuotų eilučių; jei atsiranda – pagauna commit'as arba CI.
@@ -66,3 +66,4 @@ Dubliuotos eilutės po merge kartojasi 8-ą kartą (lessons 2026-12-22), dabar i
 - `/code-review high`: svarbių radinių nėra.
 - Liko (pasiūlymas Andriui): GitHub branch protection „Require branches to be up to date before
   merging“ `develop` šakai – tada du švarūs PR nesusijungtų be CI ant bendro rezultato.
+- Sujungta: PR #227 (`0f034c5`). Retro: pamoka `lessons.md` 2026-12-22 – būsenų sutapimo patikra siūloma atskira užduotimi.
