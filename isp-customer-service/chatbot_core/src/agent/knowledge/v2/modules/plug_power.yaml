@@ -5,6 +5,7 @@
 # po jo kortelės `fixes` patikra perskaito liniją (STRUKTURA_V3 §3).
 module: plug_power
 kind: instruct
+changes: [power_cable]
 params:
   device: {required: true}
 goal: "the {device}'s power lead back in, the device booting"

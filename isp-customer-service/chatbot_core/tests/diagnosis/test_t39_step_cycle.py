@@ -612,3 +612,41 @@ def test_a_step_phrase_ends_with_its_question():
         if key.startswith(NARRATED) and "?" in text and text.split("?", 1)[1].strip()
     ]
     assert after == []
+
+
+# --- a fix took only on the fact it changes (review of #154) --------------------------------
+
+
+def _call(module, run_when=(), skip_when=()):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(module=module, run_when=list(run_when), skip_when=list(skip_when))
+
+
+@pytest.mark.parametrize(
+    ("module", "run_when", "facts", "took"),
+    [
+        ("wifi_enable", ["wifi_on=no"], {"wifi_on": "yes"}, True),
+        ("cable_reseat", ["cable_seated=no"], {"cable_seated": "yes"}, True),
+        # „Tik telefone neveikia" while the reboot is out: the scope changed, not the reboot.
+        ("reboot", ["fail_scope!=one"], {"fail_scope": "one"}, False),
+        # The join changes the network, not whether one device fails.
+        ("wifi_join_same", ["fail_scope=one", "same_network=no"], {"fail_scope": "all"}, False),
+        ("wifi_join_same", ["fail_scope=one", "same_network=no"], {"fail_scope": "one"}, True),
+    ],
+)
+def test_a_fix_took_only_on_what_it_changes(module, run_when, facts, took):
+    from agent.decide.rules.case_rule import _fix_took
+
+    assert _fix_took(_call(module, run_when), facts) is took
+
+
+def test_the_check_after_a_fix_still_reads_its_other_conditions():
+    from agent.decide.rules.case_rule import _skip_now
+
+    check = _call("verify", ["fail_scope=one", "same_network=no"])
+    fixed = frozenset({"same_network"})
+    assert _skip_now(check, {"fail_scope": "one", "same_network": "yes"}, fixed=fixed) is False
+    assert _skip_now(check, {"fail_scope": "all", "same_network": "yes"}, fixed=fixed) is True
+    reboot_check = _call("verify", ["fail_scope!=one"])
+    assert _skip_now(reboot_check, {"fail_scope": "one"}, fixed=frozenset()) is True

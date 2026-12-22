@@ -509,6 +509,10 @@ class ModuleSpec(_Model):
     tool: str | None = None  # an engine action's tool (kind: action)
     probe: str | None = None  # the tool that verifies (kind: verify)
     produces: list[str] = []  # facts this module can establish
+    # The facts doing this fix changes (an instruct step): the caller's new value for one of
+    # them means the fix took, and the check after it runs although its `run_when` reads that
+    # fact (#154). A `run_when` on any other fact stopping to hold still means „no longer applies".
+    changes: list[str] = []
     # A module that asks carries its own question and its own reader, so the generic
     # policies (can you reach it, is it back) work for any device and any fault.
     ask: str | None = None  # phrase key for a question

@@ -1205,13 +1205,13 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
     if (
         catalog.module(call.module).kind == "instruct"
         and _step_was_asked(state)
-        and _stopped_by_run_when(call, facts)
+        and _fix_took(call, facts)
     ):
         # A fix that was said and now no longer applies because of what the caller did („Wi-Fi
         # įjungtas", #154): it took — the check after it goes next, not past it.
         rt.tracer.emit("case", move="fix_took", module=call.module)
         return _advance(state, rt, by_words=True)
-    if _skip_now(call, facts, fix_said=_fix_just_said(state, call)):
+    if _skip_now(call, facts, fixed=_fix_just_said(state, call)):
         # It stopped applying while it was out („Neturiu kompiuterio" to „įkiškite laidą į
         # kompiuterį", live 2026-10-14: the same step was confirmed twice, then booked as done).
         state.case.confirming = None
@@ -2522,7 +2522,7 @@ def _answered_elsewhere(state: Any, rt: Any, call: Any, facts: dict[str, str]) -
     return False
 
 
-def _skip_now(call: Any, facts: dict[str, str], *, fix_said: bool = False) -> bool:
+def _skip_now(call: Any, facts: dict[str, str], *, fixed: frozenset[str] = frozenset()) -> bool:
     """Ar šis žingsnis NETAIKOMAS (`skip_when`) — bet kuri sąlyga pakanka.
 
     `done_when` reiškia „jau padaryta" ir jungia sąlygas IR; čia reikėjo ARBA: tilto žingsnių
@@ -2536,33 +2536,53 @@ def _skip_now(call: Any, facts: dict[str, str], *, fix_said: bool = False) -> bo
     for text in getattr(call, "skip_when", None) or []:
         if Condition.parse(text).holds(facts) is True:
             return True
-    if fix_said:
-        # The check after a fix that was said runs although the fix changed what its
-        # `run_when` reads (#154: Wi-Fi switched on, `wifi_on=yes`, the check was skipped).
-        return False
-    # v3 stage 4: `run_when` — the step applies only when ALL of it holds.
-    run_when = [Condition.parse(text) for text in (getattr(call, "run_when", None) or [])]
+    # v3 stage 4: `run_when` — the step applies only when ALL of it holds. The check after a fix
+    # that was said reads past the facts that fix changed (`fixed`, #154: Wi-Fi switched on,
+    # `wifi_on=yes`, the check was skipped); its other conditions still hold it back.
+    run_when = [
+        c
+        for c in (Condition.parse(text) for text in (getattr(call, "run_when", None) or []))
+        if c.fact not in fixed
+    ]
     return bool(run_when) and not all(c.holds(facts) is True for c in run_when)
 
 
-def _stopped_by_run_when(call: Any, facts: dict[str, str]) -> bool:
-    """Not skipped by `skip_when`, but its `run_when` no longer holds."""
+def _fix_took(call: Any, facts: dict[str, str]) -> bool:
+    """A said fix stopped applying because of the fact it changes (`changes`): every `run_when`
+    condition that no longer holds is on such a fact, and `skip_when` does not hold."""
     from ...contract.schema import Condition
 
+    spec = catalog.module(call.module)
+    changes = set(spec.changes if spec is not None else [])
+    if not changes:
+        return False
     if any(
         Condition.parse(t).holds(facts) is True for t in (getattr(call, "skip_when", None) or [])
     ):
         return False
-    return _skip_now(call, facts)
+    broken = [
+        c
+        for c in (Condition.parse(t) for t in (getattr(call, "run_when", None) or []))
+        if c.holds(facts) is not True
+    ]
+    return bool(broken) and all(c.fact in changes for c in broken)
 
 
-def _fix_just_said(state: Any, call: Any) -> bool:
-    """This is the check straight after a fix the caller was told and did (#154)."""
+def _fix_just_said(state: Any, call: Any) -> frozenset[str]:
+    """The facts the fix straight before this check changed, when it was said and done (#154);
+    empty otherwise."""
     spec = catalog.module(call.module) if call is not None else None
-    if spec is None or spec.kind != "verify":
-        return False
+    if spec is None or spec.kind != "verify" or state.case.solution is None:
+        return frozenset()
     before = f"{state.case.fault}.{state.case.solution}.{state.case.step - 1}"
-    return state.case.fix_said == before
+    if state.case.fix_said != before:
+        return frozenset()
+    card = catalog.card(state.case.fault)
+    steps = card.solution[state.case.solution].steps if card is not None else []
+    if not 0 < state.case.step <= len(steps):
+        return frozenset()
+    fix = catalog.module(steps[state.case.step - 1].module)
+    return frozenset(fix.changes if fix is not None else [])
 
 
 def _already_done(call: Any, facts: dict[str, str]) -> bool:
@@ -3081,7 +3101,7 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     already = (
         settled
         or done_before
-        or _skip_now(call, facts, fix_said=_fix_just_said(state, call))
+        or _skip_now(call, facts, fixed=_fix_just_said(state, call))
         or _already_done(call, facts)
         or (
             step.kind == "ask"
