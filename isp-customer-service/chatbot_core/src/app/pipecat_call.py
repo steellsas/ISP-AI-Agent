@@ -860,7 +860,9 @@ def new_tail(sent: str, whole: str) -> str:
     import difflib
     import re
 
-    old = [key for key, _ in _number_keys(list(re.finditer(r"\w+", sent)))]
+    sent_spans = list(re.finditer(r"\w+", sent))
+    old_keyed = _number_keys(sent_spans)
+    old = [key for key, _ in old_keyed]
     spans = list(re.finditer(r"\w+", whole))
     keyed = _number_keys(spans)
     new = [key for key, _ in keyed]
@@ -875,6 +877,12 @@ def new_tail(sent: str, whole: str) -> str:
         # („iš kurios skambinate" / „iš kurio skambinu"): as many words of the new text.
         last = blocks[-1]
         cut = last.b + last.size + (len(old) - last.a - last.size)
+        if last.a + last.size == len(old) and old[-1] == "#":
+            # The sent words end on a number the new text goes on with word for word
+            # („860" → „860 12345"): its continuation is new.
+            on = _number_goes_on(sent_spans, old_keyed[-1][1], spans, keyed[cut - 1][1])
+            if on is not None:
+                return whole[spans[on].start() :].strip()
     else:
         cut = len(old)
     if cut >= len(new):
@@ -901,6 +909,25 @@ def _is_number_word(word: str) -> bool:
             r"ių|is|ys|os|ioms|iems|iose)|\w*(dešimt|šimt|olik|ylik)\w{0,4}"
         )
     return bool(_NUMBER_STEM.fullmatch(word))
+
+
+def _number_goes_on(old_spans: list, old_at: int, new_spans: list, new_at: int) -> int | None:
+    """Where the new number run goes on past the sent one, when it repeats it word for word
+    and has more; None otherwise (the same number written another way is not more)."""
+
+    def run(spans: list, at: int) -> list[str]:
+        words = []
+        for m in spans[at:]:
+            word = m.group().lower()
+            if not _is_number_word(word):
+                break
+            words.append(word)
+        return words
+
+    sent_run, new_run = run(old_spans, old_at), run(new_spans, new_at)
+    if len(new_run) > len(sent_run) and new_run[: len(sent_run)] == sent_run:
+        return new_at + len(sent_run)
+    return None
 
 
 def _number_keys(spans: list) -> list[tuple[str, int]]:

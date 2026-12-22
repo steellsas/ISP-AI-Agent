@@ -339,3 +339,24 @@ def test_the_whole_text_goes_with_the_turn_after_it_and_no_further():
     asyncio.run(go())
     assert pushed == []
     assert started == [("lapkačio mėnesį.", frame), ("Per Swedbank.", None)]
+
+
+@pytest.mark.parametrize(
+    ("sent", "whole", "tail"),
+    [
+        ("Mano numeris 860", "Mano numeris 860 12345", "12345"),
+        (
+            "Mano numeris aštuoni šeši nulis",
+            "Mano numeris aštuoni šeši nulis vienas du trys",
+            "vienas du trys",
+        ),
+        ("Butas 12", "Butas 12, 3 laiptinė", "3 laiptinė"),
+        ("Mokėjau 49", "Mokėjau 49", ""),
+        ("Mokėjau keturiasdešimt devyni", "Mokėjau 49 per banką", "per banką"),
+    ],
+)
+def test_a_number_dictated_in_pieces_goes_on(sent, whole, tail):
+    """The same number again is not new, but its continuation is."""
+    from app.pipecat_call import new_tail
+
+    assert new_tail(sent, whole) == tail
