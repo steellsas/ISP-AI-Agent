@@ -825,8 +825,6 @@ class WholeTurnUserAggregator(LLMUserAggregator):
 
     async def _handle_transcription(self, frame: TranscriptionFrame):
         replaces = frame.result.get("replaces", 0) if isinstance(frame.result, dict) else 0
-        if replaces and frame.text.strip() and self._aggregation:
-            del self._aggregation[-min(replaces, len(self._aggregation)) :]
         if replaces and frame.text.strip() and self._sent:
             # The turn's earlier words already went to the engine, so this whole-turn text is
             # them again plus what came after: only the new end goes on, measured against all
@@ -834,12 +832,16 @@ class WholeTurnUserAggregator(LLMUserAggregator):
             # here. Appended whole, the old words are read twice (#83, #135).
             whole = frame.text
             tail = new_tail(self._sent, whole)
-            self._whole = whole if tail else ""
             if not tail:
-                return
+                return  # nothing past what the engine has: an end held here stays as it is
+            if self._aggregation:
+                del self._aggregation[-min(replaces, len(self._aggregation)) :]
+            self._whole = whole
             frame.text = tail
         elif frame.text.strip():
-            self._whole = ""  # words of their own: the aggregation is no longer one turn's end
+            if replaces and self._aggregation:
+                del self._aggregation[-min(replaces, len(self._aggregation)) :]
+            self._whole = ""  # no turn already read: the aggregation is no end of one
         await super()._handle_transcription(frame)
         late = isinstance(frame.result, dict) and frame.result.get("late")
         in_turn = getattr(self._user_turn_controller, "_user_turn", True)

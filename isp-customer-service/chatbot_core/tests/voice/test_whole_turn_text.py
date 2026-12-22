@@ -142,6 +142,15 @@ class TestTheAggregatorMeasuresAgainstTheWholeTurn:
         assert agg.whole_frames()[-1].sent == D1_WHOLE
         assert agg.hear("49.18. sumokėjau lapkaičio mėnesį, 15.15.") == ""
 
+    def test_a_re_listen_with_nothing_new_keeps_the_end_held(self):
+        """Whisper drops the end of the turn the next time: what it heard before stays."""
+        agg = self._d1_first_turn()
+        agg.hear(D1_WHOLE)
+        assert agg.hear("49.18 sumokėjau.") == "lapkačio mėnesį."
+        agg.push()
+        (whole,) = agg.whole_frames()
+        assert whole.whole == D1_WHOLE
+
     def test_words_of_a_new_turn_are_not_a_turn_end(self):
         agg = self._d1_first_turn()
         agg.hear(D1_WHOLE)
