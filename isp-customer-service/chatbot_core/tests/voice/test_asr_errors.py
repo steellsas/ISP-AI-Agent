@@ -646,3 +646,18 @@ class TestTheHonestEnding:
             assert any(e.get("level") == "error" for e in call.of("error"))
         finally:
             call.close()
+
+
+def test_the_transcript_shows_the_lost_piece_and_what_was_said(tmp_path):
+    from adapters.tracing import JsonlFileTracer
+
+    tracer = JsonlFileTracer("sess-asr", trace_dir=tmp_path, redact=False)
+    tracer.emit("asr", raw="Taip.", transcript="Taip.", codes=[429, 200], wait_ms=200)
+    tracer.emit(
+        "asr_error", reason="rate_limited", action="said", codes=[429], wait_ms=0, queue_ms=40
+    )
+    tracer.emit("asr_lost", action="said", text="Atsiprašau, neišgirdau. Koks jūsų vardas?")
+    text = tracer.export_txt().read_text(encoding="utf-8")
+    assert "asr retried [429, 200] waited=200ms" in text
+    assert "!! ASR rate_limited -> said codes=[429]" in text
+    assert "AGENT: Atsiprašau, neišgirdau. Koks jūsų vardas?  (not heard)" in text
