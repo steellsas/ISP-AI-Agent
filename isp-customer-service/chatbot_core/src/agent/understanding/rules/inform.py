@@ -95,9 +95,17 @@ def asks_when(text: str) -> bool:
     """„Kada sutvarkysit?", „Kiek laiko užtruks?" — a word of time and a word of the repair."""
     from ...perceive.detectors import starts_a_word
 
-    return starts_a_word(text, vocab("news_when_ask")) and starts_a_word(
-        text, vocab("news_when_about")
-    )
+    if not starts_a_word(text, vocab("news_when_ask")):
+        return False
+    if starts_a_word(text, vocab("news_when_about")):
+        return True
+    if not starts_a_word(text, vocab("news_when_weak")):
+        return False
+    # „Kada bus?": only words of time, of waiting and fillers — nothing else is asked about.
+    ask = " ".join(vocab("news_when_ask")).split()
+    plain = (*ask, *vocab("news_when_fillers"), "laiko", "ilgai")
+    words = [w for w in _words_of(text) if w]
+    return all(w in plain or w.startswith(tuple(vocab("news_when_weak"))) for w in words)
 
 
 def asks_technician(text: str) -> bool:
@@ -128,22 +136,34 @@ def garbled_done(text: str) -> bool:
 
     if "?" in text or any(ch.isdigit() for ch in text):
         return False
+    known = vocab_set("answer_filler") | vocab_set("answer_settled") | vocab_set("wrap_thanks")
     raw = text.split()
-    names = any(
-        w.strip('.,!…„"')[:1].isupper() and not raw[i - 1].endswith((".", "!", "…"))
-        for i, w in enumerate(raw)
-        if i
-    )
+    names = any(_names_someone(raw, i, known) for i in range(1, len(raw)))
     words = [w for w in _words_of(text) if w]
     if names or any(w.startswith(tuple(vocab("wrap_not_done"))) for w in words):
         return False
-    if set(words) & vocab_set("wrap_not_done_words"):
+    low = " ".join(words)
+    if set(words) & vocab_set("wrap_not_done_words") or any(
+        " " in m and m in low for m in vocab("wrap_not_done_words")
+    ):
         return False
-    known = vocab_set("answer_filler") | vocab_set("answer_settled")
     unknown = [w for w in words if len(w) > 1 and w not in known]
     if "ne" in words and len(unknown) <= limits.get("wrap_garbled_words_max"):
         return True
     return bool(set(words) & vocab_set("wrap_thanks"))
+
+
+def _names_someone(raw: list[str], i: int, known: set[str]) -> bool:
+    """A capitalised word inside the reply is a name („Ne, Tomas"); after a full stop only when it
+    is the last word after a lone „Ne." and no word the answer otherwise knows („Ne. Tomas.")."""
+    word = raw[i].strip('.,!…„"')
+    if not word[:1].isupper():
+        return False
+    if not raw[i - 1].endswith((".", "!", "…")):
+        return True
+    return (
+        i == len(raw) - 1 and raw[i - 1].strip(".!…").lower() == "ne" and word.lower() not in known
+    )
 
 
 def read_inform_wrap(exp: Expectation, text: str) -> tuple[Reading, bool] | None:

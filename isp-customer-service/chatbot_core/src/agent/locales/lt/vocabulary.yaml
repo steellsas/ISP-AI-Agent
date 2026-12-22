@@ -284,7 +284,11 @@ news_when_marks: ["kada", "sutvark", "pataisys", "kiek laiko", "kiek ilgai", "į
 # „Kada sutvarkysit?": a word of time and a word of the repair, both at the start of a word. „Kada
 # skambinsit?" or „kada mokėjau" is no such question.
 news_when_ask: ["kada", "kiek laiko", "kiek ilgai", "iki kada", "per kiek", "kelintą", "kelinta"]
-news_when_about: ["sutvark", "sutais", "pataisy", "taisy", "veiks", "atsiras", "įjung", "ijung", "atstaty", "atsistaty", "bus", "baig", "užtruk", "uztruk", "truks", "lauk", "meistr", "atvaž", "atvaz", "atvyk", "ryš", "rys", "internet"]
+news_when_about: ["sutvark", "sutais", "pataisy", "taisy", "veiks", "atsiras", "įjung", "ijung", "atstaty", "atsistaty", "baig", "užtruk", "uztruk", "truks", "meistr", "atvaž", "atvaz", "atvyk", "ryš", "rys", "internet"]
+# „Kada bus?", „Kiek laiko laukti?" — these say the repair only with nothing else asked about
+# beside them: „Kada bus kompensacija?" asks about something else.
+news_when_weak: ["bus", "lauk"]
+news_when_fillers: ["o", "tai", "ar", "man", "mums", "jau", "dar", "reikės", "reikes", "reikia", "teks", "nu", "na", "viskas", "vėl", "vel", "pas", "mus", "mane"]
 # „Atsiųskit meistrą": the noun, the verb of wanting one, and what says the opposite.
 technician_nouns: ["meistr", "technik"]
 technician_wanted: ["atsiųs", "atsius", "siųsk", "siusk", "siųst", "siust", "išsiųs", "issius", "atvažiuok", "atvaziuok", "iškvies", "iskvies", "kvies", "noriu", "norėč", "norec", "reikia", "reikės", "reikes", "reikėt", "reiket", "registruok", "užregistruok", "uzregistruok"]
@@ -292,8 +296,11 @@ technician_send_alone: ["atvažiuokit", "atvaziuokit"]
 technician_denied: ["nereik", "nenor", "nesiųs", "nesius", "neatsiųs", "neatsius", "nekvies"]
 # Words that keep the call open after „Ar dar kuo galiu padėti?" whatever is around them: what is
 # wrong, wanted or asked („Ne, bet televizija neveikia", „Ne, mano vardas…"), by word start.
-wrap_not_done: ["neveik", "nevei", "nevyk", "nebeveik", "dingo", "gedim", "televiz", "nera", "nėra", "lėt", "blog", "strig", "vard", "pavard", "adres", "numer", "kod", "sąskait", "saskait", "mok", "sumok", "apmok", "skol", "meistr", "technik", "registr", "nori", "norė", "reik", "galit", "galėt", "paskamb", "skamb", "klaus", "palauk", "žmog", "zmog", "sutart", "kodėl", "kodel", "kaip", "kada", "kiek", "kur"]
-wrap_not_done_words: ["dar", "bet", "tačiau", "taciau", "o"]
+wrap_not_done: ["neveik", "nevei", "nevyk", "nebeveik", "dingo", "gedim", "televiz", "nera", "nėra", "lėt", "blog", "strig", "vard", "pavard", "adres", "numer", "kod", "sąskait", "saskait", "mok", "sumok", "apmok", "skol", "meistr", "technik", "registr", "nori", "norė", "reik", "galit", "galėt", "paskamb", "skamb", "klaus", "palauk", "žmog", "zmog", "sutart", "kodėl", "kodel", "kaip", "kada", "kiek", "kur",
+  "string", "ding", "išjung", "isjung", "neįsijung", "neisijung", "nedeg", "mirks", "nerod",
+  "trūkinė", "trukine", "trūkin", "trukin", "suged", "lūž", "luz", "telefon", "vaizd", "kanal",
+  "wifi", "tv"]
+wrap_not_done_words: ["dar", "bet", "tačiau", "taciau", "o", "irgi", "taip pat"]
 wrap_thanks: ["ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju"]
 repeat_request:
   - "pakartok"

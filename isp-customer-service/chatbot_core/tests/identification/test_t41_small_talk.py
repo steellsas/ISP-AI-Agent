@@ -273,6 +273,11 @@ def test_the_time_is_said_by_the_engine_once(diagnosing, card, words):
         ("Kada paskutinį kartą mokėjau?", False),
         ("Kada man skambinsit?", False),
         ("Niekada neveikia", False),
+        ("Kada bus?", True),
+        ("Kiek laiko reikės laukti?", True),
+        ("Kada bus kompensacija?", False),
+        ("Kada bus sąskaita už šį mėnesį?", False),
+        ("Kada man lauktis sąskaitos?", False),
     ],
 )
 def test_what_asks_the_time_of_the_repair(said, on):
@@ -320,7 +325,7 @@ def test_a_question_to_the_hours_stays_a_question(said):
 
 
 @pytest.mark.parametrize(
-    "said", ["Mhm. Ne, čia visai gado.", "Vanžykiu internetas, už kas ačiū, sagar."]
+    "said", ["Mhm. Ne, čia visai gado.", "Vanžykiu internetas, už kas ačiū, sagar.", "Ne. Ačiū."]
 )
 def test_a_garbled_no_ends_the_call(diagnosing, said):
     c = diagnosing("active_outage")
@@ -340,6 +345,10 @@ def test_a_garbled_no_ends_the_call(diagnosing, said):
         "Ne, noriu paklausti",
         "Ne, 45 butas",
         "Ne, kaimynas sako kitaip visą laiką",
+        "Ne, stringa vaizdas",
+        "Ačiū, telefonas irgi išjungtas",
+        "Ne, dingęs ryšys",
+        "Ne. Tomas.",
     ],
 )
 def test_a_no_with_something_to_say_keeps_the_call(diagnosing, said):
@@ -347,6 +356,13 @@ def test_a_no_with_something_to_say_keeps_the_call(diagnosing, said):
     c.say("Gerai")
     c.say(said)
     assert not c.session.is_complete
+
+
+def test_a_bill_question_after_the_outage_is_no_repair_time(diagnosing):
+    c = diagnosing("active_outage")
+    c.say("Gerai")
+    c.say("Kada bus kompensacija?")
+    assert c.rule != "inform.when"
 
 
 def test_the_same_words_to_no_question_are_content():
