@@ -588,6 +588,9 @@ class TurnScratch(BaseModel):
     action_done: dict[str, Any] | None = None
     # Did the Case's tool action answer with success in this turn (tool name -> ok).
     tool_ok: dict[str, bool] = Field(default_factory=dict)
+    # The words of the last action in this turn that had any („pririšiu, sekundėlę"): said
+    # when the hop budget ends the turn at a later, silent action.
+    action_say: dict[str, Any] | None = None
 
 
 # The persisted groups, in declaration order (everything but the turn scratch).

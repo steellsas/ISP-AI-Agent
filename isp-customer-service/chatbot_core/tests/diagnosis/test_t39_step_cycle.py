@@ -236,6 +236,23 @@ def test_giedrius_the_line_sees_the_computer_and_the_agent_binds_and_checks(
     assert c.rule == "case.summary"
 
 
+def test_a_hop_budget_spent_at_a_silent_action_still_speaks(diagnosing, monkeypatch):
+    """Review: with fewer hops than the chain needs, the turn ended at the silent port reset
+    and said nothing; the bind's words are said instead."""
+    from agent.contract import limits
+
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    real = limits.get
+    monkeypatch.setattr(
+        limits, "get", lambda name, *a, **k: 1 if name == "plan_redecide_max" else real(name)
+    )
+    _plug_the_computer(c)
+    reply = c.say("Kišau.")
+    assert c.session._state.turn.plan["rule"] == "case.port_reset"  # the budget ended here
+    assert reply and reply.strip()
+    assert any(e.get("action") == "cap_says_earlier_words" for e in c.of("decision"))
+
+
 def test_the_line_unchanged_keeps_the_instruction(diagnosing, monkeypatch):
     c = _at_connect_direct(diagnosing, monkeypatch)
     c.say("Kišau.")
