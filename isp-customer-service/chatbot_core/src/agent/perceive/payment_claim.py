@@ -135,7 +135,8 @@ def asked_day(text: str | None) -> str | None:
 def asked_amount(text: str | None) -> str | None:
     """The sum in the answer to „Kokią sumą sumokėjote?" — the phone line loses „eurų" („39 sol."),
     splits the cents off („49 98") and says the digits twice („50. 5 0."). A day („lapkričio 15"),
-    a time ago („prieš 2 savaites") or a phone number is no sum."""
+    a time ago („prieš 2 savaites"), a count („už du mėnesius", „2 kartus"), an hour to call
+    („po 17") or a phone number is no sum."""
     if not text:
         return None
     low = _norm(text)
@@ -146,6 +147,10 @@ def asked_amount(text: str | None) -> str | None:
     for stem in vocab_map("payment_months"):
         low = re.sub(rf"\b{stem}\w*\s+(?:0?[1-9]|[12]\d|3[01])(?!\d|[.,]\d)", " ", low)
     low = re.sub(r"\bprie[sš]\s+\d+\s+\w+", " ", low)
+    hour_before = "|".join(map(re.escape, vocab("payment_hour_before")))
+    low = re.sub(rf"\b(?:{hour_before})\s+\d+(?:[.:]\d{{2}})?", " ", low)
+    counted = "|".join(map(re.escape, vocab("payment_not_a_sum")))
+    low = re.sub(rf"(?<![\d.,])\d+(?:[.,]\d{{1,2}})?(?=\s*(?:{counted}))", " ", low)
     numbers = re.findall(r"\d+(?:[.,]\d{1,2})?", low)
     if not numbers or not 0 < float(numbers[0].replace(",", ".")) < 10000:
         return None

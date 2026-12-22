@@ -251,6 +251,18 @@ def test_the_correction_is_said_when_the_narrator_words_the_questions(offered, m
     assert phrase("identification.ticket_phone") in reply
 
 
+@pytest.mark.parametrize("said", ["Ne, skambinkit po 17", "Taip, aš mokėjau, skambinkit po 17"])
+def test_a_calling_hour_keeps_the_sum(offered, said):
+    offered.say(said)
+    assert offered.state.closing.debt_claim["amount"] == "49 €"
+
+
+def test_a_count_of_months_is_no_sum(claimed):
+    claimed.say("lapkritį")
+    assert claimed.say("Mokėjau už du mėnesius") == AGAIN + AMOUNT
+    assert "amount" not in claimed.state.closing.debt_claim
+
+
 def test_a_time_in_the_yes_is_no_sum(offered):
     offered.say("Taip, skambinkit po 17")
     assert offered.state.closing.debt_claim["amount"] == "49 €"
@@ -348,14 +360,34 @@ def test_a_day_for_the_asked_date(said, day):
         ("861234567", None),
         ("8 612 34567", None),
         ("Nuo 9 iki 13", None),
+        ("Mokėjau už du mėnesius", None),
+        ("du kartus", None),
+        ("Skambinkit po 17", None),
+        ("17 valandą", None),
+        ("už 3 mėn. 49", "49 €"),
+        ("vienuoliką eurų", "11 €"),
+        ("šimtą dvidešimt penkis", "125 €"),
     ],
 )
 def test_a_sum_for_the_asked_amount(said, amount):
     assert asked_amount(said) == amount
 
 
+_TENS = {20: "dvidešimt", 30: "trisdešimt", 40: "keturiasdešimt", 50: "penkiasdešimt"}
+_DIGITS = ("vieną", "du", "tris", "keturis", "penkis", "šešis", "septynis", "aštuonis", "devynis")
+
+
+@pytest.mark.parametrize("ten", sorted(_TENS))
+@pytest.mark.parametrize("digit", range(1, 10))
+def test_every_digit_after_a_ten_is_in_the_sum(ten, digit):
+    said = f"{_TENS[ten]} {_DIGITS[digit - 1]} eurus"
+    assert asked_amount(said) == f"{ten + digit} €"
+
+
 def test_a_number_outside_the_correction_corrects_nothing():
     assert corrected("Taip, skambinkit po 17") == {}
+    assert corrected("Ne, skambinkit po 17") == {}
+    assert corrected("Taip, aš mokėjau, skambinkit po 17") == {}
     assert corrected("Ne, 49 mokėjau. Taip, registruoti.") == {"amount": "49 €"}
 
 

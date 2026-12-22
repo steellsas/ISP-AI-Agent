@@ -1738,6 +1738,10 @@ payment_day_words:
   trisdešimt[aą]: "30"
 # A number before one of these is no day of the month („pirmą kartą", „2 savaites", „15 eurų").
 payment_not_a_day: ["kart", "eur", "cent", "sav", "dien", "mėn", "men", "val", "met", "€"]
+# A number before one of these is no sum either („už du mėnesius", „2 kartus", „17 valandą").
+payment_not_a_sum: ["kart", "sav", "dien", "mėn", "men", "val", "min", "met"]
+# A number after one of these is an hour to call, not a sum („po 17", „nuo 9 iki 18").
+payment_hour_before: ["po", "nuo", "iki"]
 payment_relative_days: ["vakar", "užvakar", "uzvakar", "šiandien", "siandien", "prieš", "pries", "praeit"]
 payment_relative_needs_next: ["prieš", "pries", "praeit"]
 payment_methods:
@@ -1882,13 +1886,28 @@ diagnosis_claim: ["linija yra", "linija gerai", "linija veikia", "linijoje", "pr
 
 # --- identify phase (D-23, decide/rules/identify_phase.py) ------------------------------------
 
-# ASR words for short numbers said alone („Pink", „Tenki" for „penki").
+# ASR words for short numbers said alone („Pink", „Tenki" for „penki"), and the accusatives the
+# number reader does not know („dvidešimt penkis eurus").
 misheard_numbers:
   pink: "penki"
   tenki: "penki"
   devynis: "devyni"
   aštuonis: "aštuoni"
   septynis: "septyni"
+  šešis: "šeši"
+  penkis: "penki"
+  keturis: "keturi"
+  vienuoliką: "vienuolika"
+  dvyliką: "dvylika"
+  tryliką: "trylika"
+  keturioliką: "keturiolika"
+  penkioliką: "penkiolika"
+  šešioliką: "šešiolika"
+  septynioliką: "septyniolika"
+  aštuonioliką: "aštuoniolika"
+  devynioliką: "devyniolika"
+  šimtą: "šimtas"
+  šimtus: "šimtai"
 # Words before „vardas" that are no name („jūsų vardas", „koks vardas", „jau, manau vardas…").
 not_a_name_before_vardas: ["jūsų", "jusu", "tavo", "mano", "jo", "jos", "koks", "kokia", "kieno", "toks",
   "tas", "šitas", "sitas", "jau", "tai", "bet", "nu", "na", "o", "ir", "sakiau", "sakau", "pasakysiu"]
