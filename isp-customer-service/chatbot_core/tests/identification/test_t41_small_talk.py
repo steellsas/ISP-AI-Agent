@@ -117,6 +117,61 @@ def test_an_answer_to_the_news_is_no_objection(call, said):
     assert c.identity.caller_name == "Tomas" and not c.identity.name_confirm_open
 
 
+@pytest.mark.parametrize(
+    ("said", "name"),
+    [
+        ("Ne, mano vardas Jonas, o kiek skolingas?", "Jonas"),
+        ("Ne, mano vardas Jonas, kada sutvarkysit?", "Jonas"),
+        ("Ne, aš ne Tomas, o kiek skolingas?", None),
+    ],
+)
+def test_an_objection_with_a_question_is_heard(call, said, name):
+    c, _, _ = _named(call, "Tomas")
+    reply = c.say(said)
+    assert "49 eurai" not in reply and c.rule == "identification.name_confirm"
+    if name:
+        assert reply == f"Išgirdau — {name}. Ar teisingai?"
+        assert c.say("Taip") == phrase("identification.holder_mismatch_clarify")
+    else:
+        assert reply == phrase("identification.questions.caller_again")
+        c.say("Jonas")
+        assert c.identity.caller_name == "Jonas" and c.identity.holder_clarify_open
+
+
+def test_a_question_about_the_holder_is_no_objection(call):
+    c, _, _ = _named(call, "Tomas")
+    c.say("Ar ne Tomas sutartis?")
+    assert c.identity.caller_name == "Tomas" and not c.identity.name_confirm_open
+
+
+@pytest.fixture
+def billing_question(call):
+    """A billing question: the exact name opens the contact dialogue at once."""
+    c = call(TOMAS)
+    c.say("Skambinu dėl sąskaitos")
+    c.say("Taip")
+    c.say("Tomas")
+    assert c.state.ticket.stage == "phone" and c.identity.name_exact_turn is not None
+    return c
+
+
+def test_the_objection_comes_before_the_contact_question(billing_question):
+    c = billing_question
+    assert c.say("Ne, mano vardas Jonas") == "Išgirdau — Jonas. Ar teisingai?"
+    assert c.state.ticket.contact_phone is None
+    assert c.say("Taip") == phrase("identification.holder_mismatch_clarify")
+    c.say("Taip, žmonos vardu")
+    c.say("Taip")
+    c.say("Bet kada")
+    assert c.state.ticket.ticket_id and c.identity.caller_name == "Jonas"
+
+
+def test_an_answer_to_the_contact_question_is_no_objection(billing_question):
+    c = billing_question
+    c.say("Taip, tinka")
+    assert c.state.ticket.stage == "hours" and c.identity.caller_name == "Tomas"
+
+
 def test_the_objection_is_heard_on_the_next_turn_only(call):
     c, _, _ = _named(call, "Tomas")
     c.say("Kiek aš skolingas?")

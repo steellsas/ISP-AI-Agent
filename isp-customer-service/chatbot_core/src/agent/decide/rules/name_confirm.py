@@ -17,7 +17,7 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
     """True when the answer owns the rest of the turn head (as the legacy reading)."""
     s = state
     if not (s.identity.name_confirm_open and s.identity.name_confirm_asked):
-        return _objected(state, rt, user_input)
+        return objected(state, rt, user_input)
     from ..dispatch import dispatch, may_read, read_now, reading_for
 
     if not may_read(state, "name_confirm"):
@@ -35,7 +35,7 @@ def answer(state: Any, rt: Any, user_input: str) -> bool:
     return bool(dispatch("name_confirm", reading, state, rt))
 
 
-def _objected(state: Any, rt: Any, user_input: str) -> bool:
+def objected(state: Any, rt: Any, user_input: str) -> bool:
     """The turn right after the holder's exact name was taken without a read-back: „Ne, mano
     vardas Jonas", „Ne, aš ne Tomas". The name goes to the read-back; the holder's is not
     repeated (#78). Any other turn leaves it standing."""
@@ -125,6 +125,16 @@ def _goodbye(state: Any, rt: Any, reading: Reading) -> bool:
     return True
 
 
+def _question(state: Any, rt: Any, reading: Reading) -> bool:
+    """A question with an objection in it („Ne, mano vardas Jonas, o kiek skolingas?") corrects the
+    name first; a plain question objects to nothing."""
+    if reading.has("names_self") and reading.part("name"):
+        return _corrected(state, rt, reading)
+    if reading.has("not_me"):
+        return _denied(state, rt, reading)
+    return _passed(state, rt, reading)
+
+
 def _passed(state: Any, rt: Any, reading: Reading | None) -> bool:
     """Not an answer to it („O ar šitas skambutis kainuos?"): nobody objected to the name — it
     stands, and the turn goes on to what they did say."""
@@ -163,7 +173,7 @@ QUESTIONS = [
             _K.YES: _confirmed,
             _K.NO: _denied,
             _K.VALUE: _corrected,
-            _K.QUESTION: _passed,
+            _K.QUESTION: _question,
             _K.REFUSAL: _refused,
             _K.FAREWELL: _goodbye,
             _K.OTHER_ANSWER: _relation,

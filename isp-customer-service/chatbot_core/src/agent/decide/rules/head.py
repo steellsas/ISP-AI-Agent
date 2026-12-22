@@ -431,7 +431,7 @@ def _intro_done(state: Any, rt: Any) -> bool:
             own = not s.identity.name_confirm_holder
             if asked and own and holder_name_exact(state, s.identity.caller_name):
                 # K8: the holder's own name needs no read-back. The caller may still object on
-                # the next turn (`name_confirm._objected`).
+                # the next turn (`name_confirm.objected`).
                 s.identity.caller_name = str(s.identity.customer_name).split()[0].capitalize()
                 s.identity.name_exact_turn = len(s.intake.heard_utterances or [])
                 mark_name_heard(state)

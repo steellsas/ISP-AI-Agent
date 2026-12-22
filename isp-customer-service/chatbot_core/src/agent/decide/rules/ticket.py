@@ -26,16 +26,25 @@ STAGE = "ticket"
 
 def caller_owed(state: Any) -> bool:
     """A ticket started right at identification (a request, a no-path fault) still owes
-    the caller-name question, its read-back included: it comes before the contact dialogue."""
+    the caller-name question, its read-back and whose the contract is included: they come before
+    the contact dialogue."""
     s = state
     if not s.identity.customer_id:
         return False
-    if s.identity.name_confirm_open and not s.closing.case_closed:
+    if (
+        s.identity.name_confirm_open or s.identity.holder_clarify_open
+    ) and not s.closing.case_closed:
         return True
     return bool(s.identity.result_pending and not s.identity.caller_name)
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
+    if state.identity.name_exact_turn is not None and state.turn.user_input:
+        # The turn after the holder's exact name may object to it („Ne, mano vardas Jonas"),
+        # though the contact question is out: the name is read back first (`caller_owed`).
+        from .name_confirm import objected
+
+        objected(state, rt, state.turn.user_input)
     if not contacts_turn(state) or not state.turn.user_input:
         return None
     from ..asked import foreign_open

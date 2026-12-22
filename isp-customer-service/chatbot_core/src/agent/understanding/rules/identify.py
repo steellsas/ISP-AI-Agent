@@ -638,6 +638,16 @@ def read_name_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         ), True
     if (answer is Outcome.NO or denied) and not asking:
         return _reading(exp, text, AnswerKind.NO, signals=denied), True
+    if asking and denied and re.search(rf"\bar ne {re.escape(held)}\b", low):
+        denied = []  # „Ar ne Tomas sutartis?" asks; it objects to nothing
+    if asking and (names_self or denied):
+        # „Ne, aš ne Tomas, o kiek skolingas?": a question, and the objection stays on it.
+        own = extract_caller_name(text) if names_self else None
+        if own and (own.lower() == held or own.lower().startswith(yes_like)):
+            own = None
+        parts = [Part(key="name", value=own, quote=text.strip())] if own else []
+        signals = (["names_self"] if own else []) + denied
+        return _reading(exp, text, AnswerKind.QUESTION, parts=parts, signals=signals), True
     if answer is not Outcome.YES:
         kind = AnswerKind.QUESTION if asking else AnswerKind.OTHER_ANSWER
         return _reading(exp, text, kind), True
