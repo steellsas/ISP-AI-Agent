@@ -2980,13 +2980,28 @@ def _after_action_words(state: Any) -> str | None:
     if not done:
         return None
     if ledger.facts_of(state).get("traffic") != "flowing":
-        return None  # the line shows no traffic: no „Srautas jau eina"
+        return None  # the line shows no traffic: no „Srautas jau eina" (`action_done_words`)
     device = done.get("device") or "router"
-    told = phrase_or(f"modules.{done['module']}.done.{device}", None)
+    told = action_done_words(state)
     ask = phrase_or(f"case.works_now.{device}", None) or phrase_or("case.works_now.default", None)
     if not told or not ask:
         return None
+    done["told"] = True
     return " ".join(part for part in (told, phrase_or("case.line_flowing", ""), ask) if part)
+
+
+def action_done_words(state: Any) -> str | None:
+    """What the engine's own action did in this turn („Matau linijoje jūsų kompiuterį —
+    pririšau jį…"), when the check has not said it yet: the reply says it first, whatever the
+    turn goes on to (#152: with no traffic yet the check is worded by the model and the bind
+    went untold)."""
+    from ...contract.locale import phrase_or
+
+    done = state.turn.action_done
+    if not done or done.get("told"):
+        return None
+    device = done.get("device") or "router"
+    return phrase_or(f"modules.{done['module']}.done.{device}", None)
 
 
 def _cause_words(state: Any) -> str:

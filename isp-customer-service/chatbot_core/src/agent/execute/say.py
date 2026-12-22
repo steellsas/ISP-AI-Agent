@@ -24,7 +24,7 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
     if say.kind == "none":
         return None  # anything owed waits for a turn that speaks
     user_input = state.turn.user_input
-    owed = _take_owed(state, rt)
+    owed = _with_action_done(state, rt, _take_owed(state, rt))
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
         _remember_required(state, plan, text, owed)
@@ -96,6 +96,19 @@ def _take_owed(state: Any, rt: Any) -> str | None:
     state.voice.redelivered = [*state.voice.redelivered, *state.voice.owed]
     state.voice.owed = []
     return owed
+
+
+def _with_action_done(state: Any, rt: Any, owed: str | None) -> str | None:
+    """The engine's action of this turn, untold by the check („pririšau…"), goes first — the
+    caller must hear it, like owed words (a barge-in owes it again)."""
+    from ..decide.rules.case_rule import action_done_words
+
+    done = action_done_words(state)
+    if not done:
+        return owed
+    state.turn.action_done["told"] = True
+    rt.tracer.emit("case", move="action_told_first", done=state.turn.action_done)
+    return f"{done} {owed}" if owed else done
 
 
 def _with_owed(owed: str | None, text: str) -> str:

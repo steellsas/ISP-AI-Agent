@@ -253,6 +253,22 @@ def test_a_hop_budget_spent_at_a_silent_action_still_speaks(diagnosing, monkeypa
     assert any(e.get("action") == "cap_says_earlier_words" for e in c.of("decision"))
 
 
+def test_the_bind_is_told_when_the_line_shows_no_traffic_yet(diagnosing, monkeypatch):
+    """Review: with no traffic yet at the check, the bind was never mentioned — the check was
+    worded by the model and the bind's „sekundėlę" was no longer the turn's words."""
+    from agent.decide.rules import case_rule
+
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    # The check's own written words need traffic on the line; here it has none to say.
+    monkeypatch.setattr(case_rule, "_after_action_words", lambda state: None)
+    _plug_the_computer(c)
+    reply = c.say("Kišau.")
+    assert c.tools[-2:] == ["update_mac", "reset_port"]
+    assert reply.startswith("Matau linijoje jūsų kompiuterį — pririšau jį prie jūsų linijos.")
+    assert "Srautas jau eina" not in reply
+    assert any(e.get("move") == "action_told_first" for e in c.of("case"))
+
+
 def test_the_line_unchanged_keeps_the_instruction(diagnosing, monkeypatch):
     c = _at_connect_direct(diagnosing, monkeypatch)
     c.say("Kišau.")
