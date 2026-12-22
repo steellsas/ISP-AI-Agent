@@ -69,7 +69,7 @@ def test_giedrius_still_checking_is_waited_for_not_read_as_plugged(diagnosing, m
     _model_off(monkeypatch)
     c.say("Taip, tvirtai įkištas.")
     assert _facts(c).get("power_cable") == "plugged"
-    assert c.rule == "case.offer_bridge"
+    assert c.rule == "case.power_other_socket"
 
 
 @pytest.mark.parametrize("said", ["Palaukit, tikrinu", "Taip, palaukit", "Dar darau", "Tuoj"])
@@ -83,10 +83,10 @@ def test_still_doing_gets_only_the_wait(diagnosing, said):
 @pytest.mark.parametrize(
     ("said", "rule", "value"),
     [
-        ("Taip, tvirtai įkištas.", "case.offer_bridge", "plugged"),
-        ("Palaukit... taip, įkišta", "case.offer_bridge", "plugged"),
-        ("Taip", "case.offer_bridge", "plugged"),
-        ("Tikrai įkištas", "case.offer_bridge", "plugged"),
+        ("Taip, tvirtai įkištas.", "case.power_other_socket", "plugged"),
+        ("Palaukit... taip, įkišta", "case.power_other_socket", "plugged"),
+        ("Taip", "case.power_other_socket", "plugged"),
+        ("Tikrai įkištas", "case.power_other_socket", "plugged"),
     ],
 )
 def test_an_answer_is_not_held(diagnosing, said, rule, value):
@@ -180,6 +180,7 @@ def _at_connect_direct(diagnosing, monkeypatch, *, simulate="off"):
     monkeypatch.setenv("SIMULATE_BRIDGE", simulate)
     c = _at_check_power(diagnosing)
     c.say("Taip, tvirtai įkištas.")
+    c.say("Ne, ir kitoje rozetėje nedega.")
     c.say("Turiu kompiuterį.")
     assert c.rule == "case.bridge_consent"
     c.say("Taip, sutinku.")
@@ -221,6 +222,7 @@ def test_what_the_line_showed_before_the_instruction_proves_nothing(diagnosing, 
     monkeypatch.setenv("SIMULATE_BRIDGE", "off")
     c = _at_check_power(diagnosing)
     c.say("Taip, tvirtai įkištas.")
+    c.say("Ne, ir kitoje rozetėje nedega.")
     _plug_the_computer(c)  # on the line before the instruction went out
     c.say("Turiu kompiuterį.")
     c.say("Taip, sutinku.")
@@ -412,6 +414,7 @@ def _question(c):
 def _at_the_offer(diagnosing):
     c = _at_check_power(diagnosing)
     c.say("Taip, tvirtai įkištas.")
+    c.say("Ne, ir kitoje rozetėje nedega.")
     assert c.rule == "case.offer_bridge"
     return c
 
@@ -469,6 +472,7 @@ def test_the_possession_answers(diagnosing, said, has, agreed, then):
 def test_a_computer_known_before_gets_the_consent_with_the_conclusion(diagnosing):
     c = _at_check_power(diagnosing)
     c.say("Taip, tvirtai įkištas, o kompiuterį turiu.")
+    c.say("Ne, ir kitoje rozetėje nedega.")
     assert _facts(c).get("has_computer") == "yes"
     assert c.rule == "case.bridge_consent"
     asked = _question(c)
@@ -529,3 +533,82 @@ def test_the_consent_reader_rejects(said, label):
     from agent.perceive.detectors import detect_bridge_consent
 
     assert detect_bridge_consent(said) == label
+
+
+# --- #155: the other socket is its own step; a question is the last thing in a phrase ---------
+
+SOCKET = "Pabandykite įkišti routerio maitinimo laidą į kitą rozetę. Ar tada užsidega bent viena lemputė?"
+
+
+def test_giedrius_the_other_socket_is_its_own_step(diagnosing):
+    """10:00:58 „…ir į rozetę? Jei taip — pabandykite kitą rozetę." — the guard cut everything
+    after „?", and the other socket was never heard."""
+    c = _at_check_power(diagnosing)
+    assert _question(c).endswith("į rozetę?")
+    c.say("Taip, tvirtai įkištas.")
+    assert c.rule == "case.power_other_socket" and _question(c) == SOCKET
+
+
+@pytest.mark.parametrize(
+    ("said", "lit", "then"),
+    [
+        ("Ne, ir kitoje nedega.", "no", "case.offer_bridge"),
+        ("Nedega", "no", "case.offer_bridge"),
+        ("Užsidegė!", "yes", "case.verify"),
+        ("Taip, dega žalia", "yes", "case.verify"),
+    ],
+)
+def test_the_other_socket_answers(diagnosing, said, lit, then):
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas.")
+    c.say(said)
+    assert _facts(c).get("other_socket_lit") == lit and c.rule == then
+
+
+def test_the_other_socket_already_tried_is_not_asked(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Įkištas tvirtai, ir kitą rozetę jau bandžiau.")
+    assert _facts(c).get("outlet_works") == "tried"
+    assert c.rule == "case.offer_bridge"
+
+
+def test_an_unplugged_lead_that_fixes_it_needs_no_other_socket(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Ne, buvo ištrauktas.")
+    assert c.rule == "case.plug_power"
+    assert "power_other_socket" not in _case(c).worked
+
+
+def _phrases():
+    from pathlib import Path
+
+    import agent
+    import yaml
+
+    path = Path(agent.__file__).parent / "locales" / "lt" / "phrases.yaml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _walk_phrases(node, key=""):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            yield from _walk_phrases(v, f"{key}.{k}" if key else str(k))
+    elif isinstance(node, str):
+        yield key, node
+
+
+# Words that may go through the narrator: the step words of modules, cards, equipment and the
+# solver. The identification ladder is scripted: its words go out as written, past the guard.
+NARRATED = ("modules.", "pack.", "equipment.", "solver.")
+
+
+def test_a_step_phrase_ends_with_its_question():
+    """The speak guard keeps a narrated reply up to its first „?" (`speak/guard.one_question`):
+    a step's words after it are lost (#155: „…ir į rozetę? Jei taip — pabandykite kitą
+    rozetę.")."""
+    after = [
+        key
+        for key, text in _walk_phrases(_phrases())
+        if key.startswith(NARRATED) and "?" in text and text.split("?", 1)[1].strip()
+    ]
+    assert after == []

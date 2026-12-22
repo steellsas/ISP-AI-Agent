@@ -19,6 +19,17 @@ STEPS = {
     "power": ("no_mac_observed", ["Gerai", FIRST, FIRST, "Nedega nė viena"]),
     "bridge": (
         "no_mac_observed",
+        [
+            "Gerai",
+            FIRST,
+            FIRST,
+            "Nedega nė viena",
+            "Maitinimo laidas įkištas tvirtai.",
+            "Ne, ir kitoje rozetėje nedega.",
+        ],
+    ),
+    "socket": (
+        "no_mac_observed",
         ["Gerai", FIRST, FIRST, "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."],
     ),
     "reboot": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti"]),
@@ -35,6 +46,7 @@ ASKED = {  # the rule of the turn that asked the step's question
     "reach": "case.reach",
     "lights": "case.check_lights",
     "power": "case.check_power",
+    "socket": "case.power_other_socket",
     "bridge": "case.offer_bridge",
     "reboot": "case.reboot",
     "verify": "case.verify",
@@ -71,9 +83,15 @@ ANSWERS = [
     pytest.param("lights", "Nedega", "case.check_power", id="lemputės: nedega"),
     pytest.param("lights", "Ne", "case.check_power", id="lemputės: ne"),
     # Ar maitinimo laidas įkištas?
-    pytest.param("power", "Taip, įkištas", "case.offer_bridge", id="maitinimas: taip, įkištas"),
-    pytest.param("power", "Įkištas", "case.offer_bridge", id="maitinimas: įkištas"),
-    pytest.param("power", "Taip", "case.offer_bridge", id="maitinimas: taip"),
+    pytest.param(
+        "power", "Taip, įkištas", "case.power_other_socket", id="maitinimas: taip, įkištas"
+    ),
+    pytest.param("power", "Įkištas", "case.power_other_socket", id="maitinimas: įkištas"),
+    pytest.param("power", "Taip", "case.power_other_socket", id="maitinimas: taip"),
+    # Pabandykite kitą rozetę. Ar tada užsidega bent viena lemputė? (T39, #155)
+    pytest.param("socket", "Ne, nedega", "case.offer_bridge", id="kita rozetė: nedega → tiltas"),
+    pytest.param("socket", "Ne", "case.offer_bridge", id="kita rozetė: ne → tiltas"),
+    pytest.param("socket", "Užsidegė", "case.verify", id="kita rozetė: užsidegė → patikra"),
     pytest.param(
         "power", "Ištrauktas buvo", "case.plug_power", id="maitinimas: buvo ištrauktas → įkišti"
     ),

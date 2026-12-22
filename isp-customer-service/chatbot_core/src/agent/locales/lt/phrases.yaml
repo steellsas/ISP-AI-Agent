@@ -426,6 +426,7 @@ pack:
     # v3 4 etapas: kodėl įvyko, kai įkišus maitinimą linija atsigavo (išvada klientui ir įrašui).
     cause:
       power: "routeris buvo be maitinimo — maitinimo laidas buvo ištrauktas; jį įkišus, routeris vėl prisijungė prie linijos"
+      outlet: "neveikė rozetė — įkišus routerį į kitą rozetę, jis vėl prisijungė prie linijos"
     # Tiketui (Andrius, 2026-11-24): pagrindinė priežastis ir kodėl taip manome — meistrui.
     ticket:
       cause_dead: "sugedęs routeris — neįsijungia, nors elektra iki jo ateina"
@@ -444,7 +445,7 @@ pack:
       question: "Ar neseniai buvo dingusi elektra, gal kas nors tvarkė laidus?"
       why: "Jūsų įrenginio linijoje nesimato — po elektros dingimo routeris dažnai lieka neįsijungęs."
       clarify: "Norėjau patikslinti — ar buvo koks įvykis prieš dingstant internetui, ar viskas kaip visada?"
-      simpler: "Gal buvo dingusi šviesa, gal kas nors namuose jungė ar tvarkė laidus? Jei nieko tokio — taip ir sakykite."
+      simpler: "Jei nieko tokio nebuvo, taip ir sakykite. Gal buvo dingusi šviesa, gal kas nors namuose jungė ar tvarkė laidus?"
     device_present:
       question: "Susiraskite routerį — dėžutę, į kurią ateina interneto kabelis. Pasakykite, kai būsite prie jo."
       simpler: "Ieškokite nedidelės dėžutės su lemputėmis, dažnai su antenomis — į ją ateina laidas iš sienos. Radote?"
@@ -791,7 +792,10 @@ modules:
       computer: "Matau linijoje jūsų kompiuterį — pririšau jį prie jūsų linijos."
       router: "Matau linijoje jūsų routerį — pririšau jį prie jūsų linijos."
   check_power:
-    question: "Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę? Jei taip — pabandykite kitą rozetę."
+    # Klausimas PASKUTINIS (#155): kita rozetė — savas žingsnis `power_other_socket`.
+    question: "Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?"
+  power_other_socket:
+    question: "Pabandykite įkišti routerio maitinimo laidą į kitą rozetę. Ar tada užsidega bent viena lemputė?"
   offer_guide:
     question: "Panašu, kad routeryje pasimetę interneto nustatymai. Galime pabandyti juos susigrąžinti kartu — aš pasakysiu po vieną žingsnį. Ar norite pabandyti, ar geriau iš karto užregistruoti specialistą?"
   panel_device:
@@ -826,14 +830,14 @@ modules:
     again: "Ar Wi-Fi įjungtas — taip ar ne?"
   wifi_network:
     question: "Ar įrenginys prisijungęs prie jūsų tinklo — to, kurio pavadinimas ant routerio lipduko?"
-    again: "Ar prie Wi-Fi parašytas jūsų tinklo pavadinimas — toks pat kaip ant routerio lipduko? Taip ar ne?"
+    again: "Ar prie Wi-Fi parašytas jūsų tinklo pavadinimas — toks pat kaip ant routerio lipduko, taip ar ne?"
   device_restart:
     again: "Išjunkite įrenginį ir vėl įjunkite — pasakykite, kai įsijungs."
   wifi_reconnect:
     again: "Pabandykite iš Wi-Fi sąrašo vėl pasirinkti savo tinklą ir įvesti slaptažodį nuo routerio lipduko. Pasakykite, kas parašyta."
   other_devices:
     question: "Ryšio šiame įrenginyje atkurti kol kas nepavyko. Ar turite kitų įrenginių, kurie jungiasi prie interneto — ir ar juose internetas veikia?"
-    again: "Ar namuose turite dar kokį įrenginį su internetu — kompiuterį, planšetę, kitą telefoną? Ar jame internetas veikia?"
+    again: "Ar namuose turite dar kokį įrenginį su internetu — kompiuterį, planšetę, kitą telefoną — ir ar jame internetas veikia?"
   wifi_compare:
     question: "Pažiūrėkite veikiančiame įrenginyje, prie kokio Wi-Fi tinklo jis prisijungęs. Ar pavadinimas toks pat kaip tame, kuriame neveikia?"
     again: "Ar veikiančio įrenginio Wi-Fi pavadinimas toks pat kaip tame, kuriame neveikia — taip ar ne?"
@@ -885,7 +889,7 @@ equipment:
       device_restart: "Išjunkite telefoną šoniniu mygtuku ir vėl įjunkite — pasakykite, kai įsijungs."
     wifi_state: "Atidarykite telefono nustatymus — „Nustatymai“ arba „Settings“ — ir suraskite Wi-Fi. Ką ten rašo — Wi-Fi įjungtas ar išjungtas?"
     wifi_enable: "Įjunkite telefone Wi-Fi ir patikrinkite, kad neįjungtas lėktuvo režimas."
-    wifi_network: "Ar po Wi-Fi rašo, prie kokio tinklo prisijungta? Ar tai jūsų tinklas — toks pat pavadinimas kaip ant routerio lipduko?"
+    wifi_network: "Pažiūrėkite po Wi-Fi, prie kokio tinklo prisijungta. Ar tai jūsų tinklas — toks pat pavadinimas kaip ant routerio lipduko?"
     wifi_join_own: "Wi-Fi sąraše pasirinkite savo tinklą — pavadinimas ant routerio lipduko. Stovint prie routerio jis stipriausias."
     wifi_join_same: "Telefone Wi-Fi sąraše pasirinkite tą patį tinklą, prie kurio prisijungęs veikiantis įrenginys. Slaptažodį įveskite nuo routerio lipduko."
     wifi_reconnect: "Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. Tada prisijunkite vėl su slaptažodžiu nuo routerio lipduko."
@@ -914,7 +918,7 @@ equipment:
     wifi_ready: "Pirmiausia reikia patikrinti, ar įrenginys, kuriame neveikia internetas, prisijungęs prie jūsų Wi-Fi. Ar galite dabar pasižiūrėti jo nustatymuose?"
     wifi_state: "Atidarykite įrenginio nustatymus ir suraskite Wi-Fi. Ką ten rašo — Wi-Fi įjungtas ar išjungtas?"
     wifi_enable: "Įjunkite Wi-Fi ir patikrinkite, kad neįjungtas lėktuvo režimas."
-    wifi_network: "Ar rašo, prie kokio tinklo prisijungta? Ar tai jūsų tinklas — toks pat pavadinimas kaip ant routerio lipduko?"
+    wifi_network: "Pažiūrėkite, prie kokio tinklo prisijungta. Ar tai jūsų tinklas — toks pat pavadinimas kaip ant routerio lipduko?"
     wifi_join_own: "Wi-Fi sąraše pasirinkite savo tinklą — pavadinimas ant routerio lipduko; arčiausiai routerio jis stipriausias."
     wifi_join_same: "Wi-Fi sąraše pasirinkite tą patį tinklą, prie kurio prisijungęs veikiantis įrenginys. Slaptažodį įveskite nuo routerio lipduko."
     wifi_reconnect: "Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. Tada prisijunkite vėl su slaptažodžiu nuo routerio lipduko."
@@ -1152,6 +1156,7 @@ evidence:
     lights: {"on": "lemputės dega", "off": "lemputės nedega", blinking: "lemputės mirksi"}
     nic_enabled: {"yes": "tinklo jungtis įjungta", "no": "tinklo jungtis išjungta"}
     outlet_works: {tried: "rozetę jau išbandėte", not_working: "rozetė neveikia"}
+    other_socket_lit: {"yes": "kitoje rozetėje lemputės užsidegė", "no": "ir kitoje rozetėje lemputės nedega"}
     panel_device: {"yes": "turite įrenginį su naršykle", "no": "įrenginio su naršykle neturite"}
     power_cable: {plugged: "maitinimo laidas įkištas", unplugged: "maitinimo laidas buvo ištrauktas"}
     reachable: {"yes": "galite prieiti prie įrenginio", "no": "dabar prieiti negalite"}
@@ -1183,6 +1188,7 @@ evidence:
     lights: "routerio lemputės"
     power_cable: "maitinimo laidas"
     outlet_works: "rozetė"
+    other_socket_lit: "kita rozetė"
     device_present: "routeris surastas"
     reachable: "ar gali dabar prieiti prie įrenginio"
     fail_scope: "kur neveikia"
@@ -1217,7 +1223,7 @@ solver:
   bridge_lan_check: "Tinkle vis dar nesimato jūsų įrenginio. Ar kompiuterio tinklo (LAN) ryšys rodomas kaip aktyvus?"
   bridge_failed_notice: "Įrenginio linijoje vis dar nesimato."
   bridged_ticket_note: " Internetas kol kas veiks per kompiuterį; kai turėsite naują routerį, paskambinkite — pririšime, ir veiks visi namai."
-  reboot_check_question: "Ar interneto lemputė mirksi? Ar atsidaro puslapis?"
+  reboot_check_question: "Ar interneto lemputė mirksi ir ar atsidaro puslapis?"
 
 # Pokalbio fazės (STRUKTURA_V3) — kaip jos vadinamos tikete ir žmonėms.
 phase:
@@ -1347,6 +1353,15 @@ detector:
   bridge_consent:
     "yes": "sutinka pabandyti laikiną internetą IR turi kompiuterį, kurį galima pajungti laidu"
     "no": "nesutinka ARBA nėra ko jungti ('neturiu', 'tik telefonas') ARBA prašo iš karto registruoti gedimą / meistrą"
+  # T39 (#144): „Ar turite kompiuterį?" — tik turėjimas, ne sutikimas.
+  bridge_have:
+    "yes": "turi kompiuterį ar nešiojamą, kurį galima pajungti laidu (tai atsakymas apie turėjimą, ne sutikimas)"
+    "no": "neturi kompiuterio ('neturiu', 'tik telefonas')"
+    refused: "atsisako laikino interneto ('nenoriu') arba prašo iš karto registruoti gedimą / meistrą"
+  # T39 (#155): „Pabandykite kitą rozetę. Ar tada užsidega bent viena lemputė?"
+  other_socket:
+    "yes": "įkišus laidą į kitą rozetę užsidegė bent viena lemputė"
+    "no": "ir kitoje rozetėje lemputės nedega"
   panel_device:
     "yes": "turi kompiuterį, telefoną ar planšetę, prijungtą prie to routerio — nustatymus bus kuo atidaryti"
     "no": "neturi jokio įrenginio su naršykle tame routeryje"
@@ -1376,6 +1391,7 @@ summary:
     # sugadindavo („Pasižiūrėjome lemputžių").
     check_lights: "pažiūrėjome routerio lemputes"
     check_power: "patikrinome, ar routerį pasiekia elektra"
+    power_other_socket: "išbandėme kitą rozetę"
     cable: "patikrinome kabelį"
     reboot: "perkrovėme routerį"
     connect_direct: "prijungėme kompiuterį tiesiai prie linijos"
@@ -1416,6 +1432,7 @@ summary:
     check_lights: "routerio lemputės"
     check_power: "routerio maitinimas"
     plug_power: "maitinimo laido įkišimas"
+    power_other_socket: "kita rozetė"
     reboot: "routerio perkrovimas"
     cable: "laido perkišimas"
     connect_direct: "kompiuterio prijungimas tiesiai prie linijos"
@@ -1491,6 +1508,7 @@ step_why:
   panel_device: "Routerio nustatymai atidaromi tik per naršyklę įrenginyje, prijungtame prie to paties routerio."
   offer_guide: "Pasimetusius nustatymus dažnai galima susigrąžinti kartu, be meistro vizito."
   offer_bridge: "Per kompiuterį internetas veiktų, kol gausite naują routerį."
+  power_other_socket: "Taip atskirsime, ar sugedusi rozetė, ar pats routeris."
   bridge_consent: "Per kompiuterį internetas veiktų, kol gausite naują routerį."
   offer_fix: "Mūsų tinklas veikia, tad bėda pačiame įrenginyje — jį sutvarkyti gali meistras."
   cable_ready: "Kai jungiamasi laidu, dažniausiai kaltas laidas ar išjungta tinklo jungtis."

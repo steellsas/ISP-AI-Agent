@@ -180,6 +180,15 @@ def detect_light_colour(text: str | None) -> str | None:
     return None
 
 
+def detect_other_socket(text: str | None) -> str | None:
+    """„Pabandykite kitą rozetę. Ar tada užsidega bent viena lemputė?" — "yes" / "no" / None.
+    A colour named („dega žalia") is lit too (#155)."""
+    label = detect_lights(text)
+    if label in (None, "yes", "no"):
+        return label
+    return "yes"
+
+
 def detect_lights(text: str | None) -> str | None:
     """Route "is any light on the router lit?".
 

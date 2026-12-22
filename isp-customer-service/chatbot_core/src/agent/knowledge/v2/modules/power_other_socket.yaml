@@ -1,0 +1,20 @@
+# KITA ROZETĖ — atskiras žingsnis po maitinimo patikros (T39, #155).
+#
+# Gyvai 2026-12-21 „…ir į rozetę? Jei taip — pabandykite kitą rozetę." buvo vienas sakinys:
+# sargas nukirpo viską po „?", ir klientas kitos rozetės taip ir neišgirdo. Dabar tai savas
+# žingsnis: nurodymas ir vienas klausimas apie lemputes, PASKUTINIS.
+#
+# Užsidegė — kalta rozetė (routeris gyvas), ir linija perskaitoma; nedega ir kitoje rozetėje —
+# rozetė veikia, routeris sugedęs. Savas faktas, ne `outlet_works`: šiam klausimui „taip"
+# reiškia „užsidegė", o `outlet_works` žodynas „taip" skaito kaip „rozetę išbandžiau".
+module: power_other_socket
+kind: ask
+params:
+  device: {required: true}
+ask: modules.power_other_socket.question
+detector: other_socket
+answers:
+  "yes": other_socket_lit=yes
+  "no": other_socket_lit=no
+produces: [other_socket_lit]
+goal: "clear whether the {device} lights up from another socket: the socket or the {device} itself"

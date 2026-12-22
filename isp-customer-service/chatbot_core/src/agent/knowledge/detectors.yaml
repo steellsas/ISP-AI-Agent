@@ -50,6 +50,13 @@ detectors:
   bridge_consent:
     "yes": "detector.bridge_consent.yes"
     "no": "detector.bridge_consent.no"
+  bridge_have:
+    "yes": "detector.bridge_have.yes"
+    "no": "detector.bridge_have.no"
+    refused: "detector.bridge_have.refused"
+  other_socket:
+    "yes": "detector.other_socket.yes"
+    "no": "detector.other_socket.no"
   panel_device:
     "yes": "detector.panel_device.yes"
     "no": "detector.panel_device.no"
