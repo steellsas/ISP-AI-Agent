@@ -463,6 +463,31 @@ The Case is a **pure function of facts over cards**.
   achieved (`done_when`), not applicable (`skip_when`) or gated (`run_when`); `verify` steps re-read
   telemetry and must agree with the caller's own answer.
 - **Re-check every turn**: a new fact that rules out the active card drops it.
+- **The step cycle** (contract 6.4, T39): one instruction, then the caller's turn decides.
+
+  ```
+  instruction out ── note what the line shows for the next action's `requires` (case.line_at)
+        │
+        ▼ the caller's turn
+  „palaukit, tikrinu" / model status doing ─► no step fact written (perceive: step_held),
+        │                                     written „Gerai, palauksiu.", step stays open;
+        │                                     step_doing_max 3 → the step's usual help
+  the line changed after the instruction ───► step done even if the words read as a side
+        │                                     question (stage keeps the Case's turn)
+  a said fix whose run_when stopped holding ► the fix took (fix_took); the check after it runs,
+        │   on a fact the fix `changes`          reading past those facts only (case.fix_said)
+        ▼
+  own action (bind) → port reset → check, in ONE turn (redecide_after_action, plan_redecide_max 5);
+  written „Matau linijoje jūsų kompiuterį — pririšau…" only when the tool answered success
+  (turn.tool_ok); with no traffic yet it goes first in whatever reply the turn ends with. A hop
+  budget that ends the turn at a silent action says the last action words (turn.action_say)
+  ```
+
+  The agent speaking first while the caller is silent (K9) is not built: a change on the line is
+  seen at the caller's next turn.
+- **Module question with context** (`ask_first`): a module may carry a second question key used
+  when the card step before it did not run — the bridge consent carries the conclusion itself
+  when „Ar turite kompiuterį?" was not needed.
 - **Failure**: `on_fail` once, then the fault is marked spent and the Case reopens — another card
   may still fit.
 - **Patience**: a fact asked twice without an answer is assumed (`needs.assume`), explained

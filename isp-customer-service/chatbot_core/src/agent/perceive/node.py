@@ -135,6 +135,8 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
 
     mirror_evidence(state, rt)
     _answer_beats_wait(state, rt, awaited, known_before)
+    if not state.turn.step_doing:
+        state.case.doing_turns = 0  # the „Gerai, palauksiu." run is over: any other turn ends it
     state.turn.side_topic_active = bool(classify_side_topic(state, rt, user_input))
 
 

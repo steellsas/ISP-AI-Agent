@@ -154,6 +154,17 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
                 )
     from ..decide.asked import case_owns_turn
 
+    if state.turn.step_held:
+        # Still doing the step (#139, #151): heard, not the answer yet. Not handed to anyone
+        # this turn; the step asked again checks it with them.
+        from .overheard import overhear
+
+        quotes = {
+            k: (item or {}).get("quote") or ""
+            for k, item in ((read or {}).get("facts") or {}).items()
+        }
+        overhear(state, rt, {**facts, **kw_disagreements}, quotes, user_input)
+        return
     if not case_owns_turn(state):
         # The caller answered another phase's question (D-31, #121): what they said about the
         # fault is overheard — noted, never a fact the Case acts on until they confirm it.

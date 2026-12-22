@@ -21,17 +21,17 @@ HOPS = [
     (False, 0, "narrate"),
     (True, 0, "decide"),
     (True, 1, "decide"),
-    (True, 2, "decide"),
-    (True, 3, "narrate"),  # the budget (plan_redecide_max) is spent
+    (True, 4, "decide"),
+    (True, 5, "narrate"),  # the budget (plan_redecide_max) is spent
     (True, 9, "narrate"),
 ]
 
 
 @pytest.mark.parametrize("again, hops, goes_to", HOPS)
 def test_the_turn_goes_back_to_decide_while_the_budget_lasts(again, hops, goes_to):
-    # Wave 3 raised it to the longest honest chain: reflect the caller's action, read the
-    # line, then say what it showed.
-    assert limits.get("plan_redecide_max") == 3
+    # The longest honest chain: reflect the caller's action, read the line, bind, reset the
+    # port, then the check.
+    assert limits.get("plan_redecide_max") == 5
     state = GraphState(
         turn=TurnScratch(
             plan=TurnPlan(

@@ -987,6 +987,8 @@ def _drop_card(state: Any, rt: Any, how: str) -> None:
     state.case.fault, state.case.solution, state.case.step = None, None, 0
     state.case.awaiting, state.case.awaiting_probe = None, False
     state.case.guide_step, state.case.guide_said = 0, -1
+    state.case.line_at, state.case.doing_turns = None, 0
+    state.case.fix_said = None
 
 
 def _pivot_words(state: Any, new_fault: str | None) -> str:
@@ -1137,9 +1139,19 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         # An engine action needs nothing from the caller: once its tool has actually run the
         # step is done. Measured on the tool COUNTER, because a planned action may never run
         # (a scripted reply overrode the plan and the engine walked past the bind).
+        spec = catalog.module(call.module)
+        if spec.announce and state.turn.tool_ok.get(spec.tool or ""):
+            # It ran in this turn and the turn goes on to the check (#152): the check says it.
+            state.turn.action_done = {
+                "module": call.module,
+                "device": str((call.args or {}).get("device") or ""),
+            }
         return _advance(state, rt)
     if state.case.awaiting_probe:
         return "waiting"  # its own reading has not come back yet
+    seen = _line_shows_it_done(state, rt, call, facts)
+    if seen is not None:
+        return seen
     back = _not_done_yet(state, rt, call)
     if back is not None:
         return back
@@ -1190,7 +1202,16 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             # card — the case is judged again, and the card goes on (v3 stage 4).
             return _fix_did_not_help(state, rt, call)
         return _retry_or_give_up(state, rt)
-    if _skip_now(call, facts):
+    if (
+        catalog.module(call.module).kind == "instruct"
+        and _step_was_asked(state)
+        and _fix_took(call, facts)
+    ):
+        # A fix that was said and now no longer applies because of what the caller did („Wi-Fi
+        # įjungtas", #154): it took — the check after it goes next, not past it.
+        rt.tracer.emit("case", move="fix_took", module=call.module)
+        return _advance(state, rt, by_words=True)
+    if _skip_now(call, facts, fixed=_fix_just_said(state, call)):
         # It stopped applying while it was out („Neturiu kompiuterio" to „įkiškite laidą į
         # kompiuterį", live 2026-10-14: the same step was confirmed twice, then booked as done).
         state.case.confirming = None
@@ -2064,6 +2085,71 @@ def _just_acknowledged(state: Any) -> bool:
     return len(low.split()) <= 4 and any(mark in low for mark in vocab("acknowledge"))
 
 
+def _step_key_now(state: Any) -> str:
+    """The step we are on, across cards and solutions („no_mac_observed.0.6")."""
+    return f"{state.case.fault}.{state.case.solution}.{state.case.step}"
+
+
+def _action_needs(state: Any) -> list[Any]:
+    """What the line must show for the engine action right after this step (`requires`)."""
+    from ...contract.schema import Condition
+
+    following = _following(state)
+    spec = catalog.module(following.module) if following is not None else None
+    if spec is None or spec.kind != "action":
+        return []
+    return [Condition.parse(text) for text in (spec.requires or [])]
+
+
+def _note_the_line(state: Any, facts: dict[str, str]) -> None:
+    """An instruction goes out: what the line shows now for the next action's needs, once per
+    step — so a later change is the caller's doing (#150)."""
+    needs = _action_needs(state)
+    if not needs:
+        return
+    if (state.case.line_at or {}).get("step") == _step_key_now(state):
+        return
+    state.case.line_at = {
+        "step": _step_key_now(state),
+        "facts": {c.fact: facts.get(c.fact) for c in needs},
+    }
+
+
+def _line_shows_it_done(state: Any, rt: Any, call: Any, facts: dict[str, str]) -> str | None:
+    """The instruction is done when the line shows what the next action needs and did not show
+    it when the instruction went out: „Kišau" (or nothing readable) while the computer appears
+    on the line (live 2026-12-21, #150: the plug instruction was said twice more over a line
+    that already saw the computer). Only for an instruction that was said, never on words."""
+    if not _line_moved(state, call, facts):
+        return None
+    before = state.case.line_at or {}
+    rt.tracer.emit("case", move="line_shows_done", module=call.module, facts=before.get("facts"))
+    state.case.line_at = None
+    return _advance(state, rt, by_words=True)
+
+
+def _line_moved(state: Any, call: Any, facts: dict[str, str]) -> bool:
+    spec = catalog.module(call.module) if call is not None else None
+    if spec is None or spec.kind != "instruct" or not _step_was_asked(state):
+        return False
+    before = state.case.line_at or {}
+    if before.get("step") != _step_key_now(state):
+        return False
+    needs = _action_needs(state)
+    if not needs or not all(c.holds(facts) is True for c in needs):
+        return False
+    # Already shown when the instruction went out: the line says nothing about the caller.
+    return not all(c.holds(before.get("facts") or {}) is True for c in needs)
+
+
+def line_shows_done_due(state: Any) -> bool:
+    """The said instruction's result is on the line now: the Case keeps this turn even when the
+    words around it read as a side question (#150: „Kabelis, kuris…? Kišau")."""
+    if state.case.fault is None or not state.case.line_at:
+        return False
+    return _line_moved(state, _current(state), ledger.facts_of(state))
+
+
 def _action_ran(state: Any, call: Any) -> bool:
     """Did this step's own tool actually run since the step was entered?"""
     spec = catalog.module(call.module)
@@ -2340,6 +2426,8 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
     state.case.unclear = -1
     state.case.hedge_asks = 0
     state.case.stall, state.case.waits, state.case.silence_asks = 0, 0, 0
+    state.case.doing_turns = 0
+    state.case.line_at = None
     done = _current(state)
     if _more_guide_steps(state, done):
         # A written procedure is walked one step per turn: the card step is not finished until
@@ -2354,6 +2442,9 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
         state.case.worked.append(done.module)
     if ran:
         _mark_done(state, done)
+    spec_done = catalog.module(done.module) if done is not None else None
+    if ran and spec_done is not None and spec_done.kind == "instruct" and _step_was_asked(state):
+        state.case.fix_said = _step_key_now(state)
     _queue_reflection(state)
     state.case.step += 1
     state.case.awaiting = None
@@ -2431,7 +2522,7 @@ def _answered_elsewhere(state: Any, rt: Any, call: Any, facts: dict[str, str]) -
     return False
 
 
-def _skip_now(call: Any, facts: dict[str, str]) -> bool:
+def _skip_now(call: Any, facts: dict[str, str], *, fixed: frozenset[str] = frozenset()) -> bool:
     """Ar šis žingsnis NETAIKOMAS (`skip_when`) — bet kuri sąlyga pakanka.
 
     `done_when` reiškia „jau padaryta" ir jungia sąlygas IR; čia reikėjo ARBA: tilto žingsnių
@@ -2445,9 +2536,53 @@ def _skip_now(call: Any, facts: dict[str, str]) -> bool:
     for text in getattr(call, "skip_when", None) or []:
         if Condition.parse(text).holds(facts) is True:
             return True
-    # v3 stage 4: `run_when` — the step applies only when ALL of it holds.
-    run_when = [Condition.parse(text) for text in (getattr(call, "run_when", None) or [])]
+    # v3 stage 4: `run_when` — the step applies only when ALL of it holds. The check after a fix
+    # that was said reads past the facts that fix changed (`fixed`, #154: Wi-Fi switched on,
+    # `wifi_on=yes`, the check was skipped); its other conditions still hold it back.
+    run_when = [
+        c
+        for c in (Condition.parse(text) for text in (getattr(call, "run_when", None) or []))
+        if c.fact not in fixed
+    ]
     return bool(run_when) and not all(c.holds(facts) is True for c in run_when)
+
+
+def _fix_took(call: Any, facts: dict[str, str]) -> bool:
+    """A said fix stopped applying because of the fact it changes (`changes`): every `run_when`
+    condition that no longer holds is on such a fact, and `skip_when` does not hold."""
+    from ...contract.schema import Condition
+
+    spec = catalog.module(call.module)
+    changes = set(spec.changes if spec is not None else [])
+    if not changes:
+        return False
+    if any(
+        Condition.parse(t).holds(facts) is True for t in (getattr(call, "skip_when", None) or [])
+    ):
+        return False
+    broken = [
+        c
+        for c in (Condition.parse(t) for t in (getattr(call, "run_when", None) or []))
+        if c.holds(facts) is not True
+    ]
+    return bool(broken) and all(c.fact in changes for c in broken)
+
+
+def _fix_just_said(state: Any, call: Any) -> frozenset[str]:
+    """The facts the fix straight before this check changed, when it was said and done (#154);
+    empty otherwise."""
+    spec = catalog.module(call.module) if call is not None else None
+    if spec is None or spec.kind != "verify" or state.case.solution is None:
+        return frozenset()
+    before = f"{state.case.fault}.{state.case.solution}.{state.case.step - 1}"
+    if state.case.fix_said != before:
+        return frozenset()
+    card = catalog.card(state.case.fault)
+    steps = card.solution[state.case.solution].steps if card is not None else []
+    if not 0 < state.case.step <= len(steps):
+        return frozenset()
+    fix = catalog.module(steps[state.case.step - 1].module)
+    return frozenset(fix.changes if fix is not None else [])
 
 
 def _already_done(call: Any, facts: dict[str, str]) -> bool:
@@ -2818,12 +2953,55 @@ def _proof_plan(state: Any, rt: Any, call: Any, facts: dict[str, str], step: Any
     if awaits:
         state.diagnosis.pending_evidence_key = awaits
     rt.tracer.emit("case", move="proof", module=call.module, facts=state.turn.directives.proof)
+    words = _after_action_words(state)
+    if words:
+        rt.tracer.emit("case", move="check_after_action", done=state.turn.action_done)
+        return TurnPlan(
+            owner="procedure",
+            rule=rule,
+            say=Say(kind="phrase", text=words, stage="diagnosis", written=True),
+            awaiting=awaits,
+        )
     return TurnPlan(
         owner="procedure",
         rule=rule,
         say=Say(kind="directive", goal=step.goal, stage="diagnosis"),
         awaiting=awaits,
     )
+
+
+def _after_action_words(state: Any) -> str | None:
+    """The engine's own action ran in this turn and the line shows it worked (#152): what was
+    done, what the line shows, and the check — in written words, with the device that was
+    bound („Matau linijoje jūsų kompiuterį — pririšau jį…", not „routerį", #153)."""
+    from ...contract.locale import phrase_or
+
+    done = state.turn.action_done
+    if not done:
+        return None
+    if ledger.facts_of(state).get("traffic") != "flowing":
+        return None  # the line shows no traffic: no „Srautas jau eina" (`action_done_words`)
+    device = done.get("device") or "router"
+    told = action_done_words(state)
+    ask = phrase_or(f"case.works_now.{device}", None) or phrase_or("case.works_now.default", None)
+    if not told or not ask:
+        return None
+    done["told"] = True
+    return " ".join(part for part in (told, phrase_or("case.line_flowing", ""), ask) if part)
+
+
+def action_done_words(state: Any) -> str | None:
+    """What the engine's own action did in this turn („Matau linijoje jūsų kompiuterį —
+    pririšau jį…"), when the check has not said it yet: the reply says it first, whatever the
+    turn goes on to (#152: with no traffic yet the check is worded by the model and the bind
+    went untold)."""
+    from ...contract.locale import phrase_or
+
+    done = state.turn.action_done
+    if not done or done.get("told"):
+        return None
+    device = done.get("device") or "router"
+    return phrase_or(f"modules.{done['module']}.done.{device}", None)
 
 
 def _cause_words(state: Any) -> str:
@@ -2938,7 +3116,7 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     already = (
         settled
         or done_before
-        or _skip_now(call, facts)
+        or _skip_now(call, facts, fixed=_fix_just_said(state, call))
         or _already_done(call, facts)
         or (
             step.kind == "ask"
@@ -2998,7 +3176,12 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
         # patikslinam, o ne klausiam tuščiai („jūs sakėte, kad… patikslinu").
         value = state.case.facts.get(step.awaits) or ""
         state.turn.directives.recheck = {"faktas": fact_words(step.awaits, value)}
-    asked = modules.question_of(call, model=model)
+    asked = _opening_question(state, call) or modules.question_of(call, model=model)
+    if step.kind == "instruct":
+        _note_the_line(state, facts)
+    waiting = _wait_while_doing(state, rt, call, step)
+    if waiting is not None:
+        return waiting
     if step.kind == "instruct" and _just_acknowledged(state):
         # They said "gerai" — they are doing it. Repeating the instruction is what makes an
         # agent sound like a machine; the 2b skill already knows how to wait.
@@ -3060,6 +3243,9 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
         # A module with words ANNOUNCES what the engine is doing and the turn ends there —
         # the caller hears "pririšiu, sekundėlę" instead of a silent chain of tools (full
         # eval, S1). A module without words is internal plumbing: silent, same turn.
+        # The turn goes on to the check (#152): „pririšiu, sekundėlę" and then 15 s of silence
+        # until the caller spoke again (live 2026-12-21). The words it announces are said by the
+        # check, in the past tense; they stay here for a turn whose hop budget ends at the action.
         speaks = bool(asked)
         return TurnPlan(
             owner="procedure",
@@ -3068,7 +3254,7 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
             say=Say(kind="directive", text=asked, goal=step.goal, stage="diagnosis")
             if speaks
             else Say(kind="none"),
-            redecide_after_action=not speaks,
+            redecide_after_action=True,
         )
     if step.kind == "verify":
         if _verify_must_be_told(state, call) and modules.step_done(call, facts) is True:
@@ -3135,6 +3321,43 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
             fallback=_written_words(state, step, asked) if _phrased(state, step) else None,
             lead=(_did_not_help(state, step) or None) if _phrased(state, step) else None,
         ),
+        awaiting=step.awaits,
+    )
+
+
+def _opening_question(state: Any, call: Any) -> str | None:
+    """The module's `ask_first` when the card step before it did not run (it opens the topic)."""
+    spec = catalog.module(call.module)
+    if spec is None or not spec.ask_first or state.case.solution is None:
+        return None
+    card = catalog.card(state.case.fault)
+    steps = card.solution[state.case.solution].steps if card is not None else []
+    before = steps[state.case.step - 1] if 0 < state.case.step <= len(steps) else None
+    if before is not None and before.module in state.case.worked:
+        return None
+    return maybe_phrase(spec.ask_first)
+
+
+def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | None:
+    """„Taip, palaukit, tikrinu" to a step already said (#139, #151, contract 6.4): the agent
+    waits — „Gerai, palauksiu." in written words, the step not said again. Perceive held what
+    the turn said (`turn.step_doing`). Past `step_doing_max` such turns in a row the step gets
+    its usual help (said in other words)."""
+    from ...contract import limits
+
+    if not state.turn.step_doing or step.kind not in ("ask", "instruct"):
+        return None
+    if state.case.step_said != state.case.step:
+        return None
+    if state.case.doing_turns >= limits.get("step_doing_max"):
+        rt.tracer.emit("case", move="doing_cap", module=call.module, turns=state.case.doing_turns)
+        return None
+    state.case.doing_turns += 1
+    rt.tracer.emit("case", move="wait_doing", module=call.module, turns=state.case.doing_turns)
+    return TurnPlan(
+        owner="procedure",
+        rule="case.wait_doing",
+        say=Say(kind="phrase", text=phrase("case.wait_doing"), stage="diagnosis", written=True),
         awaiting=step.awaits,
     )
 
@@ -3493,7 +3716,7 @@ def _answer_to_the_phone_work_offer(
 # Steps where „no" IS the answer, not a refusal: being able to get to the device („negaliu" →
 # the later/callback path) and OFFERS — „nenoriu laikino interneto" declines the bridge, it
 # does not refuse a step (eval S4e, 2026-10-14).
-_CANNOT_IS_THE_ANSWER = ("reach", "offer_bridge", "offer_guide", "homework")
+_CANNOT_IS_THE_ANSWER = ("reach", "offer_bridge", "bridge_consent", "offer_guide", "homework")
 
 
 def _step_refused(state: Any, rt: Any, call: Any) -> str | None:

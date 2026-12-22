@@ -7,6 +7,7 @@
 # --- Case steps ------------------------------------------------------------------
 
 step_repeat_max: 3                  # kiek kartų tas pats žingsnis gali nuskambėti; paskui — kortelės `on_fail` arba meistras
+step_doing_max: 3                   # „dar darau" iš eilės, į kuriuos agentas sako tik „Gerai, palauksiu."; paskui — įprasta pagalba žingsniui (T39)
 
 # --- Problem gate and identification ----------------------------------------------
 problem_gate_max_turns: {value: 4, env: GATE_MAX_TURNS}  # three prompts (U8), the fourth fruitless turn ends the call
@@ -45,9 +46,10 @@ speak_max_tokens: 150               # generation cap for a spoken reply (~2 shor
 speak_temperature: {value: 0.2, env: SPEAK_TEMPERATURE}
 perception_temperature: {value: 0.0, env: PERCEPTION_TEMPERATURE}
 perception_max_tokens: 200
-# 3 = the longest honest chain one turn can need (wave 3): reflect the caller's action,
-# read the line, then say what it showed. Each hop is a deterministic decide pass, no LLM.
-plan_redecide_max: 3
+# 5 = the longest honest chain one turn can need: reflect the caller's action, read the line,
+# bind the device, reset the port, then the check (T39, #152). Each hop is a deterministic
+# decide pass, no LLM.
+plan_redecide_max: 5
 # Kiek pasitikėti supratimo kvietimo perskaitytu atsakymu į ŠĮ klausimą (7 banga). Žemiau
 # `reading_confirm_confidence` atsakymas neužskaitomas — perklausiama dviem pasirinkimais.
 # Tarp jų: užskaitoma, bet atsakyme pakeliui patvirtinama („Supratau — lemputės nedega.").

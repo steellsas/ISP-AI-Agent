@@ -103,7 +103,11 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
     from ...execute.diagnosis import ensure_diagnosed
 
     ensure_diagnosed(state, rt)
-    if _side_topic(s) and (carries_a_fix_answer(s) or _demands_a_ticket(s, rt)):
+    from . import case_rule
+
+    if _side_topic(s) and (
+        carries_a_fix_answer(s) or _demands_a_ticket(s, rt) or case_rule.line_shows_done_due(s)
+    ):
         # „Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?" — the result of the fix
         # AND a question in one breath. Freezing the Case lost the result: the fault stayed
         # unregistered and the model filled the turn with a step of its own (eval S4b under 6a,
@@ -118,7 +122,6 @@ def _stage_plan(state: Any, rt: Any) -> TurnPlan:
         # and the question gets its short answer in it.
         s.turn.also_asked = True
         rt.tracer.emit("decision", intent="question_mid_case", action="answer_with_result")
-    from . import case_rule
 
     if _side_topic(s) and case_rule.how_to_due(s):
         # „Kur man eiti?" while a step on their phone is out asks how to do THAT step: the Case

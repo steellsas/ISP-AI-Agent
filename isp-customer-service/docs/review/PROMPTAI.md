@@ -611,3 +611,24 @@ mokėjau?“ po žinios atsako variklis, ne modelis.
 | `examples/skill_inform_news.md` | skolos pavyzdys su suma | „Patikrinau: paslauga apribota, nes neapmokėtos dviejų mėnesių sąskaitos. Apmokėjus ryšys atsistato automatiškai. Ar dar kuo padėti?“ |
 
 **Matavimas:** eval skolos scenarijai `S8_billing*`, `R4*` (paleidžia Andrius).
+
+### T39 Nauji žingsnio atsakymų aprašai supratimo modeliui (2026-12-22, Andrius pritarė)
+
+**Kodėl:** T39 tilto pasiūlymą padalijo į du klausimus (#144), o kitą rozetę padarė atskiru žingsniu
+(#155). Supratimo kvietimas (`perceive/understand`) gauna žingsnio atsakymų etiketes su aprašais
+iš `knowledge/detectors.yaml` → `detector.*`. Naujiems skaitytuvams aprašų nebuvo, ir modelis būtų
+matęs tik plikas etiketes („yes“, „refused“). Kvietimų skaičius nesikeičia, promptų failai nekeisti.
+
+**Kas pakeista** (`locales/lt/phrases.yaml` `detector.*`, `knowledge/detectors.yaml`):
+
+| Skaitytuvas | Etiketė | Aprašas |
+|---|---|---|
+| `bridge_have` („Ar turite kompiuterį?“) | yes | „turi kompiuterį ar nešiojamą, kurį galima pajungti laidu (tai atsakymas apie turėjimą, ne sutikimas)“ |
+| | no | „neturi kompiuterio ('neturiu', 'tik telefonas')“ |
+| | refused | „atsisako laikino interneto ('nenoriu') arba prašo iš karto registruoti gedimą / meistrą“ |
+| `other_socket` („Pabandykite kitą rozetę. Ar tada užsidega bent viena lemputė?“) | yes | „įkišus laidą į kitą rozetę užsidegė bent viena lemputė“ |
+| | no | „ir kitoje rozetėje lemputės nedega“ |
+
+`bridge_consent` aprašai nepakeisti; dabar juos mato tik sutikimo klausimas.
+
+**Matavimas:** eval „miręs routeris“ (tiltas) – paleidžia Andrius šakos kodui.

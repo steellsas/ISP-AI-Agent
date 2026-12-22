@@ -249,7 +249,11 @@ class TestAnalystFilter:
 @pytest.mark.parametrize("text", ["Taip", "Gerai", "Padariau"])
 def test_an_instruction_out_before_the_doubt_is_neither_done_nor_waited_on(text, call):
     state, rt = call
-    state.case.step = 6  # connect the computer to the line
+    from agent.contract import cards as catalog
+
+    steps = catalog.card("no_mac_observed").solution[0].steps
+    connect = next(i for i, s in enumerate(steps) if s.module == "connect_direct")
+    state.case.step = connect  # connect the computer to the line
     state.case.facts.update(reachable="yes", bridge_agreed="yes", has_computer="yes")
     first = _turn(state, rt, "Klausau")
     assert first.rule == "case.connect_direct"
@@ -259,4 +263,4 @@ def test_an_instruction_out_before_the_doubt_is_neither_done_nor_waited_on(text,
 
     plan = _turn(state, rt, text)
 
-    assert (plan.rule, state.case.step) == ("case.connect_direct", 6)
+    assert (plan.rule, state.case.step) == ("case.connect_direct", connect)

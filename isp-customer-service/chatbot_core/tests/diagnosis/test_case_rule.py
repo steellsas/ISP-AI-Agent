@@ -605,10 +605,13 @@ class TestTheDeadRouterAsksBeforeItConcludes:
         said(state, rt, "lights", "off")
         case_rule.plan(state, rt)
         said(state, rt, "power_cable", "plugged")
+        case_rule.plan(state, rt)  # the other socket (T39, #155)
+        said(state, rt, "outlet_works", "tried")
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.offer_bridge", "asked, not imposed"
+        # The computer is known: the consent is asked straight away, with the conclusion (T39).
+        assert plan.rule == "case.bridge_consent", "asked, not imposed"
 
     def test_a_refused_offer_goes_to_the_technician_without_the_cable(self, call):
         state, rt = call
@@ -620,6 +623,8 @@ class TestTheDeadRouterAsksBeforeItConcludes:
         said(state, rt, "lights", "off")
         case_rule.plan(state, rt)
         said(state, rt, "power_cable", "plugged")
+        case_rule.plan(state, rt)  # the other socket (T39, #155)
+        said(state, rt, "outlet_works", "tried")
         case_rule.plan(state, rt)
         said(state, rt, "bridge_agreed", "no")
 
@@ -742,8 +747,11 @@ class TestThePowerQuestionIsAlwaysAsked:
         state, rt = self._dead(call)
         case_rule.plan(state, rt)
         said(state, rt, "power_cable", "plugged")
+        case_rule.plan(state, rt)  # the other socket (T39, #155)
+        said(state, rt, "outlet_works", "tried")
 
-        assert case_rule.plan(state, rt).rule == "case.offer_bridge"
+        # The computer is known (`_dead`): the consent is asked straight away (T39).
+        assert case_rule.plan(state, rt).rule == "case.bridge_consent"
 
     def test_a_lead_found_out_is_plugged_in_and_the_line_read(self, call):
         """v3 stage 4 — the read that does not close the card (the G26 gap above)."""
@@ -794,7 +802,8 @@ class TestThePowerQuestionIsAlwaysAsked:
             call, {"device_seen": True, "traffic": "flowing"}, heard="Ne, vis tiek neveikia"
         )
         assert status not in ("solved",) and state.case.cause is None
-        assert _current(state).module == "offer_bridge"  # the card goes on
+        # The card goes on: the lights are still off, so the other socket comes next (T39, #155).
+        assert _current(state).module == "power_other_socket"
 
     def test_the_line_back_is_told_before_it_is_solved(self, call):
         _, _, status = self._at_the_fix_check(
@@ -808,7 +817,7 @@ class TestThePowerQuestionIsAlwaysAsked:
         state, _, status = self._at_the_fix_check(call, {"device_seen": False})
         assert status not in ("solved", "reopen")  # the card is not spent (the G26 gap)
         assert state.case.cause is None
-        assert _current(state).module == "offer_bridge"
+        assert _current(state).module == "power_other_socket"
 
 
 class TestAnUnclearAnswerIsNotAnAnswer:
@@ -868,6 +877,7 @@ class TestTheBridgeIsNotPushedOnSomebodyWithoutAComputer:
         record_client(state, rt, "reachable", "yes")
         record_client(state, rt, "lights", "off")
         record_client(state, rt, "power_cable", "plugged")
+        record_client(state, rt, "outlet_works", "tried")
         state.case.fault, state.case.solution = "no_mac_observed", 0
         state.case.step = 3  # reach, check_lights, check_power -> offer_bridge
         plan = case_rule.plan(state, rt)
@@ -902,6 +912,7 @@ class TestTheBridgeIsNotPushedOnSomebodyWithoutAComputer:
         record_client(state, rt, "reachable", "yes")
         record_client(state, rt, "lights", "off")
         record_client(state, rt, "power_cable", "plugged")
+        record_client(state, rt, "outlet_works", "tried")
         record_client(state, rt, "has_computer", "no")
         state.case.fault, state.case.solution, state.case.step = "no_mac_observed", 0, 3
 

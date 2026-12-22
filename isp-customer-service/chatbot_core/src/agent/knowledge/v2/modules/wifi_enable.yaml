@@ -1,6 +1,7 @@
 # W1 rasta: Wi-Fi išjungtas — įjungiamas (ir išjungiamas lėktuvo režimas).
 module: wifi_enable
 kind: instruct
+changes: [wifi_on]
 params:
   device: {required: true}
 goal: "Wi-Fi switched on on the caller's {device}"

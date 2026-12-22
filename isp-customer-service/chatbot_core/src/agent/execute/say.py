@@ -24,10 +24,17 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
     if say.kind == "none":
         return None  # anything owed waits for a turn that speaks
     user_input = state.turn.user_input
-    owed = _take_owed(state, rt)
+    owed = _with_action_done(state, rt, _take_owed(state, rt))
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
         _remember_required(state, plan, text, owed)
+        if text and say.written and _cut(rt):
+            # Cut while the turn was read: written words are not said either, as on the
+            # narrator's path (`speak/node.stream_reply`).
+            from ..speak.node import on_turn_cancelled
+
+            on_turn_cancelled(state, rt, "")
+            return ""
         if text and say.written:
             # L2: parašyti žodžiai eina kaip yra, bet VISA kita ėjimo apskaita turi likti —
             # žingsnio žymė, pakartojimų sargas, atsakymų istorija. Be `finalize` scenarinis
@@ -70,6 +77,11 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
     return reply
 
 
+def _cut(rt: Any) -> bool:
+    cancel = getattr(rt, "cancel", None)
+    return bool(cancel is not None and cancel.is_set())
+
+
 # --- required information (PERZIURA §6 I-1) ------------------------------------------------
 # A barge-in may cut words the caller must hear (the AI disclosure, the debt or outage news,
 # the ticket confirmation). The delivery report marks them owed; the next reply says them
@@ -84,6 +96,19 @@ def _take_owed(state: Any, rt: Any) -> str | None:
     state.voice.redelivered = [*state.voice.redelivered, *state.voice.owed]
     state.voice.owed = []
     return owed
+
+
+def _with_action_done(state: Any, rt: Any, owed: str | None) -> str | None:
+    """The engine's action of this turn, untold by the check („pririšau…"), goes first — the
+    caller must hear it, like owed words (a barge-in owes it again)."""
+    from ..decide.rules.case_rule import action_done_words
+
+    done = action_done_words(state)
+    if not done:
+        return owed
+    state.turn.action_done["told"] = True
+    rt.tracer.emit("case", move="action_told_first", done=state.turn.action_done)
+    return f"{done} {owed}" if owed else done
 
 
 def _with_owed(owed: str | None, text: str) -> str:

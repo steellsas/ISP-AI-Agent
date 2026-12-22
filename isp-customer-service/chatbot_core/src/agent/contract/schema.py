@@ -509,9 +509,17 @@ class ModuleSpec(_Model):
     tool: str | None = None  # an engine action's tool (kind: action)
     probe: str | None = None  # the tool that verifies (kind: verify)
     produces: list[str] = []  # facts this module can establish
+    # The facts doing this fix changes (an instruct step): the caller's new value for one of
+    # them means the fix took, and the check after it runs although its `run_when` reads that
+    # fact (#154). A `run_when` on any other fact stopping to hold still means „no longer applies".
+    changes: list[str] = []
     # A module that asks carries its own question and its own reader, so the generic
     # policies (can you reach it, is it back) work for any device and any fault.
     ask: str | None = None  # phrase key for a question
+    # The question when the card step before it did not run: it opens the topic itself, so it
+    # carries the context the step before would have given (T39: the bridge consent with the
+    # conclusion when „Ar turite kompiuterį?" was not asked — the computer was known).
+    ask_first: str | None = None
     announce: str | None = None  # phrase key for what the agent SAYS while the engine acts
     detector: str | None = None  # a reader in perceive/detectors.py
     answers: dict[str, str] = {}  # the detector's label -> "fact=value"

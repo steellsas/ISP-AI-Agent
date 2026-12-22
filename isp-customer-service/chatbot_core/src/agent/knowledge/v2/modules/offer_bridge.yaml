@@ -9,20 +9,14 @@ kind: ask
 params:
   to: {values: [computer], default: computer}
 ask: modules.offer_bridge.question
-# Pasiūlymas priimamas ir žodžiu „gerai“ — `yes_no` to atsakymu nelaiko, ir gyvai
-# (eval S4, 2026-09-30) klientas pasakė „Gerai“, o agentas pakartojo tą patį pasiūlymą.
-#
-# Nuo 7 bangos skaitytuvas yra `bridge_consent`: „neturiu", „tik telefonas" ir prašymas
-# registruoti gedimą yra ATSISAKYMAS. Gyvai 2026-10-01 „Neturiu." šiam klausimui nereiškė
-# nieko, o „noriu registruoti gedimą" buvo perskaityta kaip sutikimas.
-detector: bridge_consent
+# T39 (#144, Andrius 2026-12-22): turėjimas NĖRA sutikimas. Gyvai 2026-12-21 „Turiu kompiuterį"
+# buvo perskaitytas kaip sutikimas, ir klientas gavo nurodymą kišti laidą, nepaklaustas, ar to
+# nori. Dabar čia — tik faktas `has_computer`; sutikimo klausia `bridge_consent`.
+# Prašymas registruoti gedimą ar „nenoriu" — tilto atsisakymas (kompiuteris lieka nežinomas).
+detector: bridge_have
 answers:
-  "yes": bridge_agreed=yes
-  "no": bridge_agreed=no
-produces: [bridge_agreed]
+  "yes": has_computer=yes
+  "no": has_computer=no
+  "refused": bridge_agreed=no
+produces: [has_computer, bridge_agreed]
 goal: "offered, not imposed: a temporary line into one device while the router is replaced"
-# Nėra ko jungti — atsakymas jau žinomas, ir klausti nebereikia. Taip visi tilto žingsniai
-# praleidžiami per savo `done_when: [bridge_agreed=no]`, nes kortelė nemoka sakyti „ARBA".
-answered_when:
-  - when: has_computer=no
-    set: bridge_agreed=no

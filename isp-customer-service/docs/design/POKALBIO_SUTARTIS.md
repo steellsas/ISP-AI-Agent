@@ -232,7 +232,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | K6 | Kreipimasis vardu | Vieną kartą po identifikacijos ir per atsisveikinimą, ne kiekviename sakinyje. Po identifikacijos – „Malonu, X!“ (`decide/rules/reply.py`); **[trūksta]** vardas atsisveikinime (`closing.goodbye` be vardo) |
 | K7 | Kur dokumentas gyvena | `docs/design/POKALBIO_SUTARTIS.md` (LT, kaip demo/testing) + D-30 `DECISIONS.md` (EN, trumpai su nuoroda) |
 | K8 | Vardas sutampa su sutarties savininku | „Ar teisingai?“ nebeklausiama. Tik **tikslus** sutapimas (raidžių dydis, diakritika ir linksnis nesvarbu); panašus ar iškraipytas vardas tikslinamas kaip iki šiol, savininko vardas nesakomas (#78 privatumas). Paprieštaravus kitame ėjime („Ne, mano vardas Jonas“) vardas tikslinamas. T41 ✓ |
-| K9 | Ar agentas gali prabilti pirmas, ne po kliento ėjimo | **Taip**, tik žingsnio metu: linijoje pamato kliento veiksmą („Matau, kad prijungėte kompiuterį.“) arba baigia savo darbą („sekundėlę“). **[trūksta]** T39 |
+| K9 | Ar agentas gali prabilti pirmas, ne po kliento ėjimo | **Taip**, tik žingsnio metu: linijoje pamato kliento veiksmą („Matau, kad prijungėte kompiuterį.“) arba baigia savo darbą („sekundėlę“). Kliento ėjime linijos pokytis jau baigia žingsnį, o po savo veiksmo agentas tame pačiame ėjime eina iki patikros (✓ T39). **[trūksta]** prabilti pačiam tylos metu – iškelta iš T39 į atskirą užduotį |
 | K10 | Kada klausti „Ar kitame įrenginyje internetas veikia?“ | Iškart, kai žinomas neveikiantis įrenginys, prieš kopėčias. **[trūksta]** T40 |
 | K11 | Kiek pasakyti apie skolą | Trumpai: paslauga ribota dėl dviejų neapmokėtų mėnesių (mėnesiai iš faktų). Suma ir paskutinis mokėjimas – tik klientui paklausus; iki tol jų nemato ir modelis. T41 ✓ |
 | K12 | Kiek veiksmų viename nurodyme | **Vienas** veiksmas ir, jei reikia, vienas klausimas apie jo rezultatą („Nubraukite pirštu žemyn. Ar matote mygtukus?“). **[trūksta]** T40 |
@@ -408,9 +408,14 @@ Kiekvienas sprendimo žingsnis yra tas pats mažas ciklas:
 ```
 ▶ instrukcija („Ištraukite routerio maitinimą, palaukite 10 s…“)
   └─► klientas: atlikau / dar darau / negaliu / klausimas
-        ├─ atlikau ──────► patikra (verify): telemetrija IR kliento žodis turi sutapti
-        ├─ dar darau ────► ▶ laukiama; po 2 tylų → pagalba (waits_before_help); faktas nerašomas [trūksta] T39
-        ├─ (tyli, bet linija pasikeitė) ► ▶ agentas prabyla pats (K9) [trūksta] T39
+        ├─ atlikau ──────► patikra (verify): telemetrija IR kliento žodis turi sutapti; patikra eina
+        │                  po kiekvieno pasakyto pataisymo, net kai jis pakeitė patikros sąlygą (✓ T39)
+        ├─ dar darau ────► ▶ „Gerai, palauksiu.“ (parašyta); faktas nerašomas, nurodymas nekartojamas;
+        │                  po step_doing_max 3 → žingsnio pagalba (✓ T39)
+        ├─ linija pasikeitė po nurodymo ► žingsnis atliktas, kad ir ką klientas sakė (✓ T39);
+        │                  variklio veiksmas (pririšimas) ir patikra – tame pačiame ėjime:
+        │                  ▶ „Matau linijoje jūsų kompiuterį — pririšau…“ (tik jei įrankis pavyko)
+        ├─ (tyli, bet linija pasikeitė) ► ▶ agentas prabyla pats (K9) [trūksta] – atskira užduotis
         ├─ klausimas ────► ▶ atsakymas iš žinių bazės + tas pats žingsnis
         ├─ negaliu dabar ► ▶ namų darbai arba perskambinimas; nežino kada → TIKETAS(klientas_negali)
         ├─ nenori ───────► ▶ „Registruoti meistrą?“ → TIKETAS(klientas_nenori) su sutikimu
@@ -527,23 +532,23 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 136 | savininko vardas vis tiek klausiamas „Ar teisingai?“ | K8 | T41 ✓ |
 | 137 | patvirtintas adresas kartojamas dar kartą | 2.3.5 | T41 ✓ |
 | 138 | „Ar teisingai supratau jūsų atsakymą?“ po rezultato | 2.5 | T40 |
-| 139 | „dar darau“ → kartojama visa instrukcija | 6.4 (dar darau) | T39 |
+| 139 | „dar darau“ → kartojama visa instrukcija | 6.4 (dar darau) | T39 ✓ |
 | 140 | prašymas atsiųsti meistrą po avarijos žinios – pakartota žinia | 2.2.2, 6.8 | T41 ✓ |
 | 141 | modelio kalbos klaidos („pasižengti“, „patikrinsin“) | 2.5 | T41 ✓ |
 | 142 | „Bet kada?“ laikoma klausimu | 2.1 VALUE | T41 ✓ |
 | 143 | „Ar dar kuo galiu padėti?“ du kartus | 6.8 | T41 ✓ |
-| 144 | „turiu kompiuterį“ laikoma sutikimu, „galo?“ – „galiu“ | 2.1, 2.3.9 | T39 |
+| 144 | „turiu kompiuterį“ laikoma sutikimu, „galo?“ – „galiu“ | 2.1, 2.3.9 | T39 ✓ |
 | 145 | klausiama apie vieną lemputę su ženklu | 6.4 | T40 |
 | 146 | ASR atsakymas šokteli iki ~6,5 s | – | T38 iš dalies (riba 4 s ir žurnalas; priežastis – po mokamo plano) |
 | 147 | keturi veiksmai viename ėjime, 13,5 s, du kartus | K12 | T40 |
 | 148 | nepasakyta, kas patikrinta ir ką manome | 2.5 | T40 |
 | 149 | neklausiama, ar kitur veikia | K10 | T40 |
-| 150 | linija kompiuterį mato, agentas kartoja nurodymą dar 25 s | K9 | T39 |
-| 151 | „palaukit, tikrinu“ → „routeris sugedęs“ | 6.4 (dar darau) | T39 |
-| 152 | po „sekundėlę“ 15 s tylos, tęsiama tik klientui prakalbus | K9 | T39 |
+| 150 | linija kompiuterį mato, agentas kartoja nurodymą dar 25 s | K9 | T39 ✓ kliento ėjime; tyla – atskira užduotis (K9) |
+| 151 | „palaukit, tikrinu“ → „routeris sugedęs“ | 6.4 (dar darau) | T39 ✓ |
+| 152 | po „sekundėlę“ 15 s tylos, tęsiama tik klientui prakalbus | K9 | T39 ✓ |
 | 153 | „routeris yra linijoje“, nors ten kompiuteris | 2.3.2, 2.5 | T40 |
-| 154 | įjungus Wi-Fi nepatikrinta, ar veikia; siūloma pamiršti tinklą | 6.4 (patikra) | T39 |
-| 155 | „pabandykite kitą rozetę“ nukerpa vieno klausimo sargas | 6.4 | T39 |
+| 154 | įjungus Wi-Fi nepatikrinta, ar veikia; siūloma pamiršti tinklą | 6.4 (patikra) | T39 ✓ |
+| 155 | „pabandykite kitą rozetę“ nukerpa vieno klausimo sargas | 6.4 | T39 ✓ |
 | 156 | klientas negirdimas per ilgą agento sakinį | – | atidėta |
 | 157 | tyla, kol agentas galvoja | – | atidėta |
 | 158 | „25, 45“ suprasta kaip namas 2545 | 3.2 | T41 ✓ |

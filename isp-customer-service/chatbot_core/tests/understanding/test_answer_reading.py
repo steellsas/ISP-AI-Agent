@@ -72,31 +72,44 @@ def _step(call: str, **args):
 # Kiekviena eilutė — tikra formuluotė (iš gyvų skambučių arba jų artimas variantas) ir faktas,
 # kurį ji turi nustatyti. Naujas gedimas prideda eilučių čia, ne naują `if` kode.
 DICTIONARY: list[tuple[str, dict, str, tuple[str, str]]] = [
-    # Tiltas: „neturiu" ir „tik telefonas" yra ATSAKYMAS, o prašymas registruoti — irgi.
-    ("offer_bridge", {"to": "computer"}, "Neturiu.", ("bridge_agreed", "no")),
-    ("offer_bridge", {"to": "computer"}, "Neturiu kompiuterio.", ("bridge_agreed", "no")),
+    # Tilto sutikimas (`bridge_consent`): „neturiu" ir „tik telefonas" yra ATSAKYMAS, o prašymas
+    # registruoti — irgi.
+    ("bridge_consent", {"to": "computer"}, "Neturiu.", ("bridge_agreed", "no")),
+    ("bridge_consent", {"to": "computer"}, "Neturiu kompiuterio.", ("bridge_agreed", "no")),
     (
-        "offer_bridge",
+        "bridge_consent",
         {"to": "computer"},
         "Kompiuterio neturiu, tik telefoną.",
         ("bridge_agreed", "no"),
     ),
-    ("offer_bridge", {"to": "computer"}, "Aš noriu registruoti gedimą.", ("bridge_agreed", "no")),
-    ("offer_bridge", {"to": "computer"}, "Registruokit meistrą.", ("bridge_agreed", "no")),
-    ("offer_bridge", {"to": "computer"}, "Nenoriu.", ("bridge_agreed", "no")),
+    ("bridge_consent", {"to": "computer"}, "Aš noriu registruoti gedimą.", ("bridge_agreed", "no")),
+    ("bridge_consent", {"to": "computer"}, "Registruokit meistrą.", ("bridge_agreed", "no")),
+    ("bridge_consent", {"to": "computer"}, "Nenoriu.", ("bridge_agreed", "no")),
     # Trumpi šnekamieji žymekliai: „jo" yra sutikimas sakinio pradžioje, bet ne įvardis viduryje
     # („jo šiandien nėra" — žr. MODEL_TIER žemiau), ir ne „jokia" viduje.
-    ("offer_bridge", {"to": "computer"}, "Jo, gerai.", ("bridge_agreed", "yes")),
-    ("offer_bridge", {"to": "computer"}, "Gerai, pabandom.", ("bridge_agreed", "yes")),
+    ("bridge_consent", {"to": "computer"}, "Jo, gerai.", ("bridge_agreed", "yes")),
+    ("bridge_consent", {"to": "computer"}, "Gerai, pabandom.", ("bridge_agreed", "yes")),
     # Eval S4: „neturiu" sakinyje, kuris iš tikrųjų yra TAIP — kompiuteris ir yra tai, ko tiltui
     # reikia. Nuogas „netur-" kamienas 7b bangoje buvo tai suplojęs į atsisakymą.
     (
-        "offer_bridge",
+        "bridge_consent",
         {"to": "computer"},
         "Neturiu kito routerio, tik kompiuterį",
         ("bridge_agreed", "yes"),
     ),
-    ("offer_bridge", {"to": "computer"}, "Taip, turiu kompiuterį.", ("bridge_agreed", "yes")),
+    ("bridge_consent", {"to": "computer"}, "Taip, turiu kompiuterį.", ("bridge_agreed", "yes")),
+    # Tiltas, pirmas klausimas „Ar turite kompiuterį?" (`offer_bridge`, T39 #144): turėjimas yra
+    # tik faktas, ne sutikimas; prašymas registruoti ar „nenoriu" — tilto atsisakymas.
+    ("offer_bridge", {"to": "computer"}, "Neturiu kompiuterio.", ("has_computer", "no")),
+    ("offer_bridge", {"to": "computer"}, "Taip, turiu kompiuterį.", ("has_computer", "yes")),
+    (
+        "offer_bridge",
+        {"to": "computer"},
+        "Neturiu kito routerio, tik kompiuterį",
+        ("has_computer", "yes"),
+    ),
+    ("offer_bridge", {"to": "computer"}, "Registruokit meistrą.", ("bridge_agreed", "no")),
+    ("offer_bridge", {"to": "computer"}, "Turiu, bet nenoriu.", ("bridge_agreed", "no")),
     # Vedimo sutikimas.
     ("offer_guide", {}, "Pabandykim kartu.", ("guide_agreed", "yes")),
     ("offer_guide", {}, "Gerai, einam.", ("guide_agreed", "yes")),
@@ -180,7 +193,7 @@ class TestTheModelIsToldWhatWeAsked:
 
         options, step = step_perception_options(state, rt)
 
-        assert set(options) == {"yes", "no"}
+        assert set(options) == {"yes", "no", "refused"}
         assert "neturiu" in options["no"].lower()  # reikšmė, ne tik etiketė
         assert step.module == "offer_bridge"
 
@@ -312,8 +325,8 @@ class TestWhatNobodyUnderstoodIsVisible:
         silent = rt.tracer.of("reader_silent")
         assert silent, "neperskaitytas atsakymas turi likti trace'e"
         assert silent[-1]["module"] == "offer_bridge"
-        assert silent[-1]["detector"] == "bridge_consent"
-        assert silent[-1]["fact"] == "bridge_agreed"
+        assert silent[-1]["detector"] == "bridge_have"
+        assert silent[-1]["fact"] == "has_computer"
         assert "kainuos" in silent[-1]["heard"]
 
 
@@ -417,8 +430,9 @@ def test_an_answer_with_palaukite_is_an_answer(dead_router):
     assert state.dialog.last_intent == INTENT_ANSWER
 
     plan = case_rule.plan(state, rt)
-    assert plan.rule == "case.offer_bridge"
-    assert "perduosime meistrui" in plan.say.text and "kompiuter" in plan.say.text
+    # The other socket is the step after the power check (T39, #155).
+    assert plan.rule == "case.power_other_socket"
+    assert "kitą rozetę" in plan.say.text
 
 
 def test_a_new_step_is_never_swallowed_by_the_wait(dead_router):
@@ -450,7 +464,11 @@ def test_no_computer_mid_step_skips_the_bridge(dead_router):
 
     state, rt, tracer = dead_router
     record_client(state, rt, "power_cable", "plugged")
+    record_client(state, rt, "outlet_works", "tried")
     case_rule.plan(state, rt)  # the offer
+    state.case.step_said = state.case.step
+    record_client(state, rt, "has_computer", "yes")
+    case_rule.plan(state, rt)  # the consent
     state.case.step_said = state.case.step
     record_client(state, rt, "bridge_agreed", "yes")
     plan = case_rule.plan(state, rt)

@@ -373,6 +373,30 @@ def ground(perception: Perception, utterance: str) -> Perception:
 
 
 def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
+    """Read this turn ONCE and put the reading on the turn scratch; a turn in which the caller
+    is still doing the asked step is held (`_hold_while_doing`) whoever read it, the model or
+    nobody."""
+    read = _read_turn(state, rt, utterance)
+    if read is not None or not utterance or not utterance.strip() or state.turn.reading:
+        return read
+    active_step = _asked_case_step(state)
+    if active_step is None:
+        return None
+    if (
+        _still_doing(Perception(source="engine", turn_type="answer"), active_step, utterance)
+        is None
+    ):
+        return None
+    return _record(
+        state,
+        rt,
+        Perception(source="engine", turn_type="answer", confidence=1.0),
+        active_step,
+        utterance,
+    )
+
+
+def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     """Read this turn ONCE and put the reading on the turn scratch.
 
     One call covers everything the turn needs read: the evidence facts, the asked
@@ -387,6 +411,7 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     state.turn.understanding = None
     state.turn.perception_step = None
     state.turn.reading = None
+    state.turn.step_held = state.turn.step_doing = False
     if not utterance or not utterance.strip():
         return None
     layered = _layer_read(state, rt, utterance)
@@ -598,7 +623,94 @@ def _needs_reading(state: Any) -> bool:
     return bool(state.identity.customer_id) and not state.closing.case_closed
 
 
+# The model's reading of a turn that is not the caller still doing the step, whatever doing
+# word it holds: each has its own rule (`case_rule._hear_cannot_now`, the refusal, the doubt).
+_NOT_DOING = ("not_now", "refuses", "pushback")
+
+
+def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | None:
+    """Is the caller still on the asked step, with no result yet (#139, #151)? „doing", „asks"
+    or None.
+
+    A „still doing it" mark with nothing readable after it („Taip, palaukit, tikrinu"), or the
+    model's `doing` on words no reader of the step takes. What follows the last mark may be the
+    result („Palaukit… taip, įkišta", „Tuoje palaukite, veikia"), a refusal or a goodbye: then it
+    is not. When it asks us something („Palaukite, nesupratau", „Tuoj, o kurią rozetę") the
+    answer is held too, but the caller gets an answer, not „Gerai, palauksiu." („asks")."""
+    from .. import modules
+    from .detectors import (
+        detect_farewell,
+        detect_step_refusal,
+        doing_tail,
+        looks_to_see,
+        says_done_action,
+        says_it_fails,
+        says_it_works,
+        tail_asks,
+    )
+
+    detector = getattr(active_step, "detector", None)
+
+    def readable(words: str) -> bool:
+        return bool(words) and (
+            (detector is not None and modules.label_from(detector, words) is not None)
+            or says_it_works(words)
+            or says_it_fails(words)
+            or says_done_action(words)
+            or detect_step_refusal(words) is not None
+            or bool(detect_farewell(words))
+        )
+
+    if read.status in _NOT_DOING:
+        return None  # the model heard „not now", a refusal or a doubt: its own rule takes it
+    tail = doing_tail(utterance)
+    if tail is not None:
+        if looks_to_see(utterance):
+            return "doing"  # „Tuoj pažiūrėsiu, ar dega": what they will look at, not a result
+        if tail_asks(tail) or read.status == "asks_back":
+            return "asks"
+        return None if readable(tail) else "doing"
+    if read.status != "doing" or readable(utterance):
+        return None
+    return "asks" if tail_asks(utterance) else "doing"
+
+
+def _asked_case_step(state: Any) -> Any:
+    """The Case step whose question or instruction is out, whatever the model is told."""
+    from .evidence import _case_step_options
+
+    found = _case_step_options(state)
+    return found[1] if found else None
+
+
+def _hold_while_doing(
+    state: Any, rt: Any, read: Perception, active_step: Any, utterance: str
+) -> Perception:
+    """The caller is still doing the step: nothing this turn says about the fault is the answer
+    yet. The facts go to the notes as heard (they come back as a confirmation when the step is
+    asked again), the step reads as not answered, and the Case only says it waits."""
+    active_step = active_step or _asked_case_step(state)
+    kind = _still_doing(read, active_step, utterance) if active_step is not None else None
+    if kind is None:
+        return read
+    if read.facts:
+        rt.tracer.emit(
+            "evidence", action="step_doing_held", keys=sorted(read.facts), step=active_step.id
+        )
+    state.turn.step_held = True
+    state.turn.step_doing = kind == "doing"
+    from ..contract import cards as catalog
+
+    spec = catalog.module(active_step.module)
+    label = "waiting" if spec is not None and spec.kind == "instruct" else "unclear"
+    step = {"label": label, "is_answer": False, "internally_inconsistent": False, "confidence": 1.0}
+    status = "doing" if kind == "doing" else "asks_back"
+    return read.model_copy(update={"step": step, "status": status})
+
+
 def _record(state: Any, rt: Any, read: Perception, active_step: Any, utterance: str) -> Perception:
+    state.turn.step_held = state.turn.step_doing = False
+    read = _hold_while_doing(state, rt, read, active_step, utterance)
     read = read.model_copy(update={"utterance": utterance})
     state.turn.perception = read.model_dump(mode="json")
     state.turn.reply_status = read.status

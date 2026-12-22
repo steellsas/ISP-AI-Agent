@@ -36,6 +36,7 @@ TO_A_TICKET = [
             FIRST,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
+            "Ne, ir kitoje rozetėje nedega.",
             "Neturiu kompiuterio.",
             "Taip",
         ],

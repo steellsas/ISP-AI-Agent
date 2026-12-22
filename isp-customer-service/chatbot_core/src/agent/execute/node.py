@@ -20,7 +20,10 @@ def execute_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
 
     rt = runtime.context
     state = state.model_copy(deep=True)
-    state.turn.action_text = run_action(state, rt, TurnPlan(**state.turn.plan))
+    plan = TurnPlan(**state.turn.plan)
+    state.turn.action_text = run_action(state, rt, plan)
+    if plan.redecide_after_action and plan.say.kind != "none":
+        state.turn.action_say = plan.say.model_dump()
     return node_update(state)
 
 
@@ -30,7 +33,7 @@ def narrate_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
 
     rt = runtime.context
     state = state.model_copy(deep=True)
-    plan = TurnPlan(**state.turn.plan)
+    plan = _words_at_the_cap(state, rt, TurnPlan(**state.turn.plan))
     reply = speak(state, rt, plan, state.turn.action_text)
     if reply is not None:
         from ..decide.asked import commit
@@ -40,3 +43,15 @@ def narrate_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
 
     observe(state, rt)  # shadow: which phase the turn ended in (decides nothing)
     return node_update(state, reply)
+
+
+def _words_at_the_cap(state: Any, rt: Any, plan: Any) -> Any:
+    """The hop budget (`plan_redecide_max`) ended the turn at a silent action that wanted to go
+    on: the words an earlier action of this turn had („pririšiu, sekundėlę") are said, never
+    silence (#152)."""
+    from ..decide.plan import Say
+
+    if plan.say.kind != "none" or not plan.redecide_after_action or not state.turn.action_say:
+        return plan
+    rt.tracer.emit("decision", action="cap_says_earlier_words", rule=plan.rule)
+    return plan.model_copy(update={"say": Say(**state.turn.action_say)})

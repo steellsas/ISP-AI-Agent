@@ -577,6 +577,20 @@ class TurnScratch(BaseModel):
     # What the caller said about the fault while another question owned the turn (D-31): the
     # owner may still hand it to the Case this turn (`perceive.evidence.adopt_overheard`).
     overheard: dict[str, Any] | None = None
+    # The caller is still doing the step („Taip, palaukit, tikrinu"): what this turn says about
+    # it is held as heard, not written as the answer (#139, #151, contract 6.4). `step_held`:
+    # the facts are held; `step_doing`: and the reply is only „Gerai, palauksiu." (not for a
+    # question, which is answered).
+    step_held: bool = False
+    step_doing: bool = False
+    # The engine's own action ran this turn and the turn went on to the check (#152):
+    # {"module", "device"} — the check says it in written words („Pririšau…").
+    action_done: dict[str, Any] | None = None
+    # Did the Case's tool action answer with success in this turn (tool name -> ok).
+    tool_ok: dict[str, bool] = Field(default_factory=dict)
+    # The words of the last action in this turn that had any („pririšiu, sekundėlę"): said
+    # when the hop budget ends the turn at a later, silent action.
+    action_say: dict[str, Any] | None = None
 
 
 # The persisted groups, in declaration order (everything but the turn scratch).
@@ -720,6 +734,16 @@ class CaseState(BaseModel):
     # tyli (nežino, ką pasakyti; nesuprato; dar ieško), tad pasitiksliname ir paaiškiname, kodėl
     # to reikia — kaip identifikacijoje (Andrius, 2026-10-05).
     silence_asks: int = 0
+    # „Dar darau" turns in a row on this step, each answered „Gerai, palauksiu."; capped by
+    # `step_doing_max`, reset by any other turn and by the next step.
+    doing_turns: int = 0
+    # What the line showed when an instruction was first given, for the facts the next engine
+    # action needs (`requires`): {"step", "facts"}. A change the line shows later means the
+    # caller did it (#150). Read only for the step it was taken on.
+    line_at: dict[str, Any] | None = None
+    # The fix step that was said and done („fault.solution.step"): the check after it runs
+    # even when the fix changed what the check's `run_when` reads (#154).
+    fix_said: str | None = None
     # Kuriems žingsniams „dar vienas šansas" jau duotas (vienam žingsniui vieną kartą).
     chances: dict[str, bool] = Field(default_factory=dict)
     # Kas IŠ TIKRŲJŲ buvo padaryta (ne pereita). `did` turi platesnę reikšmę — „įvykdyta ar

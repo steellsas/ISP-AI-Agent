@@ -24,6 +24,7 @@ PATHS = [
             F,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
+            "Ne, ir kitoje rozetėje nedega.",
             "Neturiu kompiuterio.",
             "Taip",  # the conclusion is said; the next turn registers
         ],
@@ -62,6 +63,7 @@ PATHS = [
             F,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
+            "Ne, ir kitoje rozetėje nedega.",
             "Registruokite meistrą",
             "Taip",
         ],
@@ -152,6 +154,7 @@ def test_a_hang_up_after_the_decision_registers_anyway(diagnosing):
         F,
         "Nedega nė viena",
         "Maitinimo laidas įkištas tvirtai.",
+        "Ne, ir kitoje rozetėje nedega.",
         "Neturiu kompiuterio.",
     ]:
         c.say(text)
