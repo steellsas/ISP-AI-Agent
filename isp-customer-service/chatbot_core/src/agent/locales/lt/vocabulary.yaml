@@ -483,6 +483,9 @@ reach_can_asr: ["galiu", "galo", "galu", "galiū", "galim", "galime", "galio"]
 # `tail_leading_words`): „Tuoj, o kurią rozetę".
 tail_ask_words: ["kur", "kuri", "kurį", "kuris", "kurią", "kurio", "kurioj", "kurioje", "koks", "kokia", "kokį", "kokią", "kaip", "ką", "kas", "kada", "kiek", "kodėl", "kodel", "kam", "ar"]
 tail_leading_words: ["o", "bet", "tai", "a", "ir"]
+# The doing marks that mean looking or checking: after them „ar dega" / „kur laidas" is what
+# the caller will look at, not a result („Tuoj pažiūrėsiu, ar dega").
+look_marks: ["pažiūrėsiu", "paziuresiu", "žiūriu", "ziuriu", "patikrinsiu", "tikrinu", "ieškau", "iesk"]
 # The real words among them: with „?" only these are still an answer („galo?" is not, #144).
 reach_can_words: ["galiu", "galim", "galime"]
 # „Galiu" in a longer answer is a yes when it is about NOW (live 2026-11-24: „Gerai, pabandu,

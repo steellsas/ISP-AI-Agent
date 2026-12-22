@@ -354,6 +354,23 @@ def doing_tail(text: str | None) -> str | None:
     return found[1] if found is not None else None
 
 
+def looks_to_see(text: str | None) -> bool:
+    """„Tuoj pažiūrėsiu, ar dega", „tikrinu, kur tas laidas": a look-or-check word, then what
+    the caller is going to look at. That is still doing it — what follows is no result and no
+    question to us."""
+    found = doing_mark(text)
+    if found is None:
+        return False
+    mark, tail = found
+    words = [w.strip(".,!?…") for w in tail.lower().split()]
+    return (
+        any(mark.startswith(m) for m in vocab("look_marks"))
+        and bool(words)
+        and words[0] in vocab("tail_ask_words")
+        and "?" not in tail
+    )
+
+
 def tail_asks(tail: str | None) -> bool:
     """The words after a „still doing it" mark ask us something: a question, even without „?"
     („Tuoj, o kurią rozetę"), confusion („Palaukite, nesupratau") or a repeat or how-to request

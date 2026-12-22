@@ -637,6 +637,7 @@ def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | No
         detect_farewell,
         detect_step_refusal,
         doing_tail,
+        looks_to_see,
         says_done_action,
         says_it_fails,
         says_it_works,
@@ -657,6 +658,8 @@ def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | No
 
     tail = doing_tail(utterance)
     if tail is not None:
+        if looks_to_see(utterance):
+            return "doing"  # „Tuoj pažiūrėsiu, ar dega": what they will look at, not a result
         if tail_asks(tail):
             return "asks"
         return None if readable(tail) else "doing"

@@ -579,6 +579,18 @@ def test_the_other_socket_answers(diagnosing, said, lit, then):
     assert _facts(c).get("other_socket_lit") == lit and c.rule == then
 
 
+@pytest.mark.parametrize("said", ["Taip, tuoj pažiūrėsiu ar dega", "Gerai, tikrinu, ar dega"])
+def test_what_the_caller_will_look_at_is_no_result(diagnosing, said):
+    """Review: „ar dega" after „pažiūrėsiu" is what they will look at — not „lit"."""
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas.")
+    assert c.rule == "case.power_other_socket"
+    assert c.say(said) == WAIT
+    assert "other_socket_lit" not in _facts(c)
+    c.say("Ne, ir kitoje nedega.")
+    assert _facts(c).get("other_socket_lit") == "no"
+
+
 def test_the_other_socket_already_tried_is_not_asked(diagnosing):
     c = _at_check_power(diagnosing)
     c.say("Įkištas tvirtai, ir kitą rozetę jau bandžiau.")
