@@ -49,6 +49,7 @@ klientas kalba
 | UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
 | *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė meistrą → `TIKETAS(padejo_rageli)` (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
+| *ASR neveikia* | kalbos atpažinimas negrąžino žodžių (klaida, limitas, laikas) | dalis išgirsta → „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“; nieko → „Atsiprašau, neišgirdau.“ + paskutinis agento klausimas (T38) | `asr_wait_max_s` 4 s; `asr_lost_max` 2 iš eilės, trečią kartą sąžininga pabaiga: neišspręstas gedimas → `TIKETAS(nebaigtas)` ir tai pasakoma |
 
 **Mišrus ėjimas** („Ne, mano vardas Jonas, internetas neveikia“): visos dalys skaitomos ir užrašomos. Reaguojama į svarbiausią dalį, kitos lieka pastabose ir nedingsta.
 
@@ -59,6 +60,8 @@ klientas kalba
    **[trūksta]** fazės perėjimo frazės (K1) kode nėra; šiandien yra tik modulių `announce` frazės (pvz. prievado perkrovimas).
 4. **Pastebi progresą:** nauja informacija atstato skaitiklius. Agentas nepasiduoda anksčiau už klientą (D-23, T21).
 5. **Baigia aiškiai:** klientas žino, kas padaryta, kas bus toliau ir kada (jei laikas yra faktuose).
+6. **Pasako, ką išgirdo ar suprato ir ko dar trūksta**, kai ko nors neišgirdo ar nesuprato: klientas kartoja tik trūkstamą dalį, ne viską nuo pradžių (Andrius, 2026-12-21).
+   ASR klaidai tai yra (T38). **[trūksta]** variklio „Nesupratau…“ frazėms (vardas, adresas, numeris, žingsniai).
 
 ### 2.3 Agentas niekada
 1. **Nežada žmogaus, skambučio ar vizito be tiketo** (#116). Žmogus pasiekiamas tik per registraciją.
@@ -520,7 +523,7 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | B | „taip“ klausimo viduje („O kodėl taip yra?“) laikytas sutikimu | 2.3.9, 3.4 | T31 ✓ |
 | 133 | skolos ginče trys klausimai iš karto (kada, kiek, kaip) | 1, 3.4 | T41 |
 | 134 | mokėjimo data ir suma prarastos, pataisymas „Ne, 49 mokėjau“ dingo; tikete tik „per Swedbank“ | 2.1 VALUE | T41 |
-| 135 | sujungto ėjimo tekstas dubliuojasi | 2.3.5 | T38 |
+| 135 | sujungto ėjimo tekstas dubliuojasi | 2.3.5 | T38 ✓ |
 | 136 | savininko vardas vis tiek klausiamas „Ar teisingai?“ | K8 | T41 |
 | 137 | patvirtintas adresas kartojamas dar kartą | 2.3.5 | T41 |
 | 138 | „Ar teisingai supratau jūsų atsakymą?“ po rezultato | 2.5 | T40 |
@@ -531,7 +534,7 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 143 | „Ar dar kuo galiu padėti?“ du kartus | 6.8 | T41 |
 | 144 | „turiu kompiuterį“ laikoma sutikimu, „galo?“ – „galiu“ | 2.1, 2.3.9 | T39 |
 | 145 | klausiama apie vieną lemputę su ženklu | 6.4 | T40 |
-| 146 | ASR atsakymas šokteli iki ~6,5 s | – | T38 |
+| 146 | ASR atsakymas šokteli iki ~6,5 s | – | T38 iš dalies (riba 4 s ir žurnalas; priežastis – po mokamo plano) |
 | 147 | keturi veiksmai viename ėjime, 13,5 s, du kartus | K12 | T40 |
 | 148 | nepasakyta, kas patikrinta ir ką manome | 2.5 | T40 |
 | 149 | neklausiama, ar kitur veikia | K10 | T40 |
@@ -544,4 +547,4 @@ kurią sutarties eilutę jie laužo ir kuri užduotis juos uždaro.
 | 156 | klientas negirdimas per ilgą agento sakinį | – | atidėta |
 | 157 | tyla, kol agentas galvoja | – | atidėta |
 | 158 | „25, 45“ suprasta kaip namas 2545 | 3.2 | T41 |
-| 159 | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | 2.2.5 | T38 |
+| 159 | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | 2.2.5 | T38 ✓ |
