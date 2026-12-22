@@ -474,12 +474,13 @@ The Case is a **pure function of facts over cards**.
         │                                     step_doing_max 3 → the step's usual help
   the line changed after the instruction ───► step done even if the words read as a side
         │                                     question (stage keeps the Case's turn)
-  a said fix whose run_when stopped holding ► the fix took (fix_took); the check after it runs
-        │                                     although its run_when reads the same fact (case.fix_said)
+  a said fix whose run_when stopped holding ► the fix took (fix_took); the check after it runs,
+        │   on a fact the fix `changes`          reading past those facts only (case.fix_said)
         ▼
   own action (bind) → port reset → check, in ONE turn (redecide_after_action, plan_redecide_max 5);
   written „Matau linijoje jūsų kompiuterį — pririšau…" only when the tool answered success
-  (turn.tool_ok) and traffic flows
+  (turn.tool_ok); with no traffic yet it goes first in whatever reply the turn ends with. A hop
+  budget that ends the turn at a silent action says the last action words (turn.action_say)
   ```
 
   The agent speaking first while the caller is silent (K9) is not built: a change on the line is

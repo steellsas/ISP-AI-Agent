@@ -82,5 +82,19 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
 - **C6 – frazės po „?“**: perrašytos visos žingsnių frazės (`modules.`, `pack.`, `equipment.`,
   `solver.`), kad klausimas būtų paskutinis; testas tai tikrina. `identification.*` frazės
   palikti: identifikacijos kopėčios sakomos kaip parašytos, sargas jų nekarpo.
+- **Peržiūros pataisymai (Andrius: „taisyk visas 6“)**:
+  - Pataisymas „prigijo“ tik dėl fakto, kurį jis keičia: naujas modulio laukas `changes`
+    (`wifi_enable`, `wifi_join_own`, `wifi_join_same`, `cable_reseat`, `nic_enable`,
+    `plug_power`). Patikra po jo praleidžia tik tų faktų `run_when`, kitos sąlygos lieka.
+  - Po „palaukit / tuoj“ klausimas (ir be „?“), nesupratimas ar prašymas pakartoti →
+    `asks_back`, ne „Gerai, palauksiu.“ (žodynai `tail_ask_words`, `tail_leading_words`).
+  - Po žiūrėjimo žodžio („pažiūrėsiu, ar dega“, `look_marks`) klausiamasis žodis yra tai, ką
+    klientas žiūrės, ne rezultatas.
+  - Modelio `not_now`, `refuses`, `pushback` nesulaikomi; modelio `asks_back` – kaip klausimas.
+  - Perėjimų riba ties tyliu veiksmu: sakomi paskutinio to ėjimo veiksmo žodžiai
+    (`turn.action_say`).
+  - Pririšimas pasakomas pirmas bet kuriame to ėjimo atsakyme, jei patikra jo nepasakė
+    (be srauto). Testas imituoja „patikra be žodžių“: demo DB srautas eina ir be prievado
+    perkrovimo.
 
 ## Rezultatas
