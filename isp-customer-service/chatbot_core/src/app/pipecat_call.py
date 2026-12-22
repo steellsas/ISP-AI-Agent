@@ -1666,9 +1666,14 @@ class EngineProcessor(FrameProcessor):
             return  # the caller has been heard since, or lost again: that one speaks
         await self._disarm_checkin()
         if count > int(limits.get("asr_lost_max")):
-            heard, self._heard_part = self._heard_part, ""
+            # Between turns, under the turn lock: a turn the caller began meanwhile either runs
+            # first (and makes this loss moot) or finds the call ended.
+            async with self._turns.locked():
+                if seq != self._lost_seq or self._session.is_complete:
+                    return
+                heard, self._heard_part = self._heard_part, ""
+                text = await asyncio.to_thread(self._session.close_on_lost_hearing, heard)
             await self._cancel_heard()
-            text = await asyncio.to_thread(self._session.close_on_lost_hearing, heard)
             await self._speak(text)
             self._hangup_task = self.create_task(self._hang_up())
             return
@@ -2007,6 +2012,8 @@ class EngineProcessor(FrameProcessor):
         self._tracker.start()
         self._recorder.next_turn()
         async with self._turns.turn():
+            if self._session.is_complete:
+                return  # the call ended while this turn waited (`close_on_lost_hearing`)
             tokens = lambda: self._session.handle_turn_stream(text)  # noqa: E731
             await self.push_frame(LLMFullResponseStartFrame())
             await self.start_ttfb_metrics()

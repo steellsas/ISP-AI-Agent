@@ -481,6 +481,50 @@ class TestWhatTheAgentSays:
         assert engine.said[2] == "Atsiprašau, … Geros dienos!"
         assert session.is_complete and session.ended_with == ""
 
+    def test_a_turn_begun_while_the_end_waits_goes_first(self, monkeypatch):
+        """The third loss waits for the turn lock; the caller is heard meanwhile: the call goes
+        on, and nothing ends it."""
+        from app.pipecat_call import HearingLostFrame
+
+        engine, session = _engine(monkeypatch)
+
+        async def go():
+            await _lose(engine)
+            await _lose(engine)
+            lock = engine._turns.locked()
+            await lock.acquire()
+            await engine.process_frame(
+                HearingLostFrame(reason="timeout"), FrameDirection.DOWNSTREAM
+            )
+            await asyncio.sleep(0.05)  # the end waits for the lock
+            from app.pipecat_call import LLMContextFrame
+            from pipecat.processors.aggregators.llm_context import LLMContext
+
+            context = LLMContext([{"role": "user", "content": "Keturiasdešimt penki."}])
+            await engine.process_frame(LLMContextFrame(context=context), FrameDirection.DOWNSTREAM)
+            lock.release()
+            await engine._lost_task
+            await engine._task
+
+        asyncio.run(go())
+        assert session.ended_with is None and not session.is_complete
+        assert session.turns == ["Keturiasdešimt penki."]
+
+    def test_a_turn_waiting_while_the_call_ends_does_not_run(self, monkeypatch):
+        engine, session = _engine(monkeypatch)
+
+        async def go():
+            lock = engine._turns.locked()
+            await lock.acquire()
+            engine._start_reply("Taip.")
+            await asyncio.sleep(0.05)
+            session.is_complete = True  # the call ended (`close_on_lost_hearing`) meanwhile
+            lock.release()
+            await engine._task
+
+        asyncio.run(go())
+        assert session.turns == [] and engine.said == []
+
     def test_no_question_open_the_last_sentence(self, monkeypatch):
         engine, _session = _engine(monkeypatch)
         engine._tracker.reply = "Ištraukite laidą ir palaukite."
