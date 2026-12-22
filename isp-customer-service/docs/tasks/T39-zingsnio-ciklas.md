@@ -62,5 +62,25 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
   parašytą frazę. Atskiras commit'as. **Reikia Andriaus patvirtinimo.**
 - `test_steps` „Palaukite“ perkrovimo žingsnyje: laukiama `case.wait_doing` vietoj `case.reboot`
   (sutarties 6.4 elgesys).
+- **C4 – patikra po pataisymo**: pasakytas nurodymas, kurio `run_when` nustojo galioti dėl kliento
+  atsakymo, laikomas atliktu (`fix_took`), ne „nebetaikomu“. Po jo einanti patikra vykdoma
+  nepaisant savo `run_when` (`case.fix_said`), o `skip_when` lieka. YAML nekeistas.
+- **C5 – pavadinimai**: `offer_bridge` lieka pirmu klausimu (išvada + „Ar turite kompiuterį?“), bet
+  skaito tik turėjimą (`detect_bridge_have`); naujas `bridge_consent` klausia sutikimo. Taip seni
+  testai, laukiantys `case.offer_bridge` po maitinimo, liko teisingi. Naujas modulio laukas
+  `ask_first`: kai ankstesnis kortelės žingsnis nevyko (kompiuteris jau žinomas), sutikimo
+  klausimas pats pasako išvadą.
+- **C5 – skaitytuvai**: „Kodėl taip?“ (klausimas be atsakymo) nėra „taip“ nei turėjimo, nei
+  sutikimo klausimui; „nenoriu“ – atsisakymas net šalia „turiu“. `detect_reach`: ASR forma
+  („galo“, „galu“…) su „?“ – ne atsakymas, žingsnis klausiamas iš naujo esamu keliu (atskiros
+  „taip ar ne?“ frazės nepridėjau).
+- **C6 – kita rozetė**: `power_other_socket` (kortelėje `run_when: [lights=off]`,
+  `skip_when: [outlet_works=tried]`) su savu faktu `other_socket_lit`: `outlet_works` žodynas „taip“
+  skaito kaip „rozetę išbandžiau“, o šiam klausimui „taip“ reiškia „užsidegė“. Užsidegė →
+  patikra su priežastimi `cause.outlet`. Po neišsprendusio laido įkišimo, kai lemputės vis dar
+  nedega, irgi klausiama kitos rozetės (`test_case_rule` lūkesčiai pakeisti).
+- **C6 – frazės po „?“**: perrašytos visos žingsnių frazės (`modules.`, `pack.`, `equipment.`,
+  `solver.`), kad klausimas būtų paskutinis; testas tai tikrina. `identification.*` frazės
+  palikti: identifikacijos kopėčios sakomos kaip parašytos, sargas jų nekarpo.
 
 ## Rezultatas
