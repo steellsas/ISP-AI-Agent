@@ -227,6 +227,19 @@ class TestTheTurnIsHeardWhole:
         assert call.asr.heard == [2.0]
         assert [kind for kind, _f in call.session.events].count("asr_skipped") == 1
 
+    def test_a_piece_is_not_skipped_when_the_turn_would_start_afresh(self, monkeypatch):
+        """Near `MAX_TURN_SECS` the later piece begins the turn anew: the earlier one is heard
+        on its own, or its words would be lost."""
+        call = Call(monkeypatch, "Labas vakaras.", "Neveikia internetas.")
+        call.stt.MAX_TURN_SECS = 3.0
+        call.say(1.0)
+        call.say(1.0)
+        call.stt._queued[1] = (*call.stt._queued[1][:3], 2.0, *call.stt._queued[1][4:])
+        assert [f.text for f in call.hear(1.0)] == ["Labas vakaras."]
+        call.hear(1.0)
+        assert "asr_skipped" not in [kind for kind, _f in call.session.events]
+        assert [f.text for f in call.frames][0] == "Labas vakaras."
+
 
 class TestWhatNeverJoinsATurn:
     def test_words_wholly_over_the_agent_stay_out(self, monkeypatch):

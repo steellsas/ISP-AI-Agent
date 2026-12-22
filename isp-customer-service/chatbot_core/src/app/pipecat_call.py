@@ -704,11 +704,15 @@ class EngineSTT(SegmentedSTTService):
 
     def _superseded(self, turn: int) -> bool:
         """A later piece of the same turn is already queued, not said over the agent: one
-        request for the two."""
+        request for the two. Not when the two would pass `MAX_TURN_SECS`: the turn then
+        starts afresh with the later piece, and this one's audio would go with it."""
         if not self._queued or self._turn_of_pcm != turn:
             return False
-        next_turn, next_over, *_rest = self._queued[0]
-        return next_turn == turn and not next_over
+        next_turn, next_over, _starts, next_voiced, *_rest = self._queued[0]
+        if next_turn != turn or next_over:
+            return False
+        held = len(self._turn_pcm) / 2 / self._turn_rate
+        return held + next_voiced + 1.0 <= self.MAX_TURN_SECS
 
     async def _transcribe(self, audio: bytes, context: str, stopped_at: float, attempts: list):
         """The ASR call within what is left of `asr_wait_max_s` since the phrase ended, and
