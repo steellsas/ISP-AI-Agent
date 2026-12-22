@@ -271,6 +271,21 @@ def _split_house(state: Any, res: dict) -> list[tuple[str, str]]:
     return [(h, a) for h, a in cuts if "0" not in (h[0], a[0]) and h != a]
 
 
+def _note_refused_reading(state: Any) -> None:
+    """Another reading said back that the slots no longer hold was not taken: a no, or another
+    address said instead. It is remembered so it is not offered again."""
+    other = state.identify.other_reading
+    if not other.get("read_back"):
+        return
+    p = state.identity.profile
+    pair = [other.get("house", ""), other.get("apartment", "")]
+    if [str(p.house.value or ""), str(p.apartment.value or "")] == pair:
+        return
+    if pair not in state.identify.refused_readings:
+        state.identify.refused_readings = [*state.identify.refused_readings, pair]
+    state.identify.other_reading = {}
+
+
 def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, str], dict]:
     """The registry's answer for the address heard so far, read-only.
 
@@ -286,8 +301,12 @@ def lookup_heard_address(state: Any, rt: Any, reason: str) -> tuple[dict[str, st
     res = rt.tools.run(state, rt, "resolve_address", args, reason=reason, apply=False).data
     if res.get("success") or not p.house.value:
         return args, res
+    _note_refused_reading(state)
+    refused = state.identify.refused_readings
     matches: list[tuple[str, str | None, dict, dict]] = []
     for house, flat in [*state.identity.address_readings, *_split_house(state, res)]:
+        if [house, flat or ""] in refused:
+            continue
         alt = {k: v for k, v in args.items() if k not in ("house_number", "apartment_number")}
         alt["house_number"] = house
         if flat:

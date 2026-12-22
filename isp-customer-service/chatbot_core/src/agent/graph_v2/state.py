@@ -850,6 +850,9 @@ class IdentifyState(BaseModel):
     # The house and flat the registry found in another reading of the caller's digits („5 5" →
     # house 5, flat 5): while the slots still hold them, the read-back names both.
     other_reading: dict[str, str] = Field(default_factory=dict)
+    # Other readings read back and not taken („Ar … 12 namas, 5 butas?" — „Ne"): never offered
+    # again, so the caller hears that the house they said is not found ([house, flat]).
+    refused_readings: list[list[str]] = Field(default_factory=list)
 
 
 class GraphState(BaseModel):

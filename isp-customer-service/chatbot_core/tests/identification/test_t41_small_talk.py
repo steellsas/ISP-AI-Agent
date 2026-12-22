@@ -191,6 +191,25 @@ def test_a_house_and_a_flat_heard_as_one_number(call, said):
     assert c.identity.customer_id == "CUST104"
 
 
+def test_a_refused_split_is_not_offered_again(call):
+    c = call("unknown")
+    c.say("Neveikia internetas")
+    assert c.say("Tilžės 125") == "Ar Šiauliai, Tilžės g., 12 namas, 5 butas?"
+    c.say("Ne")
+    reply = c.say("Tilžės 125")
+    assert "12 namas" not in reply and "125" in reply and "neradau" in reply
+    assert c.state.identify.refused_readings == [["12", "5"]]
+    assert "12 namas" not in c.say("Tilžės 125")
+
+
+def test_a_taken_split_is_not_refused(call):
+    c = call("unknown")
+    c.say("Neveikia internetas")
+    c.say("Tilžės 125")
+    c.say("Taip")
+    assert c.identity.customer_id and c.state.identify.refused_readings == []
+
+
 def _split(make_state, house, status="not_found", flat=None, step=None, elsewhere=()):
     from agent.perceive.slots import _split_house
     from agent.slots import SlotStatus
