@@ -58,9 +58,13 @@ class TestInformTemplates:
             },
         }
         t = inform_text(agent.state, agent.runtime, "billing_suspended")
-        assert t and "49 eurai 98 centai" in t
-        assert "liepą ir rugpjūtį" in t
-        assert "birželio 5 d." in t
+        assert t and "liepą ir rugpjūtį" in t
+        # K11: the sum and the last payment are said when the caller asks.
+        assert "49" not in t and "birželio" not in t
+        amount = inform_text(agent.state, agent.runtime, "billing_suspended", key="amount_key")
+        assert "49 eurai 98 centai" in amount
+        paid = inform_text(agent.state, agent.runtime, "billing_suspended", key="last_payment_key")
+        assert "birželio 5 d." in paid
         assert "įsijungs automatiškai" in t  # kada atsistatys — aiškumo dalis
 
     def test_missing_data_drops_sentences_no_lies(self, db_connection):
@@ -73,8 +77,15 @@ class TestInformTemplates:
             "signals": {"billing_debt": {"amount": 24.99, "months": ["2026-08"]}},
         }
         t = inform_text(agent.state, agent.runtime, "billing_suspended")
-        assert t and "24 eurai 99 centai" in t and "rugpjūtį" in t
-        assert "mokėjimas" not in t  # be duomens — be sakinio
+        assert t and "rugpjūtį" in t
+        paid = inform_text(
+            agent.state,
+            agent.runtime,
+            "billing_suspended",
+            key="last_payment_key",
+            fallback=False,
+        )
+        assert paid is None  # be duomens — be sakinio
 
     def test_no_data_falls_back(self, db_connection):
         from agent.inform import inform_text
@@ -82,7 +93,7 @@ class TestInformTemplates:
         agent = _agent()
         agent.state.diagnosis.verdicts["network"] = {"reason": "billing_suspended", "signals": {}}
         t = inform_text(agent.state, agent.runtime, "billing_suspended")
-        assert t and "Apmokėjus sąskaitą" in t  # fallback, ne tuščios skylės
+        assert t and "dėl neapmokėtų sąskaitų" in t  # fallback, ne tuščios skylės
 
     def test_unknown_reason_returns_none(self, db_connection):
         from agent.inform import inform_text
@@ -275,11 +286,11 @@ class TestDebtSignalsReachState:
         assert sig and sig["billing_debt"]["amount"] == 49.98
         from agent.inform import inform_text
 
-        t = inform_text(agent.state, agent.runtime, "billing_suspended")
+        t = inform_text(agent.state, agent.runtime, "billing_suspended", key="amount_key")
         assert t and "49 eurai 98 centai" in t
 
     def test_facts_block_carries_debt_for_questions(self, db_connection):
-        """„Kokia skola?" — naratorius gauna skaičius faktuose, ne „nematau"."""
+        """Skaičius naratorius gauna tik klientui juos išgirdus (K11)."""
         from agent.speak.context_card import context_card
 
         agent = _agent()
@@ -295,7 +306,9 @@ class TestDebtSignalsReachState:
         }
         facts = context_card(agent.state, agent.runtime)
         assert facts and "DEBT FACTS" in facts
-        assert "49 eurai 98 centai" in facts and "liepą ir rugpjūtį" in facts
+        assert "liepą ir rugpjūtį" in facts and "49 eurai" not in facts
+        agent.state.closing.debt_told = ["amount"]
+        assert "49 eurai 98 centai" in context_card(agent.state, agent.runtime)
 
     def test_debt_facts_wait_for_the_identification(self, db_connection):
         """D-23: while the result waits (the name, the holder question) the card has no figures
@@ -341,7 +354,7 @@ class TestCannotNowHearing:
                 }
             },
         }
-        t = inform_text(agent.state, agent.runtime, "billing_suspended")
+        t = inform_text(agent.state, agent.runtime, "billing_suspended", key="last_payment_key")
         assert t and "d.." not in t and "birželio 5 d." in t
 
 
@@ -413,7 +426,7 @@ class TestInformResultComposer:
             },
         }
         r = scripted_words(agent.state, agent.runtime, "Tomas čia")
-        assert r and "49 eurai 98 centai" in r and "liepą ir rugpjūtį" in r
+        assert r and "liepą ir rugpjūtį" in r and "49 eurai" not in r
         assert r.count("Apmokėjus") == 1  # šablonas vietoj billing_extra, ne kartu
 
 

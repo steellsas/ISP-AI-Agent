@@ -122,7 +122,9 @@ def test_what_the_phone_can_fix_is_solved(diagnosing, card, turns):
 @pytest.mark.parametrize(
     ("card", "news", "ticket"),
     [
-        pytest.param("billing_suspended", "Skola 49 eurai 98 centai", False, id="skola"),
+        pytest.param(
+            "billing_suspended", "neapmokėtos sąskaitos už liepą ir rugpjūtį", False, id="skola"
+        ),
         pytest.param("active_outage", "tinklo avarija", False, id="avarija"),
         pytest.param("switch_unreachable", "gedimą užregistravau", True, id="mazgas nepasiekiamas"),
         pytest.param("node_fault_unregistered", "gedimą užregistravau", True, id="gedimas tinkle"),

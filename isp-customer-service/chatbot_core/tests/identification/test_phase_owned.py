@@ -126,7 +126,7 @@ def test_confirm_yes_commits_then_the_name(call):
     assert c.identity.customer_id == "CUST102"
     assert c.rule == "identification.caller_name"
     c.say("Mano vardas Rasa")
-    assert c.rule == "identification.name_confirm"
+    assert c.rule == "inform.template"
 
 
 def test_confirm_no_asks_again_then_a_new_dictation_is_confirmed(call):

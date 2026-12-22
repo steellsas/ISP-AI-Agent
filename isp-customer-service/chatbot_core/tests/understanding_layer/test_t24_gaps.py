@@ -56,7 +56,7 @@ def _at_other_reading(call):
     c.say("Neveikia internetas")
     reply = c.say("Dainų gatvė 5 5")
     assert c.rule == "identify.address_confirm"
-    assert "namas 5, butas 5" in reply
+    assert "5 namas, 5 butas" in reply
     assert c.identity.customer_id is None
     return c
 
@@ -90,7 +90,7 @@ def test_5_5_a_corrected_flat_is_read_back_as_said(call):
     reply = c.say("Ne, butas 7")
     assert c.identity.customer_id is None
     assert c.rule == "identify.address_confirm"
-    assert "namas 5, butas 5" not in reply  # the other reading is no longer what is held
+    assert "5 namas, 5 butas" not in reply  # the other reading is no longer what is held
     c.say("Taip")
     assert c.identity.customer_id == "CUST002"  # Dainų g. 5-7
 
@@ -160,7 +160,7 @@ def test_5_5_after_a_rejected_read_back_still_names_the_house_and_the_flat(call)
     assert c.identity.customer_id is None
     reply = c.say("Dainų gatvė 5 5")
     assert c.rule == "identify.address_confirm"
-    assert "namas 5, butas 5" in reply
+    assert "5 namas, 5 butas" in reply
     c.say("Taip")
     assert c.identity.customer_id == "CUST102"
 

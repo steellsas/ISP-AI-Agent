@@ -21,6 +21,21 @@ def holder_name_matches(state, rt, caller_name: str) -> bool:
     )
 
 
+def holder_name_exact(state, heard: str | None) -> bool:
+    """The name as heard IS the holder's first name, in any case form — nothing to say back (K8).
+    Letter case and diacritics are ignored; the accusative counts only as written („Romą", never
+    „Roma", another person's name). A garbled or cut name („Gedrus", „Pau") is not exact."""
+    from ..contract.locale import lang
+    from ..evidence import _fold
+
+    holder = str(state.identity.customer_name or "").split()
+    if not heard or not holder:
+        return False
+    forms, accusative = lang().first_name_forms(holder[0])
+    said = heard.strip().lower()
+    return said == accusative or _fold(said) in {_fold(f) for f in forms}
+
+
 def _begins_holder(caller_name: str, holder: str) -> bool:
     """The heard name is the start of the holder's („Pau" for „Paulius"): speech cut it short,
     it is no other name. Only a match, never a spelling: the rest is not said back."""

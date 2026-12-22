@@ -15,7 +15,6 @@ def _power_checked(call):
     c.say("Neveikia internetas")
     c.say("Taip")
     c.say("Giedrius")
-    c.say("Taip")
     c.say("Taip, galiu prieiti.")
     c.say("Nedega nė viena lemputė.")
     assert c.state.case.awaiting == "power_cable"

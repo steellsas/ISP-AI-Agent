@@ -256,11 +256,12 @@ class TestScriptedWrapUp:
         assert agent.state.closing.closed_reason == "inform"
         assert agent.state.closing.is_complete is True
 
-    def test_question_after_news_goes_to_llm(self, db_connection):
+    def test_the_sum_with_no_data_is_not_guessed(self, db_connection):
         from agent.decide.rules.reply import scripted_words
 
         agent = self._informed(db_connection)
-        assert scripted_words(agent.state, agent.runtime, "O kiek turiu sumokėti?") is None
+        said = scripted_words(agent.state, agent.runtime, "O kiek turiu sumokėti?")
+        assert "Tikslios sumos aš nematau" in said
         assert agent.state.closing.case_closed is False
 
     def test_wants_more_goes_to_llm(self, db_connection):

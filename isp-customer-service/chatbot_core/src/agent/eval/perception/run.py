@@ -270,7 +270,7 @@ NEWS_QUESTIONS = ("debt_news", "debt_facts", "debt_offer", "inform_wrap", "wrap_
 
 def _news_state(state, rt, case: dict, ctx: dict):
     """An identified caller after the news: the debt told (`debt_news`), its payment details asked
-    (`debt_facts`, a sum being checked with `context.amount_check`), its registration offered
+    (`debt_facts`, the detail named by `context.asked`), its registration offered
     (`debt_offer`), or the outage told and the wrap-up running (`inform_wrap`) or the offer to
     register a request for a person out (`wrap_handover`)."""
     q = case["question_id"]
@@ -281,9 +281,8 @@ def _news_state(state, rt, case: dict, ctx: dict):
     state.intake.heard_utterances = [case["utterance"]]
     c = state.closing
     if q == "debt_facts":
-        c.debt_offer, c.debt_claim_asks = "facts", 1
-        if ctx.get("amount_check"):
-            c.debt_amount_check, c.debt_amount_checks = ctx["amount_check"], 1
+        c.debt_offer, c.debt_part_asked = "facts", ctx.get("asked") or "when"
+        c.debt_part_asks = {c.debt_part_asked: 1}
     elif q == "debt_offer":
         c.debt_offer = "asked"
     elif q == "wrap_handover":

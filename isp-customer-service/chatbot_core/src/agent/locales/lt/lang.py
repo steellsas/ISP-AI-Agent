@@ -180,6 +180,31 @@ def vocative(name: str) -> str:
     return word
 
 
+# Singular endings of a first name: nominative → (the forms compared with no diacritics, the
+# accusative compared as written — „Roma" is no „Romą").
+_NAME_CASES = (
+    ("ius", ("ius", "iaus", "iumi", "iau"), "ių"),
+    ("as", ("as", "o", "u", "ai"), "ą"),
+    ("us", ("us", "aus", "umi", "au"), "ų"),
+    ("tis", ("tis", "čio", "čiu", "ti"), "tį"),
+    ("dis", ("dis", "džio", "džiu", "di"), "dį"),
+    ("is", ("is", "io", "iu", "i"), "į"),
+    ("ys", ("ys", "io", "iu", "y"), "į"),
+    ("a", ("a", "os"), "ą"),
+    ("ė", ("ė", "ės", "e"), "ę"),
+)
+
+
+def first_name_forms(name: str) -> tuple[set[str], str | None]:
+    """The case forms of a Lithuanian first name in lower case, and its accusative apart."""
+    word = (name or "").strip().lower()
+    for end, forms, accusative in _NAME_CASES:
+        if word.endswith(end) and len(word) > len(end) + 1:
+            stem = word[: -len(end)]
+            return {stem + f for f in forms}, stem + accusative
+    return {word}, None
+
+
 def speech_text(text: str) -> str:
     """The spoken form of a reply for TTS.
 

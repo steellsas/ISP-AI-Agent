@@ -49,7 +49,6 @@ _LAYER_QUESTION = {
     "reopen_confirm": "reopen_confirm",
     "debt_offer": "debt_offer",
     "debt_claim": "debt_facts",
-    "debt_amount_check": "debt_facts",
     "anything_else": "inform_wrap",
     "handover_offer": "wrap_handover",
 }

@@ -189,8 +189,11 @@ def _faq_answer(state, rt, entry: dict) -> str:
 
         reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
         if reason == news:
-            said = inform_text(state, rt, reason, key="asked_again_key")
+            said = inform_text(state, rt, reason, key="amount_key", fallback=False)
             if said:
+                from ..decide.rules.requests import mark_told
+
+                mark_told(state, "amount")
                 return said
     return phrase(entry["answer_key"])
 
@@ -981,9 +984,9 @@ def _case_closing(state, rt) -> list[str]:
 
 
 def _debt_facts(state, rt) -> list[str]:
-    """The debt figures of a suspended service are OURS to state — they explain why the
-    internet is off (live: „kokia skola?“ got „nematau… buhalterija“). Only billing
-    DISPUTES go to customer service."""
+    """Why the internet is off, for a debt call. The sum and the last payment are the engine's to
+    say, and only when the caller asks (K11): the card holds them once they were said, so the
+    model can neither volunteer nor contradict them."""
     from ..faults import verdict_flag
 
     if state.identity.result_pending:
@@ -998,20 +1001,20 @@ def _debt_facts(state, rt) -> list[str]:
         return []
     from ..contract.locale import lang
 
-    bits = [f"skola {lang().money(float(debt['amount']))}"]
-    months = lang().months(debt.get("months") or [])
-    if months:
-        bits.append(f"už {months}")
+    told = []
+    if "amount" in state.closing.debt_told:
+        told.append(f"skola {lang().money(float(debt['amount']))}")
     last_payment = lang().date(debt.get("last_payment"))
-    if last_payment:
-        bits.append(f"paskutinis mokėjimas gautas {last_payment}")
+    if last_payment and "last_payment" in state.closing.debt_told:
+        told.append(f"paskutinis mokėjimas gautas {last_payment}")
+    months = lang().months(debt.get("months") or [])
+    unpaid = f"the bills for {months} are unpaid" if months else "bills are unpaid"
     return [
-        "DEBT FACTS (asked about the sum or the months — SAY these numbers, they are in "
-        "your system): "
-        + "; ".join(bits)
-        + ". After payment the service comes back automatically within an hour. Send them to "
-        "customer service ONLY for invoice disputes or a breakdown; never offer to connect "
-        "them to any department — you have no such service."
+        f"DEBT FACTS: the service is limited because {unpaid}. After payment it comes back "
+        "automatically within an hour. "
+        + (f"The caller was told: {'; '.join(told)}. " if told else "")
+        + "The sum and the last payment date are not on this card until the caller has been told "
+        "them: never guess them. Never offer to connect them to any department."
     ]
 
 

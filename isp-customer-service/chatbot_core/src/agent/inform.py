@@ -111,7 +111,12 @@ def is_news(reason: str | None) -> bool:
 
 
 def inform_text(
-    state: Any, rt: Any, reason: str | None, *, key: str = "template_key"
+    state: Any,
+    rt: Any,
+    reason: str | None,
+    *,
+    key: str = "template_key",
+    fallback: bool = True,
 ) -> str | None:
     """The rendered inform speech for this verdict, or None when no template
     applies (the caller then falls back to the glossary gloss). The
@@ -122,6 +127,7 @@ def inform_text(
     `asked_again_key` is what to say when the caller asks about it afterwards — from the
     same facts, because an answer that contradicts the news we just delivered is worse than
     no answer at all (live 2026-09-23: "Skola 49,98 €" and then "tikslios sumos nematau").
+    With `fallback=False` a missing figure is None, not the entry's fallback news.
     """
     if not reason:
         return None
@@ -147,7 +153,8 @@ def inform_text(
     # The fallback kicks in only when the template HAS data sentences and none
     # rendered — a fully static template (node/switch fault) speaks as-is.
     if placeholder_sentences and data_sentences == 0:
-        fb = template(entry["fallback_key"]).strip() if entry.get("fallback_key") else ""
+        has_fallback = fallback and entry.get("fallback_key")
+        fb = template(entry["fallback_key"]).strip() if has_fallback else ""
         return re.sub(r"\s+", " ", fb) if fb else None
     text = re.sub(r"\s+", " ", " ".join(kept)).strip()
     # N4 (live): a value ending in "d." plus the template's own period made

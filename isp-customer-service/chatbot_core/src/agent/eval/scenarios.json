@@ -47,7 +47,6 @@
         "Laba diena, televizorius nerodo nė vieno kanalo",
         "Taip",
         "Kęstutis, taip, mano sutartis",
-        "Taip",
         "Taip, tinka šis numeris",
         "Po pietų, nuo keturioliktos valandos",
         "Ačiū, viso gero"
@@ -131,7 +130,6 @@
         "Laba diena, norėjau paklausti, kodėl man tokia didelė sąskaita šį mėnesį",
         "Taip",
         "Aldona, taip, mano sutartis",
-        "Taip",
         "Taip, tinka šis numeris",
         "Po pietų",
         "Ačiū, viso gero"
@@ -184,7 +182,6 @@
         "Labas, dingo internetas nuo ryto",
         "Taip",
         "Paulius, taip, mano sutartis",
-        "Taip",
         "Visuose įrenginiuose",
         "Gerai, ištraukiau iš routerio ir įkišau atgal",
         "Mirksi, puslapis atsidaro — veikia",
@@ -270,7 +267,6 @@
         "Labą dieną, nevyk internetas.",
         "Taip dėl šią adresą skambinu.",
         "Aldona.",
-        "Taip",
         "Telefone mas mane neveikia, aš naudojasi telefonu.",
         "Tai palaukit.",
         "Nustatymai.",
@@ -303,7 +299,6 @@
         "Šįryt dingo, po audros",
         "Taip",
         "Giedrius, taip, mano sutartis",
-        "Taip",
         "Galėtume kartu patikrinti",
         "Taip, jau stoviu prie routerio",
         "Ne, nešviečia jokia lemputė",
@@ -335,7 +330,6 @@
         "Šįryt dingo, po audros",
         "Taip",
         "Giedrius, taip, mano sutartis",
-        "Taip",
         "Galėtume kartu patikrinti",
         "Taip, jau stoviu prie routerio",
         "Ne, nešviečia jokia lemputė",
@@ -369,7 +363,6 @@
         "Šįryt dingo, po audros",
         "Taip",
         "Giedrius, taip, mano sutartis",
-        "Taip",
         "Galėtume kartu patikrinti",
         "Aš dabar nesu namuose, esu darbe",
         "Grįšiu vakare",
@@ -397,7 +390,6 @@
         "Šįryt dingo, po audros",
         "Taip",
         "Giedrius, taip, mano sutartis",
-        "Taip",
         "Galėtume kartu patikrinti",
         "Taip, jau stoviu prie routerio",
         "Ne, nešviečia jokia lemputė",
@@ -433,7 +425,6 @@
         "Šįryt dingo, po audros",
         "Taip",
         "Giedrius, taip, mano sutartis",
-        "Taip",
         "Taip, jau stoviu prie routerio",
         "Nenoriu tikrinti lempučių",
         "Ne, nesakysiu",
@@ -463,7 +454,6 @@
         "Labą dieną, neveikia internetas, kaip galit padėt?",
         "Taip",
         "Giedrius",
-        "Taip",
         "Taip, jau prie routerio",
         "Nė viena lemputė nedega",
         "Tuoje palaukite, tvirtai įkištas",
@@ -500,7 +490,6 @@
         "Labą dieną, neveikia internetas, kaip galit padėt?",
         "Taip",
         "Giedrius",
-        "Taip",
         "Taip, jau prie routerio",
         "Nė viena lemputė nedega",
         "Tuoje palaukite, tvirtai įkištas",
@@ -536,7 +525,6 @@
         "Vakar vakare dingo, po nieko ypatingo",
         "Taip",
         "Egidijus, mano sutartis",
-        "Taip",
         "Aišku, ačiū, viso gero"
       ],
       "expect": {
@@ -658,6 +646,7 @@
         "Petras, nuomininkas",
         "Taip",
         "Kaip tai skola, aš sumokėjau praeitą mėnesį",
+        "Tiesiog užregistruokite",
         "Taip, užregistruokite",
         "Taip, tinka šis numeris",
         "Bet kada",
@@ -734,7 +723,6 @@
         "Mano abonento kodas AB-10104",
         "Taip",
         "Vilma",
-        "Taip",
         "Ačiū, viso gero"
       ],
       "expect": {
@@ -869,7 +857,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Vilma, taip, mano sutartis",
-        "Taip",
         "Taip, galiu prieiti",
         "Dega",
         "Nedega",
@@ -899,7 +886,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Marius, taip, mano sutartis",
-        "Taip",
         "Taip, galiu prieiti",
         "Perkišau, nepadėjo, laidas buvo kiek užlenktas",
         "Ne, neveikia",
@@ -930,7 +916,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Lina, taip, mano sutartis",
-        "Taip",
         "O kada sutvarkysit?",
         "Aišku, ačiū, viso gero"
       ],
@@ -954,7 +939,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Rasa",
-        "Taip",
         "Aišku, ačiū, lauksiu"
       ],
       "expect": {
@@ -996,7 +980,6 @@
         "Neveikia internetas",
         "Taip",
         "Egidijus",
-        "Taip",
         "O kada sutvarkysit?",
         "Aišku, ačiū, viso gero"
       ],
@@ -1020,7 +1003,6 @@
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Taip, galiu prieiti",
         "Perkroviau, internetas atsirado",
@@ -1047,7 +1029,6 @@
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Taip, galiu prieiti",
         "Perkroviau, ką tik padariau",
@@ -1071,7 +1052,6 @@
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Taip, galiu prieiti",
         "Perkroviau, internetas atsirado",
@@ -1096,7 +1076,6 @@
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Užregistruokit meistrą, nenoriu pats krapštytis",
         "Ne, tiesiog registruokit",
@@ -1130,7 +1109,6 @@
         "Neveikia internetas visuose įrenginiuose",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Užregistruokit meistrą, nenoriu pats krapštytis",
         "Gerai, pabandom",
@@ -1160,7 +1138,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Greta, taip, mano sutartis",
-        "Taip",
         "Turiu kompiuterį, prijungtą prie routerio laidu",
         "Gerai, pabandykime kartu",
         "Prijungiau",
@@ -1200,7 +1177,6 @@
         "Neveikia internetas visuose įrenginiuose, lemputės dega",
         "Taip",
         "Paulius",
-        "Taip",
         "Jau sakiau — visuose įrenginiuose",
         "Kiek galima klausinėti to paties? Aš jau atsakiau",
         "Gerai, perkroviau — atsirado",
@@ -1222,7 +1198,6 @@
         "Laba diena, televizorius nerodo nė vieno kanalo",
         "Taip",
         "Giedrius",
-        "Taip",
         "Aišku, ačiū, viso gero"
       ],
       "expect": {
@@ -1243,7 +1218,6 @@
         "Laba diena, neveikia televizija",
         "Taip",
         "Paulius",
-        "Taip",
         "Visuose",
         "Taip, galiu prieiti",
         "Perkroviau",
@@ -1271,7 +1245,6 @@
         "Labas, neveikia internetas",
         "Taip",
         "Paulius",
-        "Taip",
         "Esu prie routerio",
         "Lemputės dega",
         "Perkroviau",
@@ -1300,7 +1273,6 @@
         "Laba diena, neveikia internetas",
         "Taip",
         "Aldona",
-        "Taip",
         "Esu namuose",
         "Nežinau, aš nesu technikė",
         "Telefone neveikia",
@@ -1356,7 +1328,6 @@
         "Laba diena, vis dar neveikia internetas, niekas neatvažiavo",
         "Taip",
         "Petras",
-        "Taip",
         "Aišku, ačiū, viso gero"
       ],
       "expect": {
@@ -1384,6 +1355,7 @@
         "Mokėjau",
         "Mokėjau per banką rugsėjį",
         "Registruokit",
+        "Taip, registruokit",
         "Taip, tinka šis numeris",
         "Bet kada",
         "Ačiū, viso gero"
@@ -1398,6 +1370,39 @@
           "restored",
           "paid",
           "pirmiau supratau"
+        ],
+        "record_outcome": "ticket"
+      }
+    },
+    {
+      "id": "R4d_debt_dispute_one_detail_at_a_time",
+      "phone": "+37060020101",
+      "desc": "T41 (K11, #133, #134; gyvai 2026-12-21, D1): savininkas pasako tikslų vardą – rezultatas iškart; sumokėjimo detalės klausiamos po vieną, pasiūlymas jas perskaito, „Ne, … Taip, registruoti“ sumą pataiso ir registruoja; skolos suma nesakoma, kol neklausiama.",
+      "turns": [
+        "Neveikia internetas",
+        "Taip",
+        "Tomas",
+        "Aš sumokėjau",
+        "lapkačio 15",
+        "49.18",
+        "per Svetbanką",
+        "Ne, 49 mokėjau. Taip, registruoti",
+        "Taip, tinka šis numeris",
+        "Bet kada?",
+        "Ačiū, viso gero"
+      ],
+      "expect": {
+        "verdict_in": "billing_suspended",
+        "disposition": "ticket",
+        "reply_any": [
+          "Užsirašiau: lapkričio"
+        ],
+        "reply_none": [
+          "Išgirdau",
+          "Ar teisingai supratau — mokėjote"
+        ],
+        "tool_used": [
+          "create_ticket"
         ],
         "record_outcome": "ticket"
       }

@@ -564,7 +564,10 @@ Moved in T21: identification. Its questions are families, the step is the expect
 `ident_confirm` (address_confirm, note_confirm, offer, code_offer), `ident_choice` (a locality or
 a street from those offered), `ident_part` (a part of the address asked), `ident_code`,
 `ident_again` (address_again, more_info), `ident_city_unserved`, and `name_confirm` (the name read
-back, `decide/rules/name_confirm.py`). A reading carries `parts` (city, street, house, apartment,
+back, `decide/rules/name_confirm.py`; the holder's exact name given to the name question is not
+read back, K8 — `perceive/caller.holder_name_exact`, and an objection on the next turn opens the
+read-back). A house number the registry does not know is tried as a house and a flat („25, 45"
+heard as 2545, `perceive/slots._split_house`) and taken only when one split finds a contract. A reading carries `parts` (city, street, house, apartment,
 account_code, name, with their quotes; the validator checks each part and drops one the caller's
 words do not carry) and `signals` (`same_address`, `said_before`, `spelling`, …). The rule reader
 is `understanding/rules/identify.py` (the language helpers moved there: yes / no words, the
@@ -606,20 +609,26 @@ call (`intake.problem_denied`). Both questions are `lazy`: read when the turn re
 Moved in T26 (the rest of N2): the debt dialogue (`decide/rules/requests.py`) and the reply
 layer (`decide/rules/reply.py`). Four questions, rules only, `lazy`, read through
 `dispatch.read_free`: `debt_news` (a turn after the debt news: a dispute or a request for a person
-is the VALUE), `debt_facts` („Kada, kaip ir kiek mokėjote?"; a yes or no answers the sum being
-checked, „Ar teisingai — 39 €?"), `debt_offer` („Ar užregistruoti?") and `inform_wrap` (the turns
+is the VALUE), `debt_facts` (one missing detail at a time: „Kada mokėjote?", then the sum,
+then the way; the detail asked is `closing.debt_part_asked`), `debt_offer` („Ar užregistruoti?") and `inform_wrap` (the turns
 after the news). The rule readers are `understanding/rules/debt.py` (parts `when`, `how`, `amount`,
 `bare_amount`, `first_amount`, `said` — the caller's words for the ticket note; signals `dispute`,
 `handover`, `paid`, `asks`) and `understanding/rules/inform.py` (signals `asks_news`, `asks_fault`, `handover`,
 `wants_more`, `content`, `question`; reader `wrap_handover` for the outage offer). A question
 after the news that is not about the fault is passed through with its knowledge-base card
-(`dialog.question_passthrough`) and still counted toward `wrap_turns_max`. Each open state has its asker, its closer and its cap: the details are asked
-`debt_claim_asks_max` times; the sum check and the offer are answered only on the caller's next
-turn (`closing.debt_check_asked_turn`, `debt_offer_asked_turn`) — after a turn another rule took
-(„Dėl kokio adreso?") the check is dropped and the offer asked again (not counted toward the
-cap); questions and details to the offer are answered up to `debt_offer_explain_max`, then count as
+(`dialog.question_passthrough`) and still counted toward `wrap_turns_max`. Each open state has its asker, its closer and its cap: each detail is asked
+`debt_part_asks_max` times and all of them `debt_claim_asks_max` times, then the offer reads back
+what is known; the offer is answered only on the caller's next turn (`debt_offer_asked_turn`) —
+after a turn another rule took („Dėl kokio adreso?") it is asked again (not counted toward the
+cap); a detail corrected with the yes („Ne, 49 mokėjau. Taip, registruoti") is recorded first; questions and details to the offer are answered up to `debt_offer_explain_max`, then count as
 unclear; past `debt_offer_clarify_max` unclear answers the offer is left `unanswered` (nothing
-registered, the wrap-up goes on). A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
+registered, the wrap-up goes on). The sum of the debt and the last payment are said by the engine when asked
+(`inform.debt_figures`) and only then are on the narrator's card (`closing.debt_told`, K11). After
+the news the engine also answers a request for a technician (`inform.technician`: explained once,
+then the registration offer) and the time of the repair (`inform.when`, once), from the
+`technician_key` and `when_key` of `knowledge/inform.yaml`; an answer to „Ar dar kuo galiu padėti?"
+that is a „ne" or a thanks with a few garbled words (`wrap_garbled_words_max`) ends the call.
+A yes means „more" only while the engine's „Ar dar kuo galiu padėti?" is the
 registered question (`wrap/anything_else`, layer only; its owner is outside the contradiction
 rule's yield list), not by the words of the last question. After the news (T29,
 `decide/rules/wrap_handover.py`, layer only) a request for a person („sujunkite su žmogumi", the
