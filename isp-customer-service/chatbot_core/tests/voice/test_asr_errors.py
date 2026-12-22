@@ -595,6 +595,32 @@ class TestWhatTheAgentSays:
             "Atsiprašau, neišgirdau. Kuo dar galiu padėti?",
         ]
 
+    def test_a_reply_that_failed_does_not_silence_it(self, monkeypatch):
+        engine, session = _engine(monkeypatch)
+        release = threading.Event()
+
+        def broken(text):
+            release.wait(5)
+            raise RuntimeError("LLM down")
+            yield ""
+
+        session.handle_turn_stream = broken
+
+        async def go():
+            engine._start_reply("Taip.")
+            await asyncio.sleep(0.05)
+            from app.pipecat_call import HearingLostFrame
+
+            await engine.process_frame(
+                HearingLostFrame(reason="timeout"), FrameDirection.DOWNSTREAM
+            )
+            release.set()
+            await engine._lost_task
+
+        asyncio.run(go())
+        # The failed reply said nothing, so no question to ask again.
+        assert engine.said == ["Atsiprašau, neišgirdau. Pakartokite tik paskutinį sakinį."]
+
 
 class TestTheHeardPartIsNotLost:
     def test_it_is_said_back_and_the_end_goes_after_it(self, monkeypatch):

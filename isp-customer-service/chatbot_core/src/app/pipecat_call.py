@@ -1668,7 +1668,8 @@ class EngineProcessor(FrameProcessor):
         # Not over the agent's own words: a reply being worked out or played goes first.
         running = self._task
         if running is not None and not running.done():
-            await running
+            # Waited for, not awaited: a reply that failed or was stopped does not stop this.
+            await asyncio.wait({running})
         while self._gate is not None and self._gate.busy:
             await asyncio.sleep(0.05)
         if seq != self._lost_seq or self._session.is_complete:
