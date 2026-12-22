@@ -19,9 +19,9 @@
 | T10 | Architektūros ir sprendimų dokumentai po T09 | retro | docs/architecture-after-t09 | ISP-T10 architektūros dokumentai po T09 |
 | T11 | LLM ir tiketo skylės | retro | fix/llm-holes-ticket-reason | ISP-T11 LLM ir tiketo skylės |
 | T12 | I4, I5, C2 kritimų priežastys | retro | docs/investigate-i4-i5-c2 | ISP-T12 I4, I5, C2 kritimų priežastys |
-| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | peržiūra | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
+| T13 | Prieštaravimo klausimas: nuskamba arba nepažymimas | retro | fix/contradiction-question | ISP-T13 prieštaravimo klausimas |
 | T14 | Abonento kodas ir neaptarnaujamas miestas identify fazėje | retro | fix/identify-code-and-city | ISP-T14 abonento kodas ir neaptarnaujamas miestas |
-| T15 | Vėliava config'e, eval įrašas ir identify ribos | peržiūra | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
+| T15 | Vėliava config'e, eval įrašas ir identify ribos | retro | feat/phase-flag-config-eval | ISP-T15 vėliava config'e ir eval įrašas |
 | T16 | FAQ raktažodžiai neatpažįsta „nesu technikė“ | retro | fix/faq-keyword-match | ISP-T16 FAQ raktažodžiai |
 | T18 | Abonento kodas balsu ir namo klausimo ratas (U1) | atlikta | fix/identify-code-and-house-loop | ISP-T18 kodas ir namo ratas |
 | T19 | Vienas identifikacijos kelias (U3+U4) | retro | refactor/identify-one-path | ISP-T19 vienas identifikacijos kelias |
@@ -31,12 +31,12 @@
 | T24 | Identifikacijos ir bilieto likučiai | retro | claude/identification-leftovers-0d1a68 | ISP-T24 identifikacijos ir bilieto likučiai |
 | T23 | Laisvi ėjimai per supratimo sluoksnį | retro | claude/understanding-free-turns-bc39b7 | ISP-T23 laisvi ėjimai per sluoksnį |
 | T25 | Problemos vartai per supratimo sluoksnį | retro | claude/understanding-problem-gate-f4dfa1 | ISP-T25 problemos vartai per sluoksnį |
-| T26 | Atsakymai ir prašymai per supratimo sluoksnį | peržiūra | claude/understanding-reply-requests-8dc6a7 | ISP-T26 atsakymai ir prašymai per sluoksnį |
+| T26 | Atsakymai ir prašymai per supratimo sluoksnį | atlikta | claude/understanding-reply-requests-8dc6a7 | ISP-T26 atsakymai ir prašymai per sluoksnį |
 | T27 | Gyvų skambučių ratas po T21–T26 | retro | claude/live-round-t21-t26-089d43 | ISP-T27 gyvų skambučių ratas po T21–T26 |
 | T28 | Pokalbio eilė: aiški priežastis, tada identifikacija su vardu | retro | claude/call-order-intake-identify-46be30 | ISP-T28 pokalbio eilė |
 | T29 | Po žinios: žmogaus prašymas ir uždarymo riba | retro | claude/inform-wrap-handover-cap-ab4324 | ISP-T29 po žinios: žmogaus prašymas ir uždarymo riba |
 | T30 | Pokalbio sutartis: dokumentas ir D-30 | retro | claude/conversation-contract-5c6018 | ISP-T30 pokalbio sutartis |
-| T33 | N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas | peržiūra | claude/delete-legacy-understanding-0e9913 | ISP-T33 legacy kelio šalinimas |
+| T33 | N4a: legacy skaitymo kelio ir `UNDERSTANDING` jungiklio šalinimas | retro | claude/delete-legacy-understanding-0e9913 | ISP-T33 legacy kelio šalinimas |
 | T34 | Smulkių pataisų paketas (T27 radiniai) | retro | claude/small-fixes-t27-3c4122 | ISP-T34 smulkių pataisų paketas |
 | T35 | Balso užduotis: ėjimo perdarymas, skilimas ir delsa | retro | claude/voice-turn-rewind-205562 | ISP-T35 balso ėjimai ir delsa |
 | T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |

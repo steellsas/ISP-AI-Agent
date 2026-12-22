@@ -34,7 +34,25 @@ Dubliuotos eilutės po merge kartojasi 8-ą kartą (lessons 2026-12-22), dabar i
 - eval nereikia (agento kodas nesikeičia).
 
 ## Sprendimai eigoje
-(sesija čia užrašo, ką aptarėme ir nusprendėme)
+- **Skriptas `scripts/check_doc_tables.py`** (šalia kitų repo įrankių; testai jį krauna per
+  `importlib`, kaip `test_noise_bench.py`). Tik stdlib. Lentelė – iš eilės einančios `|` eilutės;
+  antraštė ir skirtuko eilutė praleidžiamos; raktas – pirmas langelis be `**…**`; tuščias
+  praleidžiamas; ``` ir `~~~` blokai praleidžiami. Exit: 0 švaru, 1 dublikatas
+  (`failas:eilutė: repeated key 'X' (first at line N)`), 2 failo nėra (kad perkeltas failas
+  nenutildytų patikros).
+- **Tikrinami tik README ir STATUS** (be argumentų): kitose docs lentelėse pirmas stulpelis
+  kartojasi teisėtai (`lessons.md` – data).
+- **Hook'as `doc-table-keys`** (`repo: local`, `language: python`, `pass_filenames: false`,
+  `files: ^isp-customer-service/docs/.*\.md$`): suveikia, kai commit'e keičiasi bet kuris docs
+  `.md`, ir tikrina abu failus – merge'as gali sugadinti README, net jei liečiamas STATUS.
+- **CI:** `test_each_task_has_one_row` pakeistas į `test_each_table_row_key_appears_once`
+  (README ir STATUS) + `test_the_task_list_has_task_rows` (apsauga nuo parserio, kuris nieko
+  neranda). Atmetimo atvejai ir hook'o `files` regex – `tests/contract/test_doc_tables.py`.
+- **Būsenos pagal `git log origin/develop`:** T13 (PR #170, retro #178), T15 (PR #173, retro #176),
+  T33 (PR #206, retro #209) → `retro` (jų failai jau sakė `retro`); T26 – PR #197 sujungtas, retro
+  šakos ir `lessons.md` įrašų nėra → `atlikta` (README ir failas).
+- Retro šaka `docs/retro-T37-T38-T41` sujungta (#226) prieš 4 punktą; `origin/develop` sumerge'intas
+  į šaką be force-push.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

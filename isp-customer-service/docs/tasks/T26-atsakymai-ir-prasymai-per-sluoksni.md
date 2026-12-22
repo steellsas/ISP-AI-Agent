@@ -1,6 +1,6 @@
 # T26 – Atsakymai ir prašymai per supratimo sluoksnį (N2 pabaiga)
 
-**Būsena:** peržiūra · **Šaka:** `claude/understanding-reply-requests-8dc6a7` · **ROADMAP:** Stage 2 (E7, N2)
+**Būsena:** atlikta · **Šaka:** `claude/understanding-reply-requests-8dc6a7` · **ROADMAP:** Stage 2 (E7, N2)
 **Priklauso nuo:** T23 (#192), T25 (#195)
 
 ## Tikslas
