@@ -280,6 +280,12 @@ def _reading(
     value: str | None = None,
     signals: list[str] | None = None,
 ) -> Reading:
+    if kind is AnswerKind.QUESTION:
+        from .debt import asks_amount, asks_last_payment
+
+        # „O kiek aš skolingas?" during a debt registration: the engine says the figure (K11).
+        asked = (("asks_amount", asks_amount), ("asks_last_payment", asks_last_payment))
+        signals = [*(signals or []), *(name for name, asks in asked if asks(text))]
     return Reading(
         signals=signals or [],
         question_id=exp.question_id,

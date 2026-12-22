@@ -501,26 +501,41 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
     from ...contract.locale import phrase
     from .requests import debt_claim_text
 
-    c = state.closing
+    # The sum owed or the last payment asked in the same breath is said first, whatever the step
+    # (K11): „Kaip tai skola? Kada paskutinį kartą mokėjau?", „Taip, registruokit. O kiek?".
+    figures = _debt_figures(state, rt)
     if offer in ("start", "start_corrected"):
         from .ticket import ticket_question_turn
 
         rule, words = ticket_question_turn(state, rt)
-        if offer == "start_corrected":
-            # The correction is the engine's to say, so the question after it is too: the
-            # narrator wording the question could drop it.
+        if offer == "start_corrected" or figures:
+            # The correction and the figures are the engine's to say, so the question after them
+            # is too: the narrator wording the question could drop them.
             asked = words or (state.turn.directives.ticket or {}).get("fallback") or ""
             state.turn.directives.ticket = None
-            claim = debt_claim_text(state)
-            words = f"{phrase('identification.debt_claim_corrected', claim=claim)} {asked}"
+            said = [figures] if figures else []
+            if offer == "start_corrected":
+                claim = debt_claim_text(state)
+                said.append(phrase("identification.debt_claim_corrected", claim=claim))
+            words = " ".join([*said, asked])
         return _words(rule, words)
-    figures = _debt_figures(state, rt) if offer in ("facts_question", "explain") else ""
+    return _debt_words_after(state, rt, offer, figures)
+
+
+def _debt_words_after(state: Any, rt: Any, offer: str, figures: str) -> TurnPlan:
+    """The words of a debt step, after any figures the caller asked for."""
+    from ...contract.locale import phrase
+    from .requests import debt_claim_text
+
+    c = state.closing
+
+    def say(rule: str, text: str) -> TurnPlan:
+        return _words(rule, f"{figures} {text}" if figures else text)
+
     if offer in ("ask_first", "ask_facts", "ask_again", "facts_question"):
         question = phrase(f"identification.debt_claim_q_{c.debt_part_asked}")
-        if offer == "ask_facts":
-            return _words("inform.debt_claim", question)
-        if figures:
-            return _words("inform.debt_claim", f"{figures} {question}")
+        if figures or offer == "ask_facts":
+            return say("inform.debt_claim", question)
         key = {
             "ask_first": "debt_claim_ask",
             "ask_again": "debt_claim_ask_again",
@@ -528,34 +543,28 @@ def _debt_words(state: Any, rt: Any, offer: str) -> TurnPlan:
         }[offer]
         return _words("inform.debt_claim", phrase(f"identification.{key}", question=question))
     if offer == "noted":
-        return _words(
-            "inform.debt_offer",
-            phrase("identification.debt_claim_noted", claim=debt_claim_text(state)),
-        )
+        claim = debt_claim_text(state)
+        return say("inform.debt_offer", phrase("identification.debt_claim_noted", claim=claim))
     if offer in ("declined", "unanswered") and c.wrap_capped:
         # The cap made this offer: turning it down ends the call.
         return wrap_goodbye(state, rt)
     if offer == "declined":
         asked_anything_else(state, rt)
-        return _words("inform.debt_declined", phrase("identification.debt_declined"))
+        return say("inform.debt_declined", phrase("identification.debt_declined"))
     if offer == "unanswered":
         asked_anything_else(state, rt)
-        return _words("inform.debt_unanswered", phrase("identification.debt_unanswered"))
+        return say("inform.debt_unanswered", phrase("identification.debt_unanswered"))
     if offer == "clarify":
         key = "debt_dispute_clarify" if c.debt_offer_unclear == 1 else "debt_dispute_clarify_short"
-        return _words("inform.debt_offer", phrase(f"identification.{key}"))
+        return say("inform.debt_offer", phrase(f"identification.{key}"))
     if offer == "offer":
         claim = debt_claim_text(state)
         if claim:
-            return _words(
-                "inform.debt_offer", phrase("identification.debt_offer_claim", claim=claim)
-            )
-        return _words("inform.debt_offer", phrase("identification.debt_dispute_offer"))
+            return say("inform.debt_offer", phrase("identification.debt_offer_claim", claim=claim))
+        return say("inform.debt_offer", phrase("identification.debt_dispute_offer"))
     # "explain": a question while the offer stands
     if figures:
-        return _words(
-            "inform.debt_explain", f"{figures} {phrase('identification.debt_dispute_ask_again')}"
-        )
+        return say("inform.debt_explain", phrase("identification.debt_dispute_ask_again"))
     return _words("inform.debt_explain", phrase("identification.debt_cannot_answer"))
 
 

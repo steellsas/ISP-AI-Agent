@@ -547,6 +547,8 @@ class TurnScratch(BaseModel):
     directives: TurnDirectives = Field(default_factory=TurnDirectives)
     # The caller asked an off-script question during the contact dialogue.
     ticket_offscript_question: bool = False
+    # The debt figures that question asked for, said by the engine before the question again.
+    ticket_debt_figures: str | None = None
     # Repeat-guard progress snapshot taken at the start of the turn.
     progress_key_at_start: list[Any] | None = None
     # The turn-head family that owned the head this turn (decide/rules/head.py).

@@ -301,9 +301,17 @@ def _cancel_expectation(state: Any, rt: Any) -> Expectation:
 
 
 def _offscript(state: Any, rt: Any, reading: Reading) -> None:
-    """A question instead of the answer: the narrator answers it, the question stays."""
+    """A question instead of the answer: the narrator answers it, the question stays. The sum owed
+    or the last payment asked during a debt registration is the engine's to say (K11)."""
     state.turn.ticket_offscript_question = True
     rt.tracer.emit("decision", intent="ticket_dialogue", action="question")
+    if reading.has("asks_amount") or reading.has("asks_last_payment"):
+        from ...faults import verdict_flag
+        from .requests import debt_figures
+
+        reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+        if verdict_flag(reason, "inform") == "debt":
+            state.turn.ticket_debt_figures = debt_figures(state, rt, reading) or None
 
 
 def _callback_close(state: Any, rt: Any) -> None:
@@ -810,6 +818,11 @@ def ticket_question_turn(state: Any, rt: Any) -> tuple[str, str | None]:
     cancel-confirm stay scripted (precision beats style on a repeat)."""
     import os
 
+    if state.turn.ticket_debt_figures:
+        return (
+            "ticket.debt_figures",
+            f"{state.turn.ticket_debt_figures} {ticket_stage_reply(state, rt)}",
+        )
     if state.turn.ticket_offscript_question:
         return "ticket.offscript_question", None
     scripted = ticket_stage_reply(state, rt)

@@ -195,6 +195,64 @@ def test_the_sum_owed_is_said_and_is_no_detail(claimed):
     assert claimed.say("49") == HOW
 
 
+@pytest.mark.parametrize(
+    ("said", "figure", "claim", "next_question"),
+    [
+        (
+            "Lapkričio 15. O kiek aš skolingas?",
+            "49 eurai 98 centai",
+            {"when": "lapkričio 15 d."},
+            AMOUNT,
+        ),
+        (
+            "Lapkričio 15, o kiek aš skolingas?",
+            "49 eurai 98 centai",
+            {"when": "lapkričio 15 d."},
+            AMOUNT,
+        ),
+        (
+            "Per Swedbank. O kada paskutinį kartą mokėjau?",
+            "birželio 5 d.",
+            {"how": "per Swedbank"},
+            WHEN,
+        ),
+    ],
+)
+def test_a_detail_beside_a_figure_question_is_kept(claimed, said, figure, claim, next_question):
+    reply = claimed.say(said)
+    assert figure in reply and reply.endswith(next_question)
+    assert claimed.state.closing.debt_claim == claim
+
+
+def test_a_figure_question_opening_the_dispute_is_answered(debt):
+    reply = debt.say("Kaip tai skola? Kada paskutinį kartą mokėjau?")
+    assert "birželio 5 d." in reply and reply.endswith(WHEN)
+    reply = debt.say("Taip, registruokit. O kiek aš skolingas?")
+    assert reply.startswith("Skola — 49 eurai 98 centai") and debt.rule == "inform.debt_offer"
+
+
+def test_a_figure_question_beside_the_dispute_is_answered(debt):
+    reply = debt.say("Kaip tai skola? Kiek aš skolingas? Aš sumokėjau")
+    assert "49 eurai 98 centai" in reply and reply.endswith(WHEN)
+
+
+def test_a_figure_question_with_the_yes_is_answered(offered):
+    reply = offered.say("Taip, registruokit. O kiek aš skolingas?")
+    assert reply.startswith("Skola — 49 eurai 98 centai")
+    assert offered.state.ticket.request_type == "billing_request"
+    assert "amount" in offered.state.closing.debt_told
+
+
+def test_the_engine_says_the_figures_during_the_registration(offered):
+    offered.say("Taip")
+    reply = offered.say("O kiek aš skolingas?")
+    assert offered.rule == "ticket.debt_figures"
+    assert reply.startswith("Skola — 49 eurai 98 centai") and reply.endswith("?")
+    reply = offered.say("O kada paskutinį kartą mokėjau?")
+    assert "birželio 5 d." in reply and offered.rule == "ticket.debt_figures"
+    assert offered.state.ticket.stage == "phone"
+
+
 def test_a_correction_while_the_way_is_asked(claimed):
     claimed.say("lapkritį")
     assert claimed.say("39 sol.") == HOW
@@ -395,6 +453,12 @@ def test_a_number_outside_the_correction_corrects_nothing():
     ("said", "signal", "on"),
     [
         ("Kiek aš skolingas?", "asks_amount", True),
+        ("Kokia skola?", "asks_amount", True),
+        ("Kaip tai skola? Kiek aš skolingas? Aš sumokėjau", "asks_amount", True),
+        ("Į kokią sąskaitą mokėti?", "asks_amount", False),
+        ("Kokia jūsų sąskaita banke?", "asks_amount", False),
+        ("Kiek kartų galiu mokėti dalimis skolą?", "asks_amount", False),
+        ("Kiek pinigų grąžinsit už tas dienas?", "asks_amount", False),
         ("Kiek turiu mokėti?", "asks_amount", True),
         ("O ho, kiek ne mokėjau?", "asks_amount", True),
         ("Kiek aš jums mokėjau?", "asks_amount", False),

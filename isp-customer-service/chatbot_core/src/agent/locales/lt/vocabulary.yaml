@@ -1784,11 +1784,14 @@ debt_handover_request: ["užregistruok", "uzregistruok", "registruok", "sujunk",
 handover_negation: ["ne"]
 # „Kiek…?" after the news asks for the amount, not a dispute — unless a clear objection is there too.
 debt_amount_question: ["kiek"]
-# „Kiek skolingas?", „Kokia suma?" — the sum of the debt just told: a word of measure and a word
-# of the debt in one question. „Kiek laiko nemokėjau?" asks something else.
-debt_measure_words: ["kiek", "kokia", "kokią", "kokio", "kokios"]
+# „Kiek skolingas?", „Kokia suma?" — the sum of the debt just told: „kiek" and a word of the debt,
+# or „kokia" and the debt or the sum itself („Į kokią sąskaitą mokėti?" asks where to pay).
+# „Kiek laiko nemokėjau?" asks something else.
+debt_measure_words: ["kiek"]
 debt_amount_nouns: ["skol", "įsiskol", "isiskol", "prasiskol", "sum", "nemok", "mokėt", "moket", "sąskait", "saskait", "eur", "pinig"]
-debt_not_amount: ["kiek laiko", "kiek ilgai", "kiek dien", "kiek mėnes", "kiek menes", "kodėl", "kodel"]
+debt_which_words: ["kokia", "kokią", "kokio", "kokios"]
+debt_which_nouns: ["skol", "įsiskol", "isiskol", "prasiskol", "sum"]
+debt_not_amount: ["kiek laiko", "kiek ilgai", "kiek dien", "kiek mėnes", "kiek menes", "kiek kart", "grąžin", "grazin", "kodėl", "kodel"]
 # The answer to a payment question that says there is none.
 debt_dont_know: ["nežin", "nezin", "neprisimen", "neatsimen", "nepamen"]
 debt_dispute_strong: ["mokiau", "sumokiau", "mokėjom", "mokejom", "sumokėjom", "sumokejom", "pervedžiau", "pervedziau", "nematot", "neužskait", "neuzskait", "nesutink", "neteising", "klaid", "sumokėjau", "sumokejau", "apmokėjau", "apmokejau", "aš mokėjau", "as mokejau", "per didel", "ne mano skola", "neturiu skol", "iš kur skola", "is kur skola", "kaip tai skola", "kodėl tiek", "kodel tiek", "kodėl tokia", "kodel tokia"]

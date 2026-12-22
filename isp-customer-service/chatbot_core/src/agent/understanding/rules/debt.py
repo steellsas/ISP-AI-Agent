@@ -55,8 +55,14 @@ def asks_last_payment(text: str | None) -> bool:
 
 
 def asks_amount(text: str | None) -> bool:
-    """„Kiek aš skolingas?", „Kokia suma?" — the sum of the debt, no dispute with it."""
-    low = (text or "").lower()
+    """„Kiek aš skolingas?", „Kokia suma?" — the sum of the debt, no dispute with it in the same
+    sentence („Kaip tai skola? Kiek aš skolingas? Aš sumokėjau" asks it beside the dispute)."""
+    sentences = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    return any(_asks_amount_in(s) for s in sentences)
+
+
+def _asks_amount_in(text: str) -> bool:
+    low = text.lower()
     if asks_last_payment(text) or any(m in low for m in vocab("debt_not_amount")):
         return False
     if any(m in low for m in vocab("debt_dispute_strong")):
@@ -64,9 +70,23 @@ def asks_amount(text: str | None) -> bool:
     # „Kiek ne mokėjau?": speech recognition splits the word. Only right after „kiek".
     low = re.sub(r"\bkiek ne (?=mok)", "kiek ne", low)
     words = re.findall(r"\w+", low)
-    return any(w in vocab("debt_measure_words") for w in words) and any(
-        w.startswith(tuple(vocab("debt_amount_nouns"))) for w in words
+
+    def pair(measure: str, nouns: str) -> bool:
+        return any(w in vocab(measure) for w in words) and any(
+            w.startswith(tuple(vocab(nouns))) for w in words
+        )
+
+    return pair("debt_measure_words", "debt_amount_nouns") or pair(
+        "debt_which_words", "debt_which_nouns"
     )
+
+
+def _without_figure_questions(text: str) -> str:
+    """The reply without its questions about the sum owed or the last payment: „Lapkričio 15. O
+    kiek aš skolingas?" still says the day. A clause opened by „o" or „bet" is a sentence of its
+    own; a question about the debt alone („Kiek skolingas už liepą?") leaves nothing."""
+    parts = re.split(r"(?<=[.!?])\s+|,\s*(?=(?:o|bet)\b)", text)
+    return " ".join(p for p in parts if not (asks_amount(p) or asks_last_payment(p))).strip()
 
 
 def _without_last_payment_question(text: str) -> str:
@@ -179,7 +199,8 @@ def _payment_parts(exp: Expectation, text: str) -> dict[str, str]:
     debt („Kiek skolingas už liepą?") carries no detail of a payment."""
     from ...perceive.payment_claim import asked_amount, asked_day, corrected, read_payment_claim
 
-    if asks_amount(text) or asks_last_payment(text):
+    text = _without_figure_questions(text)
+    if not text:
         return {}
     found = read_payment_claim(text)
     asked = exp.context.get("asked")
