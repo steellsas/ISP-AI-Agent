@@ -738,6 +738,9 @@ class CaseState(BaseModel):
     # action needs (`requires`): {"step", "facts"}. A change the line shows later means the
     # caller did it (#150). Read only for the step it was taken on.
     line_at: dict[str, Any] | None = None
+    # The fix step that was said and done („fault.solution.step"): the check after it runs
+    # even when the fix changed what the check's `run_when` reads (#154).
+    fix_said: str | None = None
     # Kuriems žingsniams „dar vienas šansas" jau duotas (vienam žingsniui vieną kartą).
     chances: dict[str, bool] = Field(default_factory=dict)
     # Kas IŠ TIKRŲJŲ buvo padaryta (ne pereita). `did` turi platesnę reikšmę — „įvykdyta ar

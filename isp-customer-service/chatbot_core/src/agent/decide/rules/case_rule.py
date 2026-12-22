@@ -988,6 +988,7 @@ def _drop_card(state: Any, rt: Any, how: str) -> None:
     state.case.awaiting, state.case.awaiting_probe = None, False
     state.case.guide_step, state.case.guide_said = 0, -1
     state.case.line_at, state.case.doing_turns = None, 0
+    state.case.fix_said = None
 
 
 def _pivot_words(state: Any, new_fault: str | None) -> str:
@@ -1201,7 +1202,16 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             # card — the case is judged again, and the card goes on (v3 stage 4).
             return _fix_did_not_help(state, rt, call)
         return _retry_or_give_up(state, rt)
-    if _skip_now(call, facts):
+    if (
+        catalog.module(call.module).kind == "instruct"
+        and _step_was_asked(state)
+        and _stopped_by_run_when(call, facts)
+    ):
+        # A fix that was said and now no longer applies because of what the caller did („Wi-Fi
+        # įjungtas", #154): it took — the check after it goes next, not past it.
+        rt.tracer.emit("case", move="fix_took", module=call.module)
+        return _advance(state, rt, by_words=True)
+    if _skip_now(call, facts, fix_said=_fix_just_said(state, call)):
         # It stopped applying while it was out („Neturiu kompiuterio" to „įkiškite laidą į
         # kompiuterį", live 2026-10-14: the same step was confirmed twice, then booked as done).
         state.case.confirming = None
@@ -2432,6 +2442,9 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
         state.case.worked.append(done.module)
     if ran:
         _mark_done(state, done)
+    spec_done = catalog.module(done.module) if done is not None else None
+    if ran and spec_done is not None and spec_done.kind == "instruct" and _step_was_asked(state):
+        state.case.fix_said = _step_key_now(state)
     _queue_reflection(state)
     state.case.step += 1
     state.case.awaiting = None
@@ -2509,7 +2522,7 @@ def _answered_elsewhere(state: Any, rt: Any, call: Any, facts: dict[str, str]) -
     return False
 
 
-def _skip_now(call: Any, facts: dict[str, str]) -> bool:
+def _skip_now(call: Any, facts: dict[str, str], *, fix_said: bool = False) -> bool:
     """Ar šis žingsnis NETAIKOMAS (`skip_when`) — bet kuri sąlyga pakanka.
 
     `done_when` reiškia „jau padaryta" ir jungia sąlygas IR; čia reikėjo ARBA: tilto žingsnių
@@ -2523,9 +2536,33 @@ def _skip_now(call: Any, facts: dict[str, str]) -> bool:
     for text in getattr(call, "skip_when", None) or []:
         if Condition.parse(text).holds(facts) is True:
             return True
+    if fix_said:
+        # The check after a fix that was said runs although the fix changed what its
+        # `run_when` reads (#154: Wi-Fi switched on, `wifi_on=yes`, the check was skipped).
+        return False
     # v3 stage 4: `run_when` — the step applies only when ALL of it holds.
     run_when = [Condition.parse(text) for text in (getattr(call, "run_when", None) or [])]
     return bool(run_when) and not all(c.holds(facts) is True for c in run_when)
+
+
+def _stopped_by_run_when(call: Any, facts: dict[str, str]) -> bool:
+    """Not skipped by `skip_when`, but its `run_when` no longer holds."""
+    from ...contract.schema import Condition
+
+    if any(
+        Condition.parse(t).holds(facts) is True for t in (getattr(call, "skip_when", None) or [])
+    ):
+        return False
+    return _skip_now(call, facts)
+
+
+def _fix_just_said(state: Any, call: Any) -> bool:
+    """This is the check straight after a fix the caller was told and did (#154)."""
+    spec = catalog.module(call.module) if call is not None else None
+    if spec is None or spec.kind != "verify":
+        return False
+    before = f"{state.case.fault}.{state.case.solution}.{state.case.step - 1}"
+    return state.case.fix_said == before
 
 
 def _already_done(call: Any, facts: dict[str, str]) -> bool:
@@ -3044,7 +3081,7 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     already = (
         settled
         or done_before
-        or _skip_now(call, facts)
+        or _skip_now(call, facts, fix_said=_fix_just_said(state, call))
         or _already_done(call, facts)
         or (
             step.kind == "ask"

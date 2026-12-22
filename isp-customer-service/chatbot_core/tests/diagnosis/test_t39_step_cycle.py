@@ -292,3 +292,105 @@ def test_the_snapshot_is_cleared_when_the_caller_ends(diagnosing, monkeypatch):
     assert c.rule == "dialog.confirm_end"
     c.say("Taip, viso gero.")
     assert not any(e.get("move") == "line_shows_done" for e in c.of("case"))
+
+
+# --- #154: a fix that was said is checked, even when it changed what the check's run_when reads ---
+
+PHONE_WIFI = ["Gerai", "Kompiuteryje veikia, telefone ne", "Telefone", "Taip, galiu"]
+WIRED_PC = [
+    "Gerai",
+    "Neturiu kito, tik vienas kompiuteris",
+    "Kompiuteryje",
+    "Laidu",
+    "Taip, prie jo esu",
+]
+
+
+def _walk(c, turns):
+    for text in turns:
+        c.say(text)
+    return c
+
+
+def test_aldona_wifi_switched_on_is_checked_not_passed_over(diagnosing, monkeypatch):
+    """10:11 „nusidažė" after the switch-on instruction: `wifi_on=yes`, the switch-on was booked
+    as no longer applying and its check skipped — the agent went on to „forget the network"."""
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
+    assert c.rule == "case.wifi_enable"
+    _model_reads(
+        monkeypatch, status="answered", facts={"wifi_on": "yes"}, quotes={"wifi_on": "nusidažė"}
+    )
+    c.say("Va, nusidažė.")
+    assert c.rule == "case.verify"
+    assert any(e.get("move") == "fix_took" for e in c.of("case"))
+    assert "wifi_enable" in _case(c).worked
+    _model_off(monkeypatch)
+    c.say("Taip, veikia.")
+    assert c.rule == "case.resolved"
+    assert _case(c).cause == "pack.healthy_to_router.cause.wifi_off"
+
+
+def test_aldona_not_working_after_the_switch_on_goes_on_with_the_ladder(diagnosing, monkeypatch):
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
+    _model_reads(
+        monkeypatch, status="answered", facts={"wifi_on": "yes"}, quotes={"wifi_on": "nusidažė"}
+    )
+    c.say("Va, nusidažė.")
+    _model_off(monkeypatch)
+    c.say("Ne, vis tiek neveikia.")
+    assert c.rule == "case.wifi_network"
+
+
+def test_wifi_on_from_the_start_needs_no_switch_on_and_no_check(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Įjungtas"])
+    assert c.rule == "case.wifi_network"
+    assert "wifi_enable" not in _case(c).worked and "verify" not in _case(c).worked
+    assert _case(c).fix_said is None
+
+
+def test_the_fix_said_mark_is_only_for_the_check_right_after_it(diagnosing, monkeypatch):
+    from agent.decide.rules import case_rule
+
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
+    _model_reads(
+        monkeypatch, status="answered", facts={"wifi_on": "yes"}, quotes={"wifi_on": "nusidažė"}
+    )
+    c.say("Va, nusidažė.")
+    _model_off(monkeypatch)
+    c.say("Ne, vis tiek neveikia.")
+    state = c.session._state
+    # On the next rung the earlier fix is behind us: a later check reads its own run_when.
+    assert not case_rule._fix_just_said(state, case_rule._current(state))
+
+
+def test_the_fix_said_mark_is_cleared_when_the_card_is_dropped(diagnosing, monkeypatch):
+    from agent.decide.rules import case_rule
+
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
+    _model_reads(
+        monkeypatch, status="answered", facts={"wifi_on": "yes"}, quotes={"wifi_on": "nusidažė"}
+    )
+    c.say("Va, nusidažė.")
+    case_rule._drop_card(c.session._state, c.session._runtime, "ruled_out")
+    assert _case(c).fix_said is None
+
+
+def test_a_reseated_cable_is_checked(diagnosing, monkeypatch):
+    c = _walk(diagnosing("healthy_to_router"), WIRED_PC)
+    assert c.rule == "case.cable_seated"
+    c.say("Ne, iškritęs")
+    assert c.rule == "case.cable_reseat"
+    _model_reads(
+        monkeypatch,
+        status="answered",
+        facts={"cable_seated": "yes"},
+        quotes={"cable_seated": "tvirtai įkištas"},
+    )
+    c.say("Dabar tvirtai įkištas.")
+    assert c.rule == "case.verify"
+
+
+def test_a_said_fix_answered_with_done_still_checks(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
+    c.say("Gerai, įjungiau")
+    assert c.rule == "case.verify"
