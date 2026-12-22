@@ -47,7 +47,7 @@
 | T40 | Vedimas mažais žingsneliais ir aiški išvada | planuojama | feat/small-step-guidance | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
 | T41 | Skola ir pokalbio smulkmenos | retro | claude/debt-and-small-talk-07788e | ISP-T41 skola ir pokalbio smulkmenos |
 | T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
-| T42 | Dokumentų lentelių patikra ir pasenusios būsenos | vykdoma | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |
+| T42 | Dokumentų lentelių patikra ir pasenusios būsenos | peržiūra | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

@@ -1,6 +1,6 @@
 # T42 — Dokumentų lentelių patikra ir pasenusios būsenos
 
-**Būsena:** vykdoma · **Šaka:** `claude/doc-table-checks-fd7b36` · **ROADMAP:** tooling / docs
+**Būsena:** peržiūra · **Šaka:** `claude/doc-table-checks-fd7b36` · **ROADMAP:** tooling / docs
 
 ## Tikslas
 Po PR sujungimų `docs/tasks/README.md` ir `docs/STATUS.md` neturi dubliuotų eilučių; jei atsiranda – pagauna commit'as arba CI.
@@ -55,4 +55,14 @@ Dubliuotos eilutės po merge kartojasi 8-ą kartą (lessons 2026-12-22), dabar i
   į šaką be force-push.
 
 ## Rezultatas
-(commit'ai, compare URL, kas liko)
+- Commit'ai: `d22e2fa` užduotis; `d6e3114` skriptas, testai, hook'as; `9880f5a` merge `origin/develop`
+  (retro #226); `8464765` T13/T15/T26/T33 būsenos.
+- Patikra: antra T36 eilutė README ir antra „Understanding“ eilutė STATUS.md numuša skriptą
+  (exit 1, failas:eilutė:raktas), `test_each_table_row_key_appears_once` ir hook'ą; grąžinus – žalia.
+  `develop` failai po retro merge praeina (exit 0). Hook'as ne docs failui – „Skipped“; realiame
+  docs commit'e – „Passed“. 10 hook'o testų krenta su senu config'u.
+- Testai: 4504 passed, 13 skipped, 29 xfailed (prieš merge; krito tik 2 laukiami – `develop`
+  dublikatai, po merge žali); `ruff check` ir `ruff format --check` žali. Eval nereikia.
+- `/code-review high`: svarbių radinių nėra.
+- Liko (pasiūlymas Andriui): GitHub branch protection „Require branches to be up to date before
+  merging“ `develop` šakai – tada du švarūs PR nesusijungtų be CI ant bendro rezultato.
