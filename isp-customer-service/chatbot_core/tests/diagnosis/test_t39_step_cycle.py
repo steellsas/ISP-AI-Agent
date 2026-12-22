@@ -1,0 +1,294 @@
+"""T39: the step cycle — the agent waits, sees and checks (contract 6.4, K9, 2.1, 2.3.9).
+
+Replays of the T37 demo calls: Giedrius (`20261221-095905…`, dead router, the bridge) and Aldona
+(`20261221-100957…`, Wi-Fi off on the phone). Each answer kind through the real graph, with the
+turn after it.
+"""
+
+import pytest
+
+FUNCTION = "Žingsnio ciklas: laukia, mato, tikrina"
+PART_OF_AREA = ("solution",)
+
+WAIT = "Gerai, palauksiu."
+
+
+def _facts(c):
+    return c.session._state.case.facts
+
+
+def _case(c):
+    return c.session._state.case
+
+
+def _model_reads(monkeypatch, *, status, facts=None, quotes=None, label="unclear", answer=False):
+    data = {
+        "type": "answer",
+        "facts": dict(facts or {}),
+        "quotes": dict(quotes or {}),
+        "step": {"label": label, "is_answer": answer, "confidence": 0.9},
+        "status": status,
+        "understood": "",
+        "confusion": "",
+        "confidence": 0.9,
+        "hedged": [],
+    }
+    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
+    monkeypatch.setattr("agent.perceive.understand.understand", lambda *a, **k: data)
+
+
+def _model_off(monkeypatch):
+    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+
+
+# --- #139, #151: „dar darau" — the fact is not written, the instruction not said again -----------
+
+
+def _at_check_power(diagnosing):
+    c = diagnosing("no_mac_observed")
+    for text in ["Gerai", "Taip, galiu.", "Taip, galiu.", "Nedega nė viena"]:
+        c.say(text)
+    assert c.rule == "case.check_power"
+    return c
+
+
+def test_giedrius_still_checking_is_waited_for_not_read_as_plugged(diagnosing, monkeypatch):
+    """10:01:07 „Mhm, taip, ir laukit. Tai tikrina." — the model read `status: doing` with
+    `cable_seated=yes`; the agent declared the router dead while the caller was still looking."""
+    c = _at_check_power(diagnosing)
+    _model_reads(
+        monkeypatch,
+        status="doing",
+        facts={"cable_seated": "yes"},
+        quotes={"cable_seated": "taip"},
+    )
+    reply = c.say("Mhm, taip, ir laukit. Tai tikrina.")
+    assert c.rule == "case.wait_doing" and reply == WAIT
+    assert "power_cable" not in _facts(c) and "cable_seated" not in _facts(c)
+    assert any(e.get("action") == "step_doing_held" for e in c.of("evidence"))
+    _model_off(monkeypatch)
+    c.say("Taip, tvirtai įkištas.")
+    assert _facts(c).get("power_cable") == "plugged"
+    assert c.rule == "case.offer_bridge"
+
+
+@pytest.mark.parametrize("said", ["Palaukit, tikrinu", "Taip, palaukit", "Dar darau", "Tuoj"])
+def test_still_doing_gets_only_the_wait(diagnosing, said):
+    c = _at_check_power(diagnosing)
+    reply = c.say(said)
+    assert c.rule == "case.wait_doing" and reply == WAIT
+    assert "power_cable" not in _facts(c)
+
+
+@pytest.mark.parametrize(
+    ("said", "rule", "value"),
+    [
+        ("Taip, tvirtai įkištas.", "case.offer_bridge", "plugged"),
+        ("Palaukit... taip, įkišta", "case.offer_bridge", "plugged"),
+        ("Taip", "case.offer_bridge", "plugged"),
+        ("Tikrai įkištas", "case.offer_bridge", "plugged"),
+    ],
+)
+def test_an_answer_is_not_held(diagnosing, said, rule, value):
+    c = _at_check_power(diagnosing)
+    reply = c.say(said)
+    assert c.rule == rule and reply != WAIT
+    assert _facts(c).get("power_cable") == value
+
+
+def test_a_question_while_doing_is_answered_and_the_step_stands(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Palaukit, o kuris laidas?")
+    assert c.rule == "dialog.question_passthrough"
+    assert "power_cable" not in _facts(c)
+    c.say("Įkištas.")
+    assert _facts(c).get("power_cable") == "plugged"
+
+
+@pytest.mark.parametrize("said", ["Palaukit, nebenoriu", "Palaukit, viso gero"])
+def test_a_refusal_or_goodbye_after_the_mark_is_not_a_wait(diagnosing, said):
+    c = _at_check_power(diagnosing)
+    c.say(said)
+    assert c.rule == "dialog.confirm_end"
+    assert _case(c).doing_turns == 0
+
+
+def test_a_name_with_the_wait_keeps_the_name_and_writes_no_fact(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Ne, palaukit, mano vardas Jonas")
+    assert "power_cable" not in _facts(c)
+
+
+def test_the_wait_is_capped_then_the_step_gets_its_help(diagnosing):
+    from agent.contract import limits
+
+    c = _at_check_power(diagnosing)
+    for _ in range(limits.get("step_doing_max")):
+        assert c.say("Palaukit, tikrinu") == WAIT
+    c.say("Palaukit, tikrinu")
+    assert c.rule != "case.wait_doing"
+    assert any(e.get("move") == "doing_cap" for e in c.of("case"))
+    c.say("Įkištas.")
+    assert _facts(c).get("power_cable") == "plugged" and _case(c).doing_turns == 0
+
+
+def test_any_other_turn_ends_the_wait_run(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Palaukit, tikrinu")
+    assert _case(c).doing_turns == 1
+    c.say("Palaukit, o kuris laidas?")
+    assert _case(c).doing_turns == 0
+    assert c.say("Palaukit, tikrinu") == WAIT and _case(c).doing_turns == 1
+
+
+def test_silence_after_the_wait_is_silence_not_a_wait(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Palaukit, tikrinu")
+    c.say("")
+    assert c.rule != "case.wait_doing" and _case(c).doing_turns == 0
+
+
+def test_hanging_up_while_doing_leaves_the_fault_unfinished(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Palaukit, tikrinu")
+    c.session.end_session("hangup")
+    record = c.record()
+    assert record is not None and record.get("outcome") != "resolved"
+
+
+def test_the_doing_tail():
+    from agent.perceive.detectors import doing_tail
+
+    assert doing_tail("Taip, palaukit, tikrinu") == ""
+    assert doing_tail("Palaukit... taip, įkišta") == "taip, įkišta"
+    assert doing_tail("Mhm, taip, ir laukit. Tai tikrina.") == "Tai tikrina"
+    assert doing_tail("Taip, įkištas") is None
+    assert doing_tail("Patikrinau, įkištas") is None  # done, not doing
+    assert doing_tail("Tikrai įkištas") is None
+    assert doing_tail("Nedarau to") is None  # negated
+
+
+# --- #150, #152: the line shows the computer; the bind goes on to the check in the same turn ---
+
+BOUND = (
+    "Matau linijoje jūsų kompiuterį — pririšau jį prie jūsų linijos. Srautas jau eina. "
+    "Ar kompiuteryje internetas jau veikia?"
+)
+
+
+def _at_connect_direct(diagnosing, monkeypatch, *, simulate="off"):
+    monkeypatch.setenv("SIMULATE_BRIDGE", simulate)
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas.")
+    c.say("Turiu kompiuterį.")
+    assert c.rule == "case.connect_direct"
+    return c
+
+
+def _plug_the_computer(c):
+    """The caller plugs the wall cable into the computer; the line is read between turns."""
+    from agent.tools import simulate_bridge_connect
+
+    simulate_bridge_connect(c.session._state.identity.customer_id)
+    c.session.refresh_telemetry_next()
+
+
+def test_giedrius_the_line_sees_the_computer_and_the_agent_binds_and_checks(
+    diagnosing, monkeypatch
+):
+    """10:02:17 „Kišau" while the line already saw the computer: the instruction was said twice
+    more and the bind came 25 s later, then „sekundėlę" and 15 s of silence."""
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    _plug_the_computer(c)
+    reply = c.say("Kabelis, kuris išeina į sieną. Gerai. Kišau.")
+    assert reply == BOUND
+    assert c.tools[-2:] == ["update_mac", "reset_port"]
+    assert any(e.get("move") == "line_shows_done" for e in c.of("case"))
+    c.say("Taip, veikia.")
+    assert c.rule == "case.summary"
+
+
+def test_the_line_unchanged_keeps_the_instruction(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    c.say("Kišau.")
+    assert "update_mac" not in c.tools
+    assert not any(e.get("move") == "line_shows_done" for e in c.of("case"))
+
+
+def test_what_the_line_showed_before_the_instruction_proves_nothing(diagnosing, monkeypatch):
+    monkeypatch.setenv("SIMULATE_BRIDGE", "off")
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas.")
+    _plug_the_computer(c)  # on the line before the instruction went out
+    c.say("Turiu kompiuterį.")
+    assert c.rule == "case.connect_direct"
+    c.say("Hmm.")
+    assert not any(e.get("move") == "line_shows_done" for e in c.of("case"))
+
+
+def test_the_callers_done_binds_and_checks_in_one_turn(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch, simulate="on")
+    reply = c.say("Taip, įkišau.")
+    assert reply == BOUND and c.rule == "case.verify"
+
+
+@pytest.mark.parametrize("broken", ["raises", "says_no"])
+def test_a_failed_bind_does_not_say_bound(diagnosing, monkeypatch, broken):
+    import json
+
+    import agent.tools as tools
+
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    _plug_the_computer(c)
+    real = tools.execute_tool
+
+    def failing(name, args, *a, **k):
+        if name != "update_mac":
+            return real(name, args, *a, **k)
+        if broken == "raises":
+            raise RuntimeError("CRM down")
+        return json.dumps({"success": False, "error": "no_observed_mac"})
+
+    monkeypatch.setattr(tools, "execute_tool", failing)
+    reply = c.say("Kišau.")
+    assert "update_mac" in c.tools
+    assert reply != BOUND and "pririšau" not in (reply or "").lower()
+    assert not any(e.get("move") == "check_after_action" for e in c.of("case"))
+
+
+# --- the line snapshot (`case.line_at`) is an open state: every way out clears it -------------
+
+
+def test_the_snapshot_is_taken_when_the_instruction_goes_out(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    at = _case(c).line_at
+    assert at and at["facts"] == {"device_seen": "no"}
+
+
+def test_the_snapshot_is_cleared_when_the_line_settles_the_step(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    _plug_the_computer(c)
+    c.say("Kišau.")
+    assert _case(c).line_at is None
+
+
+def test_the_snapshot_is_cleared_when_the_words_settle_the_step(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch, simulate="on")
+    c.say("Taip, įkišau.")
+    assert _case(c).line_at is None
+
+
+def test_the_snapshot_is_cleared_when_the_card_is_dropped(diagnosing, monkeypatch):
+    from agent.decide.rules import case_rule
+
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    case_rule._drop_card(c.session._state, c.session._runtime, "ruled_out")
+    assert _case(c).line_at is None and _case(c).doing_turns == 0
+
+
+def test_the_snapshot_is_cleared_when_the_caller_ends(diagnosing, monkeypatch):
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    c.say("Ne, nebenoriu, viso gero.")
+    assert c.rule == "dialog.confirm_end"
+    c.say("Taip, viso gero.")
+    assert not any(e.get("move") == "line_shows_done" for e in c.of("case"))

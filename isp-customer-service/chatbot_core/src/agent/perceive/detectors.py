@@ -337,6 +337,27 @@ def _said_unnegated(low: str, marks) -> bool:
     return any(" " in m and m in low for m in marks)
 
 
+def doing_tail(text: str | None) -> str | None:
+    """The words after the caller's last „still doing it" mark („palaukit", „tikrinu"), or None
+    when no such mark was said (unnegated). „Palaukit… taip, įkišta" gives „taip, įkišta": what
+    comes after the mark may be the result; „Taip, palaukit, tikrinu" gives ""."""
+    if not text:
+        return None
+    marks = vocab("in_progress")
+    negation = vocab("negation_prefixes")
+    tokens = text.split()
+    last = None
+    for index, token in enumerate(tokens):
+        word = token.lower().strip(".,!?…")
+        hit = next((m for m in marks if m in word), None)
+        if hit is None or (word.startswith(negation) and not hit.startswith(negation)):
+            continue
+        last = index
+    if last is None:
+        return None
+    return " ".join(tokens[last + 1 :]).strip(" .,!…")
+
+
 def detect_turn_intent(text: str | None) -> str:
     """Classify the caller's turn before the walker routes it.
 

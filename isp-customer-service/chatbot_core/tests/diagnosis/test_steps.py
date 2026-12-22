@@ -116,7 +116,7 @@ ANSWERS = [
         "reboot", "Ištraukiau ir įkišau", "case.verify", id="perkrovimas: ištraukiau ir įkišau"
     ),
     pytest.param("reboot", "Padariau", "case.verify", id="perkrovimas: padariau"),
-    pytest.param("reboot", "Palaukite", "case.reboot", id="perkrovimas: palaukite → laukia"),
+    pytest.param("reboot", "Palaukite", "case.wait_doing", id="perkrovimas: palaukite → laukia"),
     pytest.param(
         "reboot", "Negaliu, nesu namie", "case.ask_when", id="perkrovimas: nesu namie → kada?"
     ),

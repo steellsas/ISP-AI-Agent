@@ -28,13 +28,15 @@ def run_action(state: Any, rt: Any, plan: Any) -> str | None:
         # action (a bind), or the demo's reflection of what the caller just did. It goes
         # through the one gateway like every other call, so the manifest's guards,
         # timeout and failure plan all apply.
-        rt.tools.run(
+        result = rt.tools.run(
             state,
             rt,
             action.name,
             {"customer_id": state.identity.customer_id, **action.args},
             reason=plan.rule,
         )
+        ok = not result.gated and not result.data.get("fallback")
+        state.turn.tool_ok[action.name] = ok and result.data.get("success") is not False
         return None
     if action.type == "register_ticket" and action.name == "auto":
         from ..contract.registration import mark

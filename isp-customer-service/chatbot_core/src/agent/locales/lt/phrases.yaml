@@ -785,6 +785,11 @@ modules:
     # kurį klientas ką tik prijungė.
     announce: "Matau linijoje naują įrenginį — pririšiu jį prie jūsų linijos, sekundėlę."
     not_seen: "Linijoje kompiuterio dar nematau. Ar jau įkišote laidą iš sienos tiesiai į kompiuterio tinklo lizdą?"
+    # Pririšta tame pačiame ėjime, ir patikra eina iškart (T39, #152): įrenginys – tas, kuris
+    # pririštas (#153).
+    done:
+      computer: "Matau linijoje jūsų kompiuterį — pririšau jį prie jūsų linijos."
+      router: "Matau linijoje jūsų routerį — pririšau jį prie jūsų linijos."
   check_power:
     question: "Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę? Jei taip — pabandykite kitą rozetę."
   offer_guide:
@@ -992,6 +997,13 @@ case:
     restored: "Pabandykite, prašau, atidaryti kokį nors puslapį — ar atsidaro?"
     wifi_on: "Pažiūrėkite, prašau, į ekrano viršų — ar matote Wi-Fi ženkliuką?"
   say_when_done: "Pasakykite, kai padarysite."
+  # Po variklio veiksmo (pririšimo) – ką rodo linija ir patikros klausimas (T39, #152).
+  line_flowing: "Srautas jau eina."
+  works_now:
+    computer: "Ar kompiuteryje internetas jau veikia?"
+    default: "Ar internetas jau veikia?"
+  # Klientas dar daro žingsnį („palaukit, tikrinu"): agentas laukia ir nieko nekartoja (T39, 6.4).
+  wait_doing: "Gerai, palauksiu."
   # Vedamas sprendimas (`pace: guided`): klientas daro savo įrenginyje, agentas neskuba.
   say_when_done_guided: "Neskubėkite — pasakykite, kai padarysite, ar ką matote."
   # Pagalba, ne meistras: meistrą klientas gali paprašyti pats (Andrius, 2026-11-05).

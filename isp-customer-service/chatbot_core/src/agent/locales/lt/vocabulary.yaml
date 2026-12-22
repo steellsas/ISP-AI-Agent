@@ -378,6 +378,10 @@ in_progress:
   - "ieškau"
   - "iesk"
   - "einam"
+  # „Palaukit, tikrinu", ASR „ir laukit" — still checking, not the answer (T39, #151). Not
+  # „tikrina": it is inside „patikrinau" (done).
+  - "laukit"
+  - "tikrinu"
   # „Turiu kabelį rankoje" — holding it is doing it, not done (eval S4b, 2026-10-12).
   - "rankoje"
   - "laikau"

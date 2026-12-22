@@ -36,4 +36,31 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
 
 ## Sprendimai eigoje
 
+- **K9 agento ėjimas tylos metu (#150 B dalis) iškeltas į atskirą užduotį** (Andrius, 2026-12-22).
+  T39 linijos pokytį mato tik kliento ėjime (C2). Sutartyje K9 lieka **[trūksta]** su nuoroda;
+  dizainas perduotas Andriui /plan-task'ui.
+- **Tilto pasiūlymas – du klausimai** (Andrius): „Ar turite kompiuterį?“ (turėjimas – tik faktas) →
+  „Ar sutinkate laikinai prijungti jį tiesiai prie linijos?“. Jei `has_computer=yes` jau žinomas –
+  iškart sutikimas.
+- **„Dar darau“ virš ribos** (`step_doing_max` 3): ne `case.guided_offer`, o įprasta žingsnio
+  pagalba (esamas kelias). `guided_offer` skirtas tik vedamam sprendimui kliento įrenginyje.
+- **Linijos nuotrauka** (`case.line_at`): kai išeina nurodymas, užrašoma, ką linija rodo kito
+  veiksmo `requires` faktams. Žingsnis laikomas atliktu tik tada, kai linija pasikeitė PO
+  nurodymo (svetimas įrenginys, matytas iš anksto, nieko neįrodo). Raktas – `fault.solution.step`,
+  todėl kitam žingsniui nuotrauka negalioja; valoma `_advance` ir `_drop_card`.
+- **Linija rodo atliktą žingsnį – Case pasilieka ėjimą** net kai žodžiai skamba kaip šalutinis
+  klausimas („Kabelis, kuris išeina į sieną… Kišau“): tas pats kelias kaip `carries_a_fix_answer`,
+  klausimas atsakomas tame pačiame atsakyme.
+- **`plan_redecide_max` 3 → 5.** Planas sakė, kad 3 pakaks; testas parodė, kad demo tilte
+  grandinė yra reflect → linijos skaitymas → bind → port_reset → patikra (4 perplanavimai).
+  Kiekvienas – variklio ėjimas be LLM. **Reikia Andriaus patvirtinimo.**
+- **„Pririšau“ sakoma tik po sėkmingo įrankio** (`turn.tool_ok`) ir kai linijoje eina srautas.
+  Su nepavykusiu `update_mac` (`success: false`) agentas būtų pasakęs „pririšau“, nes
+  `_action_ran` skaičiuoja iškvietimus, ne sėkmę.
+- **Nutrauktas ėjimas nesako ir parašytų žodžių** (`execute/say.py`). Modelio kelias tai jau darė,
+  parašytų žodžių kelias – ne (senesnė spraga). T39 ją išryškino, nes „palaukit“ dabar gauna
+  parašytą frazę. Atskiras commit'as. **Reikia Andriaus patvirtinimo.**
+- `test_steps` „Palaukite“ perkrovimo žingsnyje: laukiama `case.wait_doing` vietoj `case.reboot`
+  (sutarties 6.4 elgesys).
+
 ## Rezultatas

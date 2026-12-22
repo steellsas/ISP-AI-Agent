@@ -373,6 +373,27 @@ def ground(perception: Perception, utterance: str) -> Perception:
 
 
 def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
+    """Read this turn ONCE and put the reading on the turn scratch; a turn in which the caller
+    is still doing the asked step is held (`_hold_while_doing`) whoever read it, the model or
+    nobody."""
+    read = _read_turn(state, rt, utterance)
+    if read is not None or not utterance or not utterance.strip() or state.turn.reading:
+        return read
+    active_step = _asked_case_step(state)
+    if active_step is None:
+        return None
+    if not _still_doing(Perception(source="engine", turn_type="answer"), active_step, utterance):
+        return None
+    return _record(
+        state,
+        rt,
+        Perception(source="engine", turn_type="answer", confidence=1.0),
+        active_step,
+        utterance,
+    )
+
+
+def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     """Read this turn ONCE and put the reading on the turn scratch.
 
     One call covers everything the turn needs read: the evidence facts, the asked
@@ -387,6 +408,7 @@ def read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     state.turn.understanding = None
     state.turn.perception_step = None
     state.turn.reading = None
+    state.turn.step_held = state.turn.step_doing = False
     if not utterance or not utterance.strip():
         return None
     layered = _layer_read(state, rt, utterance)
@@ -598,7 +620,77 @@ def _needs_reading(state: Any) -> bool:
     return bool(state.identity.customer_id) and not state.closing.case_closed
 
 
+def _still_doing(read: Perception, active_step: Any, utterance: str) -> bool:
+    """Is the caller still doing the asked step, with no result yet (#139, #151)?
+
+    A „still doing it" mark with nothing readable after it („Taip, palaukit, tikrinu"), or the
+    model's `doing` on words no reader of the step takes. What follows the last mark may be the
+    result („Palaukit… taip, įkišta", „Tuoje palaukite, veikia"), a refusal or a goodbye: then it
+    is not."""
+    from .. import modules
+    from .detectors import (
+        detect_farewell,
+        detect_step_refusal,
+        doing_tail,
+        says_done_action,
+        says_it_fails,
+        says_it_works,
+    )
+
+    detector = getattr(active_step, "detector", None)
+
+    def readable(words: str) -> bool:
+        return bool(words) and (
+            (detector is not None and modules.label_from(detector, words) is not None)
+            or says_it_works(words)
+            or says_it_fails(words)
+            or says_done_action(words)
+            or detect_step_refusal(words) is not None
+            or bool(detect_farewell(words))
+        )
+
+    tail = doing_tail(utterance)
+    if tail is not None:
+        return not readable(tail)
+    return read.status == "doing" and not readable(utterance)
+
+
+def _asked_case_step(state: Any) -> Any:
+    """The Case step whose question or instruction is out, whatever the model is told."""
+    from .evidence import _case_step_options
+
+    found = _case_step_options(state)
+    return found[1] if found else None
+
+
+def _hold_while_doing(
+    state: Any, rt: Any, read: Perception, active_step: Any, utterance: str
+) -> Perception:
+    """The caller is still doing the step: nothing this turn says about the fault is the answer
+    yet. The facts go to the notes as heard (they come back as a confirmation when the step is
+    asked again), the step reads as not answered, and the Case only says it waits."""
+    from .detectors import INTENT_QUESTION, detect_turn_intent
+
+    active_step = active_step or _asked_case_step(state)
+    if active_step is None or not _still_doing(read, active_step, utterance):
+        return read
+    if read.facts:
+        rt.tracer.emit(
+            "evidence", action="step_doing_held", keys=sorted(read.facts), step=active_step.id
+        )
+    state.turn.step_held = True
+    state.turn.step_doing = detect_turn_intent(utterance) != INTENT_QUESTION
+    from ..contract import cards as catalog
+
+    spec = catalog.module(active_step.module)
+    label = "waiting" if spec is not None and spec.kind == "instruct" else "unclear"
+    step = {"label": label, "is_answer": False, "internally_inconsistent": False, "confidence": 1.0}
+    return read.model_copy(update={"step": step, "status": "doing"})
+
+
 def _record(state: Any, rt: Any, read: Perception, active_step: Any, utterance: str) -> Perception:
+    state.turn.step_held = state.turn.step_doing = False
+    read = _hold_while_doing(state, rt, read, active_step, utterance)
     read = read.model_copy(update={"utterance": utterance})
     state.turn.perception = read.model_dump(mode="json")
     state.turn.reply_status = read.status
