@@ -212,6 +212,15 @@ class TestALostPiece:
         call.hear(1.0)
         assert 2.3 < call.asr.budgets[0] <= 2.5  # 1.5 s already went by in the queue
 
+    def test_a_piece_that_waited_behind_a_slow_one_still_gets_a_request(self, monkeypatch):
+        monkeypatch.setenv("ASR_WAIT_MAX_S", "4")
+        monkeypatch.setenv("ASR_ATTEMPT_TIMEOUT_S", "2.5")
+        call = _call(monkeypatch, "Taip.")
+        call.say(1.0)
+        call.stt._queued[0] = (*call.stt._queued[0][:5], time.monotonic() - 3.9)
+        assert [f.text for f in call.hear(1.0)] == ["Taip."]
+        assert call.asr.budgets[0] == 2.5  # one full request, not the 0.1 s left
+
     def test_the_caller_still_speaking_keeps_the_audio_for_the_next_piece(self, monkeypatch):
         call = _call(monkeypatch, Lost(), "Mano vardas Tomas.")
         call.say(1.0)
@@ -257,6 +266,7 @@ class TestALostPiece:
 
     def test_a_hanging_connection_is_cut_after_the_budget(self, monkeypatch):
         monkeypatch.setenv("ASR_WAIT_MAX_S", "0.1")
+        monkeypatch.setenv("ASR_ATTEMPT_TIMEOUT_S", "0.1")
 
         class Hangs:
             honours_budget = True

@@ -906,7 +906,7 @@ Other timers (hold-on, check-in, closing silence, hang-up) are in `knowledge/lim
 
 **When speech recognition fails (T38).** The Groq adapter makes its own retries (408, 409, 429,
 5xx, timeout, connection) within `asr_wait_max_s` (4 s from the end of the phrase, queue time
-included; each request at most `asr_attempt_timeout_s`); a `retry-after` that does not fit is not
+included, but never less than one request; each request at most `asr_attempt_timeout_s`); a `retry-after` that does not fit is not
 waited. Every request is in the `asr` event (`codes`, `wait_ms`, `queue_ms`, rate-limit headers,
 the limit a 429 names). A piece that gets no words is an `asr_error`, and `EngineSTT` decides by
 the caller:

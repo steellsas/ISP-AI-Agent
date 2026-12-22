@@ -711,14 +711,17 @@ class EngineSTT(SegmentedSTTService):
         return next_turn == turn and not next_over
 
     async def _transcribe(self, audio: bytes, context: str, stopped_at: float, attempts: list):
-        """The ASR call within what is left of `asr_wait_max_s` since the phrase ended. An
-        adapter that keeps to the budget itself (`honours_budget`) is also cut off a moment
-        after it, should its connection hang; its late result is dropped."""
+        """The ASR call within what is left of `asr_wait_max_s` since the phrase ended, and
+        never less than one request (`asr_attempt_timeout_s`): a piece that waited behind a
+        slow one is still asked about. An adapter that keeps to the budget itself
+        (`honours_budget`) is also cut off a moment after it, should its connection hang; its
+        late result is dropped."""
         import functools
 
         from agent.contract import limits
 
-        budget = max(0.0, float(limits.get("asr_wait_max_s")) - (time.monotonic() - stopped_at))
+        left = float(limits.get("asr_wait_max_s")) - (time.monotonic() - stopped_at)
+        budget = max(left, float(limits.get("asr_attempt_timeout_s")))
         call = functools.partial(
             self._asr.transcribe,
             audio,
