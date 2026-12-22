@@ -71,13 +71,11 @@ def _asks_amount_in(text: str) -> bool:
     low = re.sub(r"\bkiek ne (?=mok)", "kiek ne", low)
     words = re.findall(r"\w+", low)
 
-    def pair(measure: str, nouns: str) -> bool:
-        return any(w in vocab(measure) for w in words) and any(
-            w.startswith(tuple(vocab(nouns))) for w in words
-        )
+    def pair(measure: tuple[str, ...], nouns: tuple[str, ...]) -> bool:
+        return any(w in measure for w in words) and any(w.startswith(tuple(nouns)) for w in words)
 
-    return pair("debt_measure_words", "debt_amount_nouns") or pair(
-        "debt_which_words", "debt_which_nouns"
+    return pair(vocab("debt_measure_words"), vocab("debt_amount_nouns")) or pair(
+        vocab("debt_which_words"), vocab("debt_which_nouns")
     )
 
 
