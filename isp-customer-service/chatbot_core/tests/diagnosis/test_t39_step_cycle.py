@@ -202,6 +202,17 @@ def _at_connect_direct(diagnosing, monkeypatch, *, simulate="off"):
     return c
 
 
+@pytest.mark.parametrize("status", ["refuses", "not_now", "pushback"])
+def test_the_models_not_doing_reading_is_kept_with_the_mark(diagnosing, monkeypatch, status):
+    """Review: „Palaukit, aš bijau kaišioti tuos laidus" read as a refusal (or „not now", or a
+    doubt) by the model is not turned into „still doing it"."""
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    _model_reads(monkeypatch, status=status)
+    reply = c.say("Palaukit, aš bijau kaišioti tuos laidus")
+    assert c.session._state.turn.reply_status == status
+    assert c.rule != "case.wait_doing" and reply != WAIT
+
+
 def _plug_the_computer(c):
     """The caller plugs the wall cable into the computer; the line is read between turns."""
     from agent.tools import simulate_bridge_connect

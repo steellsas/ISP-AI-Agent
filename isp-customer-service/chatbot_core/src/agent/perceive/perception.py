@@ -623,6 +623,11 @@ def _needs_reading(state: Any) -> bool:
     return bool(state.identity.customer_id) and not state.closing.case_closed
 
 
+# The model's reading of a turn that is not the caller still doing the step, whatever doing
+# word it holds: each has its own rule (`case_rule._hear_cannot_now`, the refusal, the doubt).
+_NOT_DOING = ("not_now", "refuses", "pushback")
+
+
 def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | None:
     """Is the caller still on the asked step, with no result yet (#139, #151)? „doing", „asks"
     or None.
@@ -656,11 +661,13 @@ def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | No
             or bool(detect_farewell(words))
         )
 
+    if read.status in _NOT_DOING:
+        return None  # the model heard „not now", a refusal or a doubt: its own rule takes it
     tail = doing_tail(utterance)
     if tail is not None:
         if looks_to_see(utterance):
             return "doing"  # „Tuoj pažiūrėsiu, ar dega": what they will look at, not a result
-        if tail_asks(tail):
+        if tail_asks(tail) or read.status == "asks_back":
             return "asks"
         return None if readable(tail) else "doing"
     if read.status != "doing" or readable(utterance):
