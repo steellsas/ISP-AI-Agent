@@ -32,7 +32,7 @@ FLOWS = [
             ("Taip", None),
         ],
         "CUST101",
-        "Tilžės g. 60-3",
+        "koks jūsų vardas",
         id="T-2 žinomas numeris, bet kitas adresas",
     ),
     pytest.param(
@@ -57,7 +57,7 @@ FLOWS = [
             ("Taip", None),
         ],
         "CUST009",
-        "Vilniaus g. 29",
+        "koks jūsų vardas",
         id="T-4 klaidingas namas ir pataisymas, be buto klausimo",
     ),
     pytest.param(
@@ -233,11 +233,9 @@ def test_t1_the_name_is_asked_and_kept(call):
     c = call("+37060020112")
     c.say("Laba diena, neveikia internetas")
     c.say("Taip")
-    said = c.say("Paulius")
+    c.say("Paulius")
     assert c.identity.caller_name == "Paulius"
-    # #78: the heard name is said back first, then the finding opens with the welcome.
-    assert c.rule == "identification.name_confirm" and "Paulius" in said
-    c.say("Taip")
+    # K8: the holder's exact name is not said back; the finding opens with the welcome.
     assert c.rule == "identification.result_to_procedure"
 
 

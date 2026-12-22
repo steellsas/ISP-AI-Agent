@@ -26,16 +26,25 @@ STAGE = "ticket"
 
 def caller_owed(state: Any) -> bool:
     """A ticket started right at identification (a request, a no-path fault) still owes
-    the caller-name question, its read-back included: it comes before the contact dialogue."""
+    the caller-name question, its read-back and whose the contract is included: they come before
+    the contact dialogue."""
     s = state
     if not s.identity.customer_id:
         return False
-    if s.identity.name_confirm_open and not s.closing.case_closed:
+    if (
+        s.identity.name_confirm_open or s.identity.holder_clarify_open
+    ) and not s.closing.case_closed:
         return True
     return bool(s.identity.result_pending and not s.identity.caller_name)
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
+    if state.identity.name_exact_turn is not None and state.turn.user_input:
+        # The turn after the holder's exact name may object to it („Ne, mano vardas Jonas"),
+        # though the contact question is out: the name is read back first (`caller_owed`).
+        from .name_confirm import objected
+
+        objected(state, rt, state.turn.user_input)
     if not contacts_turn(state) or not state.turn.user_input:
         return None
     from ..asked import foreign_open
@@ -301,9 +310,17 @@ def _cancel_expectation(state: Any, rt: Any) -> Expectation:
 
 
 def _offscript(state: Any, rt: Any, reading: Reading) -> None:
-    """A question instead of the answer: the narrator answers it, the question stays."""
+    """A question instead of the answer: the narrator answers it, the question stays. The sum owed
+    or the last payment asked during a debt registration is the engine's to say (K11)."""
     state.turn.ticket_offscript_question = True
     rt.tracer.emit("decision", intent="ticket_dialogue", action="question")
+    if reading.has("asks_amount") or reading.has("asks_last_payment"):
+        from ...faults import verdict_flag
+        from .requests import debt_figures
+
+        reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+        if verdict_flag(reason, "inform") == "debt":
+            state.turn.ticket_debt_figures = debt_figures(state, rt, reading) or None
 
 
 def _callback_close(state: Any, rt: Any) -> None:
@@ -390,6 +407,20 @@ def _hours_value(state: Any, rt: Any, reading: Reading) -> None:
     state.ticket.contact_hours = reading.value[:80]
     state.ticket.stage = "done"
     rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_captured")
+
+
+def _hours_question(state: Any, rt: Any, reading: Reading) -> None:
+    """„Kada skambinsit?" is our own question turned back: explained, up to
+    `ticket_hours_explain_max` times, then read as unclear. Any other question is the narrator's."""
+    ctx = _ctx(state)
+    if not reading.has("asks_call_time"):
+        _offscript(state, rt, reading)
+    elif ctx.hours_explained < limits.get("ticket_hours_explain_max"):
+        ctx.hours_explained += 1
+        ctx.ask_retry = "hours_explain"
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_explain")
+    else:
+        _hours_unclear(state, rt, reading)
 
 
 def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
@@ -574,7 +605,7 @@ QUESTIONS = [
             _K.YES: _hours_unclear,
             _K.NO: _hours_unclear,
             _K.VALUE: _hours_value,
-            _K.QUESTION: _offscript,
+            _K.QUESTION: _hours_question,
             _K.REFUSAL: _refusal,
             _K.FAREWELL: _farewell,
             _K.OTHER_ANSWER: _hours_unclear,
@@ -730,6 +761,11 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         if not caller_id(state):
             return phrase("identification.ticket_phone_hidden_retry")
         return phrase("identification.ticket_phone_retry")
+    if retry == "hours_explain":
+        ctx.hours_asked = True
+        ctx.last_kind = "hours_explain"
+        _q_register(state, rt, "ticket", "ticket_hours")
+        return phrase("identification.ticket_hours_explain")
     if retry == "hours":
         ctx.last_kind = "retry_hours"
         _q_register(state, rt, "ticket", "ticket_hours")
@@ -791,6 +827,11 @@ def ticket_question_turn(state: Any, rt: Any) -> tuple[str, str | None]:
     cancel-confirm stay scripted (precision beats style on a repeat)."""
     import os
 
+    if state.turn.ticket_debt_figures:
+        return (
+            "ticket.debt_figures",
+            f"{state.turn.ticket_debt_figures} {ticket_stage_reply(state, rt)}",
+        )
     if state.turn.ticket_offscript_question:
         return "ticket.offscript_question", None
     scripted = ticket_stage_reply(state, rt)

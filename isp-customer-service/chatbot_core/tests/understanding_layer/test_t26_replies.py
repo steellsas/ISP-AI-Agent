@@ -1,5 +1,5 @@
 """Replies and requests through the understanding layer (T26, D-29): the debt dialogue (the news
-disputed, the payment details, the sum checked, the offer to register), the wrap-up after the news,
+disputed, the payment details, the offer to register), the wrap-up after the news,
 and what the reply layer reads from a free turn (which address, a bare „ne", a question to pass on,
 a name given unasked).
 
@@ -37,14 +37,11 @@ def _rules(question_id, text, **context):
         ("debt_news", "Aišku, ačiū, sumokėsiu", {}, "other_answer", []),
         ("debt_news", "Viso gero", {}, "farewell", []),
         ("debt_news", "Nebenoriu kalbėti", {}, "refusal", []),
-        ("debt_facts", "Taip, teisingai.", {"amount_check": True}, "yes", []),
-        # A „taip" with no sum being checked answers nothing here.
+        # A „taip" answers none of the payment questions.
         ("debt_facts", "Taip", {}, "unclear", []),
-        ("debt_facts", "Ne, 50, aš mokėjau liepą", {"amount_check": True}, "no", ["paid"]),
-        # The mixed turn: a question and the yes — the yes answers the check.
-        ("debt_facts", "Ar gerai užrašėte? Taip, teisingai", {"amount_check": True}, "yes", []),
         ("debt_facts", "Jūs to nematot?", {}, "question", ["asks"]),
-        ("debt_facts", "39 sol.", {}, "value", []),
+        ("debt_facts", "39 sol.", {"asked": "amount"}, "value", []),
+        ("debt_facts", "39 sol.", {}, "unclear", []),
         ("debt_offer", "Taip, bet kodėl tiek daug?", {}, "yes", ["asks"]),
         ("debt_offer", "Būtų ne. Būtinai, registruoju.", {}, "yes", []),
         ("debt_offer", "Pasižiūrėkit.", {}, "yes", []),
@@ -72,8 +69,9 @@ def test_the_payment_parts_are_read_with_the_callers_words():
         "40 €",
     )
     assert r.part("said") == "Liepą, 40 eurų, pavedimu"
-    assert _rules("debt_facts", "39 sol.").part("bare_amount") == "39 €"
-    assert _rules("debt_facts", "Ne, 50. 5 0.", amount_check=True).part("first_amount") == "50 €"
+    assert _rules("debt_facts", "39 sol.", asked="amount").part("amount") == "39 €"
+    assert _rules("debt_facts", "15.", asked="when").part("day") == "15"
+    assert _rules("debt_offer", "Ne, 50. 5 0.", corrects=True).part("amount") == "50 €"
 
 
 @pytest.mark.parametrize(
@@ -132,28 +130,6 @@ def test_a_claimed_payment_is_asked_offered_and_registered(diagnosing):
     c.say("Taip, bet greičiau")
     assert c.state.ticket.request_type == "billing_request"
     assert c.state.ticket.stage == "phone"
-
-
-def test_a_bare_sum_is_asked_back_and_a_yes_takes_it(diagnosing):
-    c = _debt(diagnosing)
-    c.say("Kaip tai skola, aš sumokėjau")
-    c.say("Liepą, grynais")
-    c.say("39 sol.")
-    assert c.state.closing.debt_amount_check == "39 €"
-    c.say("Taip, teisingai")
-    assert c.state.closing.debt_claim["amount"] == "39 €"
-    assert c.state.closing.debt_offer == "asked"
-
-
-def test_a_no_with_a_number_is_a_correction_asked_back(diagnosing):
-    c = _debt(diagnosing)
-    c.say("Kaip tai skola, aš sumokėjau")
-    c.say("Liepą, grynais")
-    c.say("39 sol.")
-    c.say("Ne, 50.")
-    assert c.state.closing.debt_amount_check == "50 €"
-    c.say("Taip")
-    assert c.state.closing.debt_claim["amount"] == "50 €"
 
 
 def test_a_question_to_the_offer_is_explained_and_a_yes_after_it_registers(diagnosing):
@@ -272,18 +248,6 @@ def test_a_yes_after_another_turn_at_the_cap_is_asked_again_not_dropped(diagnosi
     assert c.state.ticket.request_type == "billing_request"
 
 
-def test_a_sum_check_answered_after_another_turn_is_dropped(diagnosing):
-    c = _debt(diagnosing)
-    c.say("Kaip tai skola, aš sumokėjau")
-    c.say("Liepą, grynais")
-    c.say("39 sol.")
-    c.say("O dėl kokio adreso jūs kalbate?")
-    assert c.rule == "identification.address_info"
-    c.say("Taip")
-    assert "amount" not in c.state.closing.debt_claim
-    assert c.state.closing.debt_amount_check is None
-
-
 def test_an_empty_turn_to_the_offer_asks_again(make_state, make_runtime):
     from agent.decide.rules import requests
 
@@ -315,7 +279,7 @@ def _outage(diagnosing):
         ("Ne, ačiū", "closing.closed_this_turn", True),
         ("Taip, viso gero", "closing.closed_this_turn", True),
         # A question by its form: the wrap-up reads it (and counts it, T29).
-        ("O kada sutvarkys?", "inform.wants_more", False),
+        ("O kada sutvarkys?", "inform.when", False),
         ("Noriu dar paklausti", "inform.wants_more", False),
         ("Tai koks gedimas?", "inform.remind", False),
         ("Vilma", "inform.wrap_react", False),

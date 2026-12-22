@@ -594,3 +594,20 @@ nesikeičia, promptų failai nekeisti.
 | atidėta išvada (kito ėjimo atsakyme) | „{faktai} — {isvada}“ | prieš ją „{anksciau}“ citata |
 
 **Matavimas:** eval `--runs 3` (paleidžia Andrius).
+
+### T41 Skolos faktai kortelėje tik juos pasakius (2026-12-21, Andrius pritarė planui)
+
+**Kodėl:** sutarties K11 – sumą ir paskutinį mokėjimą klientas išgirsta tik paklausęs. Kortelė juos
+modeliui davė visada, tad jis galėjo juos pasakyti ar supainioti pats. Skaičius sako variklis
+(`inform.billing_suspended.amount`, `last_payment`), o kortelėje jie atsiranda tik po to
+(`closing.debt_told`). Kvietimų skaičius nedidėja: „Kiek skolingas?“ ir „Kada paskutinį kartą
+mokėjau?“ po žinios atsako variklis, ne modelis.
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| `speak/context_card.py` `_debt_facts` | skola, mėnesiai, paskutinis mokėjimas visada; „Send them to customer service ONLY for invoice disputes or a breakdown“ | „the service is limited because the bills for {mėnesiai} are unpaid… The caller was told: {tik pasakyti skaičiai}. The sum and the last payment date are not on this card until the caller has been told them: never guess them. Never offer to connect them to any department.“ |
+| `examples/skill_inform_news.md` | skolos pavyzdys su suma | „Patikrinau: paslauga apribota, nes neapmokėtos dviejų mėnesių sąskaitos. Apmokėjus ryšys atsistato automatiškai. Ar dar kuo padėti?“ |
+
+**Matavimas:** eval skolos scenarijai `S8_billing*`, `R4*` (paleidžia Andrius).

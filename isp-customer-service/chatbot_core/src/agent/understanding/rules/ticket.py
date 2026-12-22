@@ -273,8 +273,21 @@ def _short(text: str) -> bool:
     return len(text.split()) <= limits.get("fast_read_max_words") and not detect_confusion(text)
 
 
-def _reading(exp: Expectation, text: str, kind: AnswerKind, value: str | None = None) -> Reading:
+def _reading(
+    exp: Expectation,
+    text: str,
+    kind: AnswerKind,
+    value: str | None = None,
+    signals: list[str] | None = None,
+) -> Reading:
+    if kind is AnswerKind.QUESTION:
+        from .debt import asks_amount, asks_last_payment
+
+        # „O kiek aš skolingas?" during a debt registration: the engine says the figure (K11).
+        asked = (("asks_amount", asks_amount), ("asks_last_payment", asks_last_payment))
+        signals = [*(signals or []), *(name for name, asks in asked if asks(text))]
     return Reading(
+        signals=signals or [],
         question_id=exp.question_id,
         kind=kind,
         value=value,
@@ -389,6 +402,24 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     return None
 
 
+def _anytime_alone(low: str) -> bool:
+    """„Bet kada?" — the question mark is the phone line's; only words of calling are left beside
+    it („Bet kada galit skambinti?"). „Bet kada jūs atvažiuosit?" still asks."""
+    rest, found = low, False
+    for said in vocab("hours_anytime_said"):
+        if said in rest:
+            rest, found = rest.replace(said, " "), True
+    words = re.findall(r"\w+", rest)
+    return found and all(w.startswith(tuple(vocab("hours_calling_words"))) for w in words)
+
+
+def _asks_when_we_call(low: str) -> bool:
+    """„Kada skambinsit?" to our question when to call."""
+    return bool(re.search(r"\bkada\b", low)) and any(
+        re.search(rf"\b{m}", low) for m in vocab("hours_we_call")
+    )
+
+
 def read_ticket_hours(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     from ...perceive.detectors import (
         detect_farewell,
@@ -406,6 +437,10 @@ def read_ticket_hours(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if when and (has_digit or (_short(text) and "?" not in text)):
         return _reading(exp, text, AnswerKind.VALUE, when[:80]), True
     low = text.lower()
+    if when and _anytime_alone(low):
+        return _reading(exp, text, AnswerKind.VALUE, when[:80]), True
+    if not has_digit and _asks_when_we_call(low):
+        return _reading(exp, text, AnswerKind.QUESTION, signals=["asks_call_time"]), True
     if not has_digit and (_asks(low) or is_real_question(text)):
         return _reading(exp, text, AnswerKind.QUESTION), False
     if any(m in low for m in vocab("ticket_cancel")):

@@ -109,6 +109,9 @@ class IdentityState(BaseModel):
     # match the contract is first checked as a mishearing, like the address.
     name_confirm_open: bool = False
     name_confirm_asked: bool = False
+    # The caller's turn (`len(intake.heard_utterances)`) the holder's exact name was taken on with
+    # no read-back (K8): the next turn may still object to it.
+    name_exact_turn: int | None = None
     # „Tomo vardu sutartis" — the holder's name as the caller said it; the confirm asks „O jūs
     # pats — Tomas?" instead of „Išgirdau — …" (live 2026-11-24).
     name_confirm_holder: str | None = None
@@ -266,6 +269,8 @@ class TicketContext(BaseModel):
     phone_retry: bool = False
     phone_retries: int = 0  # #80: a hidden number is asked for more than once
     hours_retry: bool = False
+    # „Kada skambinsit?" to the hours question: how many times it was explained.
+    hours_explained: int = 0
     # The hours on the ticket are the caller's words, unread past the retry (said back generally).
     hours_as_said: bool = False
     # The next scripted reply is a retry for this stage ("phone" | "hours").
@@ -389,6 +394,10 @@ class ClosingState(BaseModel):
     wrap_capped: bool = False
     # The news said again on „Tai koks gedimas?" (once; then the question goes to the speaker).
     wrap_news_repeats: int = 0
+    # „Kada sutvarkysit?" and „Atsiųskit meistrą" after the news: each answered by the engine
+    # once, then the question goes to the speaker and the request to the registration offer.
+    wrap_when_told: bool = False
+    wrap_technician_told: bool = False
     # Offers to register the caller's wish for a person after the news, debt or outage
     # (`news_handover_offers_max`).
     handover_offers: int = 0
@@ -410,20 +419,23 @@ class ClosingState(BaseModel):
     debt_offer: str | None = None
     # The caller's payment as they told it — {"when", "how", "amount"}; the ticket carries it.
     debt_claim: dict[str, str] = Field(default_factory=dict)
-    debt_claim_asks: int = 0
-    # A bare number said when the sum was asked („39 sol." — ASR lost „eurų"): the sum the
-    # agent heard, waiting for the caller's „taip" (patikslinti, ne spėti; live 2026-11-16).
-    debt_amount_check: str | None = None
-    debt_amount_checks: int = 0
+    # The questions about it, one part at a time: how many times each was asked, the one that is
+    # out, the caller's turn it was asked on, and the parts the caller does not remember.
+    debt_part_asks: dict[str, int] = Field(default_factory=dict)
+    debt_part_asked: str | None = None
+    debt_part_asked_turn: int = 0
+    debt_parts_unknown: list[str] = Field(default_factory=list)
+    # The figures of the debt the caller asked for and heard ("amount", "last_payment"); the
+    # context card gives the model no other (K11).
+    debt_told: list[str] = Field(default_factory=list)
     # The caller's questions the agent could not answer — the responsible person answers them.
     debt_questions: list[str] = Field(default_factory=list)
     debt_offer_unclear: int = 0
     # Questions explained / details noted while the offer stands (`debt_offer_explain_max`).
     debt_offer_explained: int = 0
-    # The caller's turn (`len(intake.heard_utterances)`) when the offer / the sum check was asked:
-    # the answer is read only on the turn right after it.
+    # The caller's turn (`len(intake.heard_utterances)`) when the offer was asked: the answer is
+    # read only on the turn right after it.
     debt_offer_asked_turn: int = 0
-    debt_check_asked_turn: int = 0
     # Why a call ended before the caller was identified ("stuck", "not_a_customer") —
     # the contact record's unidentified_reason (D-14).
     unidentified_reason: str | None = None
@@ -535,6 +547,8 @@ class TurnScratch(BaseModel):
     directives: TurnDirectives = Field(default_factory=TurnDirectives)
     # The caller asked an off-script question during the contact dialogue.
     ticket_offscript_question: bool = False
+    # The debt figures that question asked for, said by the engine before the question again.
+    ticket_debt_figures: str | None = None
     # Repeat-guard progress snapshot taken at the start of the turn.
     progress_key_at_start: list[Any] | None = None
     # The turn-head family that owned the head this turn (decide/rules/head.py).
@@ -836,6 +850,9 @@ class IdentifyState(BaseModel):
     # The house and flat the registry found in another reading of the caller's digits („5 5" →
     # house 5, flat 5): while the slots still hold them, the read-back names both.
     other_reading: dict[str, str] = Field(default_factory=dict)
+    # Other readings read back and not taken („Ar … 12 namas, 5 butas?" — „Ne"): never offered
+    # again, so the caller hears that the house they said is not found ([house, flat]).
+    refused_readings: list[list[str]] = Field(default_factory=list)
 
 
 class GraphState(BaseModel):

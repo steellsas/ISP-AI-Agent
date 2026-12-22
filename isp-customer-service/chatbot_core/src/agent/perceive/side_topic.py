@@ -36,7 +36,7 @@ def classify_side_topic(state, rt, user_input: str | None) -> bool:
     # A question about the news just delivered is answered with the news (the wrap-up).
     from .detectors import asks_about_the_news
 
-    if asks_about_the_news(state, user_input):
+    if asks_about_the_news(state, user_input) or _asks_debt_figures(state, user_input):
         state.dialog.side_topic_streak = 0
         rt.tracer.emit("decision", intent="side_topic", action="news_asked")
         return False
@@ -123,6 +123,19 @@ def classify_side_topic(state, rt, user_input: str | None) -> bool:
         streak=state.dialog.side_topic_streak,
     )
     return True
+
+
+def _asks_debt_figures(state, text: str) -> bool:
+    """„Kiek aš skolingas?" after the debt news: the wrap-up answers it from the news' facts."""
+    from ..faults import verdict_flag
+    from ..understanding.rules.debt import asks_amount, asks_last_payment
+
+    reason = (state.diagnosis.verdicts.get("network") or {}).get("reason")
+    return (
+        state.diagnosis.news_delivered
+        and verdict_flag(reason, "inform") == "debt"
+        and (asks_amount(text) or asks_last_payment(text))
+    )
 
 
 def _reports_the_fix(state) -> bool:

@@ -2416,7 +2416,8 @@
       "question_id": "debt_facts",
       "utterance": "Liepą, 40 eurų, pavedimu",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "value",
@@ -2433,12 +2434,13 @@
       "question_id": "debt_facts",
       "utterance": "39 sol.",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kokią sumą sumokėjote?",
+        "asked": "amount"
       },
       "expect": {
         "kind": "value",
         "parts": {
-          "bare_amount": "39 €"
+          "amount": "39 €"
         }
       },
       "tag": "T26"
@@ -2448,11 +2450,11 @@
       "question_id": "debt_facts",
       "utterance": "Taip, teisingai.",
       "context": {
-        "anchor": "Ar teisingai supratau — 39 €?",
-        "amount_check": "39 €"
+        "anchor": "Kaip mokėjote — per banką, savitarnoje ar grynais?",
+        "asked": "how"
       },
       "expect": {
-        "kind": "yes"
+        "kind": "unclear"
       },
       "tag": "T26"
     },
@@ -2461,13 +2463,13 @@
       "question_id": "debt_facts",
       "utterance": "Ne, 50.",
       "context": {
-        "anchor": "Ar teisingai supratau — 39 €?",
-        "amount_check": "39 €"
+        "anchor": "Kaip mokėjote — per banką, savitarnoje ar grynais?",
+        "asked": "how"
       },
       "expect": {
-        "kind": "no",
+        "kind": "value",
         "parts": {
-          "first_amount": "50 €"
+          "amount": "50 €"
         }
       },
       "tag": "T26"
@@ -2477,25 +2479,24 @@
       "question_id": "debt_facts",
       "utterance": "Ne, 50, aš mokėjau liepą",
       "context": {
-        "anchor": "Ar teisingai supratau — 39 €?",
-        "amount_check": "39 €"
+        "anchor": "Kaip mokėjote — per banką, savitarnoje ar grynais?",
+        "asked": "how"
       },
       "expect": {
-        "kind": "no",
+        "kind": "value",
         "parts": {
-          "first_amount": "50 €",
-          "when": "liepos mėn."
+          "when": "liepos mėn.",
+          "amount": "50 €"
         }
       },
       "tag": "T26"
     },
     {
-      "id": "DF06",
-      "question_id": "debt_facts",
+      "id": "DO11",
+      "question_id": "debt_offer",
       "utterance": "Ar gerai užrašėte? Taip, teisingai",
       "context": {
-        "anchor": "Ar teisingai supratau — 39 €?",
-        "amount_check": "39 €"
+        "anchor": "Ar registruoti?"
       },
       "expect": {
         "kind": "yes"
@@ -2507,7 +2508,8 @@
       "question_id": "debt_facts",
       "utterance": "Jūs to nematot?",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "question"
@@ -2519,7 +2521,8 @@
       "question_id": "debt_facts",
       "utterance": "Nežinau",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "unclear"
@@ -2531,7 +2534,8 @@
       "question_id": "debt_facts",
       "utterance": "Viso gero",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "farewell"
@@ -2543,7 +2547,8 @@
       "question_id": "debt_facts",
       "utterance": "Nebenoriu kalbėti",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "refusal",
@@ -2556,7 +2561,8 @@
       "question_id": "debt_facts",
       "utterance": "Taip",
       "context": {
-        "anchor": "Kada, kaip ir kiek mokėjote?"
+        "anchor": "Kada mokėjote?",
+        "asked": "when"
       },
       "expect": {
         "kind": "unclear"

@@ -40,7 +40,6 @@ def _at_the_reach_question(call):
     c.say("Neveikia internetas")
     c.say("Taip")
     c.say("Paulius")
-    c.say("Taip")
     assert c.state.case.awaiting == "reachable"
     return c
 

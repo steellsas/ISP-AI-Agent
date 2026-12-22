@@ -50,7 +50,7 @@ def test_i4_code_after_three_empty_answers_offers_its_address_and_commits(call):
     assert c.identity.customer_id == "CUST104"
     assert c.rule == "identification.caller_name"
     c.say("Vilma")
-    assert c.rule == "identification.name_confirm"
+    assert c.rule == "identification.result_to_procedure"
 
 
 def test_code_said_before_it_is_asked_is_taken(call):

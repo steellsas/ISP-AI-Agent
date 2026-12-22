@@ -281,6 +281,27 @@ debt_question_openers: ["kodėl", "kodel", "kaip", "kada", "kiek", "ką", "ka", 
 news_asked_marks: ["gedim", "neveik", "nevei", "nevyk", "nėra interneto", "nera interneto", "kas atsitiko", "kas nutiko", "kodėl", "kodel", "negirdėjau", "negirdejau", "nesupratau"]
 # „O kada sutvarkysit?" after the news asks about THAT fault: answered from the news only (#59).
 news_when_marks: ["kada", "sutvark", "pataisys", "kiek laiko", "kiek ilgai", "įjungs", "ijungs", "atstatys"]
+# „Kada sutvarkysit?": a word of time and a word of the repair, both at the start of a word. „Kada
+# skambinsit?" or „kada mokėjau" is no such question.
+news_when_ask: ["kada", "kiek laiko", "kiek ilgai", "iki kada", "per kiek", "kelintą", "kelinta"]
+news_when_about: ["sutvark", "sutais", "pataisy", "taisy", "veiks", "atsiras", "įjung", "ijung", "atstaty", "atsistaty", "baig", "užtruk", "uztruk", "truks", "meistr", "atvaž", "atvaz", "atvyk", "ryš", "rys", "internet"]
+# „Kada bus?", „Kiek laiko laukti?" — these say the repair only with nothing else asked about
+# beside them: „Kada bus kompensacija?" asks about something else.
+news_when_weak: ["bus", "lauk"]
+news_when_fillers: ["o", "tai", "ar", "man", "mums", "jau", "dar", "reikės", "reikes", "reikia", "teks", "nu", "na", "viskas", "vėl", "vel", "pas", "mus", "mane"]
+# „Atsiųskit meistrą": the noun, the verb of wanting one, and what says the opposite.
+technician_nouns: ["meistr", "technik"]
+technician_wanted: ["atsiųs", "atsius", "siųsk", "siusk", "siųst", "siust", "išsiųs", "issius", "atvažiuok", "atvaziuok", "iškvies", "iskvies", "kvies", "noriu", "norėč", "norec", "reikia", "reikės", "reikes", "reikėt", "reiket", "registruok", "užregistruok", "uzregistruok"]
+technician_send_alone: ["atvažiuokit", "atvaziuokit"]
+technician_denied: ["nereik", "nenor", "nesiųs", "nesius", "neatsiųs", "neatsius", "nekvies"]
+# Words that keep the call open after „Ar dar kuo galiu padėti?" whatever is around them: what is
+# wrong, wanted or asked („Ne, bet televizija neveikia", „Ne, mano vardas…"), by word start.
+wrap_not_done: ["neveik", "nevei", "nevyk", "nebeveik", "dingo", "gedim", "televiz", "nera", "nėra", "lėt", "blog", "strig", "vard", "pavard", "adres", "numer", "kod", "sąskait", "saskait", "mok", "sumok", "apmok", "skol", "meistr", "technik", "registr", "nori", "norė", "reik", "galit", "galėt", "paskamb", "skamb", "klaus", "palauk", "žmog", "zmog", "sutart", "kodėl", "kodel", "kaip", "kada", "kiek", "kur",
+  "string", "ding", "išjung", "isjung", "neįsijung", "neisijung", "nedeg", "mirks", "nerod",
+  "trūkinė", "trukine", "trūkin", "trukin", "suged", "lūž", "luz", "telefon", "vaizd", "kanal",
+  "wifi", "tv"]
+wrap_not_done_words: ["dar", "bet", "tačiau", "taciau", "o", "irgi", "taip pat"]
+wrap_thanks: ["ačiū", "aciu", "dėkui", "dekui", "dėkoju", "dekoju"]
 repeat_request:
   - "pakartok"
   - "pakartot"
@@ -1434,6 +1455,11 @@ hour_words:
 # Dienos dalys ir dienos, kurias verta išsaugoti tikete.
 # „Kada tik norit", „nesvarbu" — tiketui tai ta pati „bet kada".
 hours_anytime_words: ["bet kada", "bet kuriuo", "kada tik", "kada jums", "nesvarbu", "visada", "visą dieną", "visa dieną", "visa diena"]
+# „Bet kada?" with only these beside it (word starts) is the answer, whatever its question mark.
+hours_anytime_said: ["bet kada", "bet kuriuo metu", "bet kuriuo laiku", "kada tik norit", "visada"]
+hours_calling_words: ["nuo", "galit", "galite", "galima", "skamb", "paskamb", "tinka", "tiks", "man", "nu", "na", "tai", "taip", "gerai", "jums", "patogu", "nesvarbu"]
+# „Kada skambinsit?" to our question when to call.
+hours_we_call: ["skambins", "paskambins", "susisieks"]
 # Kada skambinti: diena ir dienos dalis yra laiko dalis (gyvai 2026-10-12 „vakare" ir „rytoj"
 # dingdavo iš tiketo). Raktas — žodžio pradžia, reikšmė — kaip užrašoma tikete.
 hours_day_words:
@@ -1697,7 +1723,32 @@ payment_months:
   rugsej: "rugsėjo mėn."
   spal: "spalio mėn."
   lapkr: "lapkričio mėn."
+  # As the phone line delivers it; never a bare „lapk" („lapkas").
+  lapkač: "lapkričio mėn."
+  lapkac: "lapkričio mėn."
+  lapkai: "lapkričio mėn."
   gruod: "gruodžio mėn."
+# A day of the month in words, as the payment readers take it (word starts; „penkiuoliktą" is
+# how the phone line writes „penkioliktą").
+payment_day_words:
+  vienuolikt: "11"
+  dvylikt: "12"
+  trylikt: "13"
+  keturiolikt: "14"
+  penkiolikt: "15"
+  penkiuolikt: "15"
+  šešiolikt: "16"
+  septyniolikt: "17"
+  aštuoniolikt: "18"
+  devyniolikt: "19"
+  dvidešimt[aą]: "20"
+  trisdešimt[aą]: "30"
+# A number before one of these is no day of the month („pirmą kartą", „2 savaites", „15 eurų").
+payment_not_a_day: ["kart", "eur", "cent", "sav", "dien", "mėn", "men", "val", "met", "€"]
+# A number before one of these is no sum either („už du mėnesius", „2 kartus", „17 valandą").
+payment_not_a_sum: ["kart", "sav", "dien", "mėn", "men", "val", "min", "met"]
+# A number after one of these is an hour to call, not a sum („po 17", „nuo 9 iki 18").
+payment_hour_before: ["po", "nuo", "iki"]
 payment_relative_days: ["vakar", "užvakar", "uzvakar", "šiandien", "siandien", "prieš", "pries", "praeit"]
 payment_relative_needs_next: ["prieš", "pries", "praeit"]
 payment_methods:
@@ -1740,6 +1791,16 @@ debt_handover_request: ["užregistruok", "uzregistruok", "registruok", "sujunk",
 handover_negation: ["ne"]
 # „Kiek…?" after the news asks for the amount, not a dispute — unless a clear objection is there too.
 debt_amount_question: ["kiek"]
+# „Kiek skolingas?", „Kokia suma?" — the sum of the debt just told: „kiek" and a word of the debt,
+# or „kokia" and the debt or the sum itself („Į kokią sąskaitą mokėti?" asks where to pay).
+# „Kiek laiko nemokėjau?" asks something else.
+debt_measure_words: ["kiek"]
+debt_amount_nouns: ["skol", "įsiskol", "isiskol", "prasiskol", "sum", "nemok", "mokėt", "moket", "sąskait", "saskait", "eur", "pinig"]
+debt_which_words: ["kokia", "kokią", "kokio", "kokios"]
+debt_which_nouns: ["skol", "įsiskol", "isiskol", "prasiskol", "sum"]
+debt_not_amount: ["kiek laiko", "kiek ilgai", "kiek dien", "kiek mėnes", "kiek menes", "kiek kart", "grąžin", "grazin", "kodėl", "kodel"]
+# The answer to a payment question that says there is none.
+debt_dont_know: ["nežin", "nezin", "neprisimen", "neatsimen", "nepamen"]
 debt_dispute_strong: ["mokiau", "sumokiau", "mokėjom", "mokejom", "sumokėjom", "sumokejom", "pervedžiau", "pervedziau", "nematot", "neužskait", "neuzskait", "nesutink", "neteising", "klaid", "sumokėjau", "sumokejau", "apmokėjau", "apmokejau", "aš mokėjau", "as mokejau", "per didel", "ne mano skola", "neturiu skol", "iš kur skola", "is kur skola", "kaip tai skola", "kodėl tiek", "kodel tiek", "kodėl tokia", "kodel tokia"]
 
 # --- agent/intents.py ------------------------------------------------------------------------
@@ -1835,10 +1896,28 @@ diagnosis_claim: ["linija yra", "linija gerai", "linija veikia", "linijoje", "pr
 
 # --- identify phase (D-23, decide/rules/identify_phase.py) ------------------------------------
 
-# ASR words for short numbers said alone („Pink", „Tenki" for „penki").
+# ASR words for short numbers said alone („Pink", „Tenki" for „penki"), and the accusatives the
+# number reader does not know („dvidešimt penkis eurus").
 misheard_numbers:
   pink: "penki"
   tenki: "penki"
+  devynis: "devyni"
+  aštuonis: "aštuoni"
+  septynis: "septyni"
+  šešis: "šeši"
+  penkis: "penki"
+  keturis: "keturi"
+  vienuoliką: "vienuolika"
+  dvyliką: "dvylika"
+  tryliką: "trylika"
+  keturioliką: "keturiolika"
+  penkioliką: "penkiolika"
+  šešioliką: "šešiolika"
+  septynioliką: "septyniolika"
+  aštuonioliką: "aštuoniolika"
+  devynioliką: "devyniolika"
+  šimtą: "šimtas"
+  šimtus: "šimtai"
 # Words before „vardas" that are no name („jūsų vardas", „koks vardas", „jau, manau vardas…").
 not_a_name_before_vardas: ["jūsų", "jusu", "tavo", "mano", "jo", "jos", "koks", "kokia", "kieno", "toks",
   "tas", "šitas", "sitas", "jau", "tai", "bet", "nu", "na", "o", "ir", "sakiau", "sakau", "pasakysiu"]

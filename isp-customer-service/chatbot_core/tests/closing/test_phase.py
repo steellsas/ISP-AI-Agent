@@ -230,10 +230,10 @@ def test_a_disputed_payment_goes_to_the_accounting_with_its_details(diagnosing):
     c = diagnosing("billing_suspended")
     c.say("Gerai")
     asked = c.say("Žinokit, aš sumokėjau liepos mėnesį 40 eurų.")
-    assert c.rule == "inform.debt_claim" and "kokiu būdu" in asked and "kada" not in asked
+    assert c.rule == "inform.debt_claim" and "Kaip mokėjote" in asked and "Kada" not in asked
     offer = c.say("Pavedimu per Swedbank.")
-    assert "(liepos mėn., banko pavedimu, per Swedbank, 40 €)" in offer
-    assert offer.lower().endswith("ar registruoti?")
+    assert "Užsirašiau: liepos mėn., banko pavedimu, per Swedbank, 40 €." in offer
+    assert "Ar registruoti, kad" in offer
     explained = c.say("O kodėl jūs nematote mano mokėjimo?")
     assert c.rule == "inform.debt_explain" and explained.endswith("Ar registruoti?")
     for said in ("Pasižiūrėkit.", "Taip, tinka.", "Bet kada"):

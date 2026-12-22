@@ -276,8 +276,9 @@ def test_the_live_wrap_up_ends_at_the_cap_with_one_offer(diagnosing):
     from agent.contract import limits
 
     c = _debt(diagnosing)
+    # The first answer about the sum costs no turn (K11 left it out of the news).
     turns = ["Nežinau.", "Nežinau. nesimenu.", "O kiek aš tiksliai skolingas? Kokia suma?"]
-    for said in turns:
+    for said in [*turns, "Nu nežinau."]:
         c.say(said)
         assert not c.session.is_complete
     assert c.state.closing.wrap_turns == limits.get("wrap_turns_max")
@@ -362,8 +363,10 @@ def test_an_unclear_answer_to_the_cap_offer_ends_after_its_cap(diagnosing):
 def test_a_question_after_the_news_is_read_by_the_wrap_up_and_counted(diagnosing):
     c = _outage(diagnosing)
     c.say("O kada sutvarkys?")
+    assert c.rule == "inform.when"
+    c.say("O kada sutvarkys?")
     assert c.rule == "inform.wants_more"
-    assert c.state.closing.wrap_turns == 1
+    assert c.state.closing.wrap_turns == 2
 
 
 def test_a_how_to_question_after_the_news_keeps_its_knowledge_answer(diagnosing):
@@ -420,6 +423,7 @@ def test_a_call_promised_without_a_ticket_is_not_spoken(diagnosing, said):
     from agent.contract.locale import phrase
 
     c = _outage(diagnosing)
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     reply = c.say("O kada sutvarkys?", llm=said)
     assert reply.strip() == phrase("system.no_promise")
     assert any(e.get("reason") == "unbacked_contact" for e in c.of("reply_guard"))
@@ -427,12 +431,14 @@ def test_a_call_promised_without_a_ticket_is_not_spoken(diagnosing, said):
 
 def test_a_promise_beside_a_plain_sentence_loses_only_the_promise(diagnosing):
     c = _outage(diagnosing)
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     reply = c.say("O kada sutvarkys?", llm="Meistrai jau dirba. Vadybininkas jums paskambins.")
     assert reply.strip() == "Meistrai jau dirba."
 
 
 def test_a_restore_time_not_in_the_facts_is_not_spoken(diagnosing):
     c = _outage(diagnosing)
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     reply = c.say("O kada sutvarkys?", llm="Meistrai dirba. Ryšys atsistatys per valandą.")
     assert reply.strip() == "Meistrai dirba."
     assert any(e.get("reason") == "unbacked_time" for e in c.of("reply_guard"))
@@ -444,6 +450,7 @@ def test_the_restore_time_from_the_news_is_spoken(diagnosing):
     news = " ".join(c.replies)
     assert eta and eta in news
     said = f"Ryšys turėtų atsistatyti iki {eta}."
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     assert c.say("O kada sutvarkys?", llm=said).strip() == said
 
 
@@ -456,6 +463,7 @@ def test_the_news_time_said_with_a_day_word_is_spoken(diagnosing, said):
     c = _outage(diagnosing)
     eta = c.state.identity.held_outage["eta"]
     said = said.format(eta=eta)
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     assert c.say("O kada sutvarkys?", llm=said).strip() == said
 
 
@@ -463,6 +471,7 @@ def test_another_clock_time_than_the_news_is_not_spoken(diagnosing):
     c = _outage(diagnosing)
     eta = c.state.identity.held_outage["eta"]
     other = "23:59" if eta != "23:59" else "22:58"
+    c.say("O kada sutvarkys?")  # the engine answers the first one
     reply = c.say("O kada sutvarkys?", llm=f"Meistrai dirba. Šiandien iki {other} atsistatys.")
     assert reply.strip() == "Meistrai dirba."
 
