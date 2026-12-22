@@ -25,9 +25,6 @@ def finalize(state: GraphState, rt: AgentRuntime, transport_end: str | None = No
     """Close the call once (idempotent): the hang-up net, the record, session_end.
     `transport_end` says how the call ended (client_closed, ws_disconnect, expired,
     server_shutdown, eval) — it never becomes the outcome."""
-    from ..closing import close_call
-    from ..executor_flow import register_ticket_from_state
-
     if rt.ended.is_set():
         return
     rt.ended.set()
@@ -37,6 +34,46 @@ def finalize(state: GraphState, rt: AgentRuntime, transport_end: str | None = No
         from ...services.llm.rate_limiter import forget_conversation
 
         forget_conversation(rt.session_id)
+    settle_cut_call(state, rt)
+    from ..decide.rules.closing import note_unconfirmed_phone
+
+    note_unconfirmed_phone(state, rt)
+    from .outcome import derive, outage_id
+
+    record = derive(state, technical_error=_technical_error(rt.tracer))
+    # Structured summary of the call, built DETERMINISTICALLY from state (Phase 3.10):
+    # why they called, the cause + side, what ran, resolved?/ticket, who called.
+    summary = build_call_summary(state, rt)
+    summary.update(record.as_dict())
+    rt.tracer.emit("call_summary", **summary)
+    rt.tracer.emit(
+        "session_end",
+        outcome=record.outcome,
+        transport_end=transport_end,
+        needs_review=record.needs_review,
+        customer_id=state.identity.customer_id,
+        ticket_id=state.ticket.ticket_id,
+        turn_count=state.dialog.turn_count,
+        llm_calls=rt.llm_stats.total_calls,
+        total_tokens=rt.llm_stats.total_tokens,
+        total_cost=round(rt.llm_stats.total_cost, 5),
+    )
+    # Best-effort at the seam: a DB failure must never break call teardown.
+    _persist_call_record(state, rt, summary, record, transport_end, outage_id(state))
+    # Write a human-readable transcript next to the JSONL, if supported.
+    export = getattr(rt.tracer, "export_txt", None)
+    if callable(export):
+        export()
+
+
+def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -> None:
+    """The call is cut before its case closed (a hang-up, or the agent can no longer hear the
+    caller): an agreed homework becomes a callback; a fault still being solved, or a
+    technician already decided, is registered with the interruption on the record. `why` names
+    the ticket's note on how it ended (`ticket.details.<why>`)."""
+    from ..closing import close_call
+    from ..executor_flow import register_ticket_from_state
+
     # Hang-up safety net (2026-08-05): the call ended MID-STRATEGY with no
     # ticket — the problem is not solved and nobody would follow up (observed
     # live: registration promised, caller hung up via the UI button, ticket
@@ -78,7 +115,7 @@ def finalize(state: GraphState, rt: AgentRuntime, transport_end: str | None = No
             intent="hangup_net",
             action="registration_decided" if decided else "unfinished",
         )
-        _record_hang_up(state, rt)
+        _record_hang_up(state, rt, why)
         if not s.ticket.contact_phone:
             s.ticket.contact_phone = _pending_or_default(state)
         if not s.ticket.contact_hours:
@@ -93,35 +130,6 @@ def finalize(state: GraphState, rt: AgentRuntime, transport_end: str | None = No
         if s.ticket.ticket_id:
             close_call(state, rt, "registered")
             rt.tracer.emit("decision", intent="hangup_net", action="register")
-    from ..decide.rules.closing import note_unconfirmed_phone
-
-    note_unconfirmed_phone(state, rt)
-    from .outcome import derive, outage_id
-
-    record = derive(state, technical_error=_technical_error(rt.tracer))
-    # Structured summary of the call, built DETERMINISTICALLY from state (Phase 3.10):
-    # why they called, the cause + side, what ran, resolved?/ticket, who called.
-    summary = build_call_summary(state, rt)
-    summary.update(record.as_dict())
-    rt.tracer.emit("call_summary", **summary)
-    rt.tracer.emit(
-        "session_end",
-        outcome=record.outcome,
-        transport_end=transport_end,
-        needs_review=record.needs_review,
-        customer_id=state.identity.customer_id,
-        ticket_id=state.ticket.ticket_id,
-        turn_count=state.dialog.turn_count,
-        llm_calls=rt.llm_stats.total_calls,
-        total_tokens=rt.llm_stats.total_tokens,
-        total_cost=round(rt.llm_stats.total_cost, 5),
-    )
-    # Best-effort at the seam: a DB failure must never break call teardown.
-    _persist_call_record(state, rt, summary, record, transport_end, outage_id(state))
-    # Write a human-readable transcript next to the JSONL, if supported.
-    export = getattr(rt.tracer, "export_txt", None)
-    if callable(export):
-        export()
 
 
 def _technical_error(tracer) -> bool:
@@ -273,7 +281,7 @@ def _registration_decided(s) -> bool:
     )
 
 
-def _record_hang_up(state, rt) -> None:
+def _record_hang_up(state, rt, why: str = "hung_up") -> None:
     """What the ticket must say about a call that ended with the receiver put down (Andrius,
     2026-10-09): what had been done until then, and when and where the call broke off."""
     import datetime
@@ -291,5 +299,5 @@ def _record_hang_up(state, rt) -> None:
             s.case.summary = told
     when = datetime.datetime.now().strftime("%H:%M")
     where = phrase(f"phase.{s.dialog.phase}") if s.dialog.phase else phrase("phase.investigate")
-    s.case.facts["_hangup_note"] = phrase("ticket.details.hung_up", time=when, phase=where).strip()
-    trace_note(rt.tracer, state, "hangup_net", f"ticket: hung up {when} in {s.dialog.phase}")
+    s.case.facts["_hangup_note"] = phrase(f"ticket.details.{why}", time=when, phase=where).strip()
+    trace_note(rt.tracer, state, "hangup_net", f"ticket: {why} {when} in {s.dialog.phase}")

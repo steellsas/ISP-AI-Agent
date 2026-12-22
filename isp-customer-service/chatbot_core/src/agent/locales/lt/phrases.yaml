@@ -138,6 +138,15 @@ identification:
   hold_on: "Neskubėkite — aš čia, laukiu."
   # Tyla po KLAUSIMO (ne po užduoties): klientas neturi ką daryti — gal negirdi (F4).
   checkin_question: "Ar mane girdite?"
+  # Kalbos atpažinimas neveikė (T38, Andrius 2026-12-21): agentas pasako, ką išgirdo ir ko dar trūksta,
+  # kad klientas kartotų tik trūkstamą dalį. Du kartai iš eilės, trečią — pabaiga (asr_lost_max).
+  asr_heard_part: "Išgirdau: „{heard}“, o toliau nutrūko. Pasakykite tik pabaigą."
+  asr_lost: "Atsiprašau, neišgirdau. {question}"
+  asr_lost_again: "Atsiprašau, vis dar negirdžiu. Atsakykite trumpai: {question}"
+  asr_lost_no_question: "Atsiprašau, neišgirdau. Pakartokite tik paskutinį sakinį."
+  asr_end_ticket: "Atsiprašau, dėl techninių kliūčių mūsų pusėje jūsų negirdžiu. Gedimą užregistravau — kolega jums paskambins. Geros dienos!"
+  asr_end_ticket_no_number: "Atsiprašau, dėl techninių kliūčių mūsų pusėje jūsų negirdžiu. Gedimą užregistravau, bet jūsų numerio nematau — paskambinkite mums patys. Geros dienos!"
+  asr_end: "Atsiprašau, dėl techninių kliūčių mūsų pusėje jūsų negirdžiu. Paskambinkite, prašau, kiek vėliau. Geros dienos!"
   # Problemos vartai (2026-08-21): po kelių bandymų be aiškios mūsų srities problemos.
   no_problem_goodbye: "Supratau. Kadangi nepasakėte, kas neveikia, padėti negaliu, todėl baigiu pokalbį. Čia interneto ir televizijos gedimų pagalba — jei kils ryšio ar TV bėda, skambinkite. Geros dienos!"
   # Identifikacijos etalonas (Andrius 2026-09-03): adresui nepavykus ~4
@@ -1260,6 +1269,7 @@ ticket:
     # Padėtas ragelis (Andrius, 2026-10-09: *„parašyta, kas buvo atlikta ir kada klientas padėjo
     # ragelį"*): kada ir kurioje pokalbio dalyje ryšys nutrūko.
     hung_up: " Klientas padėjo ragelį {time} ({phase}) — pokalbis nutrūko nebaigtas."
+    not_heard: " Pokalbį agentas baigė {time} ({phase}): neveikė kalbos atpažinimas, kliento nebegirdėjo."
     available_when: " Klientas prie įrangos galės: {when}."
     assumed_item: "{fact} (dirbome su prielaida: {value})"
     tried: " Bandyta/atmesta: {causes}."

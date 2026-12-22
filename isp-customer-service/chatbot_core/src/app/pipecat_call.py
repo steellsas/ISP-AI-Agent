@@ -17,6 +17,8 @@ VAD_PHONE_START_SECS / VAD_PHONE_MIN_VOLUME the same on the phone line (0.1 / 0.
 PHONE_LINE=on (the caller's audio through an 8 kHz G.711 line, `call_audio`).
 ASR_WHOLE_TURN (default on): every VAD segment is transcribed together with the turn so far,
 and the turn's text replaces what the turn had — Whisper never hears half a sentence.
+ASR_WAIT_MAX_S (limits `asr_wait_max_s`, 4 s): from the end of a phrase, the most the agent waits
+for its words; then it says what it heard and what it still needs (`HearingLostFrame`).
 
 After a barge-in the engine hears which sentences were played out (`SpokenTracker`), as on
 the old voice path. Not yet: check-ins.
@@ -44,7 +46,6 @@ from pipecat.frames.frames import (
     BotStoppedSpeakingFrame,
     DataFrame,
     EndWorkerFrame,
-    ErrorFrame,
     Frame,
     InterruptionFrame,
     LLMContextFrame,
@@ -200,6 +201,22 @@ class HeldWordsFrame(DataFrame):
     answers: bool = False
 
 
+@dataclass
+class HearingLostFrame(DataFrame):
+    """Speech recognition gave no words for what the caller said while they wait for the
+    agent (`EngineSTT`): the engine processor says what it heard and what it still needs.
+    `sent`: words of this turn had already gone to the aggregator; `prefix`: words kept over
+    the agent that were to open the turn. The aggregator fills `heard` with the turn's words
+    it still holds (they are taken out of the turn), or marks `answered` when they already
+    went to the engine."""
+
+    reason: str = ""
+    sent: bool = False
+    prefix: str = ""
+    heard: str = ""
+    answered: bool = False
+
+
 class EngineSTT(SegmentedSTTService):
     """Our ASR on each VAD segment: Lithuanian domain prompt + the agent's last question
     as context, numbers normalised, noise dropped.
@@ -217,7 +234,13 @@ class EngineSTT(SegmentedSTTService):
     kept — unless it is noise, our own words heard back or a backchannel
     (`overlap_decision`). When the agent stops: if the caller goes on within
     `HELD_WAIT_SECS`, the kept words open that turn; if not, they go to the engine as a
-    `HeldWordsFrame`, which decides whether they are the caller's turn."""
+    `HeldWordsFrame`, which decides whether they are the caller's turn.
+
+    No words in time (`asr_wait_max_s` from the end of the phrase, queueing included): the
+    piece is traced (`asr_error`) and, when the caller now waits for the agent, a
+    `HearingLostFrame` goes to the engine processor. While they go on speaking the piece
+    stays in the turn's audio and is heard with the next one. A piece whose turn already has
+    a later piece queued is not sent alone: the later request hears it too."""
 
     MAX_TURN_SECS = 30.0  # longer, and the turn starts afresh (its text is then appended)
     HELD_WAIT_SECS = 0.5  # after the agent stops: does the caller go on?
@@ -535,14 +558,29 @@ class EngineSTT(SegmentedSTTService):
         replaces = 0
         if self._whole_turn and not (over_agent and not barge_in_enabled()):
             audio, start, replaces, voiced = self._with_the_turn(audio, turn, start, voiced)
+            if self._superseded(turn):
+                # A later piece of this turn is already queued: its request hears this one too.
+                self._turn_kept = True
+                await self.stop_processing_metrics()
+                self._session.tracer.emit("asr_skipped", transport="pipecat", replaces=replaces)
+                self._recorder.raw.mark("asr", start=round(start, 3), end=segment_end, skipped=True)
+                return
         t0 = time.perf_counter()
+        queue_ms = round((time.monotonic() - stopped_at) * 1000)
         context = self._session.asr_context()
+        attempts: list[dict] = []
         try:
-            raw = await asyncio.to_thread(
-                self._asr.transcribe, audio, language="lt", context=context
+            raw = await self._transcribe(audio, context, stopped_at, attempts)
+        except Exception as exc:
+            await self.stop_processing_metrics()
+            lost = self._lost(
+                exc, attempts, turn=turn, over_agent=over_agent, joined=joined, queue_ms=queue_ms
             )
-        except Exception as exc:  # pragma: no cover - provider trouble
-            yield ErrorFrame(error=f"ASR failed: {exc}")
+            self._recorder.raw.mark(
+                "asr", start=round(start, 3), end=segment_end, error=lost.reason or "lost"
+            )
+            if lost.reason:
+                yield lost
             return
         await self.stop_processing_metrics()
         text = normalize_lt_numbers(raw or "")
@@ -574,6 +612,8 @@ class EngineSTT(SegmentedSTTService):
             echo=echo,
             phantom=phantom,
             voiced=round(voiced, 2),
+            queue_ms=queue_ms,
+            **_attempt_fields(attempts),
         )
         # Where in call_caller_raw.wav this audio lies (its end ≈ when VAD handed it over).
         self._recorder.raw.mark(
@@ -624,12 +664,106 @@ class EngineSTT(SegmentedSTTService):
             text = f"{self._prefix} {text}"
             if not self._whole_turn:
                 self._prefix = ""
-        # Late: the turn this segment belongs to ended while it was transcribed, and the
-        # agent has not begun its reply — the words still belong to that turn.
-        late = bool(replaces) and turn < self._turn and not self._agent_since_end
+        # Late: the turn this segment belongs to ended while it was transcribed (with its
+        # earlier words, or with none when Pipecat gave up waiting), and the agent has not
+        # begun its reply — the words still belong to that turn.
+        late = turn < self._turn and not self._agent_since_end
         yield TranscriptionFrame(
             text, self._user_id, time_now_iso8601(), result={"replaces": replaces, "late": late}
         )
+
+    def _superseded(self, turn: int) -> bool:
+        """A later piece of the same turn is already queued, not said over the agent: one
+        request for the two."""
+        if not self._queued or self._turn_of_pcm != turn:
+            return False
+        next_turn, next_over, *_rest = self._queued[0]
+        return next_turn == turn and not next_over
+
+    async def _transcribe(self, audio: bytes, context: str, stopped_at: float, attempts: list):
+        """The ASR call within what is left of `asr_wait_max_s` since the phrase ended. An
+        adapter that keeps to the budget itself (`honours_budget`) is also cut off a moment
+        after it, should its connection hang; its late result is dropped."""
+        import functools
+
+        from agent.contract import limits
+
+        budget = max(0.0, float(limits.get("asr_wait_max_s")) - (time.monotonic() - stopped_at))
+        call = functools.partial(
+            self._asr.transcribe,
+            audio,
+            language="lt",
+            context=context,
+            budget_s=budget,
+            attempts=attempts,
+        )
+        guard = budget + 1.0 if getattr(self._asr, "honours_budget", False) else None
+        return await asyncio.wait_for(asyncio.to_thread(call), guard)
+
+    def _lost(
+        self,
+        exc: Exception,
+        attempts: list,
+        *,
+        turn: int,
+        over_agent: bool,
+        joined: bool,
+        queue_ms: int,
+    ) -> HearingLostFrame:
+        """No words for this piece. What happens next depends on the caller: still speaking —
+        the audio stays in the turn and the next piece hears it; said wholly over the agent —
+        nothing (the agent is speaking anyway); a joined piece — the reply to the turn plays;
+        waiting for the agent — a `HearingLostFrame` (its `reason` empty in every other case)."""
+        reason = getattr(exc, "reason", None) or (
+            "timeout" if isinstance(exc, TimeoutError) else type(exc).__name__
+        )
+        attempts = list(getattr(exc, "attempts", None) or attempts)
+        more = self._speaking or any(not over for _t, over, *_r in self._queued)
+        in_turn = self._whole_turn and turn == self._turn_of_pcm
+        frame = HearingLostFrame()
+        if over_agent and not barge_in_enabled():
+            action = "over_agent"
+        elif more:
+            action = "kept" if in_turn else "more_coming"
+            if in_turn:
+                self._turn_kept = True
+        elif joined:
+            action = "reply_plays"
+            self._release_reply()
+        else:
+            action = "said"
+            frame = HearingLostFrame(reason=reason, sent=bool(in_turn and self._turn_sent))
+            if self._prefix and turn == self._prefix_turn:
+                frame.prefix, self._prefix = self._prefix, ""
+            if in_turn:
+                # The turn starts afresh: what the caller says again is not heard twice.
+                self._turn_pcm = bytearray()
+                self._turn_sent, self._turn_kept, self._turn_text = 0, False, ""
+                self._turn_voiced = 0.0
+                self._turn_of_pcm = -1
+        self._session.tracer.emit(
+            "asr_error",
+            reason=reason,
+            action=action,
+            queue_ms=queue_ms,
+            transport="pipecat",
+            **_attempt_fields(attempts, always=True),
+        )
+        logger.warning(f"ASR lost a piece ({reason}, {action}): {attempts}")
+        return frame
+
+
+def _attempt_fields(attempts: list, always: bool = False) -> dict:
+    """The ASR requests behind one transcript, for the trace: how many, how long they waited
+    in all, and each one in full when any failed."""
+    if not attempts and not always:
+        return {}
+    waited = sum(a.get("wait_ms", 0) for a in attempts)
+    fields: dict = {"tries": len(attempts), "wait_ms": waited}
+    if always or any(a.get("status") not in (200, "local") for a in attempts):
+        fields["attempts"] = attempts
+        fields["codes"] = [a.get("status") for a in attempts]
+    return fields
 
 
 class WholeTurnUserAggregator(LLMUserAggregator):
@@ -640,6 +774,17 @@ class WholeTurnUserAggregator(LLMUserAggregator):
     _sent = ""  # the text this turn already handed to the engine
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
+        if isinstance(frame, HearingLostFrame):
+            # The rest of the turn was lost: its words still held here are taken out — the
+            # engine processor says them back, and they open the caller's next turn.
+            held = self.aggregation_string().strip()
+            if held:
+                self._aggregation = []
+                frame.heard = held
+            elif frame.sent:
+                frame.answered = True  # the turn's words already went to the engine
+            else:
+                frame.heard = frame.prefix
         if isinstance(frame, HeldWordsFrame) and frame.answers:
             # A „taip" taken over the agent went to the engine as it was: what the caller
             # says on with it is heard together with it, and only the new words go on.
@@ -709,6 +854,24 @@ def new_tail(sent: str, whole: str) -> str:
     # Cut the original text after its cut-th word, keeping its punctuation and case.
     spans = list(re.finditer(r"\w+", whole))
     return whole[spans[cut].start() :].strip()
+
+
+def join_heard(heard: str, text: str) -> str:
+    """Words heard before the rest was lost, and what the caller says after „Pasakykite tik
+    pabaigą": the end alone goes after them; the whole said again from its start replaces
+    them."""
+    import difflib
+
+    old, new = _words_of(heard), _words_of(text)
+    if not old:
+        return text
+    if not new:
+        return heard
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    shared = sum(b.size for b in matcher.get_matching_blocks() if b.size and b.b < len(old) + 2)
+    if new[0] == old[0] and 2 * shared >= len(old):
+        return text
+    return f"{heard} {text}"
 
 
 def whole_turn_enabled() -> bool:
@@ -1286,6 +1449,14 @@ class EngineProcessor(FrameProcessor):
         self._held = False
         # The yes/no question has been said again after a silence (`_checkin`).
         self._repeated = False
+        # Pieces lost to speech recognition in a row (`HearingLostFrame`), each one's number
+        # (`_lost_seq`: a newer loss or the caller's words make an older one's speech moot),
+        # the words heard before the rest was lost, and the task that will say it.
+        self._lost = 0
+        self._lost_seq = 0
+        self._lost_task = None
+        self._heard_part = ""
+        self._heard_task = None
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -1298,6 +1469,7 @@ class EngineProcessor(FrameProcessor):
         if isinstance(frame, LLMContextFrame):
             text = _last_user_text(frame.context)
             if text:
+                text = await self._heard_again(text)
                 await self._reopen_if_still_here(text)
             if text and not self._session.is_complete:  # after the goodbye: no more turns
                 await self._drop_if_stale()
@@ -1308,6 +1480,8 @@ class EngineProcessor(FrameProcessor):
             from agent.barge_in import held_words_count
 
             taken = held_words_count(frame.text, frame.asked)
+            if taken:
+                frame.text = await self._heard_again(frame.text)
             if not taken and await self._reopen_if_still_here(frame.text):
                 taken = True  # over the silence goodbye: any real words are a turn (#82)
             self._session.tracer.emit(
@@ -1325,11 +1499,106 @@ class EngineProcessor(FrameProcessor):
                     await self._drop_if_stale()
                     self._release_hold()
                 self._start_reply(frame.text)
+        elif isinstance(frame, HearingLostFrame):
+            await self._hearing_lost(frame)
         elif isinstance(frame, InterruptionFrame):
             self._cut_reply("interrupted")
             await self.push_frame(frame, direction)
         else:
             await self.push_frame(frame, direction)
+
+    async def _hearing_lost(self, frame: HearingLostFrame) -> None:
+        """Speech recognition lost what the caller said while they wait (T38). The agent says
+        what it heard and what it still needs (`_say_lost`), never silence; after
+        `asr_lost_max` such losses in a row it ends the call honestly."""
+        if self._session.is_complete:
+            return
+        if frame.answered:
+            # The turn's first words already went to the engine: its reply answers them.
+            self._session.tracer.emit("asr_lost", action="answered", transport="pipecat")
+            return
+        if frame.heard.strip():
+            heard = frame.heard.strip()
+            self._heard_part = join_heard(self._heard_part, heard) if self._heard_part else heard
+        self._lost += 1
+        self._lost_seq += 1
+        self._lost_task = self.create_task(self._say_lost(self._lost_seq, self._lost))
+
+    async def _say_lost(self, seq: int, count: int) -> None:
+        from agent.contract import limits
+        from agent.contract.locale import phrase
+
+        # Not over the agent's own words: a reply being worked out or played goes first.
+        running = self._task
+        if running is not None and not running.done():
+            await running
+        while self._gate is not None and self._gate.busy:
+            await asyncio.sleep(0.05)
+        if seq != self._lost_seq or self._session.is_complete:
+            return  # the caller has been heard since, or lost again: that one speaks
+        await self._disarm_checkin()
+        if count > int(limits.get("asr_lost_max")):
+            heard, self._heard_part = self._heard_part, ""
+            await self._cancel_heard()
+            text = await asyncio.to_thread(self._session.close_on_lost_hearing, heard)
+            await self._speak(text)
+            self._hangup_task = self.create_task(self._hang_up())
+            return
+        question = self._tracker.last_question()
+        if self._heard_part:
+            text = phrase("identification.asr_heard_part", heard=self._heard_part)
+        elif question:
+            key = "identification.asr_lost" if count == 1 else "identification.asr_lost_again"
+            text = phrase(key, question=question)
+        else:
+            text = phrase("identification.asr_lost_no_question")
+        self._session.tracer.emit(
+            "asr_lost", action="said", text=text, count=count, transport="pipecat"
+        )
+        await self._speak(text)
+        if self._heard_part:
+            await self._cancel_heard()
+            self._heard_task = self.create_task(self._deliver_heard())
+
+    async def _speak(self, text: str) -> None:
+        """Words of the agent's own between replies (a check-in, a hearing loss): the reply
+        tracker keeps the question the caller still owes an answer to."""
+        await self.push_frame(LLMFullResponseStartFrame())
+        await self.push_frame(LLMTextFrame(text))
+        await self.push_frame(LLMFullResponseEndFrame())
+
+    async def _deliver_heard(self) -> None:
+        """The words heard before the rest was lost wait `asr_heard_part_wait_s` after the
+        agent said them back; the caller silent, they go to the engine as they are."""
+        from agent.contract import limits
+
+        started = time.monotonic()
+        while self._gate is not None and not self._gate.busy and time.monotonic() - started < 3:
+            await asyncio.sleep(0.05)  # the words said back are still being synthesized
+        while self._gate is not None and self._gate.busy:
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(float(limits.get("asr_heard_part_wait_s")))
+        heard, self._heard_part = self._heard_part, ""
+        if not heard or self._session.is_complete:
+            return
+        self._session.tracer.emit("asr_lost", action="heard_part_alone", transport="pipecat")
+        self._lost = 0
+        self._lost_seq += 1
+        await self._disarm_checkin()
+        self._start_reply(heard)
+
+    async def _cancel_heard(self) -> None:
+        task, self._heard_task = self._heard_task, None
+        if task is not None and not task.done() and task is not asyncio.current_task():
+            await self.cancel_task(task)
+
+    async def _heard_again(self, text: str) -> str:
+        """The caller is heard: losses are over, and words heard before a loss open the turn."""
+        self._lost = 0
+        self._lost_seq += 1
+        heard, self._heard_part = self._heard_part, ""
+        await self._cancel_heard()
+        return join_heard(heard, text) if heard else text
 
     def _cut_reply(self, event: str) -> None:
         """The running reply stops where the caller is: the engine's turn (if still running)
@@ -1439,6 +1708,8 @@ class EngineProcessor(FrameProcessor):
     # waits for them, it speaks first — „Kaip sekasi — ar pavyksta?". Once per turn.
     def _arm_checkin(self) -> None:
         if self._checked_in or os.getenv("VOICE_CHECKIN", "on").lower() != "on":
+            return
+        if self._heard_part:  # the words said back wait for the rest (`_deliver_heard`)
             return
         if self._task is None:  # not after the greeting — only once the caller has a task
             return

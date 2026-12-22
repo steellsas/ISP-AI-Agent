@@ -216,13 +216,16 @@ class TestTheTurnIsHeardWhole:
     def test_the_turn_is_counted_when_queued_not_when_heard(self, monkeypatch):
         # Pipecat transcribes later, in order: the turn may have ended before a piece said
         # in it is heard — it still belongs to its own turn.
-        call = Call(monkeypatch, "Tomas.", "Tomas, taip.")
+        # Both pieces were queued before either was heard: one request hears them together.
+        call = Call(monkeypatch, "Tomas, taip.")
         call.say(1.0)
         call.say(0.5)
         call.frame(UserStoppedSpeakingFrame())
-        call.hear(1.0)
+        assert call.hear(1.0) == []
         call.hear(0.5)
-        assert replaces(call.frames) == [0, 1]
+        assert replaces(call.frames) == [0]
+        assert call.asr.heard == [2.0]
+        assert [kind for kind, _f in call.session.events].count("asr_skipped") == 1
 
 
 class TestWhatNeverJoinsATurn:
@@ -324,12 +327,29 @@ class TestAnUnfinishedStartWaits:
     def test_when_the_caller_goes_on_it_is_heard_with_the_rest(self, monkeypatch):
         call = Call(monkeypatch, "Nuo.", "Nuo 12 iki 13 val.")
         call.say(1.0)
-        call.say(1.0)  # the caller goes on before „Nuo." is even transcribed
-        assert call.hear(1.0) == []  # no transcript: the turn stays open
+        hear = asyncio.run(self._hear_while_going_on(call))
+        assert hear == []  # no transcript: the turn stays open
         call.hear(1.0)
         assert [f.text for f in call.frames] == ["Nuo 12 iki 13 val."]
         assert call.asr.heard == [1.5, 2.5]  # the second time, both pieces
         assert replaces(call.frames) == [0]
+
+    @staticmethod
+    async def _hear_while_going_on(call):
+        """„Nuo." is transcribed, and the caller begins again while the agent waits."""
+        from pipecat.processors.frame_processor import FrameDirection as Dir
+
+        call.stt.UNFINISHED_WAIT_SECS = 1.0
+
+        async def go_on():
+            await asyncio.sleep(0.05)
+            await call.stt.process_frame(VADUserStartedSpeakingFrame(), Dir.UPSTREAM)
+            await call.stt.process_frame(VADUserStoppedSpeakingFrame(), Dir.UPSTREAM)
+
+        task = asyncio.create_task(go_on())
+        out = [f async for f in call.stt.run_stt(segment(1.0))]
+        await task
+        return out
 
     def test_when_the_caller_stays_silent_the_words_go_out(self, monkeypatch):
         call = Call(monkeypatch, "Mano vardas.")

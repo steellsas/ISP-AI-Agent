@@ -465,6 +465,50 @@ class AgentSession:
 
         self._write_between_turns(write)
 
+    def close_on_lost_hearing(self, heard: str = "") -> str:
+        """Speech recognition failed for the caller again and again (T38): the call ends
+        honestly. As on a hang-up, a fault still being solved is registered (`nebaigtas`) — but
+        here the caller is told so. `heard`, words recognised before the rest was lost, go on
+        the record. Written between turns; returns the words to speak."""
+        from .call_record.finalizer import settle_cut_call
+        from .closing import close_call
+        from .contract.locale import phrase
+        from .execute.ticket import NO_NUMBER, caller_id
+        from .trace import trace_note
+
+        said: dict[str, str] = {}
+
+        def write(state, rt) -> None:
+            if heard:
+                state.messages.append({"role": "user", "content": heard})
+            settle_cut_call(state, rt, why="not_heard")
+            ticket = state.ticket
+            if ticket.ticket_id and not ticket.request_type:
+                phone = ticket.contact_phone or caller_id(state)
+                key = (
+                    "asr_end_ticket" if phone and phone != NO_NUMBER else "asr_end_ticket_no_number"
+                )
+            else:
+                key = "asr_end"
+            text = phrase(f"identification.{key}")
+            close_call(state, rt, "keep", complete=True)
+            if not state.identity.customer_id:
+                # Nobody is identified and nothing is registered: a person looks at the call.
+                trace_note(
+                    rt.tracer,
+                    state,
+                    "asr",
+                    "call ended: the caller could not be heard",
+                    level="error",
+                )
+            state.messages.append({"role": "assistant", "content": text})
+            rt.tracer.emit("asr_gave_up", text=text, ticket_id=ticket.ticket_id, heard=heard)
+            rt.tracer.emit("agent_reply", text=text)
+            said["text"] = text
+
+        self._write_between_turns(write)
+        return said["text"]
+
     def rewind_cut_turn(self) -> str | None:
         """Undo the last turn — it was cut before the caller heard a word of it, and they are
         still talking. Returns its words, to run again together with the rest.
