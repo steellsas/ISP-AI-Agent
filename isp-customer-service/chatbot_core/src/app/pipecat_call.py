@@ -913,7 +913,8 @@ def _is_number_word(word: str) -> bool:
 
 def _number_goes_on(old_spans: list, old_at: int, new_spans: list, new_at: int) -> int | None:
     """Where the new number run goes on past the sent one, when it repeats it word for word
-    and has more; None otherwise (the same number written another way is not more)."""
+    and has more; None otherwise (the same number written another way, or said again, is
+    not more)."""
 
     def run(spans: list, at: int) -> list[str]:
         words = []
@@ -925,9 +926,12 @@ def _number_goes_on(old_spans: list, old_at: int, new_spans: list, new_at: int) 
         return words
 
     sent_run, new_run = run(old_spans, old_at), run(new_spans, new_at)
-    if len(new_run) > len(sent_run) and new_run[: len(sent_run)] == sent_run:
-        return new_at + len(sent_run)
-    return None
+    if len(new_run) <= len(sent_run) or new_run[: len(sent_run)] != sent_run:
+        return None
+    more = new_run[len(sent_run) :]
+    if len(more) % len(sent_run) == 0 and more == sent_run * (len(more) // len(sent_run)):
+        return None  # the same number heard twice („15." / „15.15."), not a continuation
+    return new_at + len(sent_run)
 
 
 def _number_keys(spans: list) -> list[tuple[str, int]]:
