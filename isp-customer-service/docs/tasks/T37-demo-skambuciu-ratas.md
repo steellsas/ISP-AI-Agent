@@ -1,5 +1,5 @@
 # T37 – Demo skambučių ratas (6 skambučiai)
-Būsena: peržiūra · Šaka: claude/demo-call-round-435499 · ROADMAP: E8 (gyvas ratas po T31–T36)
+Būsena: retro · Šaka: claude/demo-call-round-435499 · ROADMAP: E8 (gyvas ratas po T31–T36)
 
 ## Tikslas
 Šeši balso skambučiai, kurie tinka ir demo, ir patikrai: kaip agentas supranta, ką sako klientas, kaip identifikuoja, kaip analizuoja ir kaip sprendžia. Po rato kiekvienas skambutis išanalizuojamas atskirai kartu su Andriumi ir nusprendžiama, ką tobulinti.
@@ -54,3 +54,4 @@ Kodo, promptų, eval ir frazių pakeitimai (radiniai tampa užduotimis).
 - Eilė „fazių rėmas → N3 → N4b“ lieka, prieš ją – T38–T41.
 - Kodas, promptai, eval ir frazės nekeisti.
 - Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/demo-call-round-435499
+- Sujungta PR #222. Retro 2026-12-22 (bendra su T38 ir T41): pamokos `docs/lessons.md`.

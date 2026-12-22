@@ -41,12 +41,11 @@
 | T35 | Balso užduotis: ėjimo perdarymas, skilimas ir delsa | retro | claude/voice-turn-rewind-205562 | ISP-T35 balso ėjimai ir delsa |
 | T31 | Vienas klausimas, vienas savininkas | retro | claude/question-owner-83abf2 | ISP-T31 vienas klausimas, vienas savininkas |
 | T32 | Pasakojimas iš Case | retro | claude/case-narration-a14a14 | ISP-T32 Pasakojimas iš Case |
-| T36 | Tvarkymas prieš gyvą ratą | vykdoma | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
-| T37 | Demo skambučių ratas (6 skambučiai) | peržiūra | claude/demo-call-round-435499 | ISP-T37 Demo skambučių ratas |
-| T38 | Balsas: atpažinimo limitas ir klaidos | vykdoma | claude/voice-asr-limits-de05b6 | ISP-T38 balsas ir ASR |
+| T37 | Demo skambučių ratas (6 skambučiai) | retro | claude/demo-call-round-435499 | ISP-T37 Demo skambučių ratas |
+| T38 | Balsas: atpažinimo limitas ir klaidos | retro | claude/voice-asr-limits-de05b6 | ISP-T38 balsas ir ASR |
 | T39 | Žingsnio ciklas: agentas laukia, mato ir tikrina | planuojama | fix/step-cycle | ISP-T39 žingsnio ciklas |
 | T40 | Vedimas mažais žingsneliais ir aiški išvada | planuojama | feat/small-step-guidance | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
-| T41 | Skola ir pokalbio smulkmenos | peržiūra | claude/debt-and-small-talk-07788e | ISP-T41 skola ir pokalbio smulkmenos |
+| T41 | Skola ir pokalbio smulkmenos | retro | claude/debt-and-small-talk-07788e | ISP-T41 skola ir pokalbio smulkmenos |
 | T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 | T42 | Dokumentų lentelių patikra ir pasenusios būsenos | vykdoma | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |
 

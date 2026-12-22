@@ -1,5 +1,5 @@
 # T38 – Balsas: atpažinimo limitas ir klaidos
-Būsena: vykdoma · Šaka: claude/voice-asr-limits-de05b6 · Sutarties eilutė: 2.2.5, 2.3.5
+Būsena: retro · Šaka: claude/voice-asr-limits-de05b6 · Sutarties eilutė: 2.2.5, 2.3.5
 
 ## Tikslas
 Kalbos atpažinimas (ASR) nestabdo pokalbio: klaida matoma žurnale, o klientas negirdi tylos.
@@ -24,10 +24,10 @@ Priežastys ir skambučių ID: [GYVI_SKAMBUCIAI_DEMO.md](../testing/GYVI_SKAMBUC
 ## Atlikta, kai
 - [x] dirbtinai sukelta 429 klaida: klientas išgirsta atsakymą, žurnale yra kodas ir laukimas (testas);
 - [x] sujungto ėjimo testas su „49,98“ / „keturiasdešimt devyni“ neturi dvigubo teksto;
-- [ ] gyvas skambutis (> 40 užklausų): nė vieno ASR laukimo > 2 s, arba žurnalas parodo tikrą priežastį;
-- [ ] testai žali (`uv run pytest`), ruff švarus;
-- [ ] eval: `--voice` rinkinys – leidžia Andrius;
-- [ ] ARCHITECTURE.md, sutarties „[trūksta]“ žymos ir radinių būsenos atnaujintos tame pačiame PR.
+- [ ] gyvas skambutis (> 40 užklausų): nė vieno ASR laukimo > 2 s, arba žurnalas parodo tikrą priežastį – mokamas Groq planas įjungtas 2026-12-22, patikrinama kitame gyvame rate;
+- [x] testai žali (`uv run pytest`), ruff švarus;
+- [ ] eval: `--voice` rinkinys – leidžia Andrius; kol kas neleidžiamas (Andrius, 2026-12-22);
+- [x] ARCHITECTURE.md, sutarties „[trūksta]“ žymos ir radinių būsenos atnaujintos tame pačiame PR.
 
 ## Sprendimai eigoje
 - **Diagnozė (T37 žurnalai, 202 ASR užklausos).** 38 užklausos truko 6,4–7,1 s (beveik pastovu); su eile klientas
@@ -55,3 +55,10 @@ Priežastys ir skambučių ID: [GYVI_SKAMBUCIAI_DEMO.md](../testing/GYVI_SKAMBUC
   sutarties taisyklė su „[trūksta]“, atskira užduotis.
 
 ## Rezultatas
+
+- ASR riba ir žurnalas: savi kartojimai per 4 s nuo frazės pabaigos (eilė įskaičiuota, bent viena užklausa), kiekviena užklausa įvykyje `asr`, nepavykusi – `asr_error` (#159).
+- Klientas negirdi tylos: išgirsta dalis pasakoma ir prašoma tik pabaigos, nieko neišgirdus kartojamas paskutinis klausimas, trečią kartą iš eilės – pabaiga ir tiketas `nebaigtas`.
+- Sujungtas ėjimas skaitomas vieną kartą (#135); pasenusios eilės atkarpos nesiunčiamos. `ASR_WHOLE_TURN` paliktas: užklausų neprideda, tik ~2 % garso.
+- `/code-review high`: 7 svarbūs radiniai, visi pataisyti atskirais commit'ais su testais. Testai: 4439 + 33 `llm` (atskirai) praėjo; krito tik dviguba T36 eilutė README (sutvarkyta retro šakoje).
+- Sujungta PR #224 prieš eval'ą; būsena ir rezultatas įrašyti retro šakoje. Retro 2026-12-22 (bendra su T37 ir T41).
+- Liko: `--voice` eval; gyvas skambutis su mokamu planu; #146 priežastis (minutės limitas ar Groq lėtumas) – iš naujo žurnalo; taisyklė „pasako, ką suprato ir ko trūksta“ variklio „Nesupratau…“ frazėms – atskira užduotis.
