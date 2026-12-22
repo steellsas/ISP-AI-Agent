@@ -28,6 +28,13 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
         _remember_required(state, plan, text, owed)
+        if text and say.written and _cut(rt):
+            # Cut while the turn was read: written words are not said either, as on the
+            # narrator's path (`speak/node.stream_reply`).
+            from ..speak.node import on_turn_cancelled
+
+            on_turn_cancelled(state, rt, "")
+            return ""
         if text and say.written:
             # L2: parašyti žodžiai eina kaip yra, bet VISA kita ėjimo apskaita turi likti —
             # žingsnio žymė, pakartojimų sargas, atsakymų istorija. Be `finalize` scenarinis
@@ -68,6 +75,11 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
 
         mark_step_presented(state, rt)
     return reply
+
+
+def _cut(rt: Any) -> bool:
+    cancel = getattr(rt, "cancel", None)
+    return bool(cancel is not None and cancel.is_set())
 
 
 # --- required information (PERZIURA §6 I-1) ------------------------------------------------
