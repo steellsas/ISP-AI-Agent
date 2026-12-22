@@ -113,8 +113,9 @@ agento veiksmas („sekundėlę“) ► agentas pats tęsia, kai baigia
   Testai: 4606 praėjo, 0 nepraėjo; `ruff check` / `format --check` švarūs.
 - Andrius pritarė: `plan_redecide_max` 5, nutrauktas ėjimas nesako parašytų žodžių, nauji
   supratimo aprašai (`PROMPTAI.md`).
-- Eval neleistas: worktree be `.env` (API raktų); eval (miręs routeris, pakibęs routeris, Wi-Fi)
-  šakos kodui Andrius leidžia pagrindiniame checkout'e prieš merge.
+- Eval (Andrius, pagrindinis checkout, šakos kodas 930a159, 2026-12-22): `--suite smoke` –
+  10/10 scenarijų, 60/60 patikrų, tarp jų miręs routeris (`S4_dead_router_bridge`), pakibęs
+  routeris (`D8_router_hung`) ir Wi-Fi (`S9_client_side_phone_wifi`).
 - Liko (atskiros užduotys): K9; `detect_reach("iki galo")` = taip; `device_registered` po
   pririšimo lieka „foreign“; raktažodžių skaitytuvas „Turiu, bet nenoriu“ / „Tik telefoną turiu“
   → `has_computer=yes`.
