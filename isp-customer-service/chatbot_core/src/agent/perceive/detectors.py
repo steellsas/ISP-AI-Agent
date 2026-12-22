@@ -350,6 +350,31 @@ def doing_tail(text: str | None) -> str | None:
     """The words after the caller's last „still doing it" mark („palaukit", „tikrinu"), or None
     when no such mark was said (unnegated). „Palaukit… taip, įkišta" gives „taip, įkišta": what
     comes after the mark may be the result; „Taip, palaukit, tikrinu" gives ""."""
+    found = doing_mark(text)
+    return found[1] if found is not None else None
+
+
+def tail_asks(tail: str | None) -> bool:
+    """The words after a „still doing it" mark ask us something: a question, even without „?"
+    („Tuoj, o kurią rozetę"), confusion („Palaukite, nesupratau") or a repeat or how-to request
+    („Palaukit, pakartokit"). Then the caller is not just doing the step."""
+    if not tail:
+        return False
+    low = tail.lower()
+    words = [w.strip(".,!?…") for w in low.split()]
+    while words and words[0] in vocab("tail_leading_words"):
+        words = words[1:]
+    return (
+        bool(words and words[0] in vocab("tail_ask_words"))
+        or is_real_question(tail)
+        or detect_confusion(low)
+        or any(m in low for m in vocab("repeat_request"))
+        or any(m in low for m in vocab("how_to_request"))
+    )
+
+
+def doing_mark(text: str | None) -> tuple[str, str] | None:
+    """(the last unnegated „still doing it" word, the words after it), or None."""
     if not text:
         return None
     marks = vocab("in_progress")
@@ -364,7 +389,7 @@ def doing_tail(text: str | None) -> str | None:
         last = index
     if last is None:
         return None
-    return " ".join(tokens[last + 1 :]).strip(" .,!…")
+    return tokens[last].lower().strip(".,!?…"), " ".join(tokens[last + 1 :]).strip(" .,!…")
 
 
 def detect_turn_intent(text: str | None) -> str:

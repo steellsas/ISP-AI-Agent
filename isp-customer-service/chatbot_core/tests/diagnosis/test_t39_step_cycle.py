@@ -105,6 +105,20 @@ def test_a_question_while_doing_is_answered_and_the_step_stands(diagnosing):
     assert _facts(c).get("power_cable") == "plugged"
 
 
+@pytest.mark.parametrize(
+    "said", ["Palaukite, nesupratau.", "Palaukit, pakartokit", "Tuoj, o kurią rozetę"]
+)
+def test_the_mark_with_a_request_gets_an_answer_not_the_wait(diagnosing, said):
+    """Review: confusion, a repeat request or a question without „?" after „palaukit / tuoj"
+    asks us something — the reply is not „Gerai, palauksiu.", and nothing is written."""
+    c = _at_check_power(diagnosing)
+    reply = c.say(said)
+    assert c.rule != "case.wait_doing" and reply != WAIT
+    assert "power_cable" not in _facts(c) and _case(c).doing_turns == 0
+    c.say("Įkištas.")
+    assert _facts(c).get("power_cable") == "plugged"
+
+
 @pytest.mark.parametrize("said", ["Palaukit, nebenoriu", "Palaukit, viso gero"])
 def test_a_refusal_or_goodbye_after_the_mark_is_not_a_wait(diagnosing, said):
     c = _at_check_power(diagnosing)
