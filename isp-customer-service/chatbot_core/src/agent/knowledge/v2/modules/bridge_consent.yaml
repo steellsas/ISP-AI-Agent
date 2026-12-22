@@ -1,0 +1,23 @@
+# LAIKINAS INTERNETAS — SUTIKIMAS, antras pasiūlymo klausimas (T39, #144).
+#
+# Po „Ar turite kompiuterį?" (`offer_bridge`) klausiama, ar klientas sutinka jį prijungti tiesiai
+# prie linijos. Kai kompiuteris jau žinomas ir pirmas klausimas neklaustas, šis klausimas pats
+# pasako išvadą ir pasiūlymą (`ask_first`).
+module: bridge_consent
+kind: ask
+params:
+  to: {values: [computer], default: computer}
+ask: modules.bridge_consent.question
+ask_first: modules.bridge_consent.question_first
+# Pasiūlymas priimamas ir žodžiu „gerai“ — `yes_no` to atsakymu nelaiko (eval S4, 2026-09-30).
+# „neturiu", „tik telefonas", prašymas registruoti gedimą ir „nenoriu" yra ATSISAKYMAS.
+detector: bridge_consent
+answers:
+  "yes": bridge_agreed=yes
+  "no": bridge_agreed=no
+produces: [bridge_agreed]
+goal: "the caller agrees to plug their computer straight into the line until the router is replaced"
+# Nėra ko jungti — atsakymas jau žinomas, ir klausti nebereikia.
+answered_when:
+  - when: has_computer=no
+    set: bridge_agreed=no

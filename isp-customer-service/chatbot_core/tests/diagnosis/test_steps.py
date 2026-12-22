@@ -103,10 +103,10 @@ ANSWERS = [
     pytest.param(
         "bridge",
         "Taip, turiu kompiuterį.",
-        "case.connect_direct",
-        id="tiltas: turiu kompiuterį → jungti",
+        "case.bridge_consent",
+        id="tiltas: turiu kompiuterį → sutikimas",
     ),
-    pytest.param("bridge", "Gerai", "case.connect_direct", id="tiltas: gerai → jungti"),
+    pytest.param("bridge", "Gerai", "case.bridge_consent", id="tiltas: gerai → sutikimas"),
     # Perkraukite routerį iš maitinimo.
     pytest.param("reboot", "Perkroviau", "case.verify", id="perkrovimas: perkroviau"),
     pytest.param(

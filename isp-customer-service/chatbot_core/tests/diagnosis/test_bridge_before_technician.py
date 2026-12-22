@@ -51,6 +51,9 @@ def test_registering_again_is_not_offered_twice(call):
 def test_yes_walks_the_bridge(call):
     c = _technician_wanted(call)
     c.say("Taip, turiu kompiuterį.")
+    # Having a computer is not consent (T39, #144): the consent is its own question.
+    assert c.rule == "case.bridge_consent", c.rule
+    c.say("Taip, sutinku.")
     assert c.state.ticket.stage is None and not c.state.case.summarised
     assert c.rule in ("case.connect_direct", "case.step"), c.rule
 

@@ -100,7 +100,10 @@ solution:
     fixes: pack.no_mac_observed.cause.power
   # (Senas 2b komentaras: tokio perskaitymo trūko — jį įgyvendina aukščiau esanti `fixes` patikra.)
   # 3. Laikinas internetas — PASIŪLYMAS. Atsisakius visi tilto žingsniai praleidžiami.
+  #    Du klausimai (T39, #144): ar turi kompiuterį (tik faktas), tada ar sutinka jį prijungti.
   - module: offer_bridge
+    args: {to: computer}
+  - module: bridge_consent
     args: {to: computer}
   - module: connect_direct
     args: {to: computer}
@@ -135,7 +138,7 @@ escalate:
   # Gyvai 2026-11-24: klientas paprašė meistro po maitinimo patikros, ir tiltas nebuvo
   # pasiūlytas — „telefonu daugiau nieko nepadarysim". Meistras vis tiek registruojamas, bet
   # pirma vieną kartą pasiūlomas laikinas internetas per kompiuterį.
-  offer_before: [offer_bridge]
+  offer_before: [offer_bridge, bridge_consent]
   # Tiketo pirmas sakinys — priežastis, kurią patikros paremia (Andrius, 2026-11-24), ir kodėl.
   cause:
     - when: [lights=off, power_cable=plugged]

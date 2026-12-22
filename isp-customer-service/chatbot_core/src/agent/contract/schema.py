@@ -512,6 +512,10 @@ class ModuleSpec(_Model):
     # A module that asks carries its own question and its own reader, so the generic
     # policies (can you reach it, is it back) work for any device and any fault.
     ask: str | None = None  # phrase key for a question
+    # The question when the card step before it did not run: it opens the topic itself, so it
+    # carries the context the step before would have given (T39: the bridge consent with the
+    # conclusion when „Ar turite kompiuterį?" was not asked — the computer was known).
+    ask_first: str | None = None
     announce: str | None = None  # phrase key for what the agent SAYS while the engine acts
     detector: str | None = None  # a reader in perceive/detectors.py
     answers: dict[str, str] = {}  # the detector's label -> "fact=value"

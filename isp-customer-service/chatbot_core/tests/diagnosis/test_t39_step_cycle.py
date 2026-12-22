@@ -181,6 +181,8 @@ def _at_connect_direct(diagnosing, monkeypatch, *, simulate="off"):
     c = _at_check_power(diagnosing)
     c.say("Taip, tvirtai įkištas.")
     c.say("Turiu kompiuterį.")
+    assert c.rule == "case.bridge_consent"
+    c.say("Taip, sutinku.")
     assert c.rule == "case.connect_direct"
     return c
 
@@ -221,6 +223,7 @@ def test_what_the_line_showed_before_the_instruction_proves_nothing(diagnosing, 
     c.say("Taip, tvirtai įkištas.")
     _plug_the_computer(c)  # on the line before the instruction went out
     c.say("Turiu kompiuterį.")
+    c.say("Taip, sutinku.")
     assert c.rule == "case.connect_direct"
     c.say("Hmm.")
     assert not any(e.get("move") == "line_shows_done" for e in c.of("case"))
@@ -394,3 +397,135 @@ def test_a_said_fix_answered_with_done_still_checks(diagnosing):
     c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Išjungtas"])
     c.say("Gerai, įjungiau")
     assert c.rule == "case.verify"
+
+
+# --- #144: having a computer is not consent; „galo?" is not „galiu" --------------------------
+
+CONSENT = "Ar sutinkate laikinai prijungti jį tiesiai prie linijos?"
+
+
+def _question(c):
+    """The step's question as the engine planned it (the narrator words it in tests)."""
+    return ((c.session._state.turn.plan or {}).get("say") or {}).get("text") or ""
+
+
+def _at_the_offer(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas.")
+    assert c.rule == "case.offer_bridge"
+    return c
+
+
+def test_giedrius_having_a_computer_is_a_fact_and_the_consent_is_asked(diagnosing):
+    """10:01:45 „Turiu kompiuterį" was taken as consent: the plug instruction came unasked."""
+    c = _at_the_offer(diagnosing)
+    c.say("Turiu kompiuterį.")
+    assert _facts(c).get("has_computer") == "yes" and "bridge_agreed" not in _facts(c)
+    assert c.rule == "case.bridge_consent" and _question(c) == CONSENT
+
+
+@pytest.mark.parametrize(
+    ("said", "then", "agreed"),
+    [
+        ("Taip, sutinku.", "case.connect_direct", "yes"),
+        ("Gerai, jungiam.", "case.connect_direct", "yes"),
+        ("Ne, nenoriu.", "case.summary", "no"),
+        ("Registruokit meistrą.", "case.summary", "no"),
+    ],
+)
+def test_the_consent_answer_and_the_turn_after_it(diagnosing, said, then, agreed):
+    c = _at_the_offer(diagnosing)
+    c.say("Turiu kompiuterį.")
+    c.say(said)
+    assert c.rule == then and _facts(c).get("bridge_agreed") == agreed
+
+
+def test_a_question_to_the_consent_is_no_consent(diagnosing):
+    c = _at_the_offer(diagnosing)
+    c.say("Turiu kompiuterį.")
+    c.say("Kodėl taip?")
+    assert "bridge_agreed" not in _facts(c)
+    c.say("Gerai, sutinku.")
+    assert c.rule == "case.connect_direct"
+
+
+@pytest.mark.parametrize(
+    ("said", "has", "agreed", "then"),
+    [
+        ("Neturiu.", "no", "no", "case.summary"),
+        ("Tik telefoną turiu", "no", "no", "case.summary"),
+        ("Turiu, bet nenoriu", "yes", "no", "case.summary"),
+        ("Taip", "yes", None, "case.bridge_consent"),
+        ("Turiu nešiojamą", "yes", None, "case.bridge_consent"),
+    ],
+)
+def test_the_possession_answers(diagnosing, said, has, agreed, then):
+    c = _at_the_offer(diagnosing)
+    c.say(said)
+    assert _facts(c).get("has_computer") == has and _facts(c).get("bridge_agreed") == agreed
+    assert c.rule == then
+
+
+def test_a_computer_known_before_gets_the_consent_with_the_conclusion(diagnosing):
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas, o kompiuterį turiu.")
+    assert _facts(c).get("has_computer") == "yes"
+    assert c.rule == "case.bridge_consent"
+    asked = _question(c)
+    assert asked.startswith("Routeris greičiausiai sugedęs") and asked.endswith("prie linijos?")
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("galo?", None),
+        ("Galo?", None),
+        ("galo", "yes"),
+        ("Galiu?", "yes"),
+        ("Galiu", "yes"),
+    ],
+)
+def test_galo_asked_back_is_not_galiu(said, label):
+    from agent.perceive.detectors import detect_reach
+
+    assert detect_reach(said) == label
+
+
+def test_galo_asked_back_at_the_reach_step_is_asked_again(diagnosing):
+    c = diagnosing("no_mac_observed")
+    c.say("Gerai")
+    c.say("Taip, galiu.")
+    assert c.rule == "case.reach"
+    c.say("galo?")
+    assert "reachable" not in _facts(c)
+    c.say("Taip, galiu.")
+    assert _facts(c).get("reachable") == "yes"
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Turiu kompiuterį.", "yes"),
+        ("Taip, turiu, galim jungti", "yes"),
+        ("Turiu, bet nenoriu", "refused"),
+        ("Neturiu", "no"),
+        ("Kodėl taip?", None),
+        ("Registruokit meistrą.", "refused"),
+        ("Mhm", None),
+        ("Turiu kompiuterį, o kur jį jungti?", "yes"),
+    ],
+)
+def test_the_possession_reader(said, label):
+    from agent.perceive.detectors import detect_bridge_have
+
+    assert detect_bridge_have(said) == label
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [("Turiu, bet nenoriu", "no"), ("Kodėl taip?", None), ("Taip, o kada?", "yes")],
+)
+def test_the_consent_reader_rejects(said, label):
+    from agent.perceive.detectors import detect_bridge_consent
+
+    assert detect_bridge_consent(said) == label

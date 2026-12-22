@@ -645,6 +645,10 @@ def detect_reach(text: str | None) -> str | None:
     # unless the answer is about NOW („galiu prieiti", „galiu dabar"; live 2026-11-24).
     words = [w.strip(".,!?…") for w in low.split()]
     can = any(w in vocab("reach_can_asr") for w in words)
+    if "?" in low and can and not any(w in vocab("reach_can_words") for w in words):
+        # „galo?" is only the ASR's guess at „galiu", and asked back (#144): not an answer —
+        # the question is put again as taip/ne.
+        return None
     later = any(w.startswith(m) for w in words for m in vocab("reach_later_words"))
     if can and not cannot and not later:
         if len(words) <= 2 or any(w.startswith(m) for w in words for m in vocab("reach_now_words")):
@@ -703,6 +707,35 @@ def detect_ready(text: str | None) -> str | None:
     return outcome.value.lower() if outcome is not None else None
 
 
+def detect_bridge_have(text: str | None) -> str | None:
+    """„Ar turite kompiuterį?" — „yes" / „no" / „refused" / None (#144).
+
+    Having a computer is only that: „Turiu kompiuterį" is not consent to plug it in (live
+    2026-12-21). A demand for the technician or „nenoriu" declines the bridge itself, whatever
+    else is said („Turiu, bet nenoriu")."""
+    if not text or is_backchannel(text) or _asks_not_answers(text):
+        return None
+    if detect_refuse_or_ticket(text) == "demand" or detect_step_refusal(text) == "wont":
+        return "refused"
+    low = text.lower()
+    if any(m in low for m in vocab("no_bridge_device")):
+        return "no"
+    answer = detect_have_device(text)
+    if answer is not None:
+        return answer
+    # A bare „taip" / „ne" answers the possession question.
+    return detect_ticket_consent(text)
+
+
+def _asks_not_answers(text: str) -> bool:
+    """A question with no answer in it: „Kodėl taip?" is no „taip" (contract 2.3.9, B). „Taip, o
+    kada?" and „Turiu kompiuterį, o kur jungti?" still answer."""
+    if not is_real_question(text) or detect_ticket_consent(text) is not None:
+        return False
+    low = text.lower()
+    return not any(d in low for d in vocab("usable_device"))
+
+
 def detect_bridge_consent(text: str | None) -> str | None:
     """Atsakymas į PASIŪLYMĄ laikinai paleisti internetą į vieną įrenginį.
 
@@ -719,10 +752,11 @@ def detect_bridge_consent(text: str | None) -> str | None:
     # „Mhm" yra „klausausi", ne sutikimas (gyvai 2026-10-14: „Mhm." tapo bridge_agreed=yes, ir
     # klientas, pasiūlymo negirdėjęs, gavo nurodymą kišti laidą į kompiuterį). Patikslinti, ne
     # spėti — pasiūlymas pakartojamas.
-    if is_backchannel(text):
+    if is_backchannel(text) or _asks_not_answers(text):
         return None
-    # Prašymas registruoti gedimą yra atsisakymas, kad ir kokie žodžiai aplink jį.
-    if detect_refuse_or_ticket(text) == "demand":
+    # Prašymas registruoti gedimą yra atsisakymas, kad ir kokie žodžiai aplink jį; „nenoriu"
+    # irgi, net su „turiu" šalia („Turiu, bet nenoriu", #144).
+    if detect_refuse_or_ticket(text) == "demand" or detect_step_refusal(text) == "wont":
         return "no"
     low = text.lower()
     # Nėra KO jungti laidu. Telefonas šiam pasiūlymui netinka (nėra kur kišti kabelio), o

@@ -807,6 +807,11 @@ modules:
     # Andrius (2026-10-14): išvada iš karto ir abu keliai — meistras bus bet kuriuo atveju,
     # laikinas internetas — tik pasiūlymas. Be „užregistruosiu" (pažadas — variklio, ne frazės).
     question: "Routeris greičiausiai sugedęs — jį reikės pakeisti, gedimą perduosime meistrui. Kol jis atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?"
+  bridge_consent:
+    # T39 (#144): sutikimas – atskiras klausimas po „Ar turite kompiuterį?" (`offer_bridge`).
+    question: "Ar sutinkate laikinai prijungti jį tiesiai prie linijos?"
+    # Kai kompiuteris jau žinomas ir „Ar turite kompiuterį?" neklaustas: išvada ir pasiūlymas čia.
+    question_first: "Routeris greičiausiai sugedęs — jį reikės pakeisti, gedimą perduosime meistrui. Kol jis atvyks, galiu laikinai paleisti internetą į jūsų kompiuterį. Ar sutinkate jį prijungti tiesiai prie linijos?"
   port_reset:
     announce: "Perkrauju jūsų prievadą, kad naujas įrenginys gautų adresą — užtruks kelias sekundes."
   # Kliento pusės kopėčios (knowledge/v2/ladders). Įrenginio žodžiai — `equipment.*`; čia tik
@@ -1486,6 +1491,7 @@ step_why:
   panel_device: "Routerio nustatymai atidaromi tik per naršyklę įrenginyje, prijungtame prie to paties routerio."
   offer_guide: "Pasimetusius nustatymus dažnai galima susigrąžinti kartu, be meistro vizito."
   offer_bridge: "Per kompiuterį internetas veiktų, kol gausite naują routerį."
+  bridge_consent: "Per kompiuterį internetas veiktų, kol gausite naują routerį."
   offer_fix: "Mūsų tinklas veikia, tad bėda pačiame įrenginyje — jį sutvarkyti gali meistras."
   cable_ready: "Kai jungiamasi laidu, dažniausiai kaltas laidas ar išjungta tinklo jungtis."
   wifi_ready: "Dažniausiai kaltas įrenginio ryšys su Wi-Fi, tad pradėsime nuo jo."

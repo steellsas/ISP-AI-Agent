@@ -479,6 +479,8 @@ technician_choice_try: ["pabandom", "pabandykim", "pabandyt", "pabandys", "bandy
 phone_work_try: ["pabandom", "pabandykim", "bandom", "bandykim", "gerai", "galim", "darom", "darykim"]
 # „Ar galite prieiti?" — „galiu" as a phone line's ASR writes it (#75), short answers only.
 reach_can_asr: ["galiu", "galo", "galu", "galiū", "galim", "galime", "galio"]
+# The real words among them: with „?" only these are still an answer („galo?" is not, #144).
+reach_can_words: ["galiu", "galim", "galime"]
 # „Galiu" in a longer answer is a yes when it is about NOW (live 2026-11-24: „Gerai, pabandu,
 # galiu prieiti" and „Šiandien galiu dabar…" got „Ar jūs jau prie routerio?" / homework).
 reach_now_words: ["prieit", "prieet", "priėj", "priej", "dabar", "jau"]

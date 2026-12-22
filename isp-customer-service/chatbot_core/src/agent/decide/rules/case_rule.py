@@ -3141,7 +3141,7 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
         # patikslinam, o ne klausiam tuščiai („jūs sakėte, kad… patikslinu").
         value = state.case.facts.get(step.awaits) or ""
         state.turn.directives.recheck = {"faktas": fact_words(step.awaits, value)}
-    asked = modules.question_of(call, model=model)
+    asked = _opening_question(state, call) or modules.question_of(call, model=model)
     if step.kind == "instruct":
         _note_the_line(state, facts)
     waiting = _wait_while_doing(state, rt, call, step)
@@ -3288,6 +3288,19 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
         ),
         awaiting=step.awaits,
     )
+
+
+def _opening_question(state: Any, call: Any) -> str | None:
+    """The module's `ask_first` when the card step before it did not run (it opens the topic)."""
+    spec = catalog.module(call.module)
+    if spec is None or not spec.ask_first or state.case.solution is None:
+        return None
+    card = catalog.card(state.case.fault)
+    steps = card.solution[state.case.solution].steps if card is not None else []
+    before = steps[state.case.step - 1] if 0 < state.case.step <= len(steps) else None
+    if before is not None and before.module in state.case.worked:
+        return None
+    return maybe_phrase(spec.ask_first)
 
 
 def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | None:
@@ -3668,7 +3681,7 @@ def _answer_to_the_phone_work_offer(
 # Steps where „no" IS the answer, not a refusal: being able to get to the device („negaliu" →
 # the later/callback path) and OFFERS — „nenoriu laikino interneto" declines the bridge, it
 # does not refuse a step (eval S4e, 2026-10-14).
-_CANNOT_IS_THE_ANSWER = ("reach", "offer_bridge", "offer_guide", "homework")
+_CANNOT_IS_THE_ANSWER = ("reach", "offer_bridge", "bridge_consent", "offer_guide", "homework")
 
 
 def _step_refused(state: Any, rt: Any, call: Any) -> str | None:

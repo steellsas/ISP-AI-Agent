@@ -608,7 +608,8 @@ class TestTheDeadRouterAsksBeforeItConcludes:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.offer_bridge", "asked, not imposed"
+        # The computer is known: the consent is asked straight away, with the conclusion (T39).
+        assert plan.rule == "case.bridge_consent", "asked, not imposed"
 
     def test_a_refused_offer_goes_to_the_technician_without_the_cable(self, call):
         state, rt = call
@@ -743,7 +744,8 @@ class TestThePowerQuestionIsAlwaysAsked:
         case_rule.plan(state, rt)
         said(state, rt, "power_cable", "plugged")
 
-        assert case_rule.plan(state, rt).rule == "case.offer_bridge"
+        # The computer is known (`_dead`): the consent is asked straight away (T39).
+        assert case_rule.plan(state, rt).rule == "case.bridge_consent"
 
     def test_a_lead_found_out_is_plugged_in_and_the_line_read(self, call):
         """v3 stage 4 — the read that does not close the card (the G26 gap above)."""
