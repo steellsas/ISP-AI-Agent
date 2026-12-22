@@ -217,6 +217,18 @@ class HearingLostFrame(DataFrame):
     answered: bool = False
 
 
+@dataclass
+class WholeTurnTextFrame(DataFrame):
+    """Sent by the aggregator just before a turn whose words are only the new end of a turn
+    the engine already read (`WholeTurnUserAggregator`): `sent` is the turn's text the engine
+    had, `whole` the newest transcript of the whole turn, `tail` the words that go on. When
+    the engine rewinds that reading, it reads `whole` in place of `sent` + `tail`."""
+
+    sent: str = ""
+    whole: str = ""
+    tail: str = ""
+
+
 class EngineSTT(SegmentedSTTService):
     """Our ASR on each VAD segment: Lithuanian domain prompt + the agent's last question
     as context, numbers normalised, noise dropped.
@@ -771,7 +783,8 @@ class WholeTurnUserAggregator(LLMUserAggregator):
     turn's earlier ones (`EngineSTT`, ASR_WHOLE_TURN) instead of being added after them.
     Pipecat builds its own in `LLMContextAggregatorPair`; `build_call` swaps the class."""
 
-    _sent = ""  # the text this turn already handed to the engine
+    _sent = ""  # the whole text of the turn the engine already has
+    _whole = ""  # the newest whole-turn text whose new end the aggregation holds
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         if isinstance(frame, HearingLostFrame):
@@ -780,6 +793,7 @@ class WholeTurnUserAggregator(LLMUserAggregator):
             held = self.aggregation_string().strip()
             if held:
                 self._aggregation = []
+                self._whole = ""
                 frame.heard = held
             elif frame.sent:
                 frame.answered = True  # the turn's words already went to the engine
@@ -795,15 +809,19 @@ class WholeTurnUserAggregator(LLMUserAggregator):
         replaces = frame.result.get("replaces", 0) if isinstance(frame.result, dict) else 0
         if replaces and frame.text.strip() and self._aggregation:
             del self._aggregation[-min(replaces, len(self._aggregation)) :]
-        elif replaces and frame.text.strip() and self._sent:
-            # #83 (live 2026-11-23): the turn's earlier transcript already went to the engine,
-            # so this whole-turn text is that one again plus what came after. Appended as it
-            # was, the old words opened the NEXT turn and the engine read the old answer twice
-            # („Taip, dėl šio adreso…" re-confirmed, the reboot instruction said again).
-            tail = new_tail(self._sent, frame.text)
+        if replaces and frame.text.strip() and self._sent:
+            # The turn's earlier words already went to the engine, so this whole-turn text is
+            # them again plus what came after: only the new end goes on, measured against all
+            # the engine has of the turn — every time, also when the end is already held
+            # here. Appended whole, the old words are read twice (#83, #135).
+            whole = frame.text
+            tail = new_tail(self._sent, whole)
+            self._whole = whole if tail else ""
             if not tail:
                 return
             frame.text = tail
+        elif frame.text.strip():
+            self._whole = ""  # words of their own: the aggregation is no longer one turn's end
         await super()._handle_transcription(frame)
         late = isinstance(frame.result, dict) and frame.result.get("late")
         in_turn = getattr(self._user_turn_controller, "_user_turn", True)
@@ -814,9 +832,15 @@ class WholeTurnUserAggregator(LLMUserAggregator):
             await self._push_aggregation()
 
     async def _push_aggregation(self, *, run_llm: bool = True) -> str:
+        whole, self._whole = self._whole, ""
+        if whole and run_llm and self._aggregation:
+            tail = self.aggregation_string()
+            await self.push_frame(WholeTurnTextFrame(sent=self._sent, whole=whole, tail=tail))
         sent = await super()._push_aggregation(run_llm=run_llm)
         if sent:
-            self._sent = sent
+            # The turn's whole text, not only its new end: the next whole-turn text is
+            # measured against all of it.
+            self._sent = whole or sent
         return sent
 
 
@@ -831,11 +855,15 @@ def new_tail(sent: str, whole: str) -> str:
 
     The two transcripts of the same audio differ in places („Ei, na, dabar esu…" / „E, na
     dabar su…"), so the cut is where the last words both share end; with nothing shared,
-    after as many words as were sent."""
+    after as many words as were sent. A number is one word however it is written („49,98" /
+    „keturiasdešimt devynis devyniasdešimt aštuonis")."""
     import difflib
     import re
 
-    old, new = _words_of(sent), _words_of(whole)
+    old = [key for key, _ in _number_keys(list(re.finditer(r"\w+", sent)))]
+    spans = list(re.finditer(r"\w+", whole))
+    keyed = _number_keys(spans)
+    new = [key for key, _ in keyed]
     if not new:
         return ""
     matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
@@ -851,9 +879,54 @@ def new_tail(sent: str, whole: str) -> str:
         cut = len(old)
     if cut >= len(new):
         return ""
-    # Cut the original text after its cut-th word, keeping its punctuation and case.
-    spans = list(re.finditer(r"\w+", whole))
-    return whole[spans[cut].start() :].strip()
+    # Cut the original text before its cut-th word, keeping its punctuation and case.
+    return whole[spans[keyed[cut][1]].start() :].strip()
+
+
+_NUMBER_STEM = None
+
+
+def _is_number_word(word: str) -> bool:
+    """Digits, or a Lithuanian number word in any case form („devynius", „penkiolikos")."""
+    global _NUMBER_STEM
+    import re
+
+    from adapters.asr.lt_text import _ALL_NUMBER_WORDS
+
+    if word.isdigit() or word in _ALL_NUMBER_WORDS:
+        return True
+    if _NUMBER_STEM is None:
+        _NUMBER_STEM = re.compile(
+            r"(vien|dv|tri|ketur|penk|šeš|septyn|aštuon|devyn)(i|o|a|ą|u|ų|ie|iem|iom|ias|ius|"
+            r"ių|is|ys|os|ioms|iems|iose)|\w*(dešimt|šimt|olik|ylik)\w{0,4}"
+        )
+    return bool(_NUMBER_STEM.fullmatch(word))
+
+
+def _number_keys(spans: list) -> list[tuple[str, int]]:
+    """Each word's comparison key with the index of its first span; a run of number words
+    and digits is one key."""
+    keys: list[tuple[str, int]] = []
+    for i, m in enumerate(spans):
+        word = m.group().lower()
+        if _is_number_word(word):
+            if keys and keys[-1][0] == "#":
+                continue
+            keys.append(("#", i))
+        else:
+            keys.append((word, i))
+    return keys
+
+
+def read_whole_turn(before: str, text: str, whole: WholeTurnTextFrame) -> tuple[str, str]:
+    """`before` (the rewound reading) and `text` (the new turn), with the turn's sent words at
+    the end of `before` and its new end at the end of `text` replaced by its whole newest
+    transcript. Unchanged when either is not where it should be."""
+    sent, tail = whole.sent.strip(), whole.tail.strip()
+    before, text = before.strip(), text.strip()
+    if not sent or not tail or not before.endswith(sent) or not text.endswith(tail):
+        return before, text
+    return before[: -len(sent)].strip(), f"{text[: -len(tail)].strip()} {whole.whole}".strip()
 
 
 def join_heard(heard: str, text: str) -> str:
@@ -1457,6 +1530,8 @@ class EngineProcessor(FrameProcessor):
         self._lost_task = None
         self._heard_part = ""
         self._heard_task = None
+        # The next turn is only the new end of a turn already read (`WholeTurnTextFrame`).
+        self._whole_text: WholeTurnTextFrame | None = None
 
     async def process_frame(self, frame: Frame, direction: FrameDirection):
         await super().process_frame(frame, direction)
@@ -1466,7 +1541,11 @@ class EngineProcessor(FrameProcessor):
             self._arm_checkin()
         elif isinstance(frame, (BotStartedSpeakingFrame, LLMContextFrame, InterruptionFrame)):
             await self._disarm_checkin()
+        if isinstance(frame, WholeTurnTextFrame):
+            self._whole_text = frame
+            return
         if isinstance(frame, LLMContextFrame):
+            whole, self._whole_text = self._whole_text, None
             text = _last_user_text(frame.context)
             if text:
                 text = await self._heard_again(text)
@@ -1474,7 +1553,7 @@ class EngineProcessor(FrameProcessor):
             if text and not self._session.is_complete:  # after the goodbye: no more turns
                 await self._drop_if_stale()
                 self._release_hold()
-                self._start_reply(text)
+                self._start_reply(text, whole)
         elif isinstance(frame, HeldWordsFrame):
             # Words said over the agent, the caller silent since: the engine decides.
             from agent.barge_in import held_words_count
@@ -1660,7 +1739,7 @@ class EngineProcessor(FrameProcessor):
             self._gate.drop_reply()
         await self.push_frame(InterruptionFrame(), FrameDirection.DOWNSTREAM)
 
-    def _start_reply(self, text: str) -> None:
+    def _start_reply(self, text: str, whole: WholeTurnTextFrame | None = None) -> None:
         """Queue the reply to a caller turn. A reply still waiting for its turn to begin (the
         one before it, or its delivery report, not yet done) has had no engine turn and no
         audio: the new words go with its words as one turn, and it gives way — otherwise
@@ -1671,7 +1750,7 @@ class EngineProcessor(FrameProcessor):
             self._superseded.add(waiting[0])
             text = f"{waiting[1]} {text}"
             self._session.tracer.emit("reply_merged", text=text[:160], transport="pipecat")
-        task = self.create_task(self._reply(text, self._task))
+        task = self.create_task(self._reply(text, self._task, whole))
         self._waiting = (task, text)
         self._task = task
 
@@ -1832,7 +1911,7 @@ class EngineProcessor(FrameProcessor):
         async with self._turns.locked():
             await asyncio.to_thread(self._session.apply_delivery, [*heard, tail], len(heard))
 
-    async def _reply(self, text: str, previous) -> None:
+    async def _reply(self, text: str, previous, whole: WholeTurnTextFrame | None = None) -> None:
         for task in (previous, self._delivery_task):
             if task is not None and not task.done():
                 await task  # one reply at a time; the last delivery report lands first
@@ -1854,6 +1933,11 @@ class EngineProcessor(FrameProcessor):
             self._superseded.discard(me)
             self._carry = " ".join(prefix) or None
             return
+        if prefix and whole is not None:
+            # The rewound turn ends with what the engine had of this one, and the new end is
+            # its rest: the newest transcript of the whole turn reads in place of both (#135).
+            before, text = read_whole_turn(" ".join(prefix), text, whole)
+            prefix = [before] if before else []
         if prefix:
             text = f"{' '.join(prefix)} {text}"
         stop = self._stop = threading.Event()

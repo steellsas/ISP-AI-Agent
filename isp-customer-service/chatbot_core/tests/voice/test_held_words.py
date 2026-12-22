@@ -253,7 +253,7 @@ def test_the_engine_answers_kept_words_it_takes(monkeypatch):
     engine = EngineProcessor(session, MagicMock(), MagicMock(), MagicMock(), MagicMock())
     replies: list[str] = []
 
-    async def reply(text, _previous):
+    async def reply(text, _previous, _whole=None):
         replies.append(text)
 
     engine._reply = reply
