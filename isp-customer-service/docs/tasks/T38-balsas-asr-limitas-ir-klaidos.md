@@ -1,5 +1,5 @@
 # T38 – Balsas: atpažinimo limitas ir klaidos
-Būsena: planuojama · Šaka: fix/voice-asr-limits · Sutarties eilutė: 2.2.5, 2.3.5
+Būsena: vykdoma · Šaka: claude/voice-asr-limits-de05b6 · Sutarties eilutė: 2.2.5, 2.3.5
 
 ## Tikslas
 Kalbos atpažinimas (ASR) nestabdo pokalbio: klaida matoma žurnale, o klientas negirdi tylos.
@@ -30,5 +30,15 @@ Priežastys ir skambučių ID: [GYVI_SKAMBUCIAI_DEMO.md](../testing/GYVI_SKAMBUC
 - [ ] ARCHITECTURE.md, sutarties „[trūksta]“ žymos ir radinių būsenos atnaujintos tame pačiame PR.
 
 ## Sprendimai eigoje
+- **Diagnozė (T37 žurnalai, 202 ASR užklausos).** 38 užklausos truko 6,4–7,1 s (beveik pastovu); su eile klientas
+  laukė iki 35 s. `openai` klientas pats kartojo (2 kartai, `retry-after` iki 60 s) ir to nežurnalavo. Klaida baigdavosi
+  `ErrorFrame`, o check-in tuo metu jau išjungtas – todėl tyla. `ASR_WHOLE_TURN` užklausų neprideda (po vieną VAD atkarpai),
+  tik garso: 2066 s vietoj ~2020 s. Minutės limitas kaip šuolių priežastis – neįrodytas, tikrins naujas žurnalas.
+- **Andrius, 2026-12-21:** laukimo riba 4 s nuo frazės pabaigos (netelpantis `retry-after` – nelaukiama); du atsiprašymai,
+  trečią kartą pabaiga; pabaigoje identifikuotam klientui su neišspręstu gedimu – tiketas `nebaigtas` ir tai pasakoma;
+  perklausymas lieka, pasenusios eilės užklausos praleidžiamos.
+- **Andrius, 2026-12-21:** neišgirdęs agentas pasako, ką išgirdo ir ko dar trūksta; klientas kartoja tik trūkstamą dalį.
+  Neišgirdus nieko – pakartojamas paskutinis agento klausimas. Tas pats principas suprastam, bet neaiškiam atsakymui –
+  sutarties taisyklė su „[trūksta]“, atskira užduotis.
 
 ## Rezultatas
