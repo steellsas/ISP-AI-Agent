@@ -353,7 +353,8 @@ Kai ASR greitas, mediana 1,4–3,1 s; kai lėtas – 8–10 s.
 tai 24 val. / 100, vadinasi, atsilaisvina maždaug po vieną užklausą. Žurnale: 12-18 – lygiai 100 užklausų,
 12-21 – 102. Vienas skambutis sunaudoja 20–44, todėl paros limito užtenka 2–4 skambučiams.
 Šuoliai iki ~6,5 s **tikėtinai** yra minutės limitas: `openai` klientas tyliai palaukia ir kartoja; tai žurnale nematyti.
-Užklausų skaičių didina T35: po kiekvienos pauzės siunčiamas visas ėjimo garsas iš naujo.
+Užklausų skaičiaus T35 **nedidina** (T38 matavimas): po vieną užklausą VAD atkarpai, o perklausymas siunčia tik daugiau
+garso – 2066 s vietoj ~2020 s (+2 %). Eilėje laukiančių atkarpų sujungimas būtų sutaupęs 6 užklausas iš 202.
 
 Kryptys: 1) didesnis Groq limitas (Dev Tier) arba kitas ASR; 2) žurnaluoti ASR klaidas ir kartojimus; 3) mažiau
 užklausų per ėjimą; 4) supratimą ir tekstą trumpinti ten, kur pakanka taisyklių; 5) tik tada garsas ar įrašas.

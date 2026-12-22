@@ -909,8 +909,31 @@ it on, `agent/barge_in.py` decides whether to yield or go on.
 | A reply not begun joins the next turn | a turn that comes while the reply before it still waits to begin is read with it, as one turn (`reply_merged`); the held reply is not speech, so the caller is not over the agent meanwhile |
 | Kept words open a begun turn | words kept over the agent open the turn the caller began as it stopped, not a turn of their own |
 | Silence after a yes/no question | the same question once more (`voice_repeat_yes_no_s`) |
+| A joined turn is read once | a re-heard turn passes on only its new end, measured against all of the turn the engine has; a number counts as one word in digits or in words; a rewound turn is read as the turn's newest whole transcript (`WholeTurnTextFrame`, #135) |
 
 Other timers (hold-on, check-in, closing silence, hang-up) are in `knowledge/limits.yaml`.
+
+**When speech recognition fails (T38).** The Groq adapter makes its own retries (408, 409, 429,
+5xx, timeout, connection) within `asr_wait_max_s` (4 s from the end of the phrase, queue time
+included, but never less than one request; each request at most `asr_attempt_timeout_s`); a `retry-after` that does not fit is not
+waited. Every request is in the `asr` event (`codes`, `wait_ms`, `queue_ms`, rate-limit headers,
+the limit a 429 names). A piece that gets no words is an `asr_error`, and `EngineSTT` decides by
+the caller:
+
+```
+lost piece ─┬─ caller goes on ───────────► audio stays in the turn, the next piece is heard with it
+            ├─ said wholly over the agent ► nothing (the agent is speaking)
+            ├─ joined to a turn sent ──────► the reply to what was heard plays
+            └─ caller waits ─► HearingLostFrame ─► EngineProcessor._say_lost
+                 ├─ part heard ► „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“
+                 │               (the part opens the next turn, or goes alone after asr_heard_part_wait_s)
+                 ├─ nothing ───► „Atsiprašau, neišgirdau.“ + the agent's last question
+                 └─ asr_lost_max + 1 in a row ► AgentSession.close_on_lost_hearing: an unfinished
+                                  fault is registered (`nebaigtas`), said, and the call ends
+```
+
+The caller's words reset the count. A queued piece of a turn whose later piece is already queued
+is not sent (`asr_skipped`): the later one hears the whole turn.
 
 **`PHONE_LINE=on` is an imitation of a phone line in the browser** (G.711 μ-law, 8 kHz; the browser
 turns noise suppression and gain control off). **There is no telephony yet.**
@@ -966,6 +989,15 @@ ASR is mostly 0.3–0.45 s, with Groq tails of 1.7–2.2 s that also split turns
 ≤ 0.6 s. Of 66 replies cut by a joined or stale turn, one had been heard (0.76 s of „Malonu,
 Tom—"), so a rewind mostly costs time and not a repeated sentence. Since T35, a reply that has not
 begun waits while a joined piece is heard (`PacedHoldGate.hold_new_reply`).
+
+### ASR requests and their wait (T37 round 12-18; T38)
+
+202 requests in the T37 calls, one per VAD segment; 69 of them re-heard the turn
+(`ASR_WHOLE_TURN`), billing 2 066 s of audio against ~2 020 s for the segments alone (+2 %). The
+whole-turn re-listen adds audio, not requests. 38 requests took 6.4–7.1 s, and with the serial
+queue a caller waited up to 35 s; merging queued pieces would have saved 6 requests. The rate
+limit as the cause of the ~6 s answers is not proven: the `asr` event now carries the headers
+that show it.
 
 **Debt:** an LLM timeout with fallback (a hedge) for the tails; a cut turn's perception call cannot
 be stopped (blocking HTTP); fewer split turns (Smart Turn / VAD stop tuning, needs measuring);

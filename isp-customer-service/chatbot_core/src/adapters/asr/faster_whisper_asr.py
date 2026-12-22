@@ -95,6 +95,8 @@ class FasterWhisperASR:
         language: str | None = None,
         sample_rate: int = _WHISPER_SAMPLE_RATE,
         context: str | None = None,
+        budget_s: float | None = None,
+        attempts: list[dict[str, Any]] | None = None,
     ) -> str:
         """
         Return the recognised text for `audio`.
@@ -103,9 +105,12 @@ class FasterWhisperASR:
         16-bit PCM. WAV carries its own sample rate; raw PCM uses `sample_rate`.
         Both are normalised to mono float32 @ 16 kHz for the model.
         `context` (VOICE_PLAN V1): per-turn dialogue biasing appended to the
-        static domain prompt.
+        static domain prompt. `budget_s` is not applied: a local model on a CPU takes
+        5-11 s a turn and has no one to wait for. `attempts` gets one record.
         """
+        import time
 
+        t0 = time.monotonic()
         samples = self._to_float32_mono(audio, sample_rate)
         if samples.size == 0:
             return ""
@@ -122,6 +127,8 @@ class FasterWhisperASR:
         )
         text = " ".join(seg.text.strip() for seg in segments).strip()
         logger.debug("ASR transcript (%d chars): %s", len(text), text)
+        if attempts is not None:
+            attempts.append({"status": "local", "ms": round((time.monotonic() - t0) * 1000)})
         return text
 
     @staticmethod

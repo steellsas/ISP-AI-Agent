@@ -202,6 +202,19 @@ class JsonlFileTracer:
                     elif t == "asr":
                         if e.get("raw") != e.get("transcript"):
                             lines.append(f"   (heard: {e.get('raw')!r})")
+                        if e.get("codes"):
+                            lines.append(
+                                f"   ~ asr retried {e.get('codes')} waited={e.get('wait_ms')}ms"
+                            )
+                    elif t == "asr_error":
+                        lines.append(
+                            f"   !! ASR {e.get('reason')} -> {e.get('action')} "
+                            f"codes={e.get('codes')} waited={e.get('wait_ms')}ms "
+                            f"queued={e.get('queue_ms')}ms"
+                        )
+                    elif t == "asr_lost":
+                        if e.get("text"):
+                            lines.append(f"AGENT: {e.get('text')}  (not heard)")
                     elif t == "user_turn":
                         lines.append(f"USER : {e.get('text')}")
                     elif t == "agent_reply":

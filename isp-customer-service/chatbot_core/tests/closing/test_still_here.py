@@ -65,7 +65,7 @@ def _over_the_goodbye(monkeypatch, words):
     async def push(frame, *_a):
         pushed.append(frame)
 
-    async def reply(text, _previous):
+    async def reply(text, _previous, _whole=None):
         replies.append(text)
 
     engine.push_frame = push

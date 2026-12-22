@@ -197,7 +197,7 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 132 | 12-11 | Paulius (`…0009`) | „PauLius.“ (ASR su didžiąja viduryje) | Paulius | `caller_name value` → „Pau“ → `holder_name mismatch_clarify` „sutartis registruota kitu vardu“; „D. Kalagėlis“ praleista, toliau rezultatas; vėliau „Puiku, Pau!“ | Supratimas (vardas) | ✓ T34 | #113/#127 giminaitis. Siūlymas: vardas neskaidomas per didžiąją raidę; „Pau“ ⊂ „Paulius“ – ne savininko neatitikimas |
 | 133 | 12-18 | Tomas (`…143035…`) | D1 | vienas klausimas per ėjimą | skolos ginče trys klausimai iš karto (kada, kiek, kaip) | Skola | ✓ T41 | P1, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 134 | 12-18 | Tomas (`…143035…`) | D1 | data, suma ir būdas tikete | mokėjimo data ir suma prarastos, pataisymas „Ne, 49 mokėjau“ dingo; tikete tik „per Swedbank“ | Skola (skaitytuvas) | ✓ T41 | P2, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
-| 135 | 12-18 | Tomas (`…143035…`) | D1 | naujausias viso ėjimo tekstas | sujungto ėjimo tekstas dubliuojasi | Balsas | atviras, T38 | P3, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
+| 135 | 12-18 | Tomas (`…143035…`) | D1 | naujausias viso ėjimo tekstas | sujungto ėjimo tekstas dubliuojasi | Balsas | ✓ T38 | P3, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 136 | 12-18, 12-21 | Rasa (`…143843…`), Paulius (`…144218…`), Giedrius (`…150044…`), Giedrius (`…095905…`), Aldona (`…100957…`) | D2, D3, D4, D4b, D5 | sutampa → be klausimo | savininko vardas vis tiek klausiamas „Ar teisingai?“ | Identifikacija (vardas) | ✓ T41 | P4, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 137 | 12-18, 12-21 | Tomas (`…143035…`), Rasa (`…143843…`), Giedrius (`…150044…`), Giedrius (`…095905…`), Aldona (`…100957…`) | D1, D2, D4, D4b, D5 | iškart kitas klausimas | patvirtintas adresas kartojamas dar kartą | Identifikacija (frazė) | ✓ T41 | P5, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 138 | 12-18 | Paulius (`…144218…`) | D3 | žingsnio klausimas | „Ar teisingai supratau jūsų atsakymą?“ po rezultato | Analizė (modelio žodžiai) | atviras, T40 | P6, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
@@ -208,7 +208,7 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 143 | 12-18, 12-21 | Paulius (`…144218…`), Aldona (`…100957…`) | D3, D5 | vieną kartą | „Ar dar kuo galiu padėti?“ du kartus | Uždarymas | ✓ T41 | P11, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 144 | 12-18, 12-21 | Giedrius (`…150044…`), Giedrius (`…095905…`) | D4, D4b | sutikimas paklausiamas, neaiškus tikslinamas | „turiu kompiuterį“ laikoma sutikimu, „galo?“ – „galiu“ | Žingsnio ciklas (spėjimas) | atviras, T39 | P12, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 145 | 12-18, 12-21 | Giedrius (`…150044…`), Giedrius (`…095905…`) | D4, D4b | „ar dega bent viena?“ | klausiama apie vieną lemputę su ženklu | Frazė | atviras, T40 | P13, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
-| 146 | 12-18, 12-21 | Tomas (`…143035…`), Giedrius (`…150044…`), Giedrius (`…095905…`), Aldona (`…100957…`) | D1, D4, D4b, D5 | < 2 s | ASR atsakymas šokteli iki ~6,5 s | Balsas (delsa) | atviras, T38 | P14, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
+| 146 | 12-18, 12-21 | Tomas (`…143035…`), Giedrius (`…150044…`), Giedrius (`…095905…`), Aldona (`…100957…`) | D1, D4, D4b, D5 | < 2 s | ASR atsakymas šokteli iki ~6,5 s | Balsas (delsa) | iš dalies, T38 | P14, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 147 | 12-21 | Aldona (`…100957…`) | D5 | vienas veiksmas per ėjimą | keturi veiksmai viename ėjime, 13,5 s, du kartus | Vedimas | atviras, T40 | P15, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 148 | 12-21 | Aldona (`…100957…`) | D5 | išvada prieš klausimą | nepasakyta, kas patikrinta ir ką manome | Pasakojimas | atviras, T40 | P16, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 149 | 12-21 | Aldona (`…100957…`) | D5 | klausiama iškart po įrenginio | neklausiama, ar kitur veikia | Kliento pusė | atviras, T40 | P17, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
@@ -221,7 +221,7 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 156 | 12-18, 12-21 | visi T37 skambučiai | visi | natūralesni pertraukimai | klientas negirdimas per ilgą agento sakinį | Balsas | atidėta | P24, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 157 | 12-18, 12-21 | visi T37 skambučiai | visi | laukimo garsas | tyla, kol agentas galvoja | Balsas | atidėta | P25, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 158 | 12-21 | Vilma (`…105736…`) | D6 | „Ar 25 namas, 45 butas?“ | „25, 45“ suprasta kaip namas 2545 | Identifikacija (adresas) | ✓ T41 | P26, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
-| 159 | 12-21 | Vilma (`…105736…`) | D6 | pasakoma balsu, klaida žurnale | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | Balsas | atviras, T38 | P27, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
+| 159 | 12-21 | Vilma (`…105736…`) | D6 | pasakoma balsu, klaida žurnale | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | Balsas | ✓ T38 | P27, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 
 Eval 2026-11-06 (balso režimas, demo tekstai iš `scenarios.yaml`): ① skola ✓, ② tinklo gedimas ✓,
 ③ pakibęs routeris ✓, ④ telefone neveikia ✓; auksiniai `S8b` ✓, `D3` ✓, `D8` ✓, `S9` ✗ (#55–#57).

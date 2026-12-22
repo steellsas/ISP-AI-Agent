@@ -28,7 +28,15 @@ def _build_asr():
     if os.environ.get("ASR_BACKEND", "groq").lower() == "groq":
         model = os.environ.get("GROQ_MODEL", "whisper-large-v3")
         logger.info(f"voice asr: groq {model}")
-        return GroqWhisperASR(model, default_language=_LANGUAGE, initial_prompt=prompt)
+        from agent.contract import limits
+
+        return GroqWhisperASR(
+            model,
+            default_language=_LANGUAGE,
+            initial_prompt=prompt,
+            wait_max_s=float(limits.get("asr_wait_max_s")),
+            attempt_timeout_s=float(limits.get("asr_attempt_timeout_s")),
+        )
     size = os.environ.get("WHISPER_MODEL", "small")
     logger.info(f"voice asr: faster-whisper {size} (local)")
     return FasterWhisperASR(

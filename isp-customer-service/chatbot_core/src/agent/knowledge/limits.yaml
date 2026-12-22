@@ -147,6 +147,16 @@ voice_checkin_question_s: {value: 12, env: VOICE_CHECKIN_QUESTION_S}  # …after
 voice_repeat_yes_no_s: {value: 5, env: VOICE_REPEAT_YES_NO_S}  # …after a yes/no question: the same question once more
 closing_silence_s: {value: 5, env: CLOSING_SILENCE_S}   # no answer to „Ar dar kuo galiu padėti?" → goodbye, hang up
 goodbye_hangup_after_s: {value: 1.5, env: GOODBYE_HANGUP_S}  # the goodbye has played → this pause → the line goes down
+# Speech recognition (T38, Andrius 2026-12-21): from the end of the caller's phrase, the most the
+# agent waits for its words, retries included. A wait the provider asks for that does not fit is
+# not waited: the caller hears at once that they were not heard, not 6.5 s of silence.
+asr_wait_max_s: {value: 4, env: ASR_WAIT_MAX_S}
+asr_attempt_timeout_s: {value: 2.5, env: ASR_ATTEMPT_TIMEOUT_S}  # one request, at most
+# Phrases lost in a row that the agent asks again about; the next one ends the call honestly.
+asr_lost_max: 2
+# Words heard before the rest of the phrase was lost wait this long for the rest; then they go
+# to the engine as they are.
+asr_heard_part_wait_s: {value: 5, env: ASR_HEARD_PART_WAIT_S}
 echo_overlap_threshold: 0.8         # token overlap with our own last words that reads as echo
 barge_consent_max_words: 3          # a longer interruption is content, not a backchannel
 # Pipecat voice: finish the phrase, then decide (PERZIURA §6 I-3, ROADMAP V2)

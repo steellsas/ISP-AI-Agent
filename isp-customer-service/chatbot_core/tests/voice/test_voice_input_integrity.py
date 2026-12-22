@@ -427,7 +427,7 @@ def test_a_yes_over_the_question_cuts_the_rest_without_a_rewind():
     engine, session, gate = _engine("Supratau. Ar registruoti? Tada paskambins žmogus.", [])
     replies: list[str] = []
 
-    async def reply(text, _previous):
+    async def reply(text, _previous, _whole=None):
         replies.append(text)
 
     engine._reply = reply
