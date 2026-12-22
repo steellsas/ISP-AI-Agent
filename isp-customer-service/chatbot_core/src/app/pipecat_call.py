@@ -187,6 +187,14 @@ class CallerClock:
     it still has to say is older than that turn (`EngineProcessor._stale_reply`)."""
 
     turn_speech_at: float | None = None
+    # The caller is speaking, and pieces of theirs wait for or are in speech recognition:
+    # their words may still come (`EngineProcessor._deliver_heard` waits for them).
+    speaking: bool = False
+    pending: int = 0
+
+    @property
+    def hearing(self) -> bool:
+        return self.speaking or self.pending > 0
 
 
 @dataclass
@@ -335,6 +343,7 @@ class EngineSTT(SegmentedSTTService):
         joined = False
         if isinstance(frame, (VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)):
             self._speaking = isinstance(frame, VADUserStartedSpeakingFrame)
+            self._clock.speaking = self._speaking
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self._vad_starts += 1
             self._vad_t0 = time.monotonic()
@@ -359,6 +368,7 @@ class EngineSTT(SegmentedSTTService):
             self._queued.append(
                 (self._turn, self._over_agent, self._vad_starts, voiced, self._joining, now)
             )
+            self._clock.pending += 1
         if self._joining and isinstance(
             frame, (VADUserStartedSpeakingFrame, VADUserStoppedSpeakingFrame)
         ):
@@ -550,6 +560,14 @@ class EngineSTT(SegmentedSTTService):
         return audio, self._turn_start, self._turn_sent, self._turn_voiced
 
     async def run_stt(self, audio: bytes):
+        """`_hear` for one VAD segment; the caller's piece is no longer pending once it ends."""
+        try:
+            async for frame in self._hear(audio):
+                yield frame
+        finally:
+            self._clock.pending = max(0, self._clock.pending - 1)
+
+    async def _hear(self, audio: bytes):
         from adapters.asr.lt_text import (
             agent_phantom,
             is_asr_noise,
@@ -1687,7 +1705,15 @@ class EngineProcessor(FrameProcessor):
             await asyncio.sleep(0.05)  # the words said back are still being synthesized
         while self._gate is not None and self._gate.busy:
             await asyncio.sleep(0.05)
-        await asyncio.sleep(float(limits.get("asr_heard_part_wait_s")))
+        # Silence counts, not time: while the caller speaks or a piece of theirs is still
+        # being recognised, the rest may be on its way.
+        wait = float(limits.get("asr_heard_part_wait_s"))
+        quiet_since = until = time.monotonic()
+        until += wait + EngineSTT.MAX_TURN_SECS  # never held for longer than one turn
+        while time.monotonic() - quiet_since < wait and time.monotonic() < until:
+            if self._clock.hearing:
+                quiet_since = time.monotonic()
+            await asyncio.sleep(0.05)
         heard, self._heard_part = self._heard_part, ""
         if not heard or self._session.is_complete:
             return

@@ -223,6 +223,15 @@ class TestALostPiece:
         assert call.asr.heard == [1.5, 2.0]  # the lost piece is heard again with the next
         assert _errors(call)[0]["action"] == "kept"
 
+    def test_a_piece_is_pending_from_its_end_until_it_is_heard_or_lost(self, monkeypatch):
+        call = _call(monkeypatch, "Taip.", Lost())
+        call.say(1.0)
+        assert call.stt._clock.pending == 1 and not call.stt._clock.speaking
+        call.hear(1.0)
+        assert call.stt._clock.pending == 0
+        call.piece(1.0)  # lost
+        assert call.stt._clock.pending == 0 and not call.stt._clock.hearing
+
     def test_a_piece_said_wholly_over_the_agent_says_nothing(self, monkeypatch):
         call = _call(monkeypatch, Lost())
         call.piece(1.0, over_agent=True)
@@ -587,6 +596,44 @@ class TestTheHeardPartIsNotLost:
         asyncio.run(go())
         assert session.turns == ["Mokėjau lapkričio"]
         assert engine._heard_part == ""
+
+    def test_it_waits_while_the_caller_speaks_the_rest(self, monkeypatch):
+        """The wait is silence, not time: the caller still speaking or a piece of theirs still
+        being recognised holds the heard part back."""
+        engine, session = _engine(monkeypatch)
+        monkeypatch.setenv("ASR_HEARD_PART_WAIT_S", "0.2")
+        engine._clock.speaking = True
+
+        async def go():
+            await _lose(engine, heard="Mokėjau lapkričio")
+            await asyncio.sleep(0.4)
+            held_while_speaking = engine._heard_part
+            engine._clock.speaking = False
+            engine._clock.pending = 1  # the rest is being recognised
+            await asyncio.sleep(0.4)
+            held_while_pending = engine._heard_part
+            engine._clock.pending = 0
+            await engine._heard_task
+            await engine._task
+            return held_while_speaking, held_while_pending
+
+        assert asyncio.run(go()) == ("Mokėjau lapkričio", "Mokėjau lapkričio")
+        assert session.turns == ["Mokėjau lapkričio"]
+
+    def test_the_rest_arriving_meanwhile_takes_it_along(self, monkeypatch):
+        engine, session = _engine(monkeypatch)
+        monkeypatch.setenv("ASR_HEARD_PART_WAIT_S", "0.2")
+        engine._clock.speaking = True
+
+        async def go():
+            await _lose(engine, heard="Mokėjau lapkričio")
+            await asyncio.sleep(0.4)
+            engine._clock.speaking = False
+            await _hear(engine, "penkioliktą.")
+
+        asyncio.run(go())
+        assert session.turns == ["Mokėjau lapkričio penkioliktą."]
+        assert engine._heard_task is None
 
     def test_at_the_end_it_goes_on_the_record(self, monkeypatch):
         engine, session = _engine(monkeypatch)
