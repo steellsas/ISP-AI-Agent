@@ -125,5 +125,10 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
   - po kortelės keitimo išvada sakoma kortelės `told` žodžiais (be „sugedęs“ prieš lemputes);
   - `wifi_list` ir `nic_open` praleidžiami, kai jų klausimo atsakymas jau žinomas;
   - pakeitus gedusį įrenginį, ankstesnio įrenginio sistema pamirštama.
+- **S24.** (Andrius pritarė rekomendacijai) Eval šakos kodui: 12/14. S6 krito, nes „ištraukiau ir įkišau“ prie
+  „Ar galite prieiti?“ dabar atsako abi perkrovimo puses (S5), ir nurodymas nebeskamba. Tai norimas elgesys, tad
+  pakeistas scenarijus, ne variklis: S6 klientas eina vedamu perkrovimu dviem ėjimais („Ištraukiau laidą“, „Įkišau
+  atgal“). S4f krinta dėl T39 žingsnio `power_other_socket` (scenarijaus klientas į jį neatsako); `develop` bazė
+  `e58a9b2` dar neturėjo T39 – tikrinama `develop` paleidimu.
 
 ## Rezultatas

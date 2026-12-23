@@ -177,13 +177,15 @@
     {
       "id": "S6_router_hung_reboot",
       "phone": "+37060020112",
-      "desc": "Pakibęs routeris (srauto nėra, MAC/DHCP ok) — vedamas perkrovimas iš maitinimo, išsprendžiama telefonu BE tiketo",
+      "desc": "Pakibęs routeris (srauto nėra, MAC/DHCP ok) — vedamas perkrovimas iš maitinimo dviem ėjimais (T40 S5: ištraukti, tada įkišti), išsprendžiama telefonu BE tiketo",
       "turns": [
         "Labas, dingo internetas nuo ryto",
         "Taip",
         "Paulius, taip, mano sutartis",
         "Visuose įrenginiuose",
-        "Gerai, ištraukiau iš routerio ir įkišau atgal",
+        "Gerai, esu prie routerio",
+        "Ištraukiau laidą",
+        "Įkišau atgal",
         "Mirksi, puslapis atsidaro — veikia",
         "Taip, veikia",
         "Ne, ačiū"
