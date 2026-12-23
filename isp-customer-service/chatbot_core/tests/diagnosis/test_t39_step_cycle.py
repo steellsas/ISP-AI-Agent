@@ -359,13 +359,13 @@ def test_the_snapshot_is_cleared_when_the_caller_ends(diagnosing, monkeypatch):
 
 # --- #154: a fix that was said is checked, even when it changed what the check's run_when reads ---
 
-PHONE_WIFI = ["Gerai", "Kompiuteryje veikia, telefone ne", "Telefone", "Taip, galiu"]
+PHONE_WIFI = ["Gerai", "Kompiuteryje veikia, telefone ne", "Samsung", "Matau"]
 WIRED_PC = [
     "Gerai",
     "Neturiu kito, tik vienas kompiuteris",
     "Kompiuteryje",
     "Laidu",
-    "Taip, prie jo esu",
+    "Windows",
 ]
 
 
@@ -401,12 +401,12 @@ def test_aldona_not_working_after_the_switch_on_goes_on_with_the_ladder(diagnosi
     c.say("Va, nusidažė.")
     _model_off(monkeypatch)
     c.say("Ne, vis tiek neveikia.")
-    assert c.rule == "case.wifi_network"
+    assert c.rule == "case.wifi_list"
 
 
 def test_wifi_on_from_the_start_needs_no_switch_on_and_no_check(diagnosing):
     c = _walk(diagnosing("healthy_to_router"), [*PHONE_WIFI, "Įjungtas"])
-    assert c.rule == "case.wifi_network"
+    assert c.rule == "case.wifi_list"
     assert "wifi_enable" not in _case(c).worked and "verify" not in _case(c).worked
     assert _case(c).fix_said is None
 

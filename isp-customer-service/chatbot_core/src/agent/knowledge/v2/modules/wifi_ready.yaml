@@ -3,6 +3,8 @@
 # kada galės, arba meistras.
 module: wifi_ready
 kind: ask
+# Telefonui ir kompiuteriui ją pakeičia sistemos klausimas (S6): be žodžių — praleidžiama.
+worded_only: true
 params:
   device: {required: true}
 ask: modules.wifi_ready.question

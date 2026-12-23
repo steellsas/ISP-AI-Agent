@@ -3,5 +3,6 @@ module: device_restart
 kind: instruct
 params:
   device: {required: true}
+done_words: pressed_report
 goal: "the caller's {device} restarted"
 produces: []

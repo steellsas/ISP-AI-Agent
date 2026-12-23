@@ -560,6 +560,14 @@ class ModuleSpec(_Model):
     # have already done (live 2026-09-29/30). Names a vocabulary list, so the words are a
     # technician's business, not the engine's.
     reported: str | None = None
+    # A question asked only where the equipment catalogue words it for this device (the
+    # system question is the phone's and the computer's; the readiness question is the
+    # generic device's): elsewhere the step is skipped, not asked in generic words.
+    worded_only: bool = False
+    # Words that report THIS step done once it is out („Matau", „Paspaudžiau"): a vocabulary
+    # list, read only for the step being asked and never as a walk ahead — the small steps of
+    # one ladder share them (K12). „Nematau" is not „matau".
+    done_words: str | None = None
     # DEMO ONLY: the tool that makes the seeded database reflect what the caller just did
     # physically, and the environment flag that allows it. Off in production, where the
     # line changes by itself.

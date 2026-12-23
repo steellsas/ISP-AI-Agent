@@ -394,3 +394,124 @@ def test_works_at_a_check_is_not_heard_as_the_other_devices_working(diagnosing):
         c.say(said)
     assert c.rule == "case.resolved"
     assert "fail_scope" not in c.state.case.facts
+
+
+# --- K12: one action and at most one question per turn ------------------------------------
+
+_LADDERS = ("wifi", "cable", "device")
+_CLIENT_LEVELS = ("phone", "android", "iphone", "device", "computer", "windows", "mac")
+# „Palaukite", „pasakykite" and „neskubėkite" ask for no action of their own.
+_NOT_AN_ACTION = {"palaukite", "pasakykite", "neskubėkite"}
+
+
+def _guiding_phrases() -> dict[str, str]:
+    """Every sentence the agent leads a caller's own device with: the ladders' step words,
+    „kur spausti?" words and the „again" wordings, at every level of the catalogue."""
+    from agent.contract import equipment, ladders
+    from agent.contract.locale import maybe_phrase, phrase_or
+
+    modules = {step.module for name in _LADDERS for step in ladders.get()[name].steps} - {"verify"}
+    out: dict[str, str] = {}
+    for level in _CLIENT_LEVELS:
+        spec = equipment.get()[level]
+        for action, key in spec.actions.items():
+            if action.removeprefix("how.") in modules:
+                out[key] = maybe_phrase(key)
+        for module in modules:
+            again = phrase_or(f"equipment.{level}.again.{module}", None)
+            if again:
+                out[f"equipment.{level}.again.{module}"] = again
+    for module in modules:
+        again = phrase_or(f"modules.{module}.again", None)
+        if again:
+            out[f"modules.{module}.again"] = again
+    return out
+
+
+def test_no_guiding_instruction_has_two_actions():
+    import re
+
+    found = _guiding_phrases()
+    assert len(found) > 40
+    for key, text in found.items():
+        sentences = [s for s in re.split(r"(?<=[.?!])\s+", text.strip()) if s]
+        assert len(sentences) <= 2, (key, text)
+        assert text.count("?") <= 1, (key, text)
+        actions = [w for w in re.findall(r"\w+kite\b", text.lower()) if w not in _NOT_AN_ACTION]
+        assert len(actions) <= 1, (key, actions, text)
+
+
+def test_a_step_ending_in_its_own_question_gets_no_say_when_done(diagnosing):
+    c = diagnosing("healthy_to_router")
+    for said in ["Gerai", "Telefone", "Kompiuteryje veikia", "Samsung", "Matau", "Pilkas"]:
+        c.say(said)
+    assert c.rule == "case.wifi_enable"
+    assert c.replies[-1].endswith("Paspauskite jį. Ar nusidažė?")
+
+
+ANDROID_AT_OPEN = ["Gerai", "Kompiuteryje veikia, telefone ne", "Samsung"]
+
+
+def test_not_seeing_it_is_not_done(diagnosing):
+    c = diagnosing("healthy_to_router")
+    for said in ANDROID_AT_OPEN:
+        c.say(said)
+    assert c.rule == "case.wifi_open"
+    c.say("Ne, nematau")
+    assert "wifi_open" not in c.state.case.worked
+    assert c.state.case.awaiting != "wifi_on"
+
+
+def test_a_shared_done_word_does_not_walk_ahead(diagnosing):
+    """„Neprisijungęs prie nieko" answers the network question; „prisijung" is a later step's
+    done-word and must not carry the call to the end of the ladder."""
+    c = diagnosing("healthy_to_router")
+    for said in [*ANDROID_AT_OPEN, "Matau", "Įjungtas", "Atsidarė"]:
+        c.say(said)
+    assert c.rule == "case.wifi_network"
+    c.say("Neprisijungęs prie nieko")
+    assert c.state.case.facts["wifi_network"] == "other"
+    assert c.rule == "case.wifi_join_own"
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Samsung", "android"),
+        ("Ajfonas", "iphone"),
+        ("Ne iPhone", None),
+        ("Telefone", None),
+        ("Taip", None),
+        ("Nežinau", "unsure"),
+        ("Negaliu dabar, esu darbe", "no"),
+    ],
+)
+def test_the_phone_system_reader(said, label):
+    from agent.perceive.detectors import detect_phone_os
+
+    assert detect_phone_os(said) == label
+
+
+def test_aldona_mixed_turn_names_the_system_too(diagnosing):
+    c = diagnosing("healthy_to_router")
+    for said in ["Gerai", "Telefone", "Kompiuteryje veikia, telefonas Samsung"]:
+        c.say(said)
+    assert c.state.case.facts.get("device_os") == "android"
+    assert c.rule == "case.wifi_open"
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Windows dešimt", "windows"),
+        ("Makbukas", "mac"),
+        ("Apple", "mac"),
+        ("Ne Windows", None),
+        ("Kompiuteris", None),
+        ("Nežinau", "unsure"),
+    ],
+)
+def test_the_computer_system_reader(said, label):
+    from agent.perceive.detectors import detect_computer_os
+
+    assert detect_computer_os(said) == label

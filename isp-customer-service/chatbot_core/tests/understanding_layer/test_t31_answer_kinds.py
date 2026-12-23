@@ -232,10 +232,16 @@ def test_the_fix_said_to_the_end_confirm_before_the_check_closes_as_solved(diagn
     for text in [*OTHERS_WORK_PHONE, "Išjungtas", "Įjungiau"]:
         c.say(text)
     assert c.state.case.awaiting == "restored"
-    for text in ["Ne, internetas nepradėjo veikti", "Neprisijungęs prie nieko", "Prisijungiau"]:
+    for text in [
+        "Ne, internetas nepradėjo veikti",
+        "Atsidarė",
+        "Neprisijungęs prie nieko",
+        "Prisijungiau",
+    ]:
         c.say(text)
     c.say("Ne, neveikia")
-    assert c.rule == "case.wifi_reconnect" and c.state.case.facts.get("restored") == "no"
+    assert c.rule == "case.wifi_forget" and c.state.case.facts.get("restored") == "no"
+    c.say("Matau")
     c.say("Pristigiau")
     c.say("Jau padariau viską, ačiū, viso gero")
     assert c.rule == "dialog.confirm_end"

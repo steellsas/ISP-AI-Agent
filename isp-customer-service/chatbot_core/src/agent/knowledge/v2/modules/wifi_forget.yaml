@@ -1,0 +1,8 @@
+# W3 — prie savo tinklo atidaryti meniu su „Pamiršti“.
+module: wifi_forget
+kind: instruct
+params:
+  device: {required: true}
+done_words: sees_it
+goal: "the menu with Forget is open next to the caller's own network on the {device}"
+produces: []

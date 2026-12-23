@@ -72,4 +72,21 @@ Andrius patvirtino plane (2026-12-23):
 - **S13.** Neįgyvendinta: S7 „lėtai“ į pastabas („veikia, bet lėtai“ skaitomas kaip `one`, pastaba
   neužrašoma).
 
+Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
+- **S14.** Sistemos klausimas – du moduliai, `phone_os` ir `computer_os` (savas skaitytuvas kiekvienam:
+  „Apple“ telefonui yra iPhone, kompiuteriui – Mac). Abu su `worded_only`: žodžius turi tik tas įrenginys,
+  kitur žingsnis praleidžiamas. `wifi_ready` / `cable_ready` liko tik bendram įrenginiui. „Nežinau“ →
+  `device_os=generic` (bendri žodžiai), „negaliu dabar“ → `reachable=no`.
+- **S15.** Papildomi moduliai, kad niekur neliktų dviejų veiksmų: `wifi_password` (prisijungti su
+  slaptažodžiu po „Pamiršti“), `power_on` (iPhone įjungti po išjungimo), `nic_open` (laidinė jungtis:
+  Windows+R → `ncpa.cpl` → įjungti).
+- **S16.** Smulkių žingsnių „padariau“ žodžiai – naujas modulio laukas `done_words`. Jis galioja tik
+  dabartiniam žingsniui ir turi neiginio apsaugą („Nematau“ ≠ „matau“). `reported` lieka šuoliui į priekį.
+  Bendri žodžiai („matau“, „prisijung“) per `reported` būtų nunešę skambutį į kopėčių galą.
+- **S17.** Kai žingsnis baigiasi savo klausimu („Ar matote mygtukus?“), plikas „ne“ / „taip“ atsako į jį,
+  o ne į „ar internetas veikia“. Rezultatu laikomi tik aiškūs žodžiai („neveikia“, „atsirado“). Toks
+  žingsnis negauna uodegos „Pasakykite, kai padarysite.“.
+- **S18.** Šuolis į priekį perskaito kiekvieno peršokamo klausimo atsakymą („Pilkas, dabar paspaudžiau“ →
+  `wifi_on=no`). „Ką tik pasakytas pataisymas“ (`fix_said`) žymimas tik žingsniui, kuris keičia faktą.
+
 ## Rezultatas

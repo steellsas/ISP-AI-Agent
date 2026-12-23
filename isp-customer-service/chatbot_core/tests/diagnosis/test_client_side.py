@@ -10,12 +10,25 @@ import pytest
 FUNCTION = "Kliento pusė"
 PART_OF_AREA = ("solution",)
 
-# The last answer is to „ar galite dabar pasižiūrėti?" — the guided step starts with it.
-OTHERS_WORK_PHONE = ["Gerai", "Kompiuteryje veikia, telefone ne", "Taip, galiu"]
-LADDER_FAILS = ["Įjungtas", "Taip, savo", "Padariau", "Ne, neveikia", "Perkroviau", "Ne, vis tiek"]
+# The system (S6), then „Ar matote mygtukus?": the walk ends at „spalvotas, ar pilkas?".
+OTHERS_WORK_PHONE = ["Gerai", "Kompiuteryje veikia, telefone ne", "Samsung", "Matau"]
+AT_THE_SYSTEM = OTHERS_WORK_PHONE[:2]
+# An Android phone's ladder, one action a turn (K12), none of it helping.
+LADDER_FAILS = [
+    "Įjungtas",
+    "Atsidarė",
+    "Taip, savo",
+    "Matau",
+    "Padariau",
+    "Prisijungiau",
+    "Ne, neveikia",
+    "Matau",
+    "Perkroviau",
+    "Ne, vis tiek",
+]
 # The phone's ladder did not help: other devices work, on the same network.
-UNSURE_PHONE = ["Gerai", "Telefone", "Nežinau", "Taip, galiu"]
-NO_OTHER_PHONE = ["Gerai", "Telefone", "Neturiu kito", "Taip, galiu"]
+UNSURE_PHONE = ["Gerai", "Telefone", "Nežinau", "Samsung", "Matau"]
+NO_OTHER_PHONE = ["Gerai", "Telefone", "Neturiu kito", "Samsung", "Matau"]
 # K10 already said the other device works: only the network is compared.
 OTHERS_SAME_NETWORK = ["Taip, tas pats"]
 
@@ -45,8 +58,9 @@ class TestLadders:
         card = cards.card("healthy_to_router")
         phone = next(s for s in card.solution if s.when == ["fail_device=phone", "fail_scope=any"])
         modules = [s.module for s in phone.steps]
-        assert modules[:2] == ["wifi_ready", "wifi_state"]
-        assert phone.steps[1].args == {"device": "phone"}
+        # The system first (S6), then one action a turn (K12).
+        assert modules[:5] == ["phone_os", "computer_os", "wifi_ready", "wifi_open", "wifi_state"]
+        assert phone.steps[4].args == {"device": "phone"}
         # The other devices only after the phone's own ladder; the ticket last.
         assert modules.index("device_restart") < modules.index("other_devices")
         assert modules.index("other_devices") < modules.index("wifi_compare")
@@ -107,14 +121,12 @@ def test_wifi_switched_off_is_found_and_solved_without_a_ticket(diagnosing):
     assert not c.state.ticket.ticket_id and not c.state.ticket.stage
 
 
-def test_how_asks_the_system_once_then_says_where_to_tap(diagnosing):
-    """„Kur man eiti?" — koks telefonas, tada tikslus nurodymas (ne pašalinė tema)"""
+def test_how_says_where_to_tap_for_the_system_already_said(diagnosing):
+    """„Kur man eiti?" — the system was asked first (S6): where to tap, not a side topic"""
     c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, "Kur man reikia eiti?"])
-    assert c.rule == "case.how_to_os" and "iPhone" in c.replies[-1]
-    c.say("Samsung")
     assert c.rule == "case.how_to" and "Nubraukite" in c.replies[-1]
     c.say("Kaip tai padaryti?")
-    assert c.rule == "case.how_to"  # the system is not asked twice
+    assert c.rule == "case.how_to"  # the system is never asked here
     c.say("Pilkas, dabar paspaudžiau")
     assert c.state.case.facts["wifi_on"] == "no"
 
@@ -151,10 +163,10 @@ def test_a_single_wired_computer_goes_cable_device_router_then_ticket(diagnosing
         diagnosing("healthy_to_router"),
         ["Gerai", "Neturiu kito, tik vienas kompiuteris", "Kompiuteryje", "Laidu"],
     )
-    assert c.rule == "case.cable_ready"
-    c.say("Taip, prie jo esu")
+    assert c.rule == "case.computer_os"
+    c.say("Windows")
     assert c.rule == "case.cable_seated"
-    walk(c, ["Įkištas", "Įjungta, rodo prijungta", "Perkroviau"])
+    walk(c, ["Įkištas", "Atsidarė", "Spalvotas", "Matau", "Perkroviau"])
     # „Perkroviau" answers the computer restart — it does not skip to the router.
     assert c.rule == "case.verify" and "reboot" not in c.state.case.worked
     walk(c, ["Ne, neveikia", "Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne"])
@@ -166,11 +178,11 @@ def test_a_single_wired_computer_goes_cable_device_router_then_ticket(diagnosing
 class TestGuidedSolution:
     """Sprendimas vedamas po žingsnį ir neskubant (Andrius, 2026-11-04)."""
 
-    def test_the_guided_step_says_what_we_check_and_asks_if_they_can(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), OTHERS_WORK_PHONE[:-1])
-        assert c.rule == "case.wifi_ready"  # with the finding, so through the narrator
-        c.say("Taip, galiu")
-        assert c.rule == "case.wifi_state" and "Nustatymai" in c.replies[-1]
+    def test_the_guided_step_asks_the_system_then_one_action(self, diagnosing):
+        c = walk(diagnosing("healthy_to_router"), AT_THE_SYSTEM)
+        assert c.rule == "case.phone_os" and "iPhone" in c.replies[-1]
+        c.say("iPhone")
+        assert c.rule == "case.wifi_open" and "„Nustatymai“" in c.replies[-1]
 
     def test_not_looked_yet_is_not_an_answer(self, diagnosing):
         """„Netikrinau, nežinau" nėra „Wi-Fi išjungtas\""""
@@ -201,7 +213,7 @@ class TestGuidedSolution:
         assert "padėsiu" in offer and "meistr" not in offer  # help, not a technician
 
     def test_cannot_now_at_the_guided_step_takes_the_later_path(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), OTHERS_WORK_PHONE[:-1])
+        c = walk(diagnosing("healthy_to_router"), AT_THE_SYSTEM)
         c.say("Ne, dabar negaliu, esu darbe")
         assert c.state.case.facts.get("reachable") == "no"
         assert not c.state.ticket.stage
@@ -228,14 +240,17 @@ class TestAnalysisPace:
 
     def test_the_branch_starts_by_saying_what_was_understood(self, diagnosing):
         c = walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
-        assert c.rule == "case.wifi_ready"
+        assert c.rule == "case.phone_os"
         assert c.replies[-1].startswith("Vadinasi, routeris veikia, bėda telefone.")
-        assert c.replies[-1].endswith("Ar galite dabar pasižiūrėti telefono nustatymuose?")
+        assert c.replies[-1].endswith("Samsung ar kitas Android, ar iPhone?")
 
     def test_the_system_said_in_passing_is_kept(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, "Čia Samsung, nežinau kur"])
+        c = walk(
+            diagnosing("healthy_to_router"),
+            ["Gerai", "Kompiuteryje veikia, telefone ne", "Čia Samsung, nežinau kur"],
+        )
         assert c.state.case.facts.get("device_os") == "android"
-        assert c.rule == "case.how_to" and "Nubraukite" in c.replies[-1]
+        assert c.rule == "case.wifi_open" and "Nubraukite" in c.replies[-1]
 
 
 def test_a_fact_is_said_back_without_its_label_twice():
@@ -258,7 +273,7 @@ class TestLiveCall0105:
         )
         assert c.state.case.facts["fail_scope"] == "single"
         assert c.state.case.facts["fail_device"] == "phone"
-        assert c.rule == "case.wifi_ready" and not c.state.ticket.stage
+        assert c.rule == "case.phone_os" and not c.state.ticket.stage
 
     def test_a_working_device_is_not_the_failing_one(self):
         from agent.perceive.in_passing import failing_part
@@ -327,9 +342,11 @@ class TestTheNewTree:
             diagnosing("healthy_to_router"),
             ["Gerai", "Telefone", "Kompiuteryje veikia", "Kaip tai padaryti?"],
         )
-        assert c.rule == "case.how_to_os"
+        # „Kaip?" to „Koks jūsų telefonas?" is about the question: the question stays open.
+        assert c.state.case.awaiting == "device_os"
         c.say("OnePlus")
-        assert c.rule == "case.how_to" and not c.state.ticket.stage
+        assert c.rule == "case.wifi_open" and "Nubraukite" in c.replies[-1]
+        assert not c.state.ticket.stage
 
     def test_now_is_ready(self):
         from agent.perceive.detectors import detect_ready
@@ -342,15 +359,14 @@ class TestHeardFacts:
     """2026-11-06 (eval S9): what the caller says is collected whenever they say it, kept, and
     given to the engine; the caller's own doubt is remembered, not used."""
 
-    def test_the_next_answer_answers_the_readiness_question(self, diagnosing):
-        """„Patikrinau, WiFi įjungtas" to „ar galite pasižiūrėti?" — no „ar teisingai?", no
+    def test_the_next_answer_answers_the_opening_step(self, diagnosing):
+        """„Patikrinau, WiFi įjungtas" to „Ar matote mygtukus?" — no „ar teisingai?", no
         repeated Wi-Fi question; it is said back"""
         c = walk(diagnosing("healthy_to_router"), OTHERS_WORK_PHONE[:-1])
-        assert c.rule == "case.wifi_ready"
+        assert c.rule == "case.wifi_open"
         c.say("Patikrinau, WiFi įjungtas")
         assert c.state.case.facts["wifi_on"] == "yes"
-        assert c.state.case.facts["device_ready"] == "yes"
-        assert c.rule not in ("case.confirm", "case.wifi_state", "case.wifi_ready")
+        assert c.rule not in ("case.confirm", "case.wifi_state", "case.wifi_open")
         assert "Wi-Fi įjungtas" in c.replies[-1]
 
     def test_doubt_asks_to_look_then_takes_the_answer(self, diagnosing):

@@ -5,11 +5,19 @@ extends: computer
 matches: [windows, vindows, lenovo, asus, acer, dell, hp, msi]
 
 actions:
-  how.wifi_state: equipment.windows.how.wifi_state
-  how.wifi_enable: equipment.windows.how.wifi_state
-  how.wifi_network: equipment.windows.how.wifi_network
-  how.wifi_join_own: equipment.windows.how.wifi_network
-  how.wifi_reconnect: equipment.windows.how.wifi_reconnect
-  how.nic_enabled: equipment.windows.how.nic_enabled
-  how.nic_enable: equipment.windows.how.nic_enabled
-  how.device_restart: equipment.windows.how.device_restart
+  wifi_state: equipment.windows.wifi_state
+  wifi_enable: equipment.windows.wifi_enable
+  wifi_list: equipment.windows.wifi_list
+  wifi_forget: equipment.windows.wifi_forget
+  wifi_reconnect: equipment.windows.wifi_reconnect
+  restart_menu: equipment.windows.restart_menu
+  device_restart: equipment.windows.device_restart
+  nic_open: equipment.windows.nic_open
+  nic_enabled: equipment.windows.nic_enabled
+  nic_enable: equipment.windows.nic_enable
+  how.wifi_network: equipment.windows.wifi_list
+  how.wifi_join_own: equipment.windows.wifi_list
+  how.wifi_reconnect: equipment.windows.wifi_forget
+  how.device_restart: equipment.windows.restart_menu
+  how.nic_enabled: equipment.windows.nic_open
+  how.nic_enable: equipment.windows.nic_open

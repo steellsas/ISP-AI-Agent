@@ -4,5 +4,6 @@ kind: instruct
 changes: [nic_enabled]
 params:
   device: {required: true}
+done_words: pressed_report
 goal: "the {device}'s wired network connection enabled"
 produces: []

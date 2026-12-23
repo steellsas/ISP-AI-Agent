@@ -5,9 +5,18 @@ extends: phone
 matches: [iphone, ipad, apple, aifon, aipon, ajfon]
 
 actions:
-  how.wifi_state: equipment.iphone.how.wifi_state
-  how.wifi_enable: equipment.iphone.how.wifi_state
-  how.wifi_network: equipment.iphone.how.wifi_network
-  how.wifi_join_own: equipment.iphone.how.wifi_network
-  how.wifi_reconnect: equipment.iphone.how.wifi_reconnect
-  how.device_restart: equipment.iphone.how.device_restart
+  wifi_open: equipment.iphone.wifi_open
+  wifi_state: equipment.iphone.wifi_state
+  wifi_enable: equipment.iphone.wifi_enable
+  wifi_list: equipment.iphone.wifi_list
+  wifi_forget: equipment.iphone.wifi_forget
+  wifi_reconnect: equipment.iphone.wifi_reconnect
+  restart_menu: equipment.iphone.restart_menu
+  device_restart: equipment.iphone.device_restart
+  power_on: equipment.iphone.power_on
+  how.wifi_state: equipment.iphone.wifi_open
+  how.wifi_enable: equipment.iphone.wifi_open
+  how.wifi_network: equipment.iphone.wifi_list
+  how.wifi_join_own: equipment.iphone.wifi_list
+  how.wifi_reconnect: equipment.iphone.wifi_forget
+  how.device_restart: equipment.iphone.restart_menu

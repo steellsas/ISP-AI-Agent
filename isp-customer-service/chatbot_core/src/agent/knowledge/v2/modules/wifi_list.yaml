@@ -1,0 +1,8 @@
+# W2 — atidaryti Wi-Fi tinklų sąrašą.
+module: wifi_list
+kind: instruct
+params:
+  device: {required: true}
+done_words: sees_it
+goal: "the list of Wi-Fi networks is open on the caller's {device}"
+produces: []

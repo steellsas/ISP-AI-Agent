@@ -2030,16 +2030,18 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
     for index in range(here, said):
         plan = modules.plan_step(steps[index])
         spec = catalog.module(steps[index].module)
+        if plan is not None and plan.kind == "ask" and not _client_said(state, plan.awaits):
+            # „Pilkas, dabar paspaudžiau" answers the question it walks past: the answer is
+            # kept even when that question is not one the hypothesis stands on (K12).
+            read = modules.read_answer(steps[index], state.dialog.last_heard, device=_device(state))
+            if read is not None:
+                ledger.record_client(state, rt, read[0], read[1])
         if plan is None or plan.kind != "ask" or not getattr(spec, "confirms", False):
             # An instruction the line can verify, or a question that only arranges the work
             # ("can you reach it"): somebody who just unplugged the router can reach it.
             continue
-        if not _client_said(state, plan.awaits):
-            # The same words may answer this question too ("galiu prieiti, jau išjungiau iš
-            # elektros" answers BOTH), so the module's own reader gets first refusal.
-            read = modules.read_answer(steps[index], state.dialog.last_heard, device=_device(state))
-            if read is not None:
-                ledger.record_client(state, rt, read[0], read[1])
+        # The same words may answer this question too ("galiu prieiti, jau išjungiau iš
+        # elektros" answers BOTH): its reader had first refusal above.
         if not _client_said(state, plan.awaits):
             blocking = index
             break
@@ -2115,12 +2117,21 @@ def _reported_outcome(state: Any, call: Any) -> bool:
     """Did they report the RESULT instead of the step? "Mirksi, puslapis atsidaro — veikia"
     is not an answer to "can you reach it", it is the outcome — so the step it was on is
     finished and the verification takes over (live probe, S6)."""
-    from ...perceive.detectors import detect_restored
+    from ...perceive.detectors import detect_restored, names_the_result
 
     spec_kind = getattr(catalog.module(call.module), "kind", None)
     if spec_kind not in ("instruct", "ask"):
         return False
-    return detect_restored(state.dialog.last_heard) is not None
+    heard = state.dialog.last_heard
+    if detect_restored(heard) is None:
+        return False
+    step = (
+        modules.plan_step(call, model=_model_for(state, call)) if spec_kind == "instruct" else None
+    )
+    if step is not None and (step.text or "").rstrip().endswith("?"):
+        # „Ar matote mygtukus?" — „Ne" answers that question, not whether the internet works.
+        return names_the_result(heard)
+    return True
 
 
 def _done_value(fact: str) -> str:
@@ -2234,6 +2245,18 @@ def _heard_any(heard: str | None, markers: list[str]) -> bool:
     return bool(low) and any(_fold(m.lower()) in low for m in markers)
 
 
+def _heard_done(heard: str | None, markers: list[str]) -> bool:
+    """A done-word in the caller's words, but not its negation („nematau", „neatsidarė")."""
+    from ...evidence import _fold
+
+    low = _fold((heard or "").lower())
+    for marker in markers:
+        word = _fold(marker.lower())
+        if word in low and f"ne{word}" not in low:
+            return True
+    return False
+
+
 def _reported_done(state: Any) -> bool:
     """Did the caller just say they did it?
 
@@ -2256,6 +2279,9 @@ def _reported_done(state: Any) -> bool:
     spec = catalog.module(call.module) if call is not None else None
     key = getattr(spec, "reported", None) if spec else None
     if key and _heard_any(heard, vocab(key)):
+        return True
+    own = getattr(spec, "done_words", None) if spec else None
+    if own and _heard_done(heard, vocab(own)):
         return True
     # A done-report WITH a question in it is still a done-report (live 2026-09-28, C1):
     # "Tai padariau. Kas toliau?" was read as a question, the step never moved, and the same
@@ -2437,7 +2463,9 @@ def _written_words(state: Any, step: Any, asked: str | None) -> str:
         lead = heard_lead(state)
     lead = " ".join(part for part in (lead, _did_not_help(state, step)) if part)
     done = "case.say_when_done_guided" if _guided(state) else "case.say_when_done"
-    tail = phrase(done) if step.kind == "instruct" else ""
+    # A step that ends in its own question („Paspauskite jį. Ar nusidažė?") is answered, not
+    # reported done: one question per turn (K12).
+    tail = phrase(done) if step.kind == "instruct" and not said.endswith("?") else ""
     return " ".join(part for part in (lead, said, tail) if part).strip()
 
 
@@ -2512,7 +2540,13 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
     if ran:
         _mark_done(state, done)
     spec_done = catalog.module(done.module) if done is not None else None
-    if ran and spec_done is not None and spec_done.kind == "instruct" and _step_was_asked(state):
+    if (
+        ran
+        and spec_done is not None
+        and spec_done.kind == "instruct"
+        and spec_done.changes  # a fix, not a step that only opens a screen (K12)
+        and _step_was_asked(state)
+    ):
         state.case.fix_said = _step_key_now(state)
     _queue_reflection(state)
     state.case.step += 1
@@ -3169,7 +3203,9 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     model = _model_for(state, call)
     call = _at_guide_step(state, call)
     step = modules.plan_step(call, model=model)
-    if step is None or (step.kind == "instruct" and not step.text):
+    spec = catalog.module(call.module)
+    worded_only = step is not None and (step.kind == "instruct" or (spec and spec.worded_only))
+    if step is None or (worded_only and not step.text):
         rt.tracer.emit("case", move="skip", module=call.module, why="no wording for this device")
         _advance(state, rt, ran=False)
         following = _current(state)
@@ -4120,6 +4156,7 @@ def _device_model(state: Any) -> str | None:
 # router the CRM knows.
 _OS_DEVICES = ("phone", "computer")
 _READINESS = ("wifi_ready", "cable_ready")
+_OS_QUESTIONS = ("phone_os", "computer_os")
 
 
 def _model_for(state: Any, call: Any) -> str | None:
@@ -4141,6 +4178,8 @@ def _how_to_call(state: Any):
     spec = catalog.module(call.module)
     if str(call.args.get("device") or "") not in (*_OS_DEVICES, "device"):
         return None
+    if call.module in _OS_QUESTIONS:
+        return None  # „Kaip?" to „Koks jūsų telefonas?" is a question about the question
     return call if spec is not None and spec.kind in ("ask", "instruct") else None
 
 

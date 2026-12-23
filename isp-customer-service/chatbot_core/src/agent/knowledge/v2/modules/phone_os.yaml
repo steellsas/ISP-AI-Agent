@@ -1,0 +1,17 @@
+# Telefono sistema — the system first (S6): every step after it is worded for THAT system, one
+# action at a time (K12). Only the phone has these words, so any other device skips it.
+# „Nežinau" goes on with the plain words; „negaliu dabar" is the readiness „no".
+module: phone_os
+kind: ask
+worded_only: true
+params:
+  device: {required: true}
+ask: equipment.phone.phone_os
+detector: phone_os
+answers:
+  android: device_os=android
+  iphone: device_os=iphone
+  unsure: device_os=generic
+  "no": reachable=no
+produces: [device_os]
+goal: "hear which system the caller's {device} runs, so every step names its own buttons"

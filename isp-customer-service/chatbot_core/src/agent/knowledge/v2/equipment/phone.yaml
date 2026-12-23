@@ -13,19 +13,23 @@ actions:
   device_check.wifi: equipment.phone.check.wifi
   device_check.reconnect: equipment.phone.check.reconnect
   reach: equipment.phone.reach
-  # Wi-Fi kopėčios
-  wifi_ready: equipment.phone.wifi_ready
+  offer_fix: equipment.phone.offer_fix
+  phone_os: equipment.phone.phone_os
+  wifi_open: equipment.phone.wifi_open
   wifi_state: equipment.phone.wifi_state
   wifi_enable: equipment.phone.wifi_enable
+  wifi_list: equipment.phone.wifi_list
   wifi_network: equipment.phone.wifi_network
   wifi_join_own: equipment.phone.wifi_join_own
   wifi_join_same: equipment.phone.wifi_join_same
+  wifi_forget: equipment.phone.wifi_forget
   wifi_reconnect: equipment.phone.wifi_reconnect
+  wifi_password: equipment.phone.wifi_password
+  restart_menu: equipment.phone.restart_menu
   device_restart: equipment.phone.device_restart
-  offer_fix: equipment.phone.offer_fix
-  how.wifi_state: equipment.phone.how.wifi_state
-  how.wifi_enable: equipment.phone.how.wifi_state
-  how.wifi_network: equipment.phone.how.wifi_network
-  how.wifi_join_own: equipment.phone.how.wifi_network
-  how.wifi_reconnect: equipment.phone.how.wifi_reconnect
-  how.device_restart: equipment.phone.how.device_restart
+  how.wifi_state: equipment.phone.wifi_open
+  how.wifi_enable: equipment.phone.wifi_open
+  how.wifi_network: equipment.phone.wifi_list
+  how.wifi_join_own: equipment.phone.wifi_list
+  how.wifi_reconnect: equipment.phone.wifi_forget
+  how.device_restart: equipment.phone.restart_menu

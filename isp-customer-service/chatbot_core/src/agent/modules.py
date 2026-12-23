@@ -242,9 +242,10 @@ def read_answer(call: ModuleCall, text: str | None, *, device=None) -> tuple[str
     label = _detect(spec.detector, text)
     if label is None:
         return None
-    if _does_not_know(text):
+    if _does_not_know(text) and label != "unsure":
         # „Nežinau" is not „ne" (2026-11-06): several readers fall back to „ne…" and read it as
-        # a no. No fact — the step stays, and the engine helps them look.
+        # a no. No fact — the step stays, and the engine helps them look. A reader that names
+        # „unsure" itself (the system question) means it: the plain words go on.
         return None
     return answer_from_label(call, label, device=device)
 

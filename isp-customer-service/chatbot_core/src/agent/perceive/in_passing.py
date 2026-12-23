@@ -70,3 +70,17 @@ def hear_in_passing(state: Any, rt: Any) -> None:
                 rt.tracer.emit("facts", source="in_passing", fact=fact, value=value)
     if overheard:
         overhear(state, rt, overheard, {}, state.dialog.last_heard)
+    if owns:
+        _hear_the_system(state, rt)
+
+
+def _hear_the_system(state: Any, rt: Any) -> None:
+    """„… telefonas Samsung" said with another answer: the system question is not asked (S6)."""
+    from .detectors import detect_device_os
+
+    device = state.case.facts.get("fail_device")
+    if device not in ("phone", "computer") or "device_os" in state.case.facts:
+        return
+    named = detect_device_os(state.dialog.last_heard, device)
+    if named and ledger.record_client(state, rt, "device_os", named):
+        rt.tracer.emit("facts", source="in_passing", fact="device_os", value=named)

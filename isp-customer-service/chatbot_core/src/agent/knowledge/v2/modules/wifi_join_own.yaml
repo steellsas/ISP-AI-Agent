@@ -4,5 +4,6 @@ kind: instruct
 changes: [wifi_network]
 params:
   device: {required: true}
+done_words: joined_report
 goal: "the caller's {device} joined to their own network — the name on the router's sticker, the strongest one near the router"
 produces: []

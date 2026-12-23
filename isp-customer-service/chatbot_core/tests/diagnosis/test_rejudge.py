@@ -12,10 +12,14 @@ RECONNECT_FAILED = [
     "Gerai",
     "Telefone neveikia",
     "Nežinau",
-    "Taip, galiu",
+    "Samsung",
+    "Matau",
     "Įjungtas",
+    "Atsidarė",
     "Taip, savo",
+    "Matau",
     "Padariau",
+    "Prisijungiau",
     "Ne, neveikia",
 ]
 EVERYWHERE = "Ir kompiuteryje neveikia, visur neveikia"
@@ -35,7 +39,7 @@ class TestWhatDidNotHelpIsAFact:
     def test_a_failed_fix_check_is_recorded(self, diagnosing):
         c = walk(diagnosing("healthy_to_router"), RECONNECT_FAILED)
         assert c.state.case.facts["tried_reconnect"] == "failed"
-        assert c.rule == "case.device_restart"  # nothing new learned — the card goes on
+        assert c.rule == "case.restart_menu"  # nothing new learned — the card goes on
 
     def test_the_card_may_reason_over_it(self):
         from agent.case import branch_of
@@ -67,7 +71,7 @@ class TestTheBranchIsChosenAgain:
         walk(c, [EVERYWHERE, "Nežinau", "Nežinau"])
         done = [e.get("module") for e in moves(c, "done_before")]
         assert "wifi_reconnect" in done
-        reconnects = [r for r in c.replies if "Pamiršti" in r]
+        reconnects = [r for r in c.replies if "Paspauskite „Pamiršti“" in r]
         assert len(reconnects) == 1
 
     def test_a_card_is_rebranched_at_most_twice(self, diagnosing, monkeypatch):

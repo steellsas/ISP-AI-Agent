@@ -1,0 +1,8 @@
+# K2 — atidaryti vietą, kur matoma laidinė tinklo jungtis.
+module: nic_open
+kind: instruct
+params:
+  device: {required: true}
+done_words: sees_it
+goal: "the place where the wired connection is shown is open on the {device}"
+produces: []

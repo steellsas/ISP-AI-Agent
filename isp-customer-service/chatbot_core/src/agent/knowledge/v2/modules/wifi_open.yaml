@@ -1,0 +1,8 @@
+# W1 — atidaryti vietą, kur matomas Wi-Fi (skydelis, nustatymai, ženkliukas).
+module: wifi_open
+kind: instruct
+params:
+  device: {required: true}
+done_words: sees_it
+goal: "the place where Wi-Fi is shown is open on the caller's {device}"
+produces: []

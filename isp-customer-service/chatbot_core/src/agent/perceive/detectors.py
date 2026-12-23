@@ -57,6 +57,17 @@ def detect_restored(text: str | None) -> Outcome | None:
     return None
 
 
+def names_the_result(text: str | None) -> bool:
+    """The internet's state in so many words („neveikia", „atsirado") — not a bare „ne" / „taip",
+    which answers the question the step itself asked („Ar matote mygtukus?" — „Ne")."""
+    if not text:
+        return False
+    low = text.lower()
+    return any(m in low for m in vocab("restored_no")) or any(
+        m in low for m in vocab("restored_yes")
+    )
+
+
 def statements_only(text: str | None) -> str:
     """The sentences that are not questions — „Ar veikia jūsų sistema?" says nothing worked."""
     import re
@@ -663,14 +674,51 @@ def detect_how_to(text: str | None) -> bool:
 def detect_device_os(text: str | None, device_type: str) -> str | None:
     """Which system the caller's device runs, from their words („Samsung" → android)."""
     low = f" {(text or '').lower()} "
-    if device_type == "phone":
-        choices = {"android": vocab("device_os_android"), "iphone": vocab("device_os_iphone")}
-    else:
-        choices = {"windows": vocab("device_os_windows"), "mac": vocab("device_os_mac")}
-    for name, words in choices.items():
+    for name, words in _os_choices(device_type).items():
         if any(m in low for m in words):
             return name
     return None
+
+
+def _os_answer(text: str | None, device_type: str) -> str | None:
+    """„Koks jūsų telefonas?" / „Windows ar Mac?" — the system, „unsure", or „no" (cannot now).
+
+    „Ne iPhone" / „Aš ne iš Apple" name a system only to deny it: no answer, the question
+    stays. „Telefone" / „Taip" name none."""
+    if not text:
+        return None
+    if detect_cannot_now(text):
+        return "no"
+    low = f" {text.lower()} "
+    for name, words in _os_choices(device_type).items():
+        for word in words:
+            at = low.find(word)
+            if at < 0:
+                continue
+            before = low[:at].split()[-2:]
+            if before and (before[-1] == "ne" or before[-2:] == ["ne", "iš"]):
+                return None
+            return name
+    from ..contract.locale import lang
+
+    folded = lang().fold(text)
+    if any(lang().fold(m) in folded for m in vocab("shrug")) or "nezinau" in folded:
+        return "unsure"
+    return None
+
+
+def detect_phone_os(text: str | None) -> str | None:
+    return _os_answer(text, "phone")
+
+
+def detect_computer_os(text: str | None) -> str | None:
+    return _os_answer(text, "computer")
+
+
+def _os_choices(device_type: str) -> dict[str, tuple[str, ...]]:
+    if device_type == "phone":
+        return {"android": vocab("device_os_android"), "iphone": vocab("device_os_iphone")}
+    return {"windows": vocab("device_os_windows"), "mac": vocab("device_os_mac")}
 
 
 def detect_reach(text: str | None) -> str | None:
