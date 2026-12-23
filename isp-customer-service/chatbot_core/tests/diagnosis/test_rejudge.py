@@ -11,6 +11,7 @@ PART_OF_AREA = ("analysis",)
 RECONNECT_FAILED = [
     "Gerai",
     "Telefone neveikia",
+    "Nežinau",
     "Taip, galiu",
     "Įjungtas",
     "Taip, savo",

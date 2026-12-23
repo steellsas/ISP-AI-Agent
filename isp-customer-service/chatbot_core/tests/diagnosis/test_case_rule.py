@@ -371,7 +371,8 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         plan = case_rule.plan(state, rt)
 
         assert state.case.assumed == {"fail_device": "other"}
-        assert plan.rule == "case.wifi_ready" and state.ticket.stage != "phone"
+        # K10 comes next, then the generic ladder.
+        assert plan.awaiting == "fail_scope" and state.ticket.stage != "phone"
 
     def test_an_unknown_device_is_no_dead_end(self, client_side):
         """Live 2026-11-05: the caller never named the device and the call went to a ticket
@@ -382,7 +383,7 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         plan = case_rule.plan(state, rt)
 
         assert state.case.assumed.get("fail_device") == "other"
-        assert plan.rule == "case.wifi_ready" and not state.ticket.stage
+        assert plan.awaiting == "fail_scope" and not state.ticket.stage
 
     def test_an_answered_question_is_never_given_up_on(self, client_side):
         state, rt = client_side

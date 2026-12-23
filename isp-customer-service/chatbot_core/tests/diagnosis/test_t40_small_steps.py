@@ -229,3 +229,168 @@ def test_a_router_bound_on_the_line_is_said_as_the_router():
 
     facts = {"device_seen": "yes", "line_device": "router"}
     assert summary(facts, ["device_seen"]) == "routeris linijoje matomas"
+
+
+# --- K10 (#149): „O kitame įrenginyje internetas veikia?" right after the device -----------------
+
+K10 = "O kitame įrenginyje internetas veikia?"
+PHONE_ONE = "Vadinasi, routeris veikia, bėda telefone."
+PHONE_SAID = "Supratau — internetas neveikia telefone."
+NOWHERE = "Vadinasi, bėda greičiausiai routeryje."
+AGAIN = "Ar galite pažiūrėti kompiuteryje ar kitame telefone?"
+
+
+def _at_k10(call):
+    c = _walk(call(ALDONA), [*ALDONA_START, "Telefone"])
+    assert c.replies[-1] == f"{PHONE_SAID} {K10}", c.replies[-1]
+    assert c.state.case.awaiting == "fail_scope"
+    return c
+
+
+@pytest.mark.parametrize("said", ["Kompiuteryje veikia.", "Veikia.", "Taip.", "Veikia, bet lėtai."])
+def test_k10_works_elsewhere_goes_to_the_phone(call, said):
+    c = _at_k10(call)
+    reply = c.say(said)
+    assert c.state.case.facts.get("fail_scope") == "one"
+    assert reply.startswith(PHONE_ONE), reply
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Neveikia.",
+        "Kompiuteryje irgi neveikia.",
+        "Niekur neveikia.",
+        "Telefone neveikia, kompiuteryje irgi.",
+    ],
+)
+def test_k10_nowhere_goes_to_the_router(call, said):
+    c = _at_k10(call)
+    reply = c.say(said)
+    assert c.state.case.facts.get("fail_scope") == "all"
+    assert reply.startswith(NOWHERE), reply
+    assert c.state.case.awaiting == "rebooted"
+
+
+@pytest.mark.parametrize("said", ["Neturiu kito.", "Nežinau.", "Nežinau, gal veikia."])
+def test_k10_no_other_or_cannot_tell_says_nothing_about_the_router(call, said):
+    c = _at_k10(call)
+    reply = c.say(said)
+    assert c.state.case.facts.get("fail_scope") in ("single", "unsure")
+    assert reply.startswith(PHONE_SAID), reply
+    assert "router" not in reply
+
+
+def test_k10_works_on_someone_elses_phone_beats_no_computer(call):
+    c = _at_k10(call)
+    c.say("Neturiu kompiuterio, bet vyro telefone veikia.")
+    assert c.state.case.facts.get("fail_scope") == "one"
+
+
+def test_k10_not_looked_yet_is_offered_once_then_goes_on(call):
+    c = _at_k10(call)
+    assert c.say("Nebandžiau.") == AGAIN
+    assert "fail_scope" not in c.state.case.facts
+    reply = c.say("Negaliu.")
+    assert c.state.case.facts.get("fail_scope") == "unsure"
+    assert K10 not in reply and AGAIN not in reply
+
+
+@pytest.mark.parametrize("said", ["Ne.", "O kaip patikrinti?", "Samsung."])
+def test_k10_no_answer_keeps_the_question(call, said):
+    c = _at_k10(call)
+    c.say(said)
+    assert "fail_scope" not in c.state.case.facts
+    assert c.state.case.awaiting == "fail_scope"
+
+
+def test_k10_after_a_farewell_taken_back_is_asked_again(call):
+    c = _at_k10(call)
+    c.say("Ačiū, viso gero.")
+    c.say("Ne, dar nebaigėme.")
+    assert c.state.case.awaiting == "fail_scope"
+    assert not c.state.closing.case_closed
+
+
+def test_k10_an_unsure_scope_asks_other_devices_again_in_isolate():
+    from agent.decide.rules import case_rule
+
+    class _S:
+        class case:
+            fault = "healthy_to_router"
+            said = ["fail_scope"]
+            facts = {"fail_scope": "unsure"}
+
+    assert not case_rule._client_said(_S, "fail_scope")
+    _S.case.facts = {"fail_scope": "single"}
+    assert case_rule._client_said(_S, "fail_scope")
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Kompiuteryje veikia.", "one"),
+        ("Taip", "one"),
+        ("Neveikia", "all"),
+        ("Kompiuteryje irgi neveikia", "all"),
+        ("Ne", None),
+        ("Neturiu kito", "single"),
+        ("Neturiu kompiuterio, bet vyro telefone veikia", "one"),
+        ("Nebandžiau", "untried"),
+        ("Nežinau", "unsure"),
+        ("O kaip patikrinti?", None),
+        ("Samsung", None),
+    ],
+)
+def test_the_k10_reader(said, label):
+    from agent.perceive.detectors import detect_others
+
+    assert detect_others(said) == label
+
+
+def test_a_bare_yes_heard_in_passing_is_not_the_scope(call):
+    """„Taip" answers K10 only when K10 was asked: heard out of turn, only words count."""
+    c = _walk(call(ALDONA), ALDONA_START)
+    assert "fail_scope" not in c.state.case.facts
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Telefone neveikia", None),
+        ("Aa, čia telefone neveikia", None),
+        ("Telefone neveikia, kompiuteryje irgi.", "all"),
+        ("Ir kompiuteryje neveikia, visur neveikia", "all"),
+        ("Ne, neveikia", "all"),
+    ],
+)
+def test_the_k10_reader_does_not_take_the_failing_device_again_for_all(said, label):
+    from agent.perceive.detectors import detect_others
+
+    assert detect_others(said) == label
+
+
+def test_k10_unsure_is_replaced_by_a_later_word(call):
+    c = _at_k10(call)
+    c.say("Nežinau.")
+    assert c.state.case.facts.get("fail_scope") == "unsure"
+    c.say("Aa, kompiuteryje irgi neveikia, visur neveikia.")
+    assert c.state.case.facts.get("fail_scope") == "all"
+
+
+def test_a_fact_any_condition_holds_once_the_fact_is_known():
+    from agent.contract.schema import Condition
+
+    known = Condition.parse("fail_scope=any")
+    assert known.holds({}) is None
+    assert known.holds({"fail_scope": "unsure"}) is True
+
+
+def test_works_at_a_check_is_not_heard_as_the_other_devices_working(diagnosing):
+    """„Taip, veikia" after a reboot answers the check; it must not close `router_hung` as
+    „only one device" (`fail_scope=one` rules the card out)."""
+    c = diagnosing("router_hung")
+    for said in ["Gerai", "Taip, galiu prieiti", "Perkroviau", "Taip, veikia"]:
+        c.say(said)
+    assert c.rule == "case.resolved"
+    assert "fail_scope" not in c.state.case.facts

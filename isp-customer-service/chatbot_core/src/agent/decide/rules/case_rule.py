@@ -581,6 +581,7 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
     asked = state.case.asks.setdefault(move.fact, [])
     if state.dialog.turn_count not in asked and not (asked and _still_on_it(state)):
         asked.append(state.dialog.turn_count)
+        state.turn.asked_fact = move.fact
     words = maybe_phrase(source.ask)
     need = card.needs.get(move.fact) if card and move.fact else None
     heard = _overheard_recheck(state, move.fact)
@@ -601,10 +602,11 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         # neveikia?" into „Ar kiti įrenginiai taip pat neveikia?", and the caller answered the
         # wrong question twice (live 2026-11-05). The finding goes first in the engine's own
         # words (`execute/say.py`); only a finding without them goes through the narrator.
+        lead = _ask_lead(card, need, move.fact, facts) if len(asked) == 1 else ""
         return TurnPlan(
             owner="diagnosis",
             rule="case.ask",
-            say=Say(kind="phrase", text=words, stage="diagnosis", written=True),
+            say=Say(kind="phrase", text=f"{lead} {words}".strip(), stage="diagnosis", written=True),
             awaiting=move.fact,
         )
     return TurnPlan(
@@ -613,6 +615,21 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         say=Say(kind="directive", text=words, goal=goal, stage="diagnosis"),
         awaiting=move.fact,
     )
+
+
+def _ask_lead(card: Any, need: Any, fact: str | None, facts: dict[str, str]) -> str:
+    """What the question rests on, said back before it („Supratau — internetas neveikia
+    telefone. O kitame įrenginyje…?", K10), so a wrong reading is corrected before we go on.
+    Words: `pack.<fault>.<fact>.lead.<values of the facts its `when` names>`."""
+    from ...contract.locale import phrase_or
+    from ...contract.schema import Condition
+
+    if need is None or not need.when or not fact:
+        return ""
+    values = [facts.get(Condition.parse(t).fact) for t in need.when]
+    if not all(values):
+        return ""
+    return phrase_or(f"pack.{card.fault}.{fact}.lead.{'.'.join(values)}", None) or ""
 
 
 def _overheard_recheck(state: Any, fact: str | None) -> bool:
@@ -845,11 +862,12 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
         return
     if state.turn.contradiction_answer or _not_mine(state):
         return
-    from ...evidence import read_pending_answer, spec_for
+    from ...evidence import heard_in_passing, read_pending_answer, spec_for
 
     client = (spec_for(state.case.fault) or {}).get("client") or {}
     for fact in list(state.case.assumed):
-        value = read_pending_answer(fact, state.dialog.last_heard, client.get(fact))
+        item = heard_in_passing(client.get(fact))
+        value = read_pending_answer(fact, state.dialog.last_heard, item)
         if value and ledger.record_client(state, rt, fact, value):
             state.case.assumed.pop(fact, None)
             state.case.unavailable = [f for f in state.case.unavailable if f != fact]
@@ -859,13 +877,18 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
 def _understood(state: Any) -> str:
     """„Supratau — kituose įrenginiuose veikia, o telefone ne." The branch's first step says
     back what the caller told us, so a mistake is corrected before anything is done
-    (Andrius, 2026-11-04). Words: `pack.<fault>.understood.<the branch's values>`."""
+    (Andrius, 2026-11-04). Words: `pack.<fault>.understood.<the values of the facts the branch
+    names>` — a `!=` condition names its fact too: „telefone, kitame veikia" is
+    `understood.phone.one` („Vadinasi, routeris veikia, bėda telefone.", K10)."""
     from ...contract.locale import phrase_or
+    from ...contract.schema import Condition
 
     card = catalog.card(state.case.fault) if state.case.fault else None
     if card is None or state.case.solution is None or state.case.step != 0:
         return ""
-    values = [t.split("=", 1)[1] for t in card.solution[state.case.solution].when if "!=" not in t]
+    facts = state.case.facts
+    named = [Condition.parse(t).fact for t in card.solution[state.case.solution].when]
+    values = [facts[f] for f in named if facts.get(f)]
     return phrase_or(f"pack.{card.fault}.understood.{'.'.join(values)}", None) or ""
 
 
@@ -1939,7 +1962,19 @@ def _client_said(state: Any, fact: str | None) -> bool:
     """
     if not fact:
         return False
-    return fact in (state.case.said or []) and bool(state.case.facts.get(fact))
+    value = state.case.facts.get(fact)
+    # „Nežinau" told us nothing the step asks for: a step for that fact asks again (K10).
+    return fact in (state.case.said or []) and bool(value) and not tells_nothing(state, fact)
+
+
+def tells_nothing(state: Any, fact: str) -> bool:
+    """Is the fact's value one its card says tells nothing (`tells_nothing`, „nežinau")?"""
+    value = state.case.facts.get(fact)
+    for card in (catalog.card(state.case.fault),) if state.case.fault else catalog.cards().values():
+        need = card.needs.get(fact) if card else None
+        if need is not None and value in need.tells_nothing:
+            return True
+    return False
 
 
 def _solution_steps(state: Any) -> list:

@@ -63,10 +63,10 @@ def test_e6_4_a_number_said_as_a_question_is_read_back(at_contacts):
 def test_a_finding_during_the_registration_goes_back_to_the_fix(diagnosing):
     """„Aš dabar patikrinau, Wi-Fi išjungtas" to the contact question: the side fact reopens
     the fix, the number is not asked again."""
-    from tests.diagnosis.test_client_side import LADDER_FAILS, OTHERS_WORK_PHONE, walk
+    from tests.diagnosis.test_client_side import LADDER_FAILS, NO_OTHER_PHONE, walk
 
-    c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, *LADDER_FAILS])
-    walk(c, ["Neturiu kito", "Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne", "Gerai"])
+    c = walk(diagnosing("healthy_to_router"), [*NO_OTHER_PHONE, *LADDER_FAILS])
+    walk(c, ["Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne", "Gerai"])
     assert c.state.ticket.stage == "phone"
     c.say("Aš dabar patikrinau, Wi-Fi išjungtas")
     assert c.rule == "case.wifi_enable" and not c.state.ticket.stage

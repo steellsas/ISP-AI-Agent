@@ -162,7 +162,10 @@ def sources_for(fact: str, card: FaultCard | None = None) -> list[Source]:
             found.append(Source("probe", fact, tool=need.probe))
         if need.ask:
             found.append(Source("ask", fact, ask=need.ask))
-    return sorted(found, key=lambda s: (s.rank, s.module or s.tool or ""))
+    found.sort(key=lambda s: (s.rank, s.module or s.tool or ""))
+    if need is not None and need.prefer_ask:
+        found.sort(key=lambda s: s.kind != "ask")
+    return found
 
 
 # --- what to do next ----------------------------------------------------------------

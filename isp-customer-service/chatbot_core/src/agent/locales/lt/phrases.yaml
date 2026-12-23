@@ -289,21 +289,40 @@ pack:
       device_network: "ar kliento įrenginys mato savo tinklą ir gauna adresą; prireikus — įrenginio tinklo nustatymų atstatymas"
       other_device: "prijungti savo įrenginį prie kliento routerio — atskirti routerį nuo kliento įrenginio"
     # Ką supratome — sakoma šakos pradžioje, kad klientas spėtų pataisyti (2026-11-04).
+    # After the device and „O kitame įrenginyje veikia?" (K10): works elsewhere — the router is
+    # fine; no other device or cannot tell — nothing is said about the router (S2).
     understood:
-      phone: "Supratau — internetas neveikia telefone."
+      phone:
+        one: "Vadinasi, routeris veikia, bėda telefone."
+        single: "Supratau — internetas neveikia telefone."
+        unsure: "Supratau — internetas neveikia telefone."
       computer:
-        wifi: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi per Wi-Fi."
-        wired: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi laidu."
-      other: "Supratau — internetas neveikia jūsų įrenginyje."
+        wifi:
+          one: "Vadinasi, routeris veikia, bėda kompiuteryje."
+          single: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi per Wi-Fi."
+          unsure: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi per Wi-Fi."
+        wired:
+          one: "Vadinasi, routeris veikia, bėda kompiuteryje."
+          single: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi laidu."
+          unsure: "Supratau — internetas neveikia kompiuteryje, kuris jungiasi laidu."
+      other:
+        one: "Vadinasi, routeris veikia, bėda tame įrenginyje."
+        single: "Supratau — internetas neveikia jūsų įrenginyje."
+        unsure: "Supratau — internetas neveikia jūsų įrenginyje."
     fail_scope:
       label: "kur neveikia"
       values:
         all: "visuose įrenginiuose"
         one: "tik viename įrenginyje"
         single: "vienintelis įrenginys"
-      question: "Ar turite kitą įrenginį prie to paties routerio — ir ar jame internetas veikia?"
+      question: "O kitame įrenginyje internetas veikia?"
+      # Said back before the question, so a wrong device is corrected first.
+      lead:
+        phone: "Supratau — internetas neveikia telefone."
+        computer: "Supratau — internetas neveikia kompiuteryje."
+        other: "Supratau — internetas neveikia jūsų įrenginyje."
       why: "Taip suprasime, ar kaltas routeris, ar vienas įrenginys."
-      simpler: "Pažiūrėkite kitame telefone ar kompiuteryje, jei turite: ar ten internetas veikia, ar irgi ne?"
+      again: "Ar galite pažiūrėti kompiuteryje ar kitame telefone?"
       clarify: "Norėjau patikslinti — ar kitame įrenginyje internetas irgi neveikia, ar kito įrenginio neturite?"
     fail_device:
       label: "įrenginys"
@@ -322,6 +341,9 @@ pack:
       why: "Laidinei jungčiai tikrinsime kabelį, bevielei — WiFi nustatymus."
     rebooted:
       label: "routerio perkrovimas"
+      # Nowhere works (K10): the conclusion before the reboot question.
+      lead:
+        all: "Vadinasi, bėda greičiausiai routeryje."
       values:
         "yes": "jau perkrautas"
         "no": "dar neperkrautas"
@@ -761,6 +783,7 @@ fact:
     all: "neveikia visuose įrenginiuose"
     one: "neveikia tik viename įrenginyje, kituose veikia"
     single: "tai vienintelis įrenginys"
+    unsure: "nežinome, ar kituose įrenginiuose veikia"
   fail_device:
     other: "įrenginio nepatikslinome — tikriname bendrai"
   wan_link:
@@ -1160,7 +1183,7 @@ evidence:
   # sako „Supratau, Wi-Fi įjungtas." Niekada nelipdoma iš etiketės ir reikšmės (radinys #56).
   # Naujas faktas be frazės atgal nesakomas — testas reikalauja frazės kiekvienam katalogo faktui.
   said_back:
-    fail_scope: {one: "kituose įrenginiuose internetas veikia", all: "kituose įrenginiuose irgi neveikia", single: "kito įrenginio neturite"}
+    fail_scope: {one: "kituose įrenginiuose internetas veikia", all: "kituose įrenginiuose irgi neveikia", single: "kito įrenginio neturite", unsure: "nežinote, ar kitur veikia"}
     same_network: {"yes": "tinklas tas pats", "no": "tinklai skiriasi"}
     bridge_agreed: {"yes": "laikinas prijungimas jums tinka", "no": "laikino prijungimo nenorite"}
     cable_port: {wan: "kabelis įkištas į interneto (WAN) lizdą", lan: "kabelis įkištas į kitą lizdą"}
@@ -1190,7 +1213,7 @@ evidence:
   fact_value:
     same_network: {"yes": "tas pats tinklas", "no": "buvo kitas tinklas"}
     bridge_agreed: {"yes": "jums tinka", "no": "jums netinka"}
-    fail_scope: {all: "visuose įrenginiuose", one: "tik viename įrenginyje (kituose veikia)", single: "vienintelis įrenginys"}
+    fail_scope: {all: "visuose įrenginiuose", one: "tik viename įrenginyje (kituose veikia)", single: "vienintelis įrenginys", unsure: "nežinoma, ar kituose veikia"}
     wifi_on: {"yes": "Wi-Fi įjungtas", "no": "Wi-Fi buvo išjungtas"}
     wifi_network: {own: "prisijungęs prie savo tinklo", other: "buvo neprisijungęs prie savo tinklo"}
     cable_seated: {"yes": "laidas įkištas", "no": "laidas buvo neįkištas"}

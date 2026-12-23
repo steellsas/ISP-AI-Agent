@@ -37,7 +37,7 @@ def failing_part(text: str) -> str:
 def hear_in_passing(state: Any, rt: Any) -> None:
     if state.ticket.stage or not state.dialog.last_heard:
         return
-    from ..evidence import read_pending_answer, spec_for
+    from ..evidence import heard_in_passing, read_pending_answer, spec_for
 
     heard = failing_part(state.dialog.last_heard)
     if not heard:
@@ -53,8 +53,14 @@ def hear_in_passing(state: Any, rt: Any) -> None:
             if not need.heard_anytime:
                 continue
             if fact in state.case.facts and fact not in state.case.assumed:
-                continue
-            value = read_pending_answer(fact, heard, client.get(fact))
+                if state.case.facts[fact] not in need.tells_nothing:
+                    continue  # „nežinau" is replaced by what they say later
+            # Answering the card's own question, „Kompiuteryje veikia, telefone ne" names the
+            # failing device AND that the other one works (K10, a mixed turn): the whole turn is
+            # read. At any other step „veikia" answers that step and is not a fact about others.
+            whole = need.reader and state.case.awaiting in card.needs
+            text = state.dialog.last_heard if whole else heard
+            value = read_pending_answer(fact, text, heard_in_passing(client.get(fact)))
             if value and not owns:
                 overheard.setdefault(fact, value)
                 continue

@@ -237,7 +237,9 @@ class Signals(_Model):
 # --- Fault cards v2 and modules (wave 3) ------------------------------------------
 
 
-# A condition on ONE fact: `traffic=none` / `device_registered!=foreign`.
+# A condition on ONE fact: `traffic=none` / `device_registered!=foreign`; `fail_scope=any` holds
+# once the fact is known, whatever its value.
+ANY_VALUE = "any"
 CONDITION_RE = re.compile(r"^(?P<fact>[a-z][a-z0-9_]*)(?P<op>!?=)(?P<value>[a-z0-9_]+)$")
 
 
@@ -261,6 +263,8 @@ class Condition(_Model):
         known = facts.get(self.fact)
         if known is None:
             return None
+        if self.value == ANY_VALUE:
+            return not self.negated
         return (known != self.value) if self.negated else (known == self.value)
 
     def __str__(self) -> str:
@@ -324,6 +328,17 @@ class Need(_Model):
     # There is no going on without it: instead of a third wording or a silent assumption, the
     # caller is told WHY it is needed and what happens if we do not know.
     critical: bool = False
+    # The reader (perceive/detectors.detect_<reader>) for the answer to THIS question, when a
+    # word list cannot read it: a bare „taip" answers „O kitame įrenginyje veikia?" (K10) but
+    # means nothing heard in passing. `answers` still read the fact out of turn.
+    reader: str | None = None
+    # The card's own question goes before a module that produces the same fact: K10 is asked
+    # in the card's words right after the device; `other_devices` asks it later only if the
+    # caller could not tell.
+    prefer_ask: bool = False
+    # Values that close the question but tell nothing („nežinau" → `unsure`): a later word
+    # replaces them, and a step that asks for this fact asks again.
+    tells_nothing: list[str] = []
 
     @model_validator(mode="after")
     def _reachable(self) -> Need:
@@ -340,6 +355,11 @@ class Need(_Model):
                 raise ValueError(
                     f"values.{value}: expected confirms / rules_out / hands_to=<fault>"
                 )
+        for value in self.tells_nothing:
+            if value not in self.values:
+                raise ValueError(f"tells_nothing: {value!r} is not one of {sorted(self.values)}")
+        if self.prefer_ask and not self.ask:
+            raise ValueError("prefer_ask needs the card's own question (`ask`)")
         if self.assume is not None and self.assume not in self.values:
             raise ValueError(f"assume: {self.assume!r} is not one of {sorted(self.values)}")
         return self

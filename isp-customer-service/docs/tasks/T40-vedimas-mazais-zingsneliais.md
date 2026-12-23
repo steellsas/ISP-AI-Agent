@@ -54,4 +54,22 @@ Andrius patvirtino plane (2026-12-23):
 - **S7.** K10 „veikia, bet lėtai“ – kitame įrenginyje veikia (`one`), „lėtai“ lieka pastabose; plikas „ne“ – tikslinama, ne „niekur neveikia“.
 - Naujos frazės – plano priedas A; likusios sistemų frazės ta pačia forma.
 
+Įgyvendinant (2026-12-23, laukia Andriaus peržiūros):
+- **S8.** Rezultato ėjimą (vardas pasakytas) paima Case, kai išvadą turi variklio žodžiai: išvada ir pirmas
+  klausimas eina viename ėjime, o klausimas užregistruojamas. Taip užsidarė žinoma spraga „pirmas atsakymas
+  po radinio neperskaitomas“ (xfail `test_the_answer_to_the_first_question_is_read_by_the_engine` dabar
+  praeina), o testų keliai nebekartoja pirmo atsakymo du kartus.
+- **S9.** K10 „nežinau“ reikšmė – `unsure`, ne `unknown`: „unknown“ sistemoje jau reiškia „neperskaityta“.
+  Kortelės laukas `tells_nothing: [unsure]`: vėlesnis atsakymas ją pakeičia be prieštaravimo klausimo, o
+  `isolate` `other_devices` klausia iš naujo.
+- **S10.** „Nebandžiau“ – esamas `again` ir `case_fact_asks_max` (2), o ne nauja riba `k10_try_offers_max`:
+  pasiūlymas skamba vieną kartą, kitas neatsakytas ėjimas → `unsure`.
+- **S11.** K10 klausimas – kortelės `fail_scope` poreikis su `reader: others` (taip/ne klausimas) ir
+  `prefer_ask` (kortelės klausimas prieš `other_devices` modulį). Įrenginio šakos – `fail_scope!=none`, kad
+  „visur neveikia“ be atsakymo apie perkrovimą grąžintų įrenginio šaką, kaip buvo.
+- **S12.** Paklausimas (`case.asks`) įskaitomas tik tada, kai ėjimą sako Case. Ėjimas, kurį paėmė kita
+  taisyklė (atsisveikinimas), klausimo neišeikvoja.
+- **S13.** Neįgyvendinta: S7 „lėtai“ į pastabas („veikia, bet lėtai“ skaitomas kaip `one`, pastaba
+  neužrašoma).
+
 ## Rezultatas

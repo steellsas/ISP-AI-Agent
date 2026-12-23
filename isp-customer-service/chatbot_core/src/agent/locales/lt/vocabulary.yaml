@@ -1684,6 +1684,12 @@ self_description_after: ["nesu", "esu"]
 answers_healthy_to_router_fail_scope_single: ["neturiu", "kitų įrenginių", "kitu irenginiu", "kitų nėra", "kitu nera", "tik telefoną", "tik telefona", "tik kompiuterį", "tik kompiuteri", "naudoju tik", "tik naudoj", "neturiu kito", "kito neturiu", "kito nėra", "kito nera", "nėra kito", "nera kito", "tik vienas", "tik viena", "vienintel", "tik šitas", "tik sitas", "tik šitą", "tik sita", "daugiau neturiu", "daugiau nėra", "daugiau nera"]
 # Atsakant į „ar kituose įrenginiuose veikia?" — „ne, neveikia" reiškia „irgi neveikia".
 others_fail: ["neveikia", "nėra interneto", "nera interneto", "ne, ne"]
+# „… kompiuteryje irgi" next to „neveikia": the other device fails too (K10).
+others_also: ["irgi", "taip pat", "ir ten", "ir kompiuter", "ir telefon"]
+# „O kitame įrenginyje internetas veikia?" (K10): not looked yet — offered once to look.
+others_untried: ["nebandžiau", "nebandziau", "nežiūrėjau", "neziurejau", "nepatikrinau", "nemėginau", "nemeginau", "dar nežinau", "dar nezinau"]
+# … or cannot tell: the engine goes on with the device, no conclusion about the router (S2).
+others_unknown: ["nežinau", "nezinau", "nesu tikr", "neaišku", "neaisku", "negaliu patikrinti", "neturiu kaip patikrinti"]
 answers_healthy_to_router_fail_scope_all: ["visuose", "visur", "nė viename", "ne viename neveikia", "abiejuose", "niekur", "irgi neveikia", "irgi nėra", "irgi nera", "ten irgi ne", "taip pat neveikia"]
 answers_healthy_to_router_fail_scope_one: ["tik viename", "tik telefone", "tik kompiuteryje", "tik planšetėje", "tik plansete", "tik nešiojam", "tik nesiojam", "tik šitame", "tik sitame", "veikia", "kituose veikia", "ten veikia", "ten yra", "ten internetas yra"]
 answers_healthy_to_router_fail_device_phone: ["telefon", "planšet", "planset", "mobil"]

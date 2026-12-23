@@ -272,7 +272,19 @@ def spec_for(verdict: str | None) -> dict[str, Any] | None:
                 item.setdefault("value_labels", dict(need.values))
             if need.confirm_values:
                 item.setdefault("confirm_values", list(need.confirm_values))
+            if need.reader:
+                item.setdefault("reader", need.reader)
+            if need.tells_nothing:
+                item.setdefault("tells_nothing", list(need.tells_nothing))
     return {"client": client} if client else None
+
+
+def heard_in_passing(spec_item: dict | None) -> dict | None:
+    """The need's word lists without its question reader: words heard out of turn are read
+    by `answers` only (a bare „taip" is no answer to a question nobody asked)."""
+    if not spec_item or "reader" not in spec_item:
+        return spec_item
+    return {k: v for k, v in spec_item.items() if k != "reader"}
 
 
 def fault_need(verdict: str | None) -> str | None:
@@ -321,6 +333,13 @@ def read_pending_answer(key: str, text: str | None, spec_item: dict | None = Non
     Matching is diacritics-folded with the negation-prefix guard (_mark_hit)."""
     if not text:
         return None
+    if spec_item and spec_item.get("reader"):
+        # The question's own reader decides; only a value the need knows is an answer.
+        from .modules import label_from
+
+        label = label_from(spec_item["reader"], text)
+        known = set(spec_item.get("value_labels") or spec_item.get("answers") or {})
+        return label if label in known else None
     low = _fold(text.strip())
     if spec_item:
         for value, name in (spec_item.get("answers") or {}).items():

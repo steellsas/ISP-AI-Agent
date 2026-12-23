@@ -439,7 +439,8 @@ def _conflict_to_clarify(state, rt, key: str, entry: dict) -> bool:
     from ..evidence import spec_for
 
     spec = spec_for(None) or {}
-    if key in (spec.get("client") or {}):
+    item = (spec.get("client") or {}).get(key)
+    if item is not None and entry.get("value") not in item.get("tells_nothing", ()):
         from ..decide import hypothesis
 
         if hypothesis.doubt(state, rt, "conflict", key, entry["value"], entry["pending"]):

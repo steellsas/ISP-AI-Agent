@@ -207,15 +207,16 @@ class TestWhatToAssumeWhenNobodyAnswers:
             )
 
     def test_the_client_side_card_asks_the_device_first(self):
-        """Andrius (2026-11-05): help with the device the caller rings about; the other
-        devices are asked only when its ladder did not help (the `isolate` ladder)."""
+        """The device first, then „O kitame įrenginyje internetas veikia?" (K10, #149) in the
+        card's own words, before the `isolate` ladder's module."""
         card = catalog.card("healthy_to_router")
-        assert card.needs["fail_scope"].volunteered and not card.needs["fail_scope"].ask
+        scope = card.needs["fail_scope"]
+        assert scope.ask and scope.prefer_ask and scope.when == ["fail_device!=none"]
         assert card.needs["fail_device"].ask and card.needs["fail_device"].assume == "other"
 
     def test_no_answer_never_claims_the_other_devices_work(self):
-        """„Kituose veikia" is never assumed: the scope comes only from the caller."""
-        assert catalog.card("healthy_to_router").needs["fail_scope"].assume is None
+        """„Kituose veikia" is never assumed: no answer is „unsure", which says nothing."""
+        assert catalog.card("healthy_to_router").needs["fail_scope"].assume == "unsure"
 
 
 def test_every_module_a_card_can_call_declares_what_it_does():

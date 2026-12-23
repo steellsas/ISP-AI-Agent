@@ -41,6 +41,21 @@ def mark_case_step_said(state, rt=None) -> None:
         rt.tracer.emit("case", move="step_said", step=state.case.step, rule=rule)
 
 
+def unask_unsaid_question(state, rt, rule: str) -> None:
+    """Another rule took the turn the Case planned a question for (a goodbye, a greeting): the
+    question was never said, so it is not counted as asked."""
+    if rule.startswith("case."):
+        return
+    fact = state.turn.asked_fact
+    turns = state.case.asks.get(fact or "") or []
+    if not turns:
+        return
+    turns.pop()
+    state.turn.asked_fact = None
+    if rt is not None:
+        rt.tracer.emit("case", move="unasked", fact=fact)
+
+
 def _remember_the_mark(state) -> None:
     """What this turn's mark replaced, so a reply the caller never heard can take it back."""
     say = (state.turn.plan or {}).get("say") or {}

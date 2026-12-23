@@ -19,7 +19,9 @@ NODES = {
 
 def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None:
     from ..contract.locale import phrase
+    from .step import unask_unsaid_question
 
+    unask_unsaid_question(state, rt, str(plan.rule or ""))
     say = plan.say
     if say.kind == "none":
         return None  # anything owed waits for a turn that speaks

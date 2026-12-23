@@ -11,10 +11,13 @@ FUNCTION = "Kliento pusė"
 PART_OF_AREA = ("solution",)
 
 # The last answer is to „ar galite dabar pasižiūrėti?" — the guided step starts with it.
-OTHERS_WORK_PHONE = ["Gerai", "Kompiuteryje veikia, telefone ne", "Telefone", "Taip, galiu"]
+OTHERS_WORK_PHONE = ["Gerai", "Kompiuteryje veikia, telefone ne", "Taip, galiu"]
 LADDER_FAILS = ["Įjungtas", "Taip, savo", "Padariau", "Ne, neveikia", "Perkroviau", "Ne, vis tiek"]
 # The phone's ladder did not help: other devices work, on the same network.
-OTHERS_SAME_NETWORK = ["Kompiuteryje veikia", "Taip, tas pats"]
+UNSURE_PHONE = ["Gerai", "Telefone", "Nežinau", "Taip, galiu"]
+NO_OTHER_PHONE = ["Gerai", "Telefone", "Neturiu kito", "Taip, galiu"]
+# K10 already said the other device works: only the network is compared.
+OTHERS_SAME_NETWORK = ["Taip, tas pats"]
 
 
 def walk(c, turns):
@@ -40,7 +43,7 @@ class TestLadders:
         from agent.contract import cards
 
         card = cards.card("healthy_to_router")
-        phone = next(s for s in card.solution if s.when == ["fail_device=phone"])
+        phone = next(s for s in card.solution if s.when == ["fail_device=phone", "fail_scope=any"])
         modules = [s.module for s in phone.steps]
         assert modules[:2] == ["wifi_ready", "wifi_state"]
         assert phone.steps[1].args == {"device": "phone"}
@@ -53,7 +56,7 @@ class TestLadders:
         from agent.contract import cards
 
         card = cards.card("healthy_to_router")
-        phone = next(s for s in card.solution if s.when == ["fail_device=phone"])
+        phone = next(s for s in card.solution if s.when == ["fail_device=phone", "fail_scope=any"])
         reboot = next(s for s in phone.steps if s.module == "reboot")
         assert reboot.run_when == ["fail_scope!=one"]
         modules = [s.module for s in phone.steps]
@@ -221,13 +224,12 @@ class TestAnalysisPace:
         assert c.state.case.facts.get("fail_device") == "other"
         c.say("Aa, čia telefone neveikia")
         assert c.state.case.facts["fail_device"] == "phone"
-        branch = cards.card("healthy_to_router").solution[c.state.case.solution]
-        assert branch.when == ["fail_device=phone"]
+        assert c.state.case.awaiting == "fail_scope"  # K10 for the phone, then its branch
 
     def test_the_branch_starts_by_saying_what_was_understood(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone"])
+        c = walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
         assert c.rule == "case.wifi_ready"
-        assert c.replies[-1].startswith("Supratau — internetas neveikia telefone.")
+        assert c.replies[-1].startswith("Vadinasi, routeris veikia, bėda telefone.")
         assert c.replies[-1].endswith("Ar galite dabar pasižiūrėti telefono nustatymuose?")
 
     def test_the_system_said_in_passing_is_kept(self, diagnosing):
@@ -287,7 +289,8 @@ class TestTheNewTree:
     """Andrius (2026-11-05): įrenginys → jo kopėčios → kiti įrenginiai → routeris → tiketas."""
 
     def test_a_different_network_on_the_working_device_is_joined(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, *LADDER_FAILS])
+        # Could not tell at K10: the isolate ladder asks about the other devices again.
+        c = walk(diagnosing("healthy_to_router"), [*UNSURE_PHONE, *LADDER_FAILS])
         assert c.rule == "case.other_devices"
         walk(c, ["Kompiuteryje veikia", "Ne, kitas pavadinimas"])
         assert c.rule == "case.wifi_join_same"
@@ -296,8 +299,7 @@ class TestTheNewTree:
         assert c.state.case.cause == "pack.healthy_to_router.cause.wrong_network"
 
     def test_no_other_device_reboots_the_router_then_registers(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, *LADDER_FAILS])
-        c.say("Neturiu kito")
+        c = walk(diagnosing("healthy_to_router"), [*NO_OTHER_PHONE, *LADDER_FAILS])
         assert c.rule == "case.reach"
         walk(c, ["Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne", "Gerai"])
         assert "reboot" in c.state.case.worked
@@ -307,8 +309,8 @@ class TestTheNewTree:
 
     def test_a_finding_during_the_registration_goes_back_to_the_fix(self, diagnosing):
         """„Aš dabar patikrinau, Wi-Fi išjungtas" per kontaktus — atgal į sprendimą"""
-        c = walk(diagnosing("healthy_to_router"), [*OTHERS_WORK_PHONE, *LADDER_FAILS])
-        walk(c, ["Neturiu kito", "Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne", "Gerai"])
+        c = walk(diagnosing("healthy_to_router"), [*NO_OTHER_PHONE, *LADDER_FAILS])
+        walk(c, ["Taip, galiu", "Perkroviau routerį", "Ne, vis tiek ne", "Gerai"])
         assert c.state.ticket.stage == "phone"
         c.say("Aš dabar patikrinau, Wi-Fi išjungtas")
         assert c.rule == "case.wifi_enable" and not c.state.ticket.stage
@@ -321,7 +323,10 @@ class TestTheNewTree:
         assert c.state.case.awaiting == "rebooted"
 
     def test_how_at_the_readiness_step_goes_to_where_to_tap(self, diagnosing):
-        c = walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kaip tai padaryti?"])
+        c = walk(
+            diagnosing("healthy_to_router"),
+            ["Gerai", "Telefone", "Kompiuteryje veikia", "Kaip tai padaryti?"],
+        )
         assert c.rule == "case.how_to_os"
         c.say("OnePlus")
         assert c.rule == "case.how_to" and not c.state.ticket.stage
