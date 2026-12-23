@@ -1,5 +1,5 @@
 # T40 – Vedimas mažais žingsneliais ir aiški išvada
-Būsena: vykdoma · Šaka: claude/small-step-guidance-f1c7c1 · Sutarties eilutė: K10, K12, 2.5, 6.5
+Būsena: peržiūra · Šaka: claude/small-step-guidance-f1c7c1 · Sutarties eilutė: K10, K12, 2.5, 6.5
 
 ## Tikslas
 Klientas pirma išgirsta, ką radome, o tada gauna po vieną paprastą veiksmą ir vieną klausimą.
@@ -132,3 +132,18 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
   `e58a9b2` dar neturėjo T39 – tikrinama `develop` paleidimu.
 
 ## Rezultatas
+
+- **Kas padaryta.** Išvada – variklio frazė prieš pirmą klausimą (S1, #148, #138); „O kitame įrenginyje
+  internetas veikia?“ iškart po įrenginio (K10, #149); telefono / kompiuterio sistema prieš žingsnius ir vienas
+  veiksmas su vienu klausimu per ėjimą (S6, K12, #147); miręs routeris – „ar dega bent viena lemputė?“ (#145);
+  po tilto linijos faktai – apie kompiuterį (#153); routerio perkrovimas dviem ėjimais (S5).
+- **Testai.** Pilnas rinkinys po peržiūros pataisų: 4772 passed, 13 skipped, 28 xfailed; ruff švarus.
+  Aldonos skambutis eina pagal tikslinį dialogą (`test_aldonas_call_goes_one_step_a_turn`).
+- **Peržiūra.** `/code-review high`: 11 radinių, visi ištaisyti atskiru commit'u (S23).
+- **Eval (šakos kodas, Andrius, 2026-12-23).** S9, S9b, S9c, S9d, C2, S4, S4b–S4e, D8, C1 – praėjo. S6 po
+  scenarijaus pakeitimo (S24) – praėjo. S4f – krinta (5/8); krinta ir `develop` (`95334e0`) su tomis pačiomis
+  patikromis: T39 žingsnis `power_other_socket` scenarijuje neatsakomas – T39 skola, ne T40.
+- **Liko (kandidatai tolesnei užduočiai).** S4f scenarijus po T39 kitos rozetės žingsnio; `confirm_end` sako „Dar
+  nespėjau pasakyti, ką radau“; po nepadėjusio žingsnio dubliuojasi tekstas; S7 „lėtai“ į pastabas neįgyvendinta;
+  `how.wifi_join_own` į „Kurį tinklą?“ rodo tinklų sąrašo atidarymą; įrenginio pataisymo sakinys („Ai ne,
+  kompiuteryje…“) be modelio neperskaitomas.
