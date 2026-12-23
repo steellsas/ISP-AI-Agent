@@ -1,34 +1,57 @@
 # T40 – Vedimas mažais žingsneliais ir aiški išvada
-Būsena: planuojama · Šaka: feat/small-step-guidance · Sutarties eilutė: K10, K12, 2.5, 6.5
+Būsena: vykdoma · Šaka: claude/small-step-guidance-f1c7c1 · Sutarties eilutė: K10, K12, 2.5, 6.5
 
 ## Tikslas
-Klientas pirma išgirsta, ką radome, o tada gauna po vieną paprastą veiksmą.
+Klientas pirma išgirsta, ką radome, o tada gauna po vieną paprastą veiksmą ir vieną klausimą.
 
 ## Kodėl
-Andriaus pastebėjimas: agentas skuba, daug pasako vienu metu, klientas nespėja. Radiniai #138, #145, #147, #148, #149, #153. Priežastys ir skambučių ID: [GYVI_SKAMBUCIAI_DEMO.md](../testing/GYVI_SKAMBUCIAI_DEMO.md); planas ir eilė: [T37_TAISYMU_PLANAS.md](../testing/T37_TAISYMU_PLANAS.md).
+Andriaus pastebėjimas: agentas skuba, daug pasako vienu metu, klientas nespėja (D5 Aldona: keturi veiksmai viename ėjime, 13,5 s, du kartus). Radiniai #138, #145, #147, #148, #149, #153. Priežastys ir skambučių ID: [GYVI_SKAMBUCIAI_DEMO.md](../testing/GYVI_SKAMBUCIAI_DEMO.md); planas ir eilė: [T37_TAISYMU_PLANAS.md](../testing/T37_TAISYMU_PLANAS.md).
+
+Tikslinis dialogas:
+```
+AGENTAS  Patikrinau liniją – internetas iki jūsų routerio ateina. Panašu, kad bėda namuose.
+         Kuriame įrenginyje neveikia?
+KLIENTAS Telefone.
+AGENTAS  Supratau. O kitame įrenginyje internetas veikia?          ← K10
+KLIENTAS Kompiuteryje veikia.
+AGENTAS  Vadinasi, routeris veikia, bėda telefone. Koks jūsų telefonas?
+AGENTAS  Nubraukite pirštu nuo ekrano viršaus žemyn. Ar matote mygtukus?   ← K12
+AGENTAS  Ar Wi-Fi mygtukas spalvotas, ar pilkas? → Paspauskite jį. → Ar internetas jau veikia?
+```
 
 ## Apimtis
 **Daroma**
 1. Telefono, kompiuterio ir routerio nurodymai (`equipment`, `modules`) suskaidyti: vienas veiksmas + vienas klausimas (K12, #147).
-2. Išvada „ką patikrinau + ką manau“ prieš pirmą klausimą sakoma visada: variklio žodžiai arba `required` patikra,
-   o ne vien nurodymas modeliui; išspręsti prieštaraujančius nurodymus modelio kortelėje (#148, #138).
-3. „Ar kitame įrenginyje internetas veikia?“ iškart po įrenginio; atsakymas keičia kelią: veikia → įrenginys,
-   neveikia → routeris (K10, #149).
-4. Miręs routeris: „ar dega bent viena lemputė?“ (#145). Po tilto linijoje sakomas tikras įrenginys (#153).
+2. Išvada „ką patikrinau + ką manau“ prieš pirmą klausimą sakoma visada – **variklio frazė** iš YAML, prieš modelio ėjimą; išspręsti prieštaraujančius nurodymus modelio kortelėje („Nothing else in this reply“ vs „DID NOT UNDERSTAND“); po rezultato nebeklausiama „Ar teisingai supratau jūsų atsakymą?“ (#148, #138).
+3. „Ar kitame įrenginyje internetas veikia?“ iškart po įrenginio; atsakymas keičia kelią: veikia → įrenginys, neveikia → routeris (K10, #149).
+4. Miręs routeris: „ar dega bent viena lemputė?“ (#145). Po tilto linijoje sakomas tikras įrenginys (#153), įskaitant T39 rastą: `device_registered` po pririšimo lieka „foreign“.
 
-**Nedaroma:** žingsnio ciklo logika (T39), nauji gedimai ir kortelės.
+**Nedaroma:** žingsnio ciklo logika (T39, sujungta), K9 – agentas prabyla pats (atskira užduotis), nauji gedimai ir kortelės, barge-in, kiti T39 pakeliui rasti skaitytuvo dalykai („iki galo“, „Turiu, bet nenoriu“ – atskira užduotis).
 
-**Prieš tai:** T39 sujungta, nes liečiamos tos pačios vietos. Naujas frazes ir promptų pakeitimus Andrius tvirtina prieš
-įrašant; promptai – į `docs/review/PROMPTAI.md`.
+**Atmetimo atvejai K10 skaitytuvui (minimalus sąrašas, plane papildyti):** „neveikia“ ≠ „veikia“; „kompiuteryje irgi neveikia“; „veikia, bet lėtai“; „neturiu kito“; „nebandžiau“; „nežinau“; klausimas („O kaip patikrinti?“); mišrus ėjimas („Kompiuteryje veikia, telefonas Samsung“).
+
+**Naujos frazės ir promptų pakeitimai:** Andrius tvirtina prieš įrašant; promptai – į `docs/review/PROMPTAI.md`. Jei pakeitimas prieštarauja `docs/DECISIONS.md` – sustok ir klausk.
 
 ## Atlikta, kai
 - [ ] testas: nė vienas vedimo nurodymas neturi dviejų veiksmų;
-- [ ] „telefone neveikia“ eina pagal siūlomą dialogą radinių dokumente;
+- [ ] „telefone neveikia“ eina pagal tikslinį dialogą (testas pagal Aldonos `…100957…`);
 - [ ] K10 klausimo atsakymų rūšys išvardytos ir ištestuotos kartu su ėjimu po jų (ISP CLAUDE.md);
-- [ ] testai žali (`uv run pytest`), ruff švarus;
-- [ ] eval: Wi-Fi ir miręs routeris scenarijai – leidžia Andrius;
+- [ ] naujas golden eval scenarijus K10 („telefone neveikia, kompiuteryje veikia“);
+- [ ] testai žali (`uv run pytest`), ruff švarus; `/code-review high` padarytas;
+- [ ] eval: Wi-Fi, miręs routeris ir naujas K10 scenarijus – šakos kodui pagrindiniame checkout'e leidžia Andrius PRIEŠ PR merge; rezultatas įrašytas prieš compare URL, arba aiškiai „eval neleistas: <priežastis>“;
 - [ ] ARCHITECTURE.md, sutarties „[trūksta]“ žymos ir radinių būsenos atnaujintos tame pačiame PR.
 
 ## Sprendimai eigoje
+Andrius patvirtino prieš paleidimą (2026-12-22):
+- **S1.** Išvadą „ką patikrinau + ką manau“ sako variklio frazė (YAML), ne modelis su `required` patikra.
+- **S2.** K10: „neturiu kito“ ir „nežinau“ → tęsiamos neveikiančio įrenginio kopėčios, išvados apie routerį nėra; „nebandžiau“ → vieną kartą pasiūloma patikrinti („Ar galite pažiūrėti kompiuteryje?“), negalint – tęsiama taip pat.
+- **S3.** Skaidymas: vienas veiksmas + vienas klausimas per ėjimą be išimčių; ėjimas iki 2 trumpų sakinių (2.5), net jei skambutis ilgėja.
+- **S4.** Eval'ui pridedamas naujas golden scenarijus K10.
+
+Andrius patvirtino plane (2026-12-23):
+- **S5.** Routerio perkrovimas – du ėjimai: „Ištraukite routerio maitinimo laidą.“ → „Palaukite penkias sekundes ir įkiškite laidą atgal.“; „palaukite“ nelaikomas atskiru veiksmu.
+- **S6.** Telefonui ir kompiuteriui sistemos klausimas („Koks jūsų telefonas?“) pakeičia pasirengimo klausimą (`wifi_ready`) ir klausiamas visada prieš Wi-Fi žingsnius; jau pasakyta sistema nebeklausiama.
+- **S7.** K10 „veikia, bet lėtai“ – kitame įrenginyje veikia (`one`), „lėtai“ lieka pastabose; plikas „ne“ – tikslinama, ne „niekur neveikia“.
+- Naujos frazės – plano priedas A; likusios sistemų frazės ta pačia forma.
 
 ## Rezultatas
