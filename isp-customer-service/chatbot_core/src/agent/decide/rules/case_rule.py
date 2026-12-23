@@ -579,11 +579,14 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         # A caller who knows WHY answers better, and follows the instruction that comes next.
         goal = f"{goal}. Say why in half a sentence: {why}"
     asked = state.case.asks.setdefault(move.fact, [])
+    need = card.needs.get(move.fact) if card and move.fact else None
+    looking = _wait_while_looking(state, rt, card, move, asked)
+    if looking is not None:
+        return looking
     if state.dialog.turn_count not in asked and not (asked and _still_on_it(state)):
         asked.append(state.dialog.turn_count)
         state.turn.asked_fact = move.fact
     words = maybe_phrase(source.ask)
-    need = card.needs.get(move.fact) if card and move.fact else None
     heard = _overheard_recheck(state, move.fact)
     if len(asked) > 1 and need is not None and need.again:
         # They answered about something else. The same sentence again is what makes an agent
@@ -613,6 +616,42 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         owner="diagnosis",
         rule="case.ask",
         say=Say(kind="directive", text=words, goal=goal, stage="diagnosis"),
+        awaiting=move.fact,
+    )
+
+
+def _looking_now(state: Any, move: Any) -> bool:
+    """The caller is going to look for the answer to a guided card's question already asked
+    („Taip, pažiūrėsiu", „Palaukite"), within `step_doing_max` such turns in a row."""
+    from ...contract import limits
+
+    card = catalog.card(state.case.fault or move.fault)
+    asked = state.case.asks.get(move.fact or "", [])
+    if card is None or card.pace != "guided" or not asked:
+        return False
+    if asked[-1] == state.dialog.turn_count or not state.dialog.last_heard:
+        return False
+    if state.case.doing_turns >= limits.get("step_doing_max"):
+        return False
+    return _still_on_it(state)
+
+
+def _wait_while_looking(
+    state: Any, rt: Any, card: Any, move: Any, asked: list[int]
+) -> TurnPlan | None:
+    """„Taip, pažiūrėsiu" to a guided card's question already asked: the caller goes to look,
+    so the agent waits — „Gerai, palauksiu." — instead of asking again (contract 6.4). Past
+    `step_doing_max` such turns in a row the question is asked again."""
+    if card is None or not _looking_now(state, move):
+        if asked and asked[-1] != state.dialog.turn_count:
+            state.case.doing_turns = 0
+        return None
+    state.case.doing_turns += 1
+    rt.tracer.emit("case", move="wait_looking", fact=move.fact, turns=state.case.doing_turns)
+    return TurnPlan(
+        owner="diagnosis",
+        rule="case.wait_doing",
+        say=Say(kind="phrase", text=phrase("case.wait_doing"), stage="diagnosis", written=True),
         awaiting=move.fact,
     )
 
@@ -727,6 +766,8 @@ def _asked_enough(state: Any, move: Any) -> bool:
     """
     if move.source is None or move.source.kind != "ask" or not move.fact:
         return False
+    if _looking_now(state, move):
+        return False  # „Taip, pažiūrėsiu": they are finding out — wait, do not assume
     return len(state.case.asks.get(move.fact, [])) >= _asks_max()
 
 
@@ -1280,15 +1321,17 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
     later = _heard_later(state, rt)
     if later:
         facts = ledger.facts_of(state)
-        if (
-            call.module in _READINESS
-            and _step_was_asked(state)
-            and state.case.awaiting
-            and state.case.awaiting not in facts
-        ):
-            # „Patikrinau, WiFi įjungtas" to „ar galite pasižiūrėti?": they have looked —
-            # the readiness question is answered by the answer to the NEXT one (eval S9).
-            ledger.record_client(state, rt, state.case.awaiting, _done_value(state.case.awaiting))
+        readiness = (
+            call.module in _READINESS and state.case.awaiting and state.case.awaiting not in facts
+        )
+        if _step_was_asked(state) and (readiness or _asks_its_own_question(state, call)):
+            # „Patikrinau, WiFi įjungtas" to „ar galite pasižiūrėti?" / „Išjungtas" to „Ar
+            # matote „Wi-Fi“?": they have looked — the step is answered by the answer to the
+            # NEXT one (eval S9, S9b).
+            if readiness:
+                ledger.record_client(
+                    state, rt, state.case.awaiting, _done_value(state.case.awaiting)
+                )
             rt.tracer.emit("case", move="ready_by_answer", module=call.module, heard=later)
             moved = _advance(state, rt, by_words=True)
             _say_back_heard(state)
@@ -1349,6 +1392,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
                 return _park(state, rt, call, model[0], model[1])
             else:
                 _note_reader_silent(state, rt, call)
+        system = _system_not_told(state, rt, call)
+        if system is not None:
+            return system
     awaited = state.case.awaiting
     confirming = _confirms_hypothesis(call)
     if confirming and awaited and not _client_said(state, awaited):
@@ -1385,9 +1431,13 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         return "waiting"
     if (
         _step_was_asked(state)
+        and call.module not in _OS_QUESTIONS  # „Patikrinau" names no system
         and not _model_says_still_working(state)
         and (_reported_done(state) or _model_reports_done(state) or _reported_outcome(state, call))
     ):
+        works = _works_said_at_a_step(state, rt, call)
+        if works is not None:
+            return works
         # They DID it. That answers any question about being able to (live S6: "ištraukiau
         # iš routerio ir įkišau atgal" against "can you get to it now" — the engine waited
         # three turns for a yes it no longer needed) and finishes an instruction.
@@ -2137,6 +2187,49 @@ def _reported_outcome(state: Any, call: Any) -> bool:
     return True
 
 
+def _system_not_told(state: Any, rt: Any, call: Any) -> str | None:
+    """The system question's closer: asked `case_fact_asks_max` times and still no system
+    („Telefone", „Patikrinau, WiFi įjungtas") — the general words are used, the same as
+    „nežinau", and the call goes on (S6)."""
+    if call.module not in _OS_QUESTIONS or "device_os" in state.case.facts:
+        return None
+    turns = state.case.asks.setdefault("device_os", [])
+    if state.dialog.turn_count not in turns:
+        turns.append(state.dialog.turn_count)
+    if len(turns) < _asks_max():
+        return None
+    ledger.record_assumed(state, rt, "device_os", "generic")
+    rt.tracer.emit("case", move="assume", fact="device_os", value="generic")
+    return _advance(state, rt)
+
+
+def _asks_its_own_question(state: Any, call: Any) -> bool:
+    """An instruction worded as a question („Nubraukite… Ar matote mygtukus?", K12)."""
+    spec = catalog.module(call.module)
+    if spec is None or spec.kind != "instruct":
+        return False
+    step = modules.plan_step(call, model=_model_for(state, call))
+    return step is not None and (step.text or "").rstrip().endswith("?")
+
+
+def _works_said_at_a_step(state: Any, rt: Any, call: Any) -> str | None:
+    """„Taip, dabar veikia" to „Ar matote tinklų sąrašą?": the result, in so many words, at a
+    step before the check. It is the check's answer (`_works_now`), not a nod that walks one
+    step on to the next question."""
+    if call.module == "verify" or _reported_done(state) or not _caller_says_it_works(state):
+        return None
+    steps = _solution_steps(state)
+    check = next(
+        (s for s in steps[state.case.step + 1 :] if s.module == "verify"),
+        None,
+    )
+    if check is None or check.args.get("evidence"):
+        return None  # no check, or the line reads it: words alone never close it
+    if not ledger.record_client(state, rt, "restored", "yes"):
+        return None
+    return _works_now(state, rt, call)
+
+
 def _done_value(fact: str) -> str:
     """What a done-report settles: being able to reach something is proven by having done
     it; anything else is simply confirmed."""
@@ -2468,7 +2561,9 @@ def _written_words(state: Any, step: Any, asked: str | None) -> str:
     done = "case.say_when_done_guided" if _guided(state) else "case.say_when_done"
     # A step that ends in its own question („Paspauskite jį. Ar nusidažė?") is answered, not
     # reported done: one question per turn (K12).
-    own_tail = said.endswith("?") or phrase("case.say_when_done").split(",")[0] in said
+    own_tail = (
+        said.endswith("?") or phrase("case.say_when_done").split(",")[0].lower() in said.lower()
+    )
     tail = phrase(done) if step.kind == "instruct" and not own_tail else ""
     return " ".join(part for part in (lead, said, tail) if part).strip()
 
@@ -2884,6 +2979,13 @@ def _reopen_at(state: Any, rt: Any, index: int, fact: str, value: str) -> None:
     rt.tracer.emit("case", move="reopened_by_finding", fact=fact, value=value)
 
 
+def _with_how_to_tell(words: str) -> str:
+    """„… Pasakykite, ką matote." — unless the words already end in their own question."""
+    if words.rstrip().endswith("?"):
+        return words
+    return f"{words} {phrase('case.how_to_tell')}"
+
+
 def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
     """The step's next wording when it has to be said again: simpler, then where to tap, then
     the first wording — round and round, never the model's improvisation."""
@@ -2894,7 +2996,7 @@ def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
         f"modules.{call.module}.again", None
     )
     how = modules.how_words(call, model=model)
-    how = f"{how} {phrase('case.how_to_tell')}" if how else None
+    how = _with_how_to_tell(how) if how else None
     words = [w for w in (again, how, modules.question_of(call, model=model)) if w]
     if not words:
         return None
@@ -4278,7 +4380,7 @@ def _how_to_plan(state: Any, rt: Any) -> TurnPlan | None:
         rule="case.how_to",
         say=Say(
             kind="phrase",
-            text=f"{words} {phrase('case.how_to_tell')}",
+            text=_with_how_to_tell(words),
             stage="diagnosis",
             written=True,
         ),

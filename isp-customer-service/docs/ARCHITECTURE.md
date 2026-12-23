@@ -500,11 +500,14 @@ The Case is a **pure function of facts over cards**.
 
   | When | What (`state.turn.directives`) | Source |
   |---|---|---|
-  | a card is settled | `findings`: the card's reasons, its conclusion | `_announce_finding`, `explain` |
+  | a card is settled | the engine's own sentence before the first question („Patikrinau liniją — … Panašu, kad …“), said as written and owed after a barge-in; `findings` for the model only when a card has no such words | `_announce_finding`, `verdict.<fault>.told`, `execute/say.py` (T40) |
   | several cards open, first question | `findings`: the line facts, no conclusion | `knowledge/narration.yaml` `line_facts` |
   | a card dropped (spent or ruled out), next narration | `findings.anksciau`: „Tai nepadėjo, vadinasi, bėda ne X.“ | `case.dropped`, `verdict.<fault>.not` |
   | before a step | „Why this step“ on the card | `step_why.<module>` or `needs.<fact>.why` |
   | before a ticket | `summary`: done, meaning, not done, why a technician | `_summary_words`; reasons not done from `narration.yaml` `missed` |
+
+  After the bridge the line facts are about the computer: a bound computer is recorded as
+  `line_device=computer` and the glosses `fact_on.computer.*` are used (#153).
 
   A `missed` rule with `chosen: <fact>` („you chose …“) holds only when the caller gave that fact
   to its own question: a value a module's `answered_when` worked out is in `case.derived` (#131).
@@ -820,9 +823,11 @@ All under `agent/knowledge/` and `agent/locales/lt/`, validated at startup by
 ```
 knowledge/
 ├─ v2/cards/        16 cards, incl. the fallback     WHEN this is the fault, WHAT we still need, HOW to fix
-├─ v2/modules/      34 reusable steps                 ask · instruct · action · verify · escalate · inform
+├─ v2/modules/      46 reusable steps                 ask · instruct · action · verify · escalate · inform
 ├─ v2/equipment/    10 files: router → tplink; computer → windows, mac; phone → android, iphone; device; tv_box
-│                   the words for “press the power button”
+│                   the words for “press the power button”: one action and at most one question a
+│                   turn (K12, T40); a phone or computer is asked its system first (`phone_os`,
+│                   `computer_os`), and an instruction's „done“ words are the module's `done_words`
 ├─ v2/ladders/      5 reusable runs of steps: cable, device, isolate, router, wifi
 ├─ signals.yaml     telemetry signal → fact           what a probe can tell us
 ├─ intents.yaml     why people call                   solve / register / answer / chat / not ours

@@ -780,6 +780,8 @@ def detect_others(text: str | None) -> str | None:
 
     if not text or is_backchannel(text):
         return None
+    if any(m in text.lower() for m in vocab("in_progress")):
+        return None  # „Taip, pažiūrėsiu" — going to look, the result is still to come
     low = _fold(text.lower())
     if any(_mark_hit(low, m) for m in vocab("others_untried")):
         return "untried"

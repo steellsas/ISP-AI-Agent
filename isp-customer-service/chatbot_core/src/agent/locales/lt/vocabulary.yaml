@@ -1866,7 +1866,7 @@ acknowledge:
 # Jungiklis įjungtas / išjungtas — Wi-Fi ar tinklo jungtis. Klientai skaito, kas parašyta
 # ekrane: „disable", „off", pilkas mygtukas (gyvai 2026-11-03: „Disable parašyta").
 switched_off: ["nespalvot", "nenusidaž", "nepažaliav", "išjung", "isjung", "neįjung", "neijung", "disable", "disabled", "off", "pilk", "lėktuv", "lektuv", "airplane", "flight", "nedega", "nešviečia", "nesviecia", "nėra ženkl", "nera zenkl", "nematau ženkl", "nematau zenkl", "neprijung", "atjung", "not connected", "unplugged"]
-switched_on: ["spalvot", "nusidaž", "pažaliav", "įjungt", "ijungt", "enable", "enabled", "mėlyn", "melyn", "žali", "zali", "dega", "šviečia", "svieci", "matau ženkl", "matau zenkl", "bangel", "prijungt", "connected", " on"]
+switched_on: ["spalvot", "nusidaž", "pažaliav", "įjungt", "ijungt", "enable", "enabled", "mėlyn", "melyn", "žali", "zali", "dega", "šviečia", "svieci", "matau ženkl", "matau zenkl", "bangel", "prijungt", "connected", " on "]
 # Savas tinklas ar ne.
 wifi_network_own: ["savo", "mano", "mūsų", "musu", "namų", "namu", "tp-link", "tplink", "kaip lipduk", "tas pats", "toks pat", "sutampa"]
 wifi_network_other: ["kaimyn", "svetim", "kitas tinklas", "kito tinklo", "ne mano", "ne savo", "ne prie savo", "nesutampa", "joks", "jokio", "neprisijung", "nieko nėra", "nieko nera"]
@@ -1990,7 +1990,7 @@ joined_report: ["prisijung", "įvedžiau", "ivedziau", "suvedžiau", "suvedziau"
 # „Kai ekranas užges, įjunkite telefoną…"
 powered_report: ["įjungiau", "ijungiau", "įsijung", "isijung", "užsikrov", "uzsikrov"]
 # „Paspauskite jį. Ar nusidažė?"
-switched_on_report: ["nusidažė", "nusidaze", "pažaliavo", "pazaliavo", "pasidarė mėlyn", "pasidare melyn", "įsijungė", "isijunge", "spalvotas"]
+switched_on_report: ["paspaud", "nusidažė", "nusidaze", "pažaliavo", "pazaliavo", "pasidarė mėlyn", "pasidare melyn", "įsijungė", "isijunge", "spalvotas"]
 # „Paspauskite „Pamiršti“." / „Paspauskite „Paleisti iš naujo“." / „Perkiškite laidą."
 pressed_report: ["paspaud", "pamiršau", "pamirsau", "ištryniau", "istryniau", "perkroviau", "perkišau", "perkisau", "įjungiau", "ijungiau"]
 # „Ištraukite routerio maitinimo laidą." (S5)

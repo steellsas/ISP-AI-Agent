@@ -237,7 +237,7 @@ K10 = "O kitame įrenginyje internetas veikia?"
 PHONE_ONE = "Vadinasi, routeris veikia, bėda telefone."
 PHONE_SAID = "Supratau — internetas neveikia telefone."
 NOWHERE = "Vadinasi, bėda greičiausiai routeryje."
-AGAIN = "Ar galite pažiūrėti kompiuteryje ar kitame telefone?"
+AGAIN = "Pažiūrėkite, prašau, kompiuteryje ar kitame telefone — ar ten internetas veikia?"
 
 
 def _at_k10(call):
@@ -294,6 +294,34 @@ def test_k10_not_looked_yet_is_offered_once_then_goes_on(call):
     reply = c.say("Negaliu.")
     assert c.state.case.facts.get("fail_scope") == "unsure"
     assert K10 not in reply and AGAIN not in reply
+
+
+@pytest.mark.parametrize("after", ["Taip.", "Kompiuteryje veikia."])
+def test_k10_a_yes_to_the_look_offer_is_the_result(call, after):
+    """„Pažiūrėkite… — ar ten internetas veikia?" — „Taip" says it works there."""
+    c = _at_k10(call)
+    c.say("Nebandžiau.")
+    reply = c.say(after)
+    assert c.state.case.facts.get("fail_scope") == "one"
+    assert reply.startswith(PHONE_ONE), reply
+
+
+def test_k10_going_to_look_waits_for_the_result(call):
+    """„Taip, pažiūrėsiu" is not the result: the agent waits, then hears it."""
+    c = _at_k10(call)
+    c.say("Nebandžiau.")
+    assert c.say("Taip, pažiūrėsiu.") == "Gerai, palauksiu."
+    assert "fail_scope" not in c.state.case.facts
+    reply = c.say("Kompiuteryje veikia.")
+    assert c.state.case.facts.get("fail_scope") == "one"
+    assert reply.startswith(PHONE_ONE), reply
+
+
+def test_k10_going_to_look_right_away_waits_too(call):
+    c = _at_k10(call)
+    assert c.say("Palaukite, pažiūrėsiu.") == "Gerai, palauksiu."
+    c.say("Neveikia ir ten.")
+    assert c.state.case.facts.get("fail_scope") == "all"
 
 
 @pytest.mark.parametrize("said", ["Ne.", "O kaip patikrinti?", "Samsung."])
@@ -542,3 +570,128 @@ def test_unplugged_before_being_asked_goes_to_the_second_half(diagnosing):
     assert c.rule == "case.reach"
     c.say("Jau prie routerio, išjungiau iš elektros")
     assert c.rule == "case.reboot"
+
+
+# --- Aldona's call, end to end ---------------------------------------------------------------
+
+ALDONA_PATH = [
+    (
+        "Aldona",
+        "case.ask",
+        "Malonu, Aldona! Patikrinau liniją — internetas iki jūsų routerio ateina. Panašu, kad "
+        "bėda namuose. Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?",
+    ),
+    (
+        "Telefone",
+        "case.ask",
+        "Supratau — internetas neveikia telefone. O kitame įrenginyje internetas veikia?",
+    ),
+    (
+        "Kompiuteryje veikia",
+        "case.phone_os",
+        "Vadinasi, routeris veikia, bėda telefone. Koks jūsų telefonas — Samsung ar kitas "
+        "Android, ar iPhone?",
+    ),
+    (
+        "Samsung",
+        "case.wifi_open",
+        "Gerai, telefonas su Android. Nubraukite pirštu nuo ekrano viršaus žemyn. "
+        "Ar matote mygtukus?",
+    ),
+    ("Matau", "case.wifi_state", "Ar Wi-Fi mygtukas su bangelėmis spalvotas, ar pilkas?"),
+    ("Pilkas", "case.wifi_enable", "Aišku, Wi-Fi išjungtas. Paspauskite jį. Ar nusidažė?"),
+    ("Paspaudžiau, nusidažė", "case.verify", None),
+    ("Taip, veikia", "case.resolved", None),
+]
+
+
+def test_aldonas_call_goes_one_step_a_turn(call, monkeypatch):
+    """The target dialogue of T40: the finding first, K10, the system, then one action and one
+    question a turn until the check."""
+    monkeypatch.setenv("SCRIPTED_STEP_WORDS", "1")
+    c = _walk(call(ALDONA), ALDONA_START[:2])
+    for said, rule, reply in ALDONA_PATH:
+        got = c.say(said)
+        assert c.rule == rule, (said, c.rule, got)
+        if reply is not None:
+            assert got == reply, (said, got)
+
+
+PHONE_WIFI_OFF = ["Gerai", "Telefone", "Kompiuteryje veikia", "Samsung", "Matau", "Pilkas"]
+
+
+@pytest.mark.parametrize("said", ["Paspaudžiau", "Paspaudžiau, nusidažė"])
+def test_pressing_the_switch_goes_to_the_check(diagnosing, said):
+    """„Paspauskite jį. Ar nusidažė?" — „Paspaudžiau" did the step: the check comes next, not
+    the way to open the panel again."""
+    c = _walk(diagnosing("healthy_to_router"), PHONE_WIFI_OFF)
+    assert c.rule == "case.wifi_enable"
+    c.say(said)
+    assert c.rule == "case.verify"
+
+
+def test_a_how_wording_that_asks_gets_no_how_to_tell():
+    from agent.decide.rules.case_rule import _with_how_to_tell
+
+    assert _with_how_to_tell("Ar matote mygtukus?") == "Ar matote mygtukus?"
+    assert _with_how_to_tell("Atidarykite nustatymus.").endswith("Pasakykite, ką matote.")
+
+
+def test_the_system_question_gives_up_after_two_asks(diagnosing):
+    """No system in two answers („Telefone", „Taip, galiu"): the general words, the call goes on."""
+    c = _walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
+    assert c.rule == "case.phone_os"
+    c.say("Telefone")
+    assert c.rule == "case.phone_os"
+    c.say("Taip, galiu")
+    assert c.state.case.facts.get("device_os") == "generic"
+    assert c.rule == "case.wifi_open"
+
+
+def test_checked_it_is_not_a_system(diagnosing):
+    """„Patikrinau, WiFi įjungtas" to the system question: the switch is noted, no system is
+    made up from „done", and the question stands."""
+    c = _walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
+    c.say("Patikrinau, WiFi įjungtas")
+    assert c.state.case.facts.get("wifi_on") == "yes"
+    assert "device_os" not in c.state.case.facts
+    assert c.rule == "case.phone_os"
+
+
+def test_the_next_answer_at_a_question_step_finishes_it(diagnosing):
+    """„Išjungtas" to „Ar matote „Wi-Fi“?": they are looking at it — the switch step is next."""
+    c = _walk(
+        diagnosing("healthy_to_router"),
+        ["Gerai", "Telefone", "Kompiuteryje veikia", "Nežinau"],
+    )
+    assert c.rule == "case.wifi_open"
+    c.say("Išjungtas")
+    assert c.state.case.facts.get("wifi_on") == "no"
+    assert c.rule == "case.wifi_enable"
+
+
+def test_the_open_step_is_passed_over_once_the_switch_is_known(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
+    c.say("Samsung, Wi-Fi įjungtas")
+    assert c.state.case.facts.get("wifi_on") == "yes"
+    assert c.rule != "case.wifi_open"
+
+
+def test_no_account_code_while_the_case_asks_an_identified_caller(call):
+    """„Gal turite abonento kodą?" is an identification tactic: an identified caller who does
+    not answer a Case question is asked it again or the card assumes — never the code."""
+    from agent.decide.rules.dialog import stuck_backstop
+
+    c = _at_k10(call)
+    c.state.dialog.stuck_count = 3
+    assert stuck_backstop(c.state) is None
+    c.state.ticket.stage = "phone"
+    assert stuck_backstop(c.state) is not None
+
+
+@pytest.mark.parametrize(("said", "value"), [("OnePlus", None), ("Wi-Fi on", "yes")])
+def test_on_is_a_whole_word_for_the_switch(said, value):
+    """„OnePlus" names a phone; it does not say the Wi-Fi is on."""
+    from agent.perceive.detectors import detect_switched
+
+    assert detect_switched(said) == value

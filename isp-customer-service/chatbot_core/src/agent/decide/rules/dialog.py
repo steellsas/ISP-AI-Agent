@@ -14,7 +14,8 @@ def stuck_backstop(state: Any) -> tuple[str, bool] | None:
     from ...contract.locale import phrase
 
     n = state.dialog.stuck_count
-    if state.identity.customer_id and getattr(state.case, "in_progress", False):
+    asking = state.case.awaiting and not state.ticket.stage  # a Case question, capped there
+    if state.identity.customer_id and (getattr(state.case, "in_progress", False) or asking):
         # Ši kopėčia yra IDENTIFIKACIJOS taktika: abonento kodas identifikuotam klientui vedimo
         # viduryje yra nesąmonė, o „užregistruosiu ir geros dienos" praleidžia išvadą. Pasimetusį
         # klientą sprendimo viduryje perima Case: jis pasako, ką padarėm, ir registruoja (7f banga,

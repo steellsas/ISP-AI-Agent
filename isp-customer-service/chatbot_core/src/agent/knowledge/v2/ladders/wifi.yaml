@@ -18,6 +18,7 @@ steps:
 # W1 — Wi-Fi įjungtas?
 - module: wifi_open
   args: {device: "{device}"}
+  done_when: [wifi_on=any]          # „Patikrinau, WiFi įjungtas" — no need to open it
 - module: wifi_state
   args: {device: "{device}"}
 - module: wifi_enable

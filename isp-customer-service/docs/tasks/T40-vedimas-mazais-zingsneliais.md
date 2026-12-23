@@ -93,5 +93,25 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
   `reported_reboot` žodžiai „išjungiau iš elektros“ ir „ištraukiau maitinimo“ perkelti į `reported_unplug`.
 - **S18.** Šuolis į priekį perskaito kiekvieno peršokamo klausimo atsakymą („Pilkas, dabar paspaudžiau“ →
   `wifi_on=no`). „Ką tik pasakytas pataisymas“ (`fix_said`) žymimas tik žingsniui, kuris keičia faktą.
+- **S20.** Eval scenarijų zondas (fake LLM) parodė spragas, kurios ištaisytos variklyje:
+  - Sistemos klausimui „Patikrinau…“ nebeužrašo `device_os=yes`. Klausimas turi uždarymą: po
+    `case_fact_asks_max` (2) neatsakytų kartų – `device_os=generic` (prielaida), kaip „nežinau“.
+  - `wifi_open` praleidžiamas, kai `wifi_on` jau žinomas (`done_when: [wifi_on=any]`).
+  - Klausimu pasibaigiantį nurodymą („Ar matote „Wi-Fi“?“) užbaigia kito žingsnio atsakymas („Išjungtas“).
+  - „Dabar veikia“, pasakytas prie nurodymo prieš patikrą, kurią atsako klientas, užbaigia patikrą
+    (`_works_now`), o ne paslenka vieną žingsnį. Linijos tikrinamos patikros žodžiai neuždaro.
+  - „Paspaudžiau“ – `wifi_enable` atlikimo žodis. „Pasakykite, ką matote.“ nededamas po klausimo.
+    Uodegos patikra nejautri didžiosioms raidėms (`plug_power` buvo su dviguba uodega).
+  - Identifikuotam klientui Case klausimų metu (kol tiketo etapas neprasidėjo) nebesiūlomas abonento
+    kodas (`stuck_backstop`).
+  - Žodyno žymė `" on"` → `" on "`: „OnePlus“ nebeužrašo `wifi_on=yes` (anksčiau nematoma, dabar
+    `done_when` praleistų žingsnį).
+- **S21.** (Andrius patvirtino 2026-12-23) K10 pasiūlymas po „Nebandžiau“ – „Pažiūrėkite, prašau,
+  kompiuteryje ar kitame telefone — ar ten internetas veikia?“: „Taip“ į jį yra rezultatas. „Pažiūrėsiu“,
+  „palaukite“, „tuoj“ – ne atsakymas. Vedamos kortelės klausimui variklis atsako „Gerai, palauksiu.“, klausimo
+  neskaičiuoja ir prielaidos nedaro, kol baigsis `step_doing_max`.
+- **S22.** Eval scenarijai pritaikyti naujai eigai: S9, S9b, C2 – sistema ir smulkūs Wi-Fi žingsniai; D8 –
+  perkrovimas dviem ėjimais. S6 ir C1 palikti kaip „sutrumpinto atsakymo“ atvejai („ištraukiau ir įkišau“,
+  „perkroviau“). S9c – gyvo skambučio ASR tekstas, nekeičiamas. Naujas `S9d_k10_phone_other_works`.
 
 ## Rezultatas
