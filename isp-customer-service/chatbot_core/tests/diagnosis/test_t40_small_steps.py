@@ -421,6 +421,9 @@ def _guiding_phrases() -> dict[str, str]:
             again = phrase_or(f"equipment.{level}.again.{module}", None)
             if again:
                 out[f"equipment.{level}.again.{module}"] = again
+    # The router's restart, in two turns (S5).
+    for key in ("unplug.power", "unplug.power.no_flap", "reboot.power"):
+        out[f"equipment.router.{key}"] = phrase_or(f"equipment.router.{key}", None)
     for module in modules:
         again = phrase_or(f"modules.{module}.again", None)
         if again:
@@ -515,3 +518,27 @@ def test_the_computer_system_reader(said, label):
     from agent.perceive.detectors import detect_computer_os
 
     assert detect_computer_os(said) == label
+
+
+# --- S5: the router's restart in two turns ------------------------------------------------
+
+
+def test_the_restart_is_two_turns(diagnosing):
+    c = diagnosing("router_hung")
+    for said in ["Gerai", "Taip, galiu prieiti"]:
+        c.say(said)
+    assert c.rule == "case.unplug"
+    c.say("Ištraukiau")
+    assert c.rule == "case.reboot"
+    c.say("Įkišau")
+    assert c.rule == "case.verify"
+
+
+def test_unplugged_before_being_asked_goes_to_the_second_half(diagnosing):
+    """„Išjungiau iš elektros" while we still ask whether they can reach it: the lead is out,
+    so the next turn is „Palaukite… ir įkiškite" — not „Ištraukite" again, not the check."""
+    c = diagnosing("router_hung")
+    c.say("Gerai")
+    assert c.rule == "case.reach"
+    c.say("Jau prie routerio, išjungiau iš elektros")
+    assert c.rule == "case.reboot"

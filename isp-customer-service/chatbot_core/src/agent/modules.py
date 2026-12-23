@@ -138,6 +138,10 @@ def guide_length(call: ModuleCall) -> int:
 
 def _action_key(spec: ModuleSpec, args: dict[str, Any]) -> str | None:
     """`reboot(method=power)` -> "reboot.power", the key the catalogue describes."""
+    if spec.module == "unplug":
+        reason = args.get("reason")
+        method = args.get("method", "power")
+        return f"unplug.{method}.{reason}" if reason else f"unplug.{method}"
     if spec.module == "reboot":
         # `reason` — kodėl kartojam. Katalogas tam turi savo sakinį, ir klientas išgirsta
         # PRIEŽASTĪ, o ne tą pačią instrukciją dar kartą (G5, gyvai 2026-09-28).

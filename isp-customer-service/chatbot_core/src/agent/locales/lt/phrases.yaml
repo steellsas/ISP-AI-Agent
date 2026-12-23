@@ -892,11 +892,13 @@ equipment:
   router:
     name: "routeris"
     locate: "Tai nedidelė dėžutė su lemputėmis — dažniausiai koridoriuje arba prie lango; į ją įeina laidas iš laiptinės."
+    # Perkrovimas dviem ėjimais (S5): ištraukti → palaukti ir įkišti.
+    unplug:
+      power: "Ištraukite routerio maitinimo laidą. Pasakykite, kai ištrauksite."
+      # Pakartojimas su PRIEŽASTIMI (G5): variklis matė, kad įrenginys iš linijos nedingo.
+      power.no_flap: "Linijoje nematome, kad routeris būtų buvęs išjungtas. Ištraukite maitinimo laidą iš pačios rozetės."
     reboot:
-      power: "Ištraukite maitinimo laidą iš paties routerio, palaukite penkias sekundes ir įkiškite atgal."
-      # Pakartojimas su PRIEŽASTIMI (G5, gyvai 2026-09-28): variklis matė, kad įrenginys iš linijos
-      # nedingo, bet klientui nuskambėdavo ta pati instrukcija kitais žodžiais — be jokio paaiškinimo.
-      power.no_flap: "Linijoje nematome, kad routeris būtų buvęs išjungtas — galbūt perkrautas buvo ne tas įrenginys arba tik mygtuku. Pabandykime dar kartą. Ištraukite maitinimo laidą iš pačios rozetės, palaukite penkias sekundes ir įkiškite atgal."
+      power: "Palaukite penkias sekundes ir įkiškite laidą atgal. Pasakykite, kai užsidegs lemputės."
     cable:
       reseat: "Ištraukite iš sienos ateinantį laidą iš routerio ir tvirtai įkiškite atgal."
     reach: "Ar galite dabar prieiti prie routerio?"
@@ -1541,6 +1543,7 @@ anamnesis:
 # Kodėl prašome šio žingsnio — vienas sakinys, kurį kalbėtojas gali pasakyti klientui.
 step_why:
   check_lights: "Pagal lemputes matysime, ar routeris gauna maitinimą ir ryšį."
+  unplug: "Perkrovimas dažnai atgaivina pakibusį routerį."
   check_power: "Be elektros routeris neveiks, tad pirmiausia reikia tai atmesti."
   plug_power: "Be elektros routeris neįsijungs."
   reboot: "Perkrovimas dažnai išsprendžia pakibusį routerį."

@@ -2019,8 +2019,11 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
     if said is None or said <= here or said >= len(steps):
         return None
     out = catalog.module(steps[here].module)
+    # „Perkroviau" to „Ištraukite laidą" finishes the fix's second half too (S5): the very next
+    # step only — never a step two rungs further on.
+    second_half = said == here + 1
     if state.case.moved_on_turn == state.dialog.turn_count or (
-        out is not None and out.kind == "instruct" and _step_was_asked(state)
+        out is not None and out.kind == "instruct" and _step_was_asked(state) and not second_half
     ):
         # „Perkroviau" answered the instruction that was out — the phone they were asked to
         # restart — and the same words do not walk on to the router two steps later (the
@@ -2465,7 +2468,8 @@ def _written_words(state: Any, step: Any, asked: str | None) -> str:
     done = "case.say_when_done_guided" if _guided(state) else "case.say_when_done"
     # A step that ends in its own question („Paspauskite jį. Ar nusidažė?") is answered, not
     # reported done: one question per turn (K12).
-    tail = phrase(done) if step.kind == "instruct" and not said.endswith("?") else ""
+    own_tail = said.endswith("?") or phrase("case.say_when_done").split(",")[0] in said
+    tail = phrase(done) if step.kind == "instruct" and not own_tail else ""
     return " ".join(part for part in (lead, said, tail) if part).strip()
 
 
@@ -2987,6 +2991,7 @@ def _retry_or_give_up(state: Any, rt: Any) -> str:
     steps = (
         card.solution[state.case.solution].steps if card and state.case.solution is not None else []
     )
+    previous = _retry_start(steps, previous)
     retry = steps[previous].on_fail if 0 <= previous < len(steps) else None
     key = f"{state.case.fault}.{previous}"
     if retry is not None and state.case.attempts.get(key, 0) == 0:
@@ -3009,6 +3014,19 @@ def _retry_or_give_up(state: Any, rt: Any) -> str:
     # so nothing is guessed; if nothing is left, the next pass escalates honestly.
     state.case.solution, state.case.step = None, 0
     return "reopen"
+
+
+def _retry_start(steps: list, previous: int) -> int:
+    """Where the card's retry starts: the step before the check, or — when that fix is said in
+    several turns („Ištraukite…" → „Palaukite… ir įkiškite…", S5) — the instruction before it
+    that carries the `on_fail`."""
+    index = previous
+    while 0 <= index < len(steps) and steps[index].on_fail is None:
+        spec = catalog.module(steps[index].module)
+        if spec is None or spec.kind != "instruct" or index == 0:
+            return previous
+        index -= 1
+    return index if 0 <= index < len(steps) else previous
 
 
 def _explain_retry(state: Any, rt: Any) -> None:

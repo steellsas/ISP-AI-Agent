@@ -85,9 +85,11 @@ class TestTheRouterHungCard:
     def test_the_fix_is_three_modules(self):
         card = catalog.card("router_hung")
         steps = card.solution[0].steps
-        assert [s.module for s in steps] == ["reach", "reboot", "verify"]
-        assert steps[1].args == {"device": "router", "method": "power"}
-        # telemetry saw no flap -> the reboot did not really happen: clarify and retry once
+        # The restart in two turns (S5): pull the lead, then wait and plug it back.
+        assert [s.module for s in steps] == ["reach", "unplug", "reboot", "verify"]
+        assert steps[2].args == {"device": "router", "method": "power"}
+        # telemetry saw no flap -> the reboot did not really happen: clarify and retry once,
+        # again from the lead
         assert steps[1].on_fail.args["reason"] == "no_flap"
 
     def test_one_device_is_another_cards_case(self):

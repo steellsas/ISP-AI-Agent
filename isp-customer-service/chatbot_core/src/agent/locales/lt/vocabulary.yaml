@@ -494,13 +494,8 @@ reach_now_words: ["prieit", "prieet", "priėj", "priej", "dabar", "jau"]
 reach_later_words: ["vėliau", "veliau", "rytoj", "vakare", "poryt", "grįš", "gris"]
 reach_there: ["stoviu prie", "esu prie", "prie routerio", "prie routera", "prie rauter", "prie jo", "jau čia", "jau cia", "šalia jo", "salia jo", "šalia routerio", "salia routerio", "priėjau", "priejau", "jau priėj", "jau priej"]
 reported_plug_power: ["įkišau", "ikisau", "įjungiau", "ijungiau", "įsijungė", "isijunge", "užsidegė", "uzsidege", "dega lemput", "lemputės dega", "lemputes dega", "jau dega"]
-reported_reboot:
-  - "perkroviau"
-  - "perkrovėme"
-  - "perkroveme"
-  - "perkrauju"
-  - "perkraunu"
-  - "perkraunam"
+# The router's lead pulled out — the first half of the restart (S5), said before it is asked.
+reported_unplug:
   - "išjungiau iš elektros"
   - "isjungiau is elektros"
   - "išjungiau iš rozetės"
@@ -509,6 +504,21 @@ reported_reboot:
   - "istraukiau maitinimo"
   - "ištraukiau laidą iš rozetės"
   - "istraukiau laida is rozetes"
+reported_reboot:
+  - "perkroviau"
+  - "perkrovėme"
+  - "perkroveme"
+  - "perkrauju"
+  - "perkraunu"
+  - "perkraunam"
+  # The second half done too (S5): the lead is back in.
+  - "įkišau atgal"
+  - "ikisau atgal"
+  - "ištraukiau ir įkišau"
+  - "istraukiau ir ikisau"
+  - "išjungiau ir įjungiau"
+  - "isjungiau ir ijungiau"
+  - "persikrauna"
 
 reported_connect_direct:
   - "įkišau į kompiuter"
@@ -1983,3 +1993,5 @@ powered_report: ["įjungiau", "ijungiau", "įsijung", "isijung", "užsikrov", "u
 switched_on_report: ["nusidažė", "nusidaze", "pažaliavo", "pazaliavo", "pasidarė mėlyn", "pasidare melyn", "įsijungė", "isijunge", "spalvotas"]
 # „Paspauskite „Pamiršti“." / „Paspauskite „Paleisti iš naujo“." / „Perkiškite laidą."
 pressed_report: ["paspaud", "pamiršau", "pamirsau", "ištryniau", "istryniau", "perkroviau", "perkišau", "perkisau", "įjungiau", "ijungiau"]
+# „Ištraukite routerio maitinimo laidą." (S5)
+unplugged_report: ["ištraukiau", "istraukiau", "ištrauktas", "istrauktas", "atjungiau", "išjungiau", "isjungiau"]

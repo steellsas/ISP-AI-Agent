@@ -86,6 +86,11 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
 - **S17.** Kai žingsnis baigiasi savo klausimu („Ar matote mygtukus?“), plikas „ne“ / „taip“ atsako į jį,
   o ne į „ar internetas veikia“. Rezultatu laikomi tik aiškūs žodžiai („neveikia“, „atsirado“). Toks
   žingsnis negauna uodegos „Pasakykite, kai padarysite.“.
+- **S19.** (Andrius patvirtino 2026-12-23) Kai linijoje nematyti perkrovimo (`router_hung`, `no_flap`),
+  pakartojama nuo `unplug`. `on_fail` perkeltas ant `unplug`, o `_retry_or_give_up` grįžta į artimiausią
+  ankstesnį nurodymą su `on_fail`. Antras bandymas – irgi du ėjimai. „Perkroviau“ / „Ištraukiau ir įkišau“
+  prie `unplug` uždaro ir `reboot` (šuolis leidžiamas tik į iškart sekantį žingsnį). Ankstesni
+  `reported_reboot` žodžiai „išjungiau iš elektros“ ir „ištraukiau maitinimo“ perkelti į `reported_unplug`.
 - **S18.** Šuolis į priekį perskaito kiekvieno peršokamo klausimo atsakymą („Pilkas, dabar paspaudžiau“ →
   `wifi_on=no`). „Ką tik pasakytas pataisymas“ (`fix_said`) žymimas tik žingsniui, kuris keičia faktą.
 

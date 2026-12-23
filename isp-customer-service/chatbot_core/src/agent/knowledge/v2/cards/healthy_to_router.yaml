@@ -114,6 +114,8 @@ solution:
   steps:
   - module: reach
     args: {device: router}
+  - module: unplug
+    args: {device: router, method: power}
   - module: reboot
     args: {device: router, method: power}
   - module: verify

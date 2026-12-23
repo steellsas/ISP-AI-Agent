@@ -61,7 +61,7 @@ class TestTheBranchIsChosenAgain:
         assert moves(c, "rebranch") and c.state.case.facts["fail_scope"] == "all"
         assert c.rule == "case.ask" and "perkrauti router" in c.replies[-1]
         walk(c, ["Ne, neperkroviau", "Taip, galiu"])
-        assert c.rule == "case.reboot"
+        assert c.rule == "case.unplug"
         assert "device_restart" not in c.rules  # the phone's own ladder is left
 
     def test_what_was_done_is_not_asked_again(self, diagnosing):

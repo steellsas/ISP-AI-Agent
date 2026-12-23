@@ -49,7 +49,7 @@ def test_can_gets_the_instruction_at_once(call, said):
     c = _at_the_reach_question(call)
     c.say(said)
     assert c.rule != "case.confirm" and c.state.case.facts.get("reachable") == "yes"
-    assert c.rule == "case.reboot", c.rule
+    assert c.rule == "case.unplug", c.rule
 
 
 def test_now_after_the_when_question_is_the_instruction(call):
@@ -57,7 +57,7 @@ def test_now_after_the_when_question_is_the_instruction(call):
     c.say("Negaliu dabar.")
     assert c.rule == "case.ask_when"
     c.say("Šiandien galiu dabar prieiti.")
-    assert c.rule == "case.reboot", c.rule
+    assert c.rule == "case.unplug", c.rule
 
 
 def test_a_garble_is_not_read_as_cannot(call):
@@ -81,4 +81,4 @@ def test_a_garble_the_model_reads_is_asked_again(call, monkeypatch):
     assert "reachable" not in c.state.case.facts
     monkeypatch.undo()
     c.say("Taip, galiu.")
-    assert c.rule == "case.reboot"
+    assert c.rule == "case.unplug"

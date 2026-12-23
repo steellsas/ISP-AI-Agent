@@ -59,13 +59,16 @@ solution:
     args: {device: router}
     # Klientas jau pasakė, kad yra prie routerio — nebeklausiam (gyvai 2026-09-23).
     done_when: [reachable=yes]
-  - module: reboot
+  # Perkrovimas dviem ėjimais (S5): ištraukti, tada palaukti ir įkišti.
+  - module: unplug
     args: {device: router, method: power}
     # Telemetrija NEMATĖ, kad įrenginys dingtų iš linijos: perkrauta ne tai (prailgintuvas,
-    # mygtukas, antras panašus dėžutė) — patikslinam ir kartojam VIENĄ kartą.
+    # mygtukas, antras panašus dėžutė) — patikslinam ir kartojam VIENĄ kartą, vėl nuo laido.
     on_fail:
-      module: reboot
-      args: {device: router, method: power, reason: no_flap, attempts: 1}
+      module: unplug
+      args: {device: router, method: power, reason: no_flap}
+  - module: reboot
+    args: {device: router, method: power}
   - module: verify
     args:
       evidence: [traffic=flowing, port_flapped=yes]

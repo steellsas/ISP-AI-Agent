@@ -44,7 +44,7 @@ class TestLookBeforeAsking:
         would change nothing (Andrius, 2026-09-23)."""
         move = next_move(_facts())
         assert move.kind == "solve" and move.fault == "router_hung"
-        assert [s.module for s in move.steps] == ["reach", "reboot", "verify"]
+        assert [s.module for s in move.steps] == ["reach", "unplug", "reboot", "verify"]
 
     def test_a_fact_a_module_can_get_beats_a_question(self):
         """`wan_link` comes from looking at the lights together, not from an opinion."""
@@ -60,7 +60,7 @@ class TestTheFaultDecidesTheFix:
     def test_a_settled_fault_runs_its_own_steps(self):
         move = next_move(_facts())
         assert move.kind == "solve" and move.fault == "router_hung"
-        assert [s.module for s in move.steps] == ["reach", "reboot", "verify"]
+        assert [s.module for s in move.steps] == ["reach", "unplug", "reboot", "verify"]
 
     def test_one_device_is_not_a_hung_router(self):
         """A caller who says it is only one device rules this card out — no question needed,
