@@ -44,7 +44,7 @@
 | T37 | Demo skambučių ratas (6 skambučiai) | retro | claude/demo-call-round-435499 | ISP-T37 Demo skambučių ratas |
 | T38 | Balsas: atpažinimo limitas ir klaidos | retro | claude/voice-asr-limits-de05b6 | ISP-T38 balsas ir ASR |
 | T39 | Žingsnio ciklas: agentas laukia, mato ir tikrina | retro | claude/step-cycle-9cf0e6 | ISP-T39 žingsnio ciklas |
-| T40 | Vedimas mažais žingsneliais ir aiški išvada | peržiūra | claude/small-step-guidance-f1c7c1 | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
+| T40 | Vedimas mažais žingsneliais ir aiški išvada | retro | claude/small-step-guidance-f1c7c1 | ISP-T40 vedimas mažais žingsneliais ir aiški išvada |
 | T41 | Skola ir pokalbio smulkmenos | retro | claude/debt-and-small-talk-07788e | ISP-T41 skola ir pokalbio smulkmenos |
 | T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 | T42 | Dokumentų lentelių patikra ir pasenusios būsenos | retro | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |

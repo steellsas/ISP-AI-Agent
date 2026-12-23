@@ -1,5 +1,5 @@
 # T40 – Vedimas mažais žingsneliais ir aiški išvada
-Būsena: peržiūra · Šaka: claude/small-step-guidance-f1c7c1 · Sutarties eilutė: K10, K12, 2.5, 6.5
+Būsena: retro · Šaka: claude/small-step-guidance-f1c7c1 · Sutarties eilutė: K10, K12, 2.5, 6.5
 
 ## Tikslas
 Klientas pirma išgirsta, ką radome, o tada gauna po vieną paprastą veiksmą ir vieną klausimą.
@@ -147,3 +147,5 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
   nespėjau pasakyti, ką radau“; po nepadėjusio žingsnio dubliuojasi tekstas; S7 „lėtai“ į pastabas neįgyvendinta;
   `how.wifi_join_own` į „Kurį tinklą?“ rodo tinklų sąrašo atidarymą; įrenginio pataisymo sakinys („Ai ne,
   kompiuteryje…“) be modelio neperskaitomas.
+- **Retro (2026-12-23).** PR #232 sujungtas. Pamokos – `docs/lessons.md` (atmetimo lentelė visiems paliečiamiems
+  skaitytuvams; naujas kortelės žingsnis → visi tos kortelės eval scenarijai).
