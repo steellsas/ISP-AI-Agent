@@ -125,3 +125,61 @@ def test_a_turn_without_progress_still_clarifies(call):
     state.dialog.last_heard = "Kažkas"
     state.turn.progress_key_at_start = progress_key(state)
     assert dialogue.choose(state).why == "not_understood"
+
+
+# --- #145: a dead router is asked about any light at all ---------------------------------------
+
+ANY_LIGHT = "Ar ant routerio dega bent viena lemputė?"
+
+
+def _question(c):
+    return ((c.state.turn.plan or {}).get("say") or {}).get("text") or ""
+
+
+def _at_the_lights(diagnosing):
+    c = diagnosing("no_mac_observed")
+    for text in ["Gerai", "Taip, galiu."]:
+        c.say(text)
+    assert c.state.case.awaiting == "lights", c.rules[-3:]
+    return c
+
+
+def test_the_dead_router_is_asked_about_any_light(diagnosing):
+    c = _at_the_lights(diagnosing)
+    assert ANY_LIGHT in _question(c) or ANY_LIGHT in c.replies[-1]
+
+
+@pytest.mark.parametrize(
+    ("said", "lights"),
+    [
+        ("Dega viena.", "on"),
+        ("Mirksi.", "on"),  # a blinking light is lit: the box has power
+        ("Žalia dega.", "on"),
+        ("Nedega nė viena.", "off"),
+        ("Ne, nedega.", "off"),
+    ],
+)
+def test_the_any_light_answers(diagnosing, said, lights):
+    c = _at_the_lights(diagnosing)
+    c.say(said)
+    assert c.state.case.facts.get("lights") == lights
+    if lights == "off":
+        assert c.rule == "case.check_power"
+
+
+@pytest.mark.parametrize("said", ["Kuri lemputė?", "Nematau, kur ji."])
+def test_the_any_light_question_is_not_answered_by(diagnosing, said):
+    c = _at_the_lights(diagnosing)
+    c.say(said)
+    assert "lights" not in c.state.case.facts
+    assert c.state.case.awaiting == "lights"
+
+
+def test_any_lit_light_means_power_for_every_router_family():
+    from agent.equipment import for_device
+
+    for model in (None, "TP-Link Archer C6"):
+        device = for_device("router", model)
+        assert device.light_question("any") == ANY_LIGHT
+        assert device.fact_from_light("any", "orange") == ("power", "yes")
+        assert device.fact_from_light("any", "no") == ("power", "no")

@@ -82,7 +82,7 @@ solution:
     done_when: [reachable=yes]
   # 1. Ar dėžutė gyva. Šito linija nemato, tad `confirms: true` — nepersokama.  # 1. Ar dėžutė gyva. Šito linija nemato, tad `confirms: true` — neperšokama.
   - module: check_lights
-    args: {device: router}
+    args: {device: router, light: any}
     knowledge_need: priekine panele lemputes reiskia
   # 2. Ar elektra iki jos ateina. Be šito „routeris sugedęs" yra spėjimas: nedegančios
   #    lemputės vienodai reiškia ištrauktą laidą, mirusią rozetę ir mirusią dėžutę.

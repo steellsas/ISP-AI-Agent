@@ -36,6 +36,19 @@ lights:
       red: power=yes
       blue: power=yes
       white: power=yes
+  # Any light at all: a dead box is asked about the whole panel, not one light the caller
+  # has to find first (#145). Any lit light means the box has power.
+  any:
+    ask_key: equipment.router.lights.any
+    means:
+      "yes": power=yes
+      "no": power=no
+      blinking: power=yes
+      green: power=yes
+      orange: power=yes
+      red: power=yes
+      blue: power=yes
+      white: power=yes
   internet:
     ask_key: equipment.router.lights.internet
     # Nežinomam įrenginiui ŽALIA universaliai reiškia ryšį; kitos spalvos reiškia skirtingus

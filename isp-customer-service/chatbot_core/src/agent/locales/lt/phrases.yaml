@@ -869,6 +869,7 @@ equipment:
       plug: "Įkiškite maitinimo laidą tvirtai į routerį ir į veikiančią rozetę. Routeris įsijungs per minutę ar dvi — pasakykite, kai užsidegs lemputės."
     lights:
       power: "Ar dega maitinimo lemputė?"
+      any: "Ar ant routerio dega bent viena lemputė?"
       internet: "Ar interneto lemputė dega?"
   tplink:
     reboot:
