@@ -991,6 +991,8 @@ case:
   heard_2: "Aišku, {said}."
   heard_3: "Gerai, {said}."
   still_down: "internetas vis dar neveikia"
+  # The line check before a card is settled, said by the engine before the first question (T40).
+  line_told: "Patikrinau liniją — {faktai}."
   did_not_help: "{tried}, bet internetas vis dar neveikia."
   # Hipotezė pasikeitė (T32, sutarties §2.5): ką atmetėme, prieš naują kryptį.
   pivot:
@@ -1076,29 +1078,36 @@ verdict:
     gloss: "ryšys iki kliento įrangos nutrūkęs (maitinimas/laidas)"
     not: "bėda ne laide iki routerio"
     ticket_need: "reikia patikrinti liniją iki jūsų buto"
+    told: "Patikrinau liniją — signalas iki jūsų routerio neateina. Panašu, kad bėda laide."
   foreign_mac:
     gloss: "linijoje matomas kitas įrenginys (MAC) nei registruota"
     not: "bėda ne įrenginio susiejime"
+    told: "Patikrinau liniją — joje matomas kitas įrenginys, ne tas, kuris registruotas."
   crc_errors:
     gloss: "linijos klaidos (CRC) — kabelio/jungties problema"
     not: "bėda ne kabelio jungtyje"
+    told: "Patikrinau liniją — joje daug klaidų. Panašu, kad laidas pažeistas arba blogai įkištas."
   dhcp_silent:
     # Be žargono (F-8): klientui nesakom nei „DHCP", nei „gamyklinis atstatymas".
     gloss: "routeris linijoje matomas, bet adreso iš mūsų neprašo — panašu, kad pasimetę jo nustatymai"
     not: "bėda ne routerio nustatymuose"
     ticket_need: "routerį reikia sukonfigūruoti iš naujo"
+    told: "Patikrinau liniją — routeris matomas, bet adreso iš mūsų neprašo. Panašu, kad pasimetę jo nustatymai."
   no_mac_observed:
     gloss: "linijoje nematoma jokio įrenginio"
     not: "bėda ne routerio maitinime"
     ticket_need: "reikalingas naujas maršrutizatorius"
+    told: "Patikrinau liniją — ryšys iki jūsų buto ateina, bet routerio linijoje nematome. Gali būti, kad jis be maitinimo."
   router_hung:
     gloss: "routeris matomas linijoje, bet srautas nevaikšto — greičiausiai pakibęs"
     not: "bėda ne pakibusiame routeryje"
     ticket_need: "routeris perkrautas, bet ryšys neatsistatė — tikėtinas routerio gedimas"
+    told: "Patikrinau liniją — routeris matomas, bet srautas per jį neina. Panašu, kad routeris pakibęs."
   healthy_to_router:
     # Said to the caller too (eval 2026-11-16 #70: „problema yra kliento pusėje" — our word, not theirs).
     gloss: "tinklas iki routerio veikia — problema namų įrenginyje ar Wi-Fi"
     not: "bėda ne jūsų įrenginyje ar Wi-Fi"
+    told: "Patikrinau liniją — internetas iki jūsų routerio ateina. Panašu, kad bėda namuose."
   no_port_data:
     gloss: "nėra prievado duomenų"
   unclear_fault:

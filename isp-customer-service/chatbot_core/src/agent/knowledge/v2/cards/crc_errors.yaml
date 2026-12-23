@@ -10,6 +10,8 @@ service: internet
 symptom: internet_down
 explain:
   conclusion: "pack.crc_errors.conclusion"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.crc_errors.told"
   confirm: "pack.crc_errors.confirm"
 
 when:

@@ -632,3 +632,21 @@ matęs tik plikas etiketes („yes“, „refused“). Kvietimų skaičius nesik
 `bridge_consent` aprašai nepakeisti; dabar juos mato tik sutikimo klausimas.
 
 **Matavimas:** eval „miręs routeris“ (tiltas) – paleidžia Andrius šakos kodui.
+
+### T40 Išvadą sako variklis; „nesupratau“ tik be progreso (2026-12-23, Andrius pritarė planui)
+
+**Kodėl:** Aldonos skambutyje (#148, #138) išvada „ką patikrinau + ką manau“ buvo palikta modeliui toje pačioje
+kortelėje su „PLAN GOAL — … Nothing else in this reply“ ir „DID NOT UNDERSTAND“; modelis išvadą praleido, o
+po rezultato paklausė „Ar teisingai supratau jūsų atsakymą?“. Sprendimas S1: išvadą sako variklio frazė.
+
+**Kas pakeista** (`speak/context_card.py`, `dialogue.py`, `execute/say.py`):
+
+| | Prieš | Po |
+|---|---|---|
+| Išvada (kortelė su `explain.told`, linijos išvada) | „PLAN GOAL — FINDINGS MOMENT: … together we established — … Conclusion: …“ arba „OPEN THE REPLY WITH THIS …“ | variklis ištaria `verdict.<gedimas>.told` / `case.line_told` pirmas; kortelėje išvados direktyvos nebėra, modelis mato „YOU HAVE JUST SAID …“ |
+| „YOU HAVE JUST SAID“ eilutė | „(the caller missed it earlier, the engine said it again)“ | „(the engine's own words, heard by the caller already)“ – ji dabar ir išvadai, ir veiksmo žodžiams |
+| „DID NOT UNDERSTAND“ / „STUCK“ / „SILENCE“ (stuck skaitiklis) | pagal praeito ėjimo skaitiklį, net jei šis ėjimas jau pajudėjo | nededama, kai šis ėjimas pajudino pokalbį (`progress_key` pasikeitė) |
+
+Išvada be variklio žodžių (prielaida, kurią reikia pasakyti garsiai; kortelė be `told`) – kaip anksčiau, per modelį.
+
+**Matavimas:** eval Wi-Fi (`S9*`), miręs routeris (`S4*`), K10 (`S9d`) – paleidžia Andrius šakos kodui.

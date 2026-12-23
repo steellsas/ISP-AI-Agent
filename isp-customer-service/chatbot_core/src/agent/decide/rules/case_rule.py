@@ -594,13 +594,13 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         words
         and card is not None
         and card.pace == "guided"
-        and not state.turn.directives.findings
+        and not finding_for_speaker(state)
         and not heard
     ):
         # A guided card's questions go out as written: the model turned „Kuriame įrenginyje
         # neveikia?" into „Ar kiti įrenginiai taip pat neveikia?", and the caller answered the
-        # wrong question twice (live 2026-11-05). The finding turn still goes through the
-        # narrator, which says the finding and this question together.
+        # wrong question twice (live 2026-11-05). The finding goes first in the engine's own
+        # words (`execute/say.py`); only a finding without them goes through the narrator.
         return TurnPlan(
             owner="diagnosis",
             rule="case.ask",
@@ -947,11 +947,40 @@ def _announce_finding(state: Any, rt: Any, card: Any, facts: dict[str, str]) -> 
         # so they can correct it before anything is done in their name.
         "prielaida": _unchecked_words(state),
     }
+    told["told"] = _told_words(card, pivot, conclusion, told["prielaida"])
     state.turn.directives.findings = told
     # It is also kept OUTSIDE the turn: if another rule owns this turn (the name question, the
     # ticket intro), the finding is said with that reply instead of being lost.
     state.case.finding = told
     rt.tracer.emit("case", move="finding", fault=card.fault, facts=seen, pivot=bool(pivot))
+
+
+def _told_words(card: Any, pivot: str, conclusion: str | None, unchecked: str) -> str:
+    """The finding in the engine's own words (contract §2.5, T40): the card's `explain.told`,
+    or after a dropped card what we ruled out and the new conclusion. Empty when there are no
+    written words for it (an assumption to say out loud, a card without `told`): then the
+    speaker words it, as before."""
+    from ...contract.locale import maybe_phrase
+
+    if unchecked:
+        return ""
+    if pivot:
+        if not conclusion:
+            return pivot
+        return f"{pivot} {conclusion[0].upper()}{conclusion[1:]}."
+    return maybe_phrase(card.explain.get("told")) or ""
+
+
+def finding_words(state: Any) -> str | None:
+    """The finding this reply opens with, when the engine has its words (S1, T40)."""
+    found = state.turn.directives.findings or state.case.finding
+    return (found or {}).get("told") or None
+
+
+def finding_for_speaker(state: Any) -> bool:
+    """A finding is due that only the speaker can word (no engine words for it)."""
+    found = state.turn.directives.findings or state.case.finding
+    return bool(found) and not found.get("told")
 
 
 LINE = "_line"  # the `announced` mark of the line finding
@@ -973,6 +1002,7 @@ def _announce_line(state: Any, rt: Any, facts: dict[str, str]) -> None:
     if LINE not in state.case.announced:
         state.case.announced.append(LINE)
     told = {"anksciau": pivot, "faktai": seen, "isvada": "", "solutions": "", "offer": ""}
+    told["told"] = pivot or phrase("case.line_told", faktai=seen)
     state.turn.directives.findings = told
     state.case.finding = told
     rt.tracer.emit("case", move="finding", fault=None, facts=seen, pivot=bool(pivot))
@@ -2331,7 +2361,7 @@ def _say_as_written(state: Any, step: Any, rt: Any = None) -> bool:
     elif any(
         (
             d.evidence,
-            d.findings,
+            finding_for_speaker(state),
             d.recap,
             d.ident,
             d.ticket,
@@ -2344,8 +2374,10 @@ def _say_as_written(state: Any, step: Any, rt: Any = None) -> bool:
         why = "directive"
     elif state.turn.confirm_reading or state.turn.side_topic_active:
         why = "confirm_or_side"
-    elif state.case.finding or state.case.delivered != state.case.step:
-        why = "finding"  # išvada dar nepasakyta — ji eina su šiuo atsakymu, per narratorių
+    elif finding_for_speaker(state) or state.case.delivered != state.case.step:
+        # The finding is not said yet and has no engine words: it goes with this reply, through
+        # the narrator. One with engine words is said first by `execute/say.py` (T40).
+        why = "finding"
     elif state.dialog.last_intent in (INTENT_QUESTION, INTENT_CONFUSED):
         why = f"intent={state.dialog.last_intent}"
     elif state.case.stall or state.case.silence_asks or state.case.retrying:

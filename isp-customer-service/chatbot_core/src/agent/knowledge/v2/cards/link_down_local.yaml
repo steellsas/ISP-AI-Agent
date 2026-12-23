@@ -11,6 +11,8 @@ service: internet
 symptom: internet_down
 explain:
   conclusion: "pack.link_down_local.conclusion"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.link_down_local.told"
   confirm: "pack.link_down_local.confirm"
 
 # Ryšio nėra, o kaimynai tame pačiame komutatoriuje gyvi — ne mazgo gedimas.

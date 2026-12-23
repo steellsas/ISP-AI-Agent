@@ -14,14 +14,13 @@ PART_OF_AREA = ("solution",)
 
 FIRST = "Taip, galiu."
 STEPS = {
-    "reach": ("no_mac_observed", ["Gerai", FIRST]),
-    "lights": ("no_mac_observed", ["Gerai", FIRST, FIRST]),
-    "power": ("no_mac_observed", ["Gerai", FIRST, FIRST, "Nedega nė viena"]),
+    "reach": ("no_mac_observed", ["Gerai"]),
+    "lights": ("no_mac_observed", ["Gerai", FIRST]),
+    "power": ("no_mac_observed", ["Gerai", FIRST, "Nedega nė viena"]),
     "bridge": (
         "no_mac_observed",
         [
             "Gerai",
-            FIRST,
             FIRST,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
@@ -30,17 +29,14 @@ STEPS = {
     ),
     "socket": (
         "no_mac_observed",
-        ["Gerai", FIRST, FIRST, "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."],
+        ["Gerai", FIRST, "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."],
     ),
-    "reboot": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti"]),
-    "verify": (
-        "router_hung",
-        ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti", "Perkroviau"],
-    ),
-    "when": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Ne, nesu namie"]),
-    "homework": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Ne, nesu namie", "Vakare"]),
-    "panel": ("dhcp_silent", ["Gerai", "Turiu telefoną."]),
-    "guide_offer": ("dhcp_silent", ["Gerai", "Turiu telefoną.", "Turiu telefoną."]),
+    "reboot": ("router_hung", ["Gerai", "Taip, galiu prieiti"]),
+    "verify": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Perkroviau"]),
+    "when": ("router_hung", ["Gerai", "Ne, nesu namie"]),
+    "homework": ("router_hung", ["Gerai", "Ne, nesu namie", "Vakare"]),
+    "panel": ("dhcp_silent", ["Gerai"]),
+    "guide_offer": ("dhcp_silent", ["Gerai", "Turiu telefoną."]),
 }
 ASKED = {  # the rule of the turn that asked the step's question
     "reach": "case.reach",
@@ -226,7 +222,7 @@ def test_cannot_say_when_is_heard(diagnosing):
     assert "cannot_say_when" in [e.get("move") for e in c.of("case")]
 
 
-REBOOTED = ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti", "Perkroviau"]
+REBOOTED = ["Gerai", "Taip, galiu prieiti", "Perkroviau"]
 
 
 def test_a_reboot_the_line_did_not_see_is_asked_again(diagnosing, monkeypatch):

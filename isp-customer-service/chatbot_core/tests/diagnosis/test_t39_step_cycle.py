@@ -46,7 +46,7 @@ def _model_off(monkeypatch):
 
 def _at_check_power(diagnosing):
     c = diagnosing("no_mac_observed")
-    for text in ["Gerai", "Taip, galiu.", "Taip, galiu.", "Nedega nė viena"]:
+    for text in ["Gerai", "Taip, galiu.", "Nedega nė viena"]:
         c.say(text)
     assert c.rule == "case.check_power"
     return c
@@ -556,7 +556,6 @@ def test_galo_asked_back_is_not_galiu(said, label):
 def test_galo_asked_back_at_the_reach_step_is_asked_again(diagnosing):
     c = diagnosing("no_mac_observed")
     c.say("Gerai")
-    c.say("Taip, galiu.")
     assert c.rule == "case.reach"
     c.say("galo?")
     assert "reachable" not in _facts(c)

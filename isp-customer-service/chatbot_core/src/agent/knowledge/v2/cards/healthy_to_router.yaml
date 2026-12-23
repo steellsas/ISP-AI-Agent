@@ -22,6 +22,8 @@ line_ok: true
 pace: guided
 explain:
   conclusion: "verdict.healthy_to_router.gloss"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.healthy_to_router.told"
   confirm: "pack.healthy_to_router.confirm"
 
 when:

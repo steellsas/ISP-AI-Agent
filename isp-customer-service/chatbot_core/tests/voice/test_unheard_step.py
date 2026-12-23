@@ -7,9 +7,7 @@ FUNCTION = "Neišgirstas žingsnis"
 
 def _at_the_lights(diagnosing):
     c = diagnosing("no_mac_observed")
-    # The first answer after the findings is asked twice (a known gap, diagnosis/test_phase).
-    for text in ["Gerai", "Taip, galiu."]:
-        c.say(text)
+    c.say("Gerai")
     reply = c.say("Taip, galiu.")
     assert c.rule == "case.check_lights"
     return c, reply

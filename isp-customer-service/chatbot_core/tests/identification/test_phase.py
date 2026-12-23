@@ -235,8 +235,10 @@ def test_t1_the_name_is_asked_and_kept(call):
     c.say("Taip")
     c.say("Paulius")
     assert c.identity.caller_name == "Paulius"
-    # K8: the holder's exact name is not said back; the finding opens with the welcome.
-    assert c.rule == "identification.result_to_procedure"
+    # K8: the holder's exact name is not said back; the finding opens with the welcome and the
+    # Case asks its first question (T40).
+    assert c.rule == "case.reach"
+    assert c.replies[-1].startswith("Malonu, Pauliau! Patikrinau")
 
 
 def test_t11_a_city_we_do_not_serve_is_said_at_once(call):
