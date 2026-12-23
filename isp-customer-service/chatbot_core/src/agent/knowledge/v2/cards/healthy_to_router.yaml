@@ -22,6 +22,8 @@ line_ok: true
 pace: guided
 explain:
   conclusion: "verdict.healthy_to_router.gloss"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.healthy_to_router.told"
   confirm: "pack.healthy_to_router.confirm"
 
 when:
@@ -62,17 +64,28 @@ needs:
     answers:
       "wired": answers_healthy_to_router_connection_type_wired
       "wifi": answers_healthy_to_router_connection_type_wifi
-  # Kur nutrūksta: kituose įrenginiuose veikia (one), niekur (all), įrenginys vienas (single).
-  # Neklausiama iš pradžių — tai klausia `other_devices`, kai įrenginio kopėčios nepadėjo; bet
-  # jei klientas pats pasako „niekur neveikia", einama tiesiai prie routerio.
+  # Where it breaks (K10, #149): asked right after the device — „O kitame įrenginyje internetas
+  # veikia?". Works elsewhere (one) → the device's ladders; nowhere (all) → the router; no other
+  # device (single) or cannot tell (unsure) → the device's ladders, no word about the router.
   fail_scope:
-    volunteered: true
+    ask: "pack.healthy_to_router.fail_scope.question"
+    when: [fail_device!=none]
+    why: "pack.healthy_to_router.fail_scope.why"
+    # „Nebandžiau" — offered once to look on another device.
+    again: "pack.healthy_to_router.fail_scope.again"
+    clarify: "pack.healthy_to_router.fail_scope.clarify"
     # „Visuose įrenginiuose neveikia" pasakyta bet kada — tiesiai prie routerio.
     heard_anytime: true
+    # A bare „taip" answers this question: the K10 reader reads it, word lists read it out of turn.
+    reader: others
+    prefer_ask: true
+    assume: unsure
+    tells_nothing: [unsure]
     values:
       single: confirms
       all: confirms
       one: confirms
+      unsure: confirms
     # Eilė svarbi: „tik vienas" turi „tik ", kurį skaito ir `one`.
     answers:
       single: answers_healthy_to_router_fail_scope_single
@@ -101,6 +114,8 @@ solution:
   steps:
   - module: reach
     args: {device: router}
+  - module: unplug
+    args: {device: router, method: power}
   - module: reboot
     args: {device: router, method: power}
   - module: verify
@@ -114,7 +129,7 @@ solution:
     args: {note: "klientas jau perkrovė routerį, tinklas iki routerio veikia"}
 
 # telefonas — Wi-Fi kopėčios, tada izoliacija
-- when: [fail_device=phone]
+- when: [fail_device=phone, fail_scope=any]
   steps:
   - ladder: wifi
     args: {device: phone}
@@ -126,7 +141,7 @@ solution:
     args: {note: "telefonas: atlikome visus veiksmus, kuriuos galima telefonu — įrenginio kopėčios, kiti įrenginiai, routerio perkrovimas"}
 
 # kompiuteris per Wi-Fi — Wi-Fi kopėčios, tada izoliacija
-- when: [fail_device=computer, connection_type=wifi]
+- when: [fail_device=computer, connection_type=wifi, fail_scope=any]
   steps:
   - ladder: wifi
     args: {device: computer}
@@ -138,7 +153,7 @@ solution:
     args: {note: "kompiuteris per Wi-Fi: atlikome visus veiksmus, kuriuos galima telefonu — įrenginio kopėčios, kiti įrenginiai, routerio perkrovimas"}
 
 # kompiuteris laidu — laido kopėčios, tada izoliacija
-- when: [fail_device=computer, connection_type=wired]
+- when: [fail_device=computer, connection_type=wired, fail_scope=any]
   steps:
   - ladder: cable
     args: {device: computer}
@@ -150,7 +165,7 @@ solution:
     args: {note: "kompiuteris laidu: atlikome visus veiksmus, kuriuos galima telefonu — įrenginio kopėčios, kiti įrenginiai, routerio perkrovimas"}
 
 # nepatikslintas įrenginys — bendros Wi-Fi kopėčios, tada izoliacija
-- when: [fail_device=other]
+- when: [fail_device=other, fail_scope=any]
   steps:
   - ladder: wifi
     args: {device: device}

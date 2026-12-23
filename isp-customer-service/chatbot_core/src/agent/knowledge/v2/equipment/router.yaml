@@ -14,7 +14,8 @@ locate_key: equipment.router.locate
 actions:
   reboot.power: equipment.router.reboot.power
   # Tas pats veiksmas, bet kai telemetrija perkrovimo NEMATĖ — kartojama su priežastimi.
-  reboot.power.no_flap: equipment.router.reboot.power.no_flap
+  unplug.power: equipment.router.unplug.power
+  unplug.power.no_flap: equipment.router.unplug.power.no_flap
   cable.reseat: equipment.router.cable.reseat
   reach: equipment.router.reach
   power.plug: equipment.router.power.plug
@@ -31,6 +32,19 @@ lights:
     means:
       "yes": power=yes
       "no": power=no
+      green: power=yes
+      orange: power=yes
+      red: power=yes
+      blue: power=yes
+      white: power=yes
+  # Any light at all: a dead box is asked about the whole panel, not one light the caller
+  # has to find first (#145). Any lit light means the box has power.
+  any:
+    ask_key: equipment.router.lights.any
+    means:
+      "yes": power=yes
+      "no": power=no
+      blinking: power=yes
       green: power=yes
       orange: power=yes
       red: power=yes

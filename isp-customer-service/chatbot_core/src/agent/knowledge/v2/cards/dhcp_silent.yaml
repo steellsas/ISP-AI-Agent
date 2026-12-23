@@ -16,6 +16,8 @@ service: internet
 symptom: internet_down
 explain:
   conclusion: "verdict.dhcp_silent.gloss"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.dhcp_silent.told"
 
 # Kandidatė, kai tiekėjo pusė tvarkinga, įrenginys linijoje matomas — ir tyli.
 when:

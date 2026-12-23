@@ -5,11 +5,15 @@ extends: computer
 matches: [mac, macbook, imac, makbuk, apple]
 
 actions:
-  how.wifi_state: equipment.mac.how.wifi_state
-  how.wifi_enable: equipment.mac.how.wifi_state
-  how.wifi_network: equipment.mac.how.wifi_network
-  how.wifi_join_own: equipment.mac.how.wifi_network
-  how.wifi_reconnect: equipment.mac.how.wifi_reconnect
-  how.nic_enabled: equipment.mac.how.nic_enabled
-  how.nic_enable: equipment.mac.how.nic_enabled
-  how.device_restart: equipment.mac.how.device_restart
+  wifi_open: equipment.mac.wifi_open
+  wifi_state: equipment.mac.wifi_state
+  wifi_enable: equipment.mac.wifi_enable
+  restart_menu: equipment.mac.restart_menu
+  device_restart: equipment.mac.device_restart
+  nic_open: equipment.mac.nic_open
+  nic_enabled: equipment.mac.nic_enabled
+  how.wifi_state: equipment.mac.wifi_open
+  how.wifi_enable: equipment.mac.wifi_open
+  how.device_restart: equipment.mac.restart_menu
+  how.nic_enabled: equipment.mac.nic_open
+  how.nic_enable: equipment.mac.nic_open

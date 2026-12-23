@@ -29,7 +29,7 @@ class TestAModuleBecomesATurn:
         assert "mygtukas" in tplink.text  # the family's own wording
 
     def test_an_unknown_device_gets_the_basic_wording(self):
-        unknown = plan_step(_call("reboot", device="router"), model="Huawei HG8245")
+        unknown = plan_step(_call("unplug", device="router"), model="Huawei HG8245")
         assert "maitinimo laidą" in unknown.text
 
     def test_what_the_catalogue_cannot_word_is_not_offered(self):

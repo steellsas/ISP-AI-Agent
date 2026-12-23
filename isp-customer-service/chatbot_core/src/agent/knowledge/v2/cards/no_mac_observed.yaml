@@ -14,6 +14,8 @@ service: internet
 symptom: internet_down
 explain:
   conclusion: "pack.no_mac_observed.conclusion"
+  # What the caller hears before the first question — the engine says it, word for word (T40).
+  told: "verdict.no_mac_observed.told"
   confirm: "pack.no_mac_observed.confirm"
 
 when:
@@ -80,7 +82,7 @@ solution:
     done_when: [reachable=yes]
   # 1. Ar dėžutė gyva. Šito linija nemato, tad `confirms: true` — nepersokama.  # 1. Ar dėžutė gyva. Šito linija nemato, tad `confirms: true` — neperšokama.
   - module: check_lights
-    args: {device: router}
+    args: {device: router, light: any}
     knowledge_need: priekine panele lemputes reiskia
   # 2. Ar elektra iki jos ateina. Be šito „routeris sugedęs" yra spėjimas: nedegančios
   #    lemputės vienodai reiškia ištrauktą laidą, mirusią rozetę ir mirusią dėžutę.

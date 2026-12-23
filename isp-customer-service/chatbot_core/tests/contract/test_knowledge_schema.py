@@ -150,6 +150,8 @@ def test_every_vocabulary_name_in_code_exists_with_its_type():
     }
     # Wave 6: a MODULE names the vocabulary that recognises "I already did this step".
     from_knowledge |= {spec.reported for spec in v2.modules().values() if spec.reported}
+    # …and the words that report a small step done while it is out (`done_words`, K12).
+    from_knowledge |= {spec.done_words for spec in v2.modules().values() if spec.done_words}
     unused = sorted(set(vocabulary) - {name for _w, _f, name in uses} - from_knowledge)
     assert unused == []
 

@@ -136,7 +136,7 @@ def _check_cards(cards: dict | None = None, modules: dict | None = None) -> None
     from ..contract import signals as signal_catalog
     from ..contract import tools as manifests
     from .locale import active_language, load_locale
-    from .schema import Condition
+    from .schema import ANY_VALUE, Condition
 
     whole_catalogue = cards is None and modules is None
     cards = catalog.cards() if cards is None else cards
@@ -175,7 +175,9 @@ def _check_cards(cards: dict | None = None, modules: dict | None = None) -> None
             known = values.get(condition.fact)
             if known is None:
                 errors.append(f"{where}: unknown fact '{condition.fact}' in '{text}'")
-            elif known and condition.value not in known:
+            elif condition.value == ANY_VALUE and condition.negated:
+                errors.append(f"{where}: '{text}' — „!=any“ never holds once the fact is known")
+            elif known and condition.value not in known and condition.value != ANY_VALUE:
                 errors.append(
                     f"{where}: '{text}' — {condition.fact} is never "
                     f"{condition.value!r} (it is one of {sorted(known)})"

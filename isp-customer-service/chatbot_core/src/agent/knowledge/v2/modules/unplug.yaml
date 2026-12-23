@@ -1,0 +1,14 @@
+# Perkrovimo pirma pusė (S5, T40): ištraukiamas maitinimo laidas. Antra pusė — `reboot`
+# („Palaukite penkias sekundes ir įkiškite laidą atgal"). Vienas veiksmas per ėjimą (K12).
+module: unplug
+kind: instruct
+params:
+  device: {required: true}
+  method: {values: [power, button], default: power}
+  reason: {}                        # no_flap — kai telemetrija nematė perkrovimo
+goal: "the {device}'s power lead pulled out at the {device} itself"
+text: "equipment:{device}.unplug.{method}"
+produces: []
+done_words: unplugged_report
+# Said before it is asked („išjungiau iš elektros", while we still ask whether they can reach it).
+reported: reported_unplug

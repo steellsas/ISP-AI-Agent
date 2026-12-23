@@ -579,32 +579,37 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         # A caller who knows WHY answers better, and follows the instruction that comes next.
         goal = f"{goal}. Say why in half a sentence: {why}"
     asked = state.case.asks.setdefault(move.fact, [])
+    need = card.needs.get(move.fact) if card and move.fact else None
+    looking = _wait_while_looking(state, rt, card, move, asked)
+    if looking is not None:
+        return looking
     if state.dialog.turn_count not in asked and not (asked and _still_on_it(state)):
         asked.append(state.dialog.turn_count)
+        state.turn.asked_fact = move.fact
     words = maybe_phrase(source.ask)
-    need = card.needs.get(move.fact) if card and move.fact else None
     heard = _overheard_recheck(state, move.fact)
     if len(asked) > 1 and need is not None and need.again:
         # They answered about something else. The same sentence again is what makes an agent
         # sound like a machine — the card's second wording says it differently, usually with
         # an example of how to check (live 2026-09-23).
-        words = maybe_phrase(need.again) or words
+        words = _again_words(card, need, move.fact, facts) or words
         goal = f"{goal}. They did not answer this yet, so ask it DIFFERENTLY and say why it matters"
     if (
         words
         and card is not None
         and card.pace == "guided"
-        and not state.turn.directives.findings
+        and not finding_for_speaker(state)
         and not heard
     ):
         # A guided card's questions go out as written: the model turned „Kuriame įrenginyje
         # neveikia?" into „Ar kiti įrenginiai taip pat neveikia?", and the caller answered the
-        # wrong question twice (live 2026-11-05). The finding turn still goes through the
-        # narrator, which says the finding and this question together.
+        # wrong question twice (live 2026-11-05). The finding goes first in the engine's own
+        # words (`execute/say.py`); only a finding without them goes through the narrator.
+        lead = _ask_lead(card, need, move.fact, facts) if len(asked) == 1 else ""
         return TurnPlan(
             owner="diagnosis",
             rule="case.ask",
-            say=Say(kind="phrase", text=words, stage="diagnosis", written=True),
+            say=Say(kind="phrase", text=f"{lead} {words}".strip(), stage="diagnosis", written=True),
             awaiting=move.fact,
         )
     return TurnPlan(
@@ -613,6 +618,78 @@ def _learn(state: Any, rt: Any, move: Any, facts: dict[str, str]) -> TurnPlan:
         say=Say(kind="directive", text=words, goal=goal, stage="diagnosis"),
         awaiting=move.fact,
     )
+
+
+def _looking_now(state: Any, move: Any) -> bool:
+    """The caller is going to look for the answer to a guided card's question already asked
+    („Taip, pažiūrėsiu", „Palaukite"), within `step_doing_max` such turns in a row."""
+    from ...contract import limits
+
+    card = catalog.card(state.case.fault or move.fault)
+    asked = state.case.asks.get(move.fact or "", [])
+    if card is None or card.pace != "guided" or not asked:
+        return False
+    if asked[-1] == state.dialog.turn_count or not state.dialog.last_heard:
+        return False
+    if state.case.doing_turns >= limits.get("step_doing_max"):
+        return False
+    from ...perceive.detectors import INTENT_IN_PROGRESS
+
+    # Only words that say they are looking: a noise or an „mhm" is asked again, not waited on.
+    low = state.dialog.last_heard.lower()
+    return state.dialog.last_intent == INTENT_IN_PROGRESS or any(
+        m in low for m in vocab("in_progress")
+    )
+
+
+def _wait_while_looking(
+    state: Any, rt: Any, card: Any, move: Any, asked: list[int]
+) -> TurnPlan | None:
+    """„Taip, pažiūrėsiu" to a guided card's question already asked: the caller goes to look,
+    so the agent waits — „Gerai, palauksiu." — instead of asking again (contract 6.4). Past
+    `step_doing_max` such turns in a row the question is asked again."""
+    if card is None or not _looking_now(state, move):
+        if asked and asked[-1] != state.dialog.turn_count:
+            state.case.doing_turns = 0
+        return None
+    state.case.doing_turns += 1
+    rt.tracer.emit("case", move="wait_looking", fact=move.fact, turns=state.case.doing_turns)
+    return TurnPlan(
+        owner="diagnosis",
+        rule="case.wait_doing",
+        say=Say(kind="phrase", text=phrase("case.wait_doing"), stage="diagnosis", written=True),
+        awaiting=move.fact,
+    )
+
+
+def _ask_lead(card: Any, need: Any, fact: str | None, facts: dict[str, str]) -> str:
+    """What the question rests on, said back before it („Supratau — internetas neveikia
+    telefone. O kitame įrenginyje…?", K10), so a wrong reading is corrected before we go on.
+    Words: `pack.<fault>.<fact>.lead.<values of the facts its `when` names>`."""
+    from ...contract.locale import phrase_or
+    from ...contract.schema import Condition
+
+    if need is None or not need.when or not fact:
+        return ""
+    values = [facts.get(Condition.parse(t).fact) for t in need.when]
+    if not all(values):
+        return ""
+    return phrase_or(f"pack.{card.fault}.{fact}.lead.{'.'.join(values)}", None) or ""
+
+
+def _again_words(card: Any, need: Any, fact: str | None, facts: dict[str, str]) -> str | None:
+    """The card's second wording, named for what its question rests on when the locale has it:
+    `pack.<fault>.<fact>.again_on.<values of the facts its `when` names>` („kompiuteryje ar
+    kitame telefone" for a phone, never the device that fails), else `again`."""
+    from ...contract.locale import phrase_or
+    from ...contract.schema import Condition
+
+    values = [facts.get(Condition.parse(t).fact) for t in need.when] if fact else []
+    if values and all(values):
+        own = phrase_or(f"pack.{card.fault}.{fact}.again_on.{'.'.join(values)}", None)
+        if own:
+            return own
+    return maybe_phrase(need.again)
 
 
 def _overheard_recheck(state: Any, fact: str | None) -> bool:
@@ -710,6 +787,8 @@ def _asked_enough(state: Any, move: Any) -> bool:
     """
     if move.source is None or move.source.kind != "ask" or not move.fact:
         return False
+    if _looking_now(state, move):
+        return False  # „Taip, pažiūrėsiu": they are finding out — wait, do not assume
     return len(state.case.asks.get(move.fact, [])) >= _asks_max()
 
 
@@ -775,10 +854,34 @@ def _branch_changed(state: Any, rt: Any, facts: dict[str, str]) -> bool:
         return False
     state.case.rebranched[card.fault] = count + 1
     rt.tracer.emit("case", move="rebranch", fault=state.case.fault, was=current, to=target)
+    _forget_other_devices_system(state, rt, card.solution[current].when, facts)
     state.case.solution, state.case.step = None, 0
     state.case.awaiting, state.case.step_said = None, -1
     state.case.retrying = False
     return True
+
+
+def _forget_other_devices_system(
+    state: Any, rt: Any, was: list[str], facts: dict[str, str]
+) -> None:
+    """„Ai ne, kompiuteryje neveikia": the system we heard was the old device's — „Samsung"
+    says nothing about the computer. It is forgotten with its asks, so the new device's system
+    question is asked afresh (S6)."""
+    from ...contract.schema import Condition
+
+    old = next(
+        (c.value for c in map(Condition.parse, was) if c.fact == "fail_device" and not c.negated),
+        None,
+    )
+    if not old or old == facts.get("fail_device") or "device_os" not in state.case.facts:
+        return
+    state.case.facts.pop("device_os", None)
+    facts.pop("device_os", None)
+    state.case.assumed.pop("device_os", None)
+    state.case.asks.pop("device_os", None)
+    state.case.said = [f for f in state.case.said if f != "device_os"]
+    (state.diagnosis.evidence or {}).pop("device_os", None)
+    rt.tracer.emit("case", move="forget", fact="device_os", was=old)
 
 
 def _cause_fact(call: Any) -> str | None:
@@ -845,11 +948,12 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
         return
     if state.turn.contradiction_answer or _not_mine(state):
         return
-    from ...evidence import read_pending_answer, spec_for
+    from ...evidence import heard_in_passing, read_pending_answer, spec_for
 
     client = (spec_for(state.case.fault) or {}).get("client") or {}
     for fact in list(state.case.assumed):
-        value = read_pending_answer(fact, state.dialog.last_heard, client.get(fact))
+        item = heard_in_passing(client.get(fact))
+        value = read_pending_answer(fact, state.dialog.last_heard, item)
         if value and ledger.record_client(state, rt, fact, value):
             state.case.assumed.pop(fact, None)
             state.case.unavailable = [f for f in state.case.unavailable if f != fact]
@@ -859,13 +963,18 @@ def _hear_late_answer(state: Any, rt: Any) -> None:
 def _understood(state: Any) -> str:
     """„Supratau — kituose įrenginiuose veikia, o telefone ne." The branch's first step says
     back what the caller told us, so a mistake is corrected before anything is done
-    (Andrius, 2026-11-04). Words: `pack.<fault>.understood.<the branch's values>`."""
+    (Andrius, 2026-11-04). Words: `pack.<fault>.understood.<the values of the facts the branch
+    names>` — a `!=` condition names its fact too: „telefone, kitame veikia" is
+    `understood.phone.one` („Vadinasi, routeris veikia, bėda telefone.", K10)."""
     from ...contract.locale import phrase_or
+    from ...contract.schema import Condition
 
     card = catalog.card(state.case.fault) if state.case.fault else None
     if card is None or state.case.solution is None or state.case.step != 0:
         return ""
-    values = [t.split("=", 1)[1] for t in card.solution[state.case.solution].when if "!=" not in t]
+    facts = state.case.facts
+    named = [Condition.parse(t).fact for t in card.solution[state.case.solution].when]
+    values = [facts[f] for f in named if facts.get(f)]
     return phrase_or(f"pack.{card.fault}.understood.{'.'.join(values)}", None) or ""
 
 
@@ -947,11 +1056,46 @@ def _announce_finding(state: Any, rt: Any, card: Any, facts: dict[str, str]) -> 
         # so they can correct it before anything is done in their name.
         "prielaida": _unchecked_words(state),
     }
+    told["told"] = _told_words(card, pivot, told["prielaida"])
     state.turn.directives.findings = told
     # It is also kept OUTSIDE the turn: if another rule owns this turn (the name question, the
     # ticket intro), the finding is said with that reply instead of being lost.
     state.case.finding = told
     rt.tracer.emit("case", move="finding", fault=card.fault, facts=seen, pivot=bool(pivot))
+
+
+def _told_words(card: Any, pivot: str, unchecked: str) -> str:
+    """The finding in the engine's own words (contract §2.5, T40): the card's `explain.told`,
+    after a dropped card led by what we ruled out. Empty when there are no
+    written words for it (an assumption to say out loud, a card without `told`): then the
+    speaker words it, as before."""
+    from ...contract.locale import maybe_phrase, template
+
+    if unchecked:
+        return ""
+    told = maybe_phrase(card.explain.get("told")) or ""
+    if not pivot:
+        return told
+    # After a dropped card: what we ruled out, then the card's own words without their „I
+    # checked the line" opening — never the raw conclusion, which may say what the engine
+    # holds back until it is checked („sugedęs" before the lights).
+    opening = template("case.line_told").split("{faktai}")[0]
+    rest = told[len(opening) :] if told.startswith(opening) else told
+    if not rest:
+        return pivot
+    return f"{pivot} {rest[0].upper()}{rest[1:]}"
+
+
+def finding_words(state: Any) -> str | None:
+    """The finding this reply opens with, when the engine has its words (S1, T40)."""
+    found = state.turn.directives.findings or state.case.finding
+    return (found or {}).get("told") or None
+
+
+def finding_for_speaker(state: Any) -> bool:
+    """A finding is due that only the speaker can word (no engine words for it)."""
+    found = state.turn.directives.findings or state.case.finding
+    return bool(found) and not found.get("told")
 
 
 LINE = "_line"  # the `announced` mark of the line finding
@@ -973,6 +1117,7 @@ def _announce_line(state: Any, rt: Any, facts: dict[str, str]) -> None:
     if LINE not in state.case.announced:
         state.case.announced.append(LINE)
     told = {"anksciau": pivot, "faktai": seen, "isvada": "", "solutions": "", "offer": ""}
+    told["told"] = pivot or phrase("case.line_told", faktai=seen)
     state.turn.directives.findings = told
     state.case.finding = told
     rt.tracer.emit("case", move="finding", fault=None, facts=seen, pivot=bool(pivot))
@@ -1140,6 +1285,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         # step is done. Measured on the tool COUNTER, because a planned action may never run
         # (a scripted reply overrode the plan and the engine walked past the bind).
         spec = catalog.module(call.module)
+        if call.module == "bind" and state.turn.tool_ok.get(spec.tool or ""):
+            ledger.record_bound(state, rt, str((call.args or {}).get("device") or ""))
         if spec.announce and state.turn.tool_ok.get(spec.tool or ""):
             # It ran in this turn and the turn goes on to the check (#152): the check says it.
             state.turn.action_done = {
@@ -1222,18 +1369,23 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
     if state.case.confirming and state.case.confirming.get("step") == state.case.step:
         return _read_confirmation(state, rt, call)
     state.case.confirming = None  # the step it was about is behind us
+    works = _works_said_at_a_step(state, rt, call) if _step_was_asked(state) else None
+    if works is not None:
+        return works
     later = _heard_later(state, rt)
     if later:
         facts = ledger.facts_of(state)
-        if (
-            call.module in _READINESS
-            and _step_was_asked(state)
-            and state.case.awaiting
-            and state.case.awaiting not in facts
-        ):
-            # „Patikrinau, WiFi įjungtas" to „ar galite pasižiūrėti?": they have looked —
-            # the readiness question is answered by the answer to the NEXT one (eval S9).
-            ledger.record_client(state, rt, state.case.awaiting, _done_value(state.case.awaiting))
+        readiness = (
+            call.module in _READINESS and state.case.awaiting and state.case.awaiting not in facts
+        )
+        if _step_was_asked(state) and (readiness or _asks_its_own_question(state, call)):
+            # „Patikrinau, WiFi įjungtas" to „ar galite pasižiūrėti?" / „Išjungtas" to „Ar
+            # matote „Wi-Fi“?": they have looked — the step is answered by the answer to the
+            # NEXT one (eval S9, S9b).
+            if readiness:
+                ledger.record_client(
+                    state, rt, state.case.awaiting, _done_value(state.case.awaiting)
+                )
             rt.tracer.emit("case", move="ready_by_answer", module=call.module, heard=later)
             moved = _advance(state, rt, by_words=True)
             _say_back_heard(state)
@@ -1294,6 +1446,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
                 return _park(state, rt, call, model[0], model[1])
             else:
                 _note_reader_silent(state, rt, call)
+        system = _system_not_told(state, rt, call)
+        if system is not None:
+            return system
     awaited = state.case.awaiting
     confirming = _confirms_hypothesis(call)
     if confirming and awaited and not _client_said(state, awaited):
@@ -1330,6 +1485,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         return "waiting"
     if (
         _step_was_asked(state)
+        and call.module not in _OS_QUESTIONS  # „Patikrinau" names no system
         and not _model_says_still_working(state)
         and (_reported_done(state) or _model_reports_done(state) or _reported_outcome(state, call))
     ):
@@ -1907,7 +2063,19 @@ def _client_said(state: Any, fact: str | None) -> bool:
     """
     if not fact:
         return False
-    return fact in (state.case.said or []) and bool(state.case.facts.get(fact))
+    value = state.case.facts.get(fact)
+    # „Nežinau" told us nothing the step asks for: a step for that fact asks again (K10).
+    return fact in (state.case.said or []) and bool(value) and not tells_nothing(state, fact)
+
+
+def tells_nothing(state: Any, fact: str) -> bool:
+    """Is the fact's value one its card says tells nothing (`tells_nothing`, „nežinau")?"""
+    value = state.case.facts.get(fact)
+    for card in (catalog.card(state.case.fault),) if state.case.fault else catalog.cards().values():
+        need = card.needs.get(fact) if card else None
+        if need is not None and value in need.tells_nothing:
+            return True
+    return False
 
 
 def _solution_steps(state: Any) -> list:
@@ -1952,8 +2120,11 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
     if said is None or said <= here or said >= len(steps):
         return None
     out = catalog.module(steps[here].module)
+    # „Perkroviau" to „Ištraukite laidą" finishes the fix's second half too (S5): the very next
+    # step only — never a step two rungs further on.
+    second_half = said == here + 1
     if state.case.moved_on_turn == state.dialog.turn_count or (
-        out is not None and out.kind == "instruct" and _step_was_asked(state)
+        out is not None and out.kind == "instruct" and _step_was_asked(state) and not second_half
     ):
         # „Perkroviau" answered the instruction that was out — the phone they were asked to
         # restart — and the same words do not walk on to the router two steps later (the
@@ -1963,16 +2134,22 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
     for index in range(here, said):
         plan = modules.plan_step(steps[index])
         spec = catalog.module(steps[index].module)
+        if plan is not None and plan.kind == "ask" and not _client_said(state, plan.awaits):
+            # „Pilkas, dabar paspaudžiau" answers the question it walks past: the answer is
+            # kept even when that question is not one the hypothesis stands on (K12). A question
+            # the caller never heard is answered only by a word that names its value: their
+            # bare „taip" belongs to the question that was asked.
+            heard = state.dialog.last_heard or ""
+            text = heard if getattr(spec, "confirms", False) else _without_polarity(heard)
+            read = modules.read_answer(steps[index], text, device=_device(state)) if text else None
+            if read is not None:
+                ledger.record_client(state, rt, read[0], read[1])
         if plan is None or plan.kind != "ask" or not getattr(spec, "confirms", False):
             # An instruction the line can verify, or a question that only arranges the work
             # ("can you reach it"): somebody who just unplugged the router can reach it.
             continue
-        if not _client_said(state, plan.awaits):
-            # The same words may answer this question too ("galiu prieiti, jau išjungiau iš
-            # elektros" answers BOTH), so the module's own reader gets first refusal.
-            read = modules.read_answer(steps[index], state.dialog.last_heard, device=_device(state))
-            if read is not None:
-                ledger.record_client(state, rt, read[0], read[1])
+        # The same words may answer this question too ("galiu prieiti, jau išjungiau iš
+        # elektros" answers BOTH): its reader had first refusal above.
         if not _client_said(state, plan.awaits):
             blocking = index
             break
@@ -2048,12 +2225,71 @@ def _reported_outcome(state: Any, call: Any) -> bool:
     """Did they report the RESULT instead of the step? "Mirksi, puslapis atsidaro — veikia"
     is not an answer to "can you reach it", it is the outcome — so the step it was on is
     finished and the verification takes over (live probe, S6)."""
-    from ...perceive.detectors import detect_restored
+    from ...perceive.detectors import detect_restored, names_the_result
 
     spec_kind = getattr(catalog.module(call.module), "kind", None)
     if spec_kind not in ("instruct", "ask"):
         return False
-    return detect_restored(state.dialog.last_heard) is not None
+    heard = state.dialog.last_heard
+    if detect_restored(heard) is None:
+        return False
+    step = (
+        modules.plan_step(call, model=_model_for(state, call)) if spec_kind == "instruct" else None
+    )
+    if step is not None and (step.text or "").rstrip().endswith("?"):
+        # „Ar matote mygtukus?" — „Ne" answers that question, not whether the internet works.
+        return names_the_result(heard)
+    return True
+
+
+def _system_not_told(state: Any, rt: Any, call: Any) -> str | None:
+    """The system question's closer: asked `case_fact_asks_max` times and still no system
+    („Telefone", „Patikrinau, WiFi įjungtas") — the general words are used, the same as
+    „nežinau", and the call goes on (S6)."""
+    if call.module not in _OS_QUESTIONS or "device_os" in state.case.facts:
+        return None
+    if modules.read_answer(call, state.dialog.last_heard or "", device=_device(state)):
+        return None  # „Negaliu dabar" answers it: the readiness path takes that, not a guess
+    turns = state.case.asks.setdefault("device_os", [])
+    if state.dialog.turn_count not in turns:
+        turns.append(state.dialog.turn_count)
+    if len(turns) < _asks_max():
+        return None
+    ledger.record_assumed(state, rt, "device_os", "generic")
+    rt.tracer.emit("case", move="assume", fact="device_os", value="generic")
+    return _advance(state, rt)
+
+
+def _asks_its_own_question(state: Any, call: Any) -> bool:
+    """An instruction worded as a question („Nubraukite… Ar matote mygtukus?", K12)."""
+    spec = catalog.module(call.module)
+    if spec is None or spec.kind != "instruct":
+        return False
+    step = modules.plan_step(call, model=_model_for(state, call))
+    return step is not None and (step.text or "").rstrip().endswith("?")
+
+
+def _works_said_at_a_step(state: Any, rt: Any, call: Any) -> str | None:
+    """„Taip, dabar veikia" to „Ar matote tinklų sąrašą?": the result, in so many words, at a
+    step before the check. It is the check's answer (`_works_now`), not a nod that walks one
+    step on to the next question."""
+    spec = catalog.module(call.module)
+    if spec is None or spec.kind != "instruct" or not _caller_says_it_works(state):
+        return None  # an ask's „veikia" may be its own answer; only an instruction's is the result
+    steps = _solution_steps(state)
+    check = next(
+        (s for s in steps[state.case.step + 1 :] if s.module == "verify"),
+        None,
+    )
+    if check is None or check.args.get("evidence") or _not_mine(state):
+        return None  # no check, or the line reads it: words alone never close it
+    ledger.record_client(state, rt, "restored", "yes")
+    if state.case.facts.get("restored") != "yes":
+        return None  # the line says otherwise: nothing is closed and nothing is left behind
+    rt.tracer.emit("case", move="works_now", fault=state.case.fault, at=call.module)
+    if getattr(check, "fixes", None):
+        state.case.cause = check.fixes
+    return "solved"
 
 
 def _done_value(fact: str) -> str:
@@ -2167,6 +2403,18 @@ def _heard_any(heard: str | None, markers: list[str]) -> bool:
     return bool(low) and any(_fold(m.lower()) in low for m in markers)
 
 
+def _heard_done(heard: str | None, markers: list[str]) -> bool:
+    """A done-word in the caller's words, but not its negation („nematau", „neatsidarė")."""
+    from ...evidence import _fold
+
+    low = _fold((heard or "").lower())
+    for marker in markers:
+        word = _fold(marker.lower())
+        if word in low and f"ne{word}" not in low:
+            return True
+    return False
+
+
 def _reported_done(state: Any) -> bool:
     """Did the caller just say they did it?
 
@@ -2189,6 +2437,9 @@ def _reported_done(state: Any) -> bool:
     spec = catalog.module(call.module) if call is not None else None
     key = getattr(spec, "reported", None) if spec else None
     if key and _heard_any(heard, vocab(key)):
+        return True
+    own = getattr(spec, "done_words", None) if spec else None
+    if own and _heard_done(heard, vocab(own)):
         return True
     # A done-report WITH a question in it is still a done-report (live 2026-09-28, C1):
     # "Tai padariau. Kas toliau?" was read as a question, the step never moved, and the same
@@ -2331,7 +2582,7 @@ def _say_as_written(state: Any, step: Any, rt: Any = None) -> bool:
     elif any(
         (
             d.evidence,
-            d.findings,
+            finding_for_speaker(state),
             d.recap,
             d.ident,
             d.ticket,
@@ -2344,8 +2595,10 @@ def _say_as_written(state: Any, step: Any, rt: Any = None) -> bool:
         why = "directive"
     elif state.turn.confirm_reading or state.turn.side_topic_active:
         why = "confirm_or_side"
-    elif state.case.finding or state.case.delivered != state.case.step:
-        why = "finding"  # išvada dar nepasakyta — ji eina su šiuo atsakymu, per narratorių
+    elif finding_for_speaker(state) or state.case.delivered != state.case.step:
+        # The finding is not said yet and has no engine words: it goes with this reply, through
+        # the narrator. One with engine words is said first by `execute/say.py` (T40).
+        why = "finding"
     elif state.dialog.last_intent in (INTENT_QUESTION, INTENT_CONFUSED):
         why = f"intent={state.dialog.last_intent}"
     elif state.case.stall or state.case.silence_asks or state.case.retrying:
@@ -2368,7 +2621,12 @@ def _written_words(state: Any, step: Any, asked: str | None) -> str:
         lead = heard_lead(state)
     lead = " ".join(part for part in (lead, _did_not_help(state, step)) if part)
     done = "case.say_when_done_guided" if _guided(state) else "case.say_when_done"
-    tail = phrase(done) if step.kind == "instruct" else ""
+    # A step that ends in its own question („Paspauskite jį. Ar nusidažė?") is answered, not
+    # reported done: one question per turn (K12).
+    own_tail = (
+        said.endswith("?") or phrase("case.say_when_done").split(",")[0].lower() in said.lower()
+    )
+    tail = phrase(done) if step.kind == "instruct" and not own_tail else ""
     return " ".join(part for part in (lead, said, tail) if part).strip()
 
 
@@ -2443,7 +2701,13 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
     if ran:
         _mark_done(state, done)
     spec_done = catalog.module(done.module) if done is not None else None
-    if ran and spec_done is not None and spec_done.kind == "instruct" and _step_was_asked(state):
+    if (
+        ran
+        and spec_done is not None
+        and spec_done.kind == "instruct"
+        and spec_done.changes  # a fix, not a step that only opens a screen (K12)
+        and _step_was_asked(state)
+    ):
         state.case.fix_said = _step_key_now(state)
     _queue_reflection(state)
     state.case.step += 1
@@ -2777,6 +3041,13 @@ def _reopen_at(state: Any, rt: Any, index: int, fact: str, value: str) -> None:
     rt.tracer.emit("case", move="reopened_by_finding", fact=fact, value=value)
 
 
+def _with_how_to_tell(words: str) -> str:
+    """„… Pasakykite, ką matote." — unless the words already end in their own question."""
+    if words.rstrip().endswith("?"):
+        return words
+    return f"{words} {phrase('case.how_to_tell')}"
+
+
 def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
     """The step's next wording when it has to be said again: simpler, then where to tap, then
     the first wording — round and round, never the model's improvisation."""
@@ -2787,7 +3058,7 @@ def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
         f"modules.{call.module}.again", None
     )
     how = modules.how_words(call, model=model)
-    how = f"{how} {phrase('case.how_to_tell')}" if how else None
+    how = _with_how_to_tell(how) if how else None
     words = [w for w in (again, how, modules.question_of(call, model=model)) if w]
     if not words:
         return None
@@ -2884,6 +3155,7 @@ def _retry_or_give_up(state: Any, rt: Any) -> str:
     steps = (
         card.solution[state.case.solution].steps if card and state.case.solution is not None else []
     )
+    previous = _retry_start(steps, previous)
     retry = steps[previous].on_fail if 0 <= previous < len(steps) else None
     key = f"{state.case.fault}.{previous}"
     if retry is not None and state.case.attempts.get(key, 0) == 0:
@@ -2908,6 +3180,19 @@ def _retry_or_give_up(state: Any, rt: Any) -> str:
     return "reopen"
 
 
+def _retry_start(steps: list, previous: int) -> int:
+    """Where the card's retry starts: the step before the check, or — when that fix is said in
+    several turns („Ištraukite…" → „Palaukite… ir įkiškite…", S5) — the instruction before it
+    that carries the `on_fail`."""
+    index = previous
+    while 0 <= index < len(steps) and steps[index].on_fail is None:
+        spec = catalog.module(steps[index].module)
+        if spec is None or spec.kind != "instruct" or index == 0:
+            return previous
+        index -= 1
+    return index if 0 <= index < len(steps) else previous
+
+
 def _explain_retry(state: Any, rt: Any) -> None:
     """Why we are asking again. "Nematome, kad įrenginys būtų buvęs išjungtas" is the whole
     reason the caller is asked to repeat the reboot at the router's own socket — said kindly,
@@ -2918,8 +3203,8 @@ def _explain_retry(state: Any, rt: Any) -> None:
     told = [
         part
         for part in (
-            gloss("port_flapped", facts.get("port_flapped")),
-            gloss("traffic", facts.get("traffic")),
+            gloss("port_flapped", facts.get("port_flapped"), facts.get("line_device")),
+            gloss("traffic", facts.get("traffic"), facts.get("line_device")),
         )
         if part
     ]
@@ -3100,7 +3385,9 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     model = _model_for(state, call)
     call = _at_guide_step(state, call)
     step = modules.plan_step(call, model=model)
-    if step is None or (step.kind == "instruct" and not step.text):
+    spec = catalog.module(call.module)
+    worded_only = step is not None and (step.kind == "instruct" or (spec and spec.worded_only))
+    if step is None or (worded_only and not step.text):
         rt.tracer.emit("case", move="skip", module=call.module, why="no wording for this device")
         _advance(state, rt, ran=False)
         following = _current(state)
@@ -4051,6 +4338,7 @@ def _device_model(state: Any) -> str | None:
 # router the CRM knows.
 _OS_DEVICES = ("phone", "computer")
 _READINESS = ("wifi_ready", "cable_ready")
+_OS_QUESTIONS = ("phone_os", "computer_os")
 
 
 def _model_for(state: Any, call: Any) -> str | None:
@@ -4072,6 +4360,8 @@ def _how_to_call(state: Any):
     spec = catalog.module(call.module)
     if str(call.args.get("device") or "") not in (*_OS_DEVICES, "device"):
         return None
+    if call.module in _OS_QUESTIONS:
+        return None  # „Kaip?" to „Koks jūsų telefonas?" is a question about the question
     return call if spec is not None and spec.kind in ("ask", "instruct") else None
 
 
@@ -4152,7 +4442,7 @@ def _how_to_plan(state: Any, rt: Any) -> TurnPlan | None:
         rule="case.how_to",
         say=Say(
             kind="phrase",
-            text=f"{words} {phrase('case.how_to_tell')}",
+            text=_with_how_to_tell(words),
             stage="diagnosis",
             written=True,
         ),

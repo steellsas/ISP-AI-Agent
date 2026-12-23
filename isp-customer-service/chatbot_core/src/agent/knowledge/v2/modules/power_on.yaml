@@ -1,0 +1,8 @@
+# Perkrovimas — įrenginys, kuris išsijungė, įjungiamas vėl (iPhone).
+module: power_on
+kind: instruct
+params:
+  device: {required: true}
+done_words: powered_report
+goal: "the caller's {device} is switched back on"
+produces: []

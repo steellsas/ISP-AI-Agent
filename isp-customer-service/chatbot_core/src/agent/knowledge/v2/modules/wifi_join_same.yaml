@@ -4,5 +4,6 @@ kind: instruct
 changes: [same_network]
 params:
   device: {required: true}
+done_words: joined_report
 goal: "the caller's {device} joined the same Wi-Fi network as the device that works"
 produces: []

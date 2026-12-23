@@ -89,7 +89,8 @@ class TestTheCaseWalksTheCall:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.reboot" and "maitinimo" in plan.say.text
+        # The restart's first half (S5): one action, „Ištraukite routerio maitinimo laidą."
+        assert plan.rule == "case.unplug" and "maitinimo" in plan.say.text
 
     def test_then_one_instruction_per_turn(self, call):
         state, rt = call
@@ -100,7 +101,7 @@ class TestTheCaseWalksTheCall:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.reboot" and state.case.step == 1
+        assert plan.rule == "case.unplug" and state.case.step == 1
         assert "maitinimo laidą" in plan.say.text  # the catalogue's words
         assert plan.action.type == "none"  # the caller does this, not the engine
 
@@ -110,10 +111,11 @@ class TestTheCaseWalksTheCall:
         said(state, rt, "fail_scope", "all")
         case_rule.plan(state, rt)
         said(state, rt, "reachable", "yes")
-        case_rule.plan(state, rt)  # reboot
-        state.case.step_said = state.case.step  # nurodymas nuskambėjo (žymi atsakymo statytojas)
-        state.dialog.turn_count += 1
-        state.dialog.last_intent = "done"  # "padariau" — the one thing the line cannot say
+        for _half in ("unplug", "reboot"):  # the restart in two turns (S5)
+            case_rule.plan(state, rt)
+            state.case.step_said = state.case.step  # nurodymas nuskambėjo
+            state.dialog.turn_count += 1
+            state.dialog.last_intent = "done"  # "padariau" — the one thing the line cannot say
 
         plan = case_rule.plan(state, rt)
 
@@ -129,20 +131,20 @@ class TestTheCaseWalksTheCall:
         """
         state, rt = call
         state.case.facts.update({"fail_scope": "all", "reachable": "yes"})
-        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 2
+        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 3
         record_telemetry(state, rt, {**BASE, "traffic": "flowing", "port_flap_recent": True})
 
         plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.verify", "pirma pasakom, ką matom, ir paklausiam"
-        assert state.case.step == 2, "žingsnis dar nebaigtas — kliento atsakymo nebuvo"
+        assert state.case.step == 3, "žingsnis dar nebaigtas — kliento atsakymo nebuvo"
 
         state.case.step_said = state.case.step  # klausimas nuskambėjo
         said(state, rt, "restored", "yes")  # „taip, veikia"
 
         plan = case_rule.plan(state, rt)
 
-        assert state.case.step == 3  # past the verification: the fix worked
+        assert state.case.step == 4  # past the verification: the fix worked
         assert plan.rule == "case.resolved"
         assert plan.action.type == "close" and plan.action.name == "resolved"
 
@@ -156,7 +158,7 @@ class TestTheCaseWalksTheCall:
         said(state, rt, "fail_scope", "all")
         case_rule.plan(state, rt)  # reach
         said(state, rt, "reachable", "yes")
-        case_rule.plan(state, rt)  # reboot instruction given
+        case_rule.plan(state, rt)  # „Ištraukite laidą" given
         state.case.step_said = state.case.step  # ir jis tikrai nuskambėjo
         state.dialog.turn_count += 1
         state.dialog.last_intent = "question"
@@ -164,7 +166,7 @@ class TestTheCaseWalksTheCall:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.verify", "the line is read instead of repeating the step"
+        assert plan.rule == "case.reboot", "the step moves instead of being repeated"
 
     def test_a_question_without_a_done_word_does_not_move_the_step(self, call):
         """The other side of the same coin: asking about the step is not doing it."""
@@ -180,7 +182,7 @@ class TestTheCaseWalksTheCall:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.reboot"
+        assert plan.rule == "case.unplug"
 
 
 class TestWhenTheFixDoesNotWork:
@@ -189,20 +191,21 @@ class TestWhenTheFixDoesNotWork:
         power-cycled. The card says retry once — and only once."""
         state, rt = call
         state.case.facts.update({"fail_scope": "all", "reachable": "yes"})
-        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 2
+        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 3
         record_telemetry(state, rt, {**BASE, "traffic": "none", "port_flap_recent": False})
 
         plan = case_rule.plan(state, rt)
 
-        assert state.case.step == 1 and plan.rule == "case.reboot"  # back to the reboot
+        # Back to the restart's first half, with the card's reason (S5).
+        assert state.case.step == 1 and plan.rule == "case.unplug"
         assert state.case.attempts  # counted, so it cannot loop
 
     def test_the_second_failure_ends_in_a_technician(self, call):
         state, rt = call
         state.case.facts.update({"reachable": "yes"})
-        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 2
+        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 3
         state.case.attempts = {"router_hung.1": 1}
-        state.case.did = ["reach", "reboot"]  # the phone work really happened
+        state.case.did = ["reach", "unplug", "reboot"]  # the phone work really happened
         record_telemetry(state, rt, {**BASE, "traffic": "none"})
 
         plan = escalation(state, rt)
@@ -269,7 +272,7 @@ class TestWhenNothingFits:
         from agent.contract.schema import ModuleCall
 
         state, rt = call
-        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 1
+        state.case.fault, state.case.solution, state.case.step = "router_hung", 0, 2
         record_telemetry(state, rt, {**BASE, "device_model": "Huawei HG8245"})
         button = ModuleCall(module="reboot", args={"device": "router", "method": "button"})
 
@@ -371,7 +374,8 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         plan = case_rule.plan(state, rt)
 
         assert state.case.assumed == {"fail_device": "other"}
-        assert plan.rule == "case.wifi_ready" and state.ticket.stage != "phone"
+        # K10 comes next, then the generic ladder.
+        assert plan.awaiting == "fail_scope" and state.ticket.stage != "phone"
 
     def test_an_unknown_device_is_no_dead_end(self, client_side):
         """Live 2026-11-05: the caller never named the device and the call went to a ticket
@@ -382,7 +386,7 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         plan = case_rule.plan(state, rt)
 
         assert state.case.assumed.get("fail_device") == "other"
-        assert plan.rule == "case.wifi_ready" and not state.ticket.stage
+        assert plan.awaiting == "fail_scope" and not state.ticket.stage
 
     def test_an_answered_question_is_never_given_up_on(self, client_side):
         state, rt = client_side
@@ -971,7 +975,7 @@ class TestAStepThatKeepsBeingRepeated:
         # kol kortelė imasi savo pakartojimo, ėjimų yra daugiau.
         rules = [case_rule.plan(state, rt).rule for _ in range(7)]
 
-        assert rules[0] == "case.reboot"
+        assert rules[0] == "case.unplug"
         assert "case.last_chance" in rules, f"pirma — dar vienas šansas: {rules}"
         assert "case.retry" in rules, f"the card's own second attempt never came: {rules}"
 

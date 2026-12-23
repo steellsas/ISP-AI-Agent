@@ -4,7 +4,9 @@
 ladder: cable
 params: [device]
 steps:
-# K0 — ką tikrinsime ir ar klientas gali tai padaryti dabar.
+# K0 — kompiuterio sistema (S6); be jos — ar klientas gali tai padaryti dabar.
+- module: computer_os
+  args: {device: "{device}"}
 - module: cable_ready
   args: {device: "{device}"}
 # K1 — laidas įkištas abiejuose galuose?
@@ -18,6 +20,9 @@ steps:
   run_when: [cable_seated=no]
   fixes: pack.healthy_to_router.cause.cable
 # K2 — tinklo jungtis įjungta?
+- module: nic_open
+  args: {device: "{device}"}
+  done_when: [nic_enabled=any]      # „Jungtis įjungta" — no need to open the settings
 - module: nic_enabled
   args: {device: "{device}"}
 - module: nic_enable

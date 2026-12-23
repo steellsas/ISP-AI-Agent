@@ -354,6 +354,13 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     from ...inform import is_news
 
     if reason and not is_news(reason):
+        from .case_rule import finding_words
+
+        if finding_words(state):
+            # The engine says the finding in its own words (T40, S1): the Case plans the
+            # step, so its question is written and asked, not left to the speaker.
+            rt.tracer.emit("decision", intent="identification", action="result_to_case")
+            return None
         return _plan("identification.result_to_procedure", None, directive=True)
     # Closing wave (2026-09-08): the inform SPEECH lives in
     # knowledge/inform.yaml — the template carries the details (debt

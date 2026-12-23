@@ -1,7 +1,8 @@
-# W3 — savas tinklas pamirštamas ir prisijungiama iš naujo su slaptažodžiu nuo lipduko.
+# W3 — savas tinklas pamirštamas (prisijungimas iš naujo — `wifi_password`).
 module: wifi_reconnect
 kind: instruct
 params:
   device: {required: true}
-goal: "the caller's {device} forgets its own network and joins it again with the password from the router's sticker"
+done_words: pressed_report
+goal: "the caller's {device} forgets its own network"
 produces: []

@@ -97,19 +97,33 @@ def _move(state: Any) -> tuple[str, str]:
         return CLARIFY, "unclear_answer"
     if (turn.directives.recheck or {}).get("faktas"):
         return CLARIFY, "recheck"
-    if dialog.stuck_count >= 2:
+    stuck = _stuck_now(state)
+    if stuck >= 2:
         return CLARIFY, "change_tactic"
-    if dialog.stuck_count == 1 and dialog.last_heard:
+    if stuck == 1 and dialog.last_heard:
         return CLARIFY, "not_understood"
     if case.in_progress and case.silence_asks:
         return CHECK_IN, "silence"
-    if dialog.stuck_count == 1:
+    if stuck == 1:
         return CHECK_IN, "quiet"
     if case.in_progress and case.waits >= limits.get("waits_before_help"):
         return EXPLAIN, "still_on_step"
     if waiting and dialog.awaiting_turns >= 3:
         return CHECK_IN, "long_wait"
     return NONE, ""
+
+
+def _stuck_now(state: Any) -> int:
+    """The stuck counter, unless THIS turn already moved the call on (the name settled the
+    identification, the caller's answer took the step forward): the counter is cleared only when
+    the reply is finished, so the turn that made progress still read the last turn's „did not
+    understand" next to its own new goal (#138, #148)."""
+    from .dialog_utils import progress_key
+
+    start = state.turn.progress_key_at_start
+    if start is not None and progress_key(state) != start:
+        return 0
+    return state.dialog.stuck_count
 
 
 def _ack(state: Any, move: str) -> str:

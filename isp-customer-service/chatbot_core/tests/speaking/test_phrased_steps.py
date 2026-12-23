@@ -48,7 +48,7 @@ class TestTheCheck:
 
 
 # Phone, the Wi-Fi is off: the next reply is the guided „turn the Wi-Fi on" step.
-TO_WIFI_OFF = ["Gerai", "Kompiuteryje veikia, telefone ne", "Telefone", "Taip, galiu"]
+TO_WIFI_OFF = ["Gerai", "Kompiuteryje veikia, telefone ne", "Samsung", "Matau"]
 
 
 def _at_the_wifi_step(diagnosing, said: str):
@@ -62,7 +62,7 @@ def _at_the_wifi_step(diagnosing, said: str):
 
 class TestTheGuidedStep:
     def test_the_speakers_words_go_out_when_they_kept_the_step(self, diagnosing):
-        said = "Aišku, Wi-Fi išjungtas. Įjunkite telefone Wi-Fi ir pažiūrėkite, ar neįjungtas lėktuvo režimas."
+        said = "Aišku, Wi-Fi išjungtas. Paspauskite Wi-Fi mygtuką. Ar jis nusidažė?"
         c, reply = _at_the_wifi_step(diagnosing, said)
         assert reply == said
         assert c.state.turn.plan["say"]["fallback"]
@@ -70,11 +70,11 @@ class TestTheGuidedStep:
     def test_the_written_words_go_out_when_the_step_was_lost(self, diagnosing):
         c, reply = _at_the_wifi_step(diagnosing, "Supratau. Ar internetas dabar veikia?")
         assert reply == c.state.turn.plan["say"]["fallback"]
-        assert "lėktuvo" in reply
+        assert reply.endswith("Paspauskite jį. Ar nusidažė?")
         assert c.state.messages[-1]["content"] == reply
 
     def test_switched_off_the_step_goes_as_written(self, diagnosing, monkeypatch):
         monkeypatch.setenv("PHRASE_GUIDED_STEPS", "0")
-        said = "Aišku, Wi-Fi išjungtas. Įjunkite telefone Wi-Fi ir pažiūrėkite, ar neįjungtas lėktuvo režimas."
+        said = "Aišku, Wi-Fi išjungtas. Paspauskite Wi-Fi mygtuką. Ar jis nusidažė?"
         c, reply = _at_the_wifi_step(diagnosing, said)
-        assert reply != said and "Neskubėkite" in reply
+        assert reply != said and reply.endswith("Ar nusidažė?")

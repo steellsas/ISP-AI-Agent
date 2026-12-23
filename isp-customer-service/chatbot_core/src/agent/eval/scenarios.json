@@ -177,13 +177,15 @@
     {
       "id": "S6_router_hung_reboot",
       "phone": "+37060020112",
-      "desc": "Pakibęs routeris (srauto nėra, MAC/DHCP ok) — vedamas perkrovimas iš maitinimo, išsprendžiama telefonu BE tiketo",
+      "desc": "Pakibęs routeris (srauto nėra, MAC/DHCP ok) — vedamas perkrovimas iš maitinimo dviem ėjimais (T40 S5: ištraukti, tada įkišti), išsprendžiama telefonu BE tiketo",
       "turns": [
         "Labas, dingo internetas nuo ryto",
         "Taip",
         "Paulius, taip, mano sutartis",
         "Visuose įrenginiuose",
-        "Gerai, ištraukiau iš routerio ir įkišau atgal",
+        "Gerai, esu prie routerio",
+        "Ištraukiau laidą",
+        "Įkišau atgal",
         "Mirksi, puslapis atsidaro — veikia",
         "Taip, veikia",
         "Ne, ačiū"
@@ -212,8 +214,10 @@
         "Taip",
         "Tik viename",
         "Telefone",
-        "Patikrinau, WiFi įjungtas",
-        "Prisijungiau iš naujo",
+        "Samsung",
+        "Matau",
+        "Pilkas",
+        "Paspaudžiau, nusidažė",
         "Taip, dabar veikia",
         "Ne, ačiū"
       ],
@@ -241,10 +245,10 @@
         "Ona, aš žmona sutartį sudariusio",
         "Taip",
         "Kompiuteryje veikia, telefone ne",
-        "Telefone",
-        "Taip, galiu",
-        "Išjungtas",
-        "Padariau",
+        "Samsung",
+        "Matau",
+        "Pilkas",
+        "Paspaudžiau",
         "Ne, neveikia"
       ],
       "expect": {
@@ -287,6 +291,36 @@
         "reply_none": [
           "prie kito tinklo",
           "nesupratau, ką sakėte"
+        ]
+      }
+    },
+    {
+      "id": "S9d_k10_phone_other_works",
+      "phone": "+37060020109",
+      "desc": "T40 (K10, K12, S1): Aldonos skambutis — išvada variklio žodžiais prieš pirmą klausimą, „O kitame įrenginyje internetas veikia?“, telefono sistema, tada po vieną veiksmą ir vieną klausimą; Wi-Fi įjungimas išsprendžia be tiketo",
+      "turns": [
+        "Laba diena, neveikia internetas",
+        "Taip",
+        "Aldona",
+        "Telefone",
+        "Kompiuteryje veikia",
+        "Samsung",
+        "Matau",
+        "Pilkas",
+        "Paspaudžiau, nusidažė",
+        "Taip, veikia",
+        "Ne, ačiū, viso gero"
+      ],
+      "expect": {
+        "verdict_in": "healthy_to_router",
+        "disposition": "resolved",
+        "reply_any": [
+          "kitame įrenginyje"
+        ],
+        "reply_none": [
+          "užregistravau",
+          "meistr",
+          "Ar teisingai supratau"
         ]
       }
     },
@@ -1005,7 +1039,8 @@
         "Paulius",
         "Visuose",
         "Taip, galiu prieiti",
-        "Perkroviau, internetas atsirado",
+        "Ištraukiau",
+        "Įkišau, lemputės dega",
         "Taip, jau veikia",
         "Ne, ačiū, viso gero"
       ],
@@ -1276,8 +1311,11 @@
         "Esu namuose",
         "Nežinau, aš nesu technikė",
         "Telefone neveikia",
-        "Taip, įjungtas",
-        "Taip, savo tinkle",
+        "Nežinau",
+        "Samsung",
+        "Matau",
+        "Pilkas",
+        "Paspaudžiau",
         "Jau veikia!",
         "Ne, ačiū, viso gero"
       ],

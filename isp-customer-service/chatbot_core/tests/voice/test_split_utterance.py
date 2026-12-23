@@ -7,8 +7,7 @@ FUNCTION = "Skelta frazė"
 
 def _at_the_lights(diagnosing):
     c = diagnosing("no_mac_observed")
-    for text in ["Gerai", "Taip, galiu."]:
-        c.say(text)
+    c.say("Gerai")
     return c
 
 

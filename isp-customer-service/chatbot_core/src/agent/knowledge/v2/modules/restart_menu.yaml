@@ -1,0 +1,8 @@
+# Perkrovimas — atidaryti meniu su „Paleisti iš naujo“.
+module: restart_menu
+kind: instruct
+params:
+  device: {required: true}
+done_words: sees_it
+goal: "the restart menu is open on the caller's {device}"
+produces: []

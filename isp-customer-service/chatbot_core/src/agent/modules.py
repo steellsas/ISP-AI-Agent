@@ -138,6 +138,10 @@ def guide_length(call: ModuleCall) -> int:
 
 def _action_key(spec: ModuleSpec, args: dict[str, Any]) -> str | None:
     """`reboot(method=power)` -> "reboot.power", the key the catalogue describes."""
+    if spec.module == "unplug":
+        reason = args.get("reason")
+        method = args.get("method", "power")
+        return f"unplug.{method}.{reason}" if reason else f"unplug.{method}"
     if spec.module == "reboot":
         # `reason` — kodėl kartojam. Katalogas tam turi savo sakinį, ir klientas išgirsta
         # PRIEŽASTĪ, o ne tą pačią instrukciją dar kartą (G5, gyvai 2026-09-28).
@@ -242,9 +246,10 @@ def read_answer(call: ModuleCall, text: str | None, *, device=None) -> tuple[str
     label = _detect(spec.detector, text)
     if label is None:
         return None
-    if _does_not_know(text):
+    if _does_not_know(text) and label != "unsure":
         # „Nežinau" is not „ne" (2026-11-06): several readers fall back to „ne…" and read it as
-        # a no. No fact — the step stays, and the engine helps them look.
+        # a no. No fact — the step stays, and the engine helps them look. A reader that names
+        # „unsure" itself (the system question) means it: the plain words go on.
         return None
     return answer_from_label(call, label, device=device)
 

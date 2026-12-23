@@ -1,8 +1,13 @@
-# ĮRENGINIO PABAIGA — kai jungties kopėčios nepadėjo: perkraunamas pats įrenginys.
+# ĮRENGINIO PABAIGA — kai jungties kopėčios nepadėjo: perkraunamas pats įrenginys, po vieną
+# veiksmą (meniu → „Paleisti iš naujo“ → iPhone dar įjungiamas).
 ladder: device
 params: [device]
 steps:
+- module: restart_menu
+  args: {device: "{device}"}
 - module: device_restart
+  args: {device: "{device}"}
+- module: power_on
   args: {device: "{device}"}
 - module: verify
   args: {ask: restored}

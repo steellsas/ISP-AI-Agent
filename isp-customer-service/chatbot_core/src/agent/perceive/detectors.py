@@ -57,6 +57,15 @@ def detect_restored(text: str | None) -> Outcome | None:
     return None
 
 
+def names_the_result(text: str | None) -> bool:
+    """The internet's state in so many words („neveikia", „atsirado") — not a bare „ne" / „taip",
+    which answers the question the step itself asked („Ar matote mygtukus?" — „Ne")."""
+    if not text:
+        return False
+    low = text.lower()
+    return any(m in low for m in vocab("result_no")) or any(m in low for m in vocab("works_words"))
+
+
 def statements_only(text: str | None) -> str:
     """The sentences that are not questions — „Ar veikia jūsų sistema?" says nothing worked."""
     import re
@@ -660,17 +669,61 @@ def detect_how_to(text: str | None) -> bool:
     return any(m in low for m in vocab("how_to_request"))
 
 
+def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
+    """The system the words name, and whether it was named only to deny it („Ne iPhone").
+    A word counts from the start of a word only („informacija" names no Mac), a short one as
+    a whole word („mačiau" spelled „maciau" is not a Mac)."""
+    words = re.findall(r"\w+", (text or "").lower())
+    for name, marks in _os_choices(device_type).items():
+        for mark in marks:
+            stem = mark.strip()
+            for at, word in enumerate(words):
+                if not (word == stem or (len(stem) > 3 and word.startswith(stem))):
+                    continue
+                before = words[max(0, at - 2) : at]
+                if before and (before[-1] == "ne" or before == ["ne", "iš"]):
+                    return None, True
+                return name, False
+    return None, False
+
+
 def detect_device_os(text: str | None, device_type: str) -> str | None:
     """Which system the caller's device runs, from their words („Samsung" → android)."""
-    low = f" {(text or '').lower()} "
-    if device_type == "phone":
-        choices = {"android": vocab("device_os_android"), "iphone": vocab("device_os_iphone")}
-    else:
-        choices = {"windows": vocab("device_os_windows"), "mac": vocab("device_os_mac")}
-    for name, words in choices.items():
-        if any(m in low for m in words):
-            return name
+    return _os_named(text, device_type)[0]
+
+
+def _os_answer(text: str | None, device_type: str) -> str | None:
+    """„Koks jūsų telefonas?" / „Windows ar Mac?" — the system, „unsure", or „no" (cannot now).
+
+    „Ne iPhone" / „Aš ne iš Apple" name a system only to deny it: no answer, the question
+    stays. „Telefone" / „Taip" name none."""
+    if not text:
+        return None
+    if detect_cannot_now(text):
+        return "no"
+    named, denied = _os_named(text, device_type)
+    if named or denied:
+        return named
+    from ..contract.locale import lang
+
+    folded = lang().fold(text)
+    if any(lang().fold(m) in folded for m in vocab("shrug")) or "nezinau" in folded:
+        return "unsure"
     return None
+
+
+def detect_phone_os(text: str | None) -> str | None:
+    return _os_answer(text, "phone")
+
+
+def detect_computer_os(text: str | None) -> str | None:
+    return _os_answer(text, "computer")
+
+
+def _os_choices(device_type: str) -> dict[str, tuple[str, ...]]:
+    if device_type == "phone":
+        return {"android": vocab("device_os_android"), "iphone": vocab("device_os_iphone")}
+    return {"windows": vocab("device_os_windows"), "mac": vocab("device_os_mac")}
 
 
 def detect_reach(text: str | None) -> str | None:
@@ -722,25 +775,53 @@ def can_now_after_all(text: str | None) -> bool:
 
 
 def detect_others(text: str | None) -> str | None:
-    """„Ar turite kitų įrenginių — ar juose veikia?" — „one" kituose veikia, „all" irgi
-    neveikia, „single" kito nėra. Read with the negation guard: „neveikia" is not „veikia"."""
-    from ..evidence import read_pending_answer
+    """„O kitame įrenginyje internetas veikia?" (K10, #149) — „one" kitame veikia, „all" irgi
+    neveikia, „single" kito nėra, „unsure" nežino, „untried" dar nežiūrėjo (no value: the
+    engine offers once to look), None when it is no answer (a bare „ne", a question).
 
-    spec = {
+    Read clause by clause with the negation guard: a device that WORKS anywhere in the turn wins
+    over „neturiu" („Neturiu kompiuterio, bet vyro telefone veikia")."""
+    from ..evidence import _fold, _mark_hit, read_pending_answer
+
+    if not text or is_backchannel(text):
+        return None
+    # „Taip, pažiūrėsiu" — going to look: no result yet, unless the turn also gives one
+    # („Palaukite… kompiuteryje veikia").
+    looking = any(m in text.lower() for m in vocab("in_progress"))
+    low = _fold(text.lower())
+    if any(_mark_hit(low, m) for m in vocab("others_untried")):
+        return None if looking else "untried"
+    if any(_mark_hit(low, m) for m in vocab("others_unknown")):
+        return None if looking else "unsure"
+    words = {
         "answers": {
-            "single": "answers_healthy_to_router_fail_scope_single",
             "all": "answers_healthy_to_router_fail_scope_all",
             "one": "answers_healthy_to_router_fail_scope_one",
         }
     }
-    if not text:
+    clauses = [c for c in vocab_re("clause_split").split(low) if c.strip()] or [low]
+    read = [read_pending_answer("fail_scope", c, words) for c in clauses]
+    if "all" in read:
+        return "all"  # „Kompiuteryje irgi neveikia": the other device fails too
+    if "one" in read:
+        return "one"
+    if any(_mark_hit(low, m) for m in vocab("answers_healthy_to_router_fail_scope_single")):
+        return "single"
+    if any(m in low for m in vocab("others_fail")):
+        if any(m in low for m in vocab("others_also")):
+            return "all"  # „Telefone neveikia, kompiuteryje irgi"
+        named = vocab("answers_healthy_to_router_fail_device_phone") + vocab(
+            "answers_healthy_to_router_fail_device_computer"
+        )
+        if not any(_fold(d) in low for d in named):
+            return "all"  # „Ne, neveikia" — answering THIS question, it is „irgi neveikia"
+        return None  # „Telefone neveikia" may only say the failing device again: clarify
+    if looking or is_real_question(text):
         return None
-    found = read_pending_answer("fail_scope", text, spec)
-    if found in ("single", "all"):
-        return found
-    if any(m in text.lower() for m in vocab("others_fail")):
-        return "all"  # „Ne, neveikia" — answering THIS question, it is „irgi neveikia"
-    return found
+    if vocab_re("bare_no").search(low):
+        return None  # a bare „ne" could mean either: the engine clarifies
+    outcome = detect_yes_no(text)
+    return "one" if outcome is not None and outcome.value.lower() == "yes" else None
 
 
 def detect_ready(text: str | None) -> str | None:

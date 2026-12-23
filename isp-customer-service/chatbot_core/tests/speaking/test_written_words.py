@@ -65,12 +65,13 @@ class TestL2WrittenWordsGoOutAsWritten:
         return case_rule.plan(state, rt)
 
     def test_the_catalogue_sentence_is_spoken_as_written(self, call):
-        state, rt = _at_module(call, "router_hung", "reboot", said=False)
+        state, rt = _at_module(call, "router_hung", "unplug", said=False)
         _heard(state, "Taip, galiu prieiti")
         plan = self._plan(state, rt)
         assert plan.say.kind == "phrase" and plan.say.written is True
         assert "maitinimo laidą" in plan.say.text
-        assert "Pasakykite, kai padarysite." in plan.say.text
+        # The catalogue's own „Pasakykite, kai ištrauksite." — no second „pasakykite".
+        assert plan.say.text.count("Pasakykite") == 1
         # Žymė, kad žingsnis nuskambėjo, dedama TEN, kur atsakymas ištariamas — ne čia: planą
         # dar gali perimti identifikacija ar tiketas, ir tada šie žodžiai nenuskambės.
         assert state.case.step_said != state.case.step
@@ -81,11 +82,11 @@ class TestL2WrittenWordsGoOutAsWritten:
         assert state.case.step_said == state.case.step
 
     def test_a_repeat_request_repeats_the_same_words(self, call):
-        state, rt = _at_module(call, "router_hung", "reboot")
+        state, rt = _at_module(call, "router_hung", "unplug")
         _heard(state, "Pakartokit, ką reikia man padaryti")
         plan = self._plan(state, rt)
         assert plan.say.kind == "phrase" and plan.say.written is True
-        assert plan.say.text.startswith("Ištraukite maitinimo laidą")
+        assert plan.say.text.startswith("Ištraukite routerio maitinimo laidą")
 
     def test_the_narrator_keeps_the_turn_when_there_is_more_to_say(self, call):
         state, rt = _at_module(call, "router_hung", "reboot", said=False)

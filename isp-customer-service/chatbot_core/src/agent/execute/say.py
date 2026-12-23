@@ -19,12 +19,14 @@ NODES = {
 
 def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None:
     from ..contract.locale import phrase
+    from .step import unask_unsaid_question
 
+    unask_unsaid_question(state, rt, str(plan.rule or ""))
     say = plan.say
     if say.kind == "none":
         return None  # anything owed waits for a turn that speaks
     user_input = state.turn.user_input
-    owed = _with_action_done(state, rt, _take_owed(state, rt))
+    owed = _with_finding(state, rt, _with_action_done(state, rt, _take_owed(state, rt)))
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
         _remember_required(state, plan, text, owed)
@@ -109,6 +111,38 @@ def _with_action_done(state: Any, rt: Any, owed: str | None) -> str | None:
     state.turn.action_done["told"] = True
     rt.tracer.emit("case", move="action_told_first", done=state.turn.action_done)
     return f"{done} {owed}" if owed else done
+
+
+def _with_finding(state: Any, rt: Any, owed: str | None) -> str | None:
+    """What we checked and what we think (contract §2.5, S1): the engine says it, word for word,
+    before anything else the reply goes on to — the speaker lost it when it shared the card with
+    other goals (#148). On the turn the name settled, the welcome opens it („Malonu, …!“)."""
+    from ..decide.rules.case_rule import finding_words
+    from ..speak.context_card import _caller_pending
+
+    told = finding_words(state)
+    if not told or _caller_pending(state):
+        # The caller-intro question is owed first: the finding waits for the name, as the
+        # check result does.
+        return owed
+    state.turn.directives.findings = None
+    state.case.finding = None
+    rt.tracer.emit("case", move="finding_told", text=told[:200])
+    first = [_welcome(state), owed, told]
+    return " ".join(part for part in first if part)
+
+
+def _welcome(state: Any) -> str | None:
+    """„Malonu, Aldona!“ — once, on the turn the name was settled; the card then has no welcome
+    left to ask for."""
+    from ..contract.locale import lang, phrase
+    from ..decide.rules.head import name_welcome_due
+
+    name = state.identity.caller_name
+    if not name_welcome_due(state) or not name or name == "nenurodyta":
+        return None
+    state.identity.caller_name_heard = False
+    return phrase("identification.welcome_name", name=lang().vocative(name))
 
 
 def _with_owed(owed: str | None, text: str) -> str:

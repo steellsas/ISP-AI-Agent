@@ -85,9 +85,11 @@ class TestTheRouterHungCard:
     def test_the_fix_is_three_modules(self):
         card = catalog.card("router_hung")
         steps = card.solution[0].steps
-        assert [s.module for s in steps] == ["reach", "reboot", "verify"]
-        assert steps[1].args == {"device": "router", "method": "power"}
-        # telemetry saw no flap -> the reboot did not really happen: clarify and retry once
+        # The restart in two turns (S5): pull the lead, then wait and plug it back.
+        assert [s.module for s in steps] == ["reach", "unplug", "reboot", "verify"]
+        assert steps[2].args == {"device": "router", "method": "power"}
+        # telemetry saw no flap -> the reboot did not really happen: clarify and retry once,
+        # again from the lead
         assert steps[1].on_fail.args["reason"] == "no_flap"
 
     def test_one_device_is_another_cards_case(self):
@@ -207,15 +209,16 @@ class TestWhatToAssumeWhenNobodyAnswers:
             )
 
     def test_the_client_side_card_asks_the_device_first(self):
-        """Andrius (2026-11-05): help with the device the caller rings about; the other
-        devices are asked only when its ladder did not help (the `isolate` ladder)."""
+        """The device first, then „O kitame įrenginyje internetas veikia?" (K10, #149) in the
+        card's own words, before the `isolate` ladder's module."""
         card = catalog.card("healthy_to_router")
-        assert card.needs["fail_scope"].volunteered and not card.needs["fail_scope"].ask
+        scope = card.needs["fail_scope"]
+        assert scope.ask and scope.prefer_ask and scope.when == ["fail_device!=none"]
         assert card.needs["fail_device"].ask and card.needs["fail_device"].assume == "other"
 
     def test_no_answer_never_claims_the_other_devices_work(self):
-        """„Kituose veikia" is never assumed: the scope comes only from the caller."""
-        assert catalog.card("healthy_to_router").needs["fail_scope"].assume is None
+        """„Kituose veikia" is never assumed: no answer is „unsure", which says nothing."""
+        assert catalog.card("healthy_to_router").needs["fail_scope"].assume == "unsure"
 
 
 def test_every_module_a_card_can_call_declares_what_it_does():

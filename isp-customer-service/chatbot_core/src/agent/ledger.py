@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from .contract.locale import maybe_phrase  # noqa: F401  (kept for the engine's use)
-from .facts import facts_from_signals
+from .facts import LINE_DEVICE, facts_from_signals
 
 TELEMETRY = "telemetry"
 CLIENT = "client"
@@ -39,6 +39,10 @@ def record_telemetry(state: Any, rt: Any, signals: dict[str, Any] | None) -> dic
     read = facts_from_signals(signals)
     changed = {k: v for k, v in read.items() if state.case.facts.get(k) != v}
     state.case.facts.update(read)
+    if read.get("device_seen") != "yes" or read.get("device_registered") != "match":
+        # The bound device is gone from the line or another one is there: the line facts are
+        # about the router again.
+        state.case.facts.pop(LINE_DEVICE, None)
     # A fact we can now see is no longer a fact we failed to get.
     state.case.unavailable = [f for f in state.case.unavailable if f not in read]
     # A fresh reading is what a verification was waiting for.
@@ -46,6 +50,24 @@ def record_telemetry(state: Any, rt: Any, signals: dict[str, Any] | None) -> dic
     if changed and rt is not None:
         rt.tracer.emit("facts", source=TELEMETRY, changed=changed)
     return changed
+
+
+def record_bound(state: Any, rt: Any, device: str) -> None:
+    """The engine bound the device the line shows to the caller's port. The check after the
+    bind reads the line without folding it into the ledger, so the reading from before it
+    (`device_registered=foreign`) would stay; the bind's own result is what the line shows now.
+    A bound computer is named, so the facts are said about it, not the router (#153)."""
+    state.case.facts["device_registered"] = "match"
+    if device and device != "router":
+        state.case.facts[LINE_DEVICE] = device
+    else:
+        state.case.facts.pop(LINE_DEVICE, None)
+    if rt is not None:
+        rt.tracer.emit(
+            "facts",
+            source="engine",
+            changed={"device_registered": "match", LINE_DEVICE: device or "router"},
+        )
 
 
 def record_client(state: Any, rt: Any, fact: str, value: str | None) -> bool:

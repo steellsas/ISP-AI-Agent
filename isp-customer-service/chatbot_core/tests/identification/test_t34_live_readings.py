@@ -40,7 +40,7 @@ def test_live_the_name_and_the_turn_after(call, phone, said, name):
     c.say(said)
     assert c.identity.caller_name == name
     # K8: the holder's exact name brings the result, whatever stands around it.
-    assert c.rule in ("identification.result_to_procedure", "case.ask")
+    assert c.rule == "identification.result_to_procedure" or c.rule.startswith("case."), c.rule
     assert not c.identity.holder_clarify_open  # the holder's own name: no „another name"
     c.say("Taip")
     assert c.identity.caller_name == name

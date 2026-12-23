@@ -1,16 +1,24 @@
 # WI-FI KOPĖČIOS — bet kuriam įrenginiui, kuris jungiasi per Wi-Fi (telefonas, planšetė,
 # kompiuteris). Žodžius duoda įrangos katalogas pagal `{device}` ir jo sistemą (Android,
-# iPhone, Windows, Mac), todėl ta pati eilė tinka visiems.
+# iPhone, Windows, Mac), todėl ta pati eilė tinka visiems. Vienas veiksmas ir vienas klausimas
+# per ėjimą (K12): žingsnis, kurio sistema neturi (Mac tinklų sąrašas jau meniu), praleidžiamas.
 #
 # Kiekvienas klausimas: tvarkoje → kitas žingsnis; rasta bėda → veiksmas ir patikra
 # (`fixes` — pavykus gedimas išspręstas, su priežastimi); nepavyko → toliau.
 ladder: wifi
 params: [device]
 steps:
-# W0 — ką tikrinsime ir ar klientas gali tai padaryti dabar.
+# W0 — telefono ar kompiuterio sistema (S6); kitam įrenginiui — ar gali pasižiūrėti dabar.
+- module: phone_os
+  args: {device: "{device}"}
+- module: computer_os
+  args: {device: "{device}"}
 - module: wifi_ready
   args: {device: "{device}"}
 # W1 — Wi-Fi įjungtas?
+- module: wifi_open
+  args: {device: "{device}"}
+  done_when: [wifi_on=any]          # „Patikrinau, WiFi įjungtas" — no need to open it
 - module: wifi_state
   args: {device: "{device}"}
 - module: wifi_enable
@@ -21,6 +29,9 @@ steps:
   run_when: [wifi_on=no]
   fixes: pack.healthy_to_router.cause.wifi_off
 # W2 — prisijungęs prie savo tinklo?
+- module: wifi_list
+  args: {device: "{device}"}
+  done_when: [wifi_network=any]     # „Prisijungęs prie savo tinklo" — no need to open the list
 - module: wifi_network
   args: {device: "{device}"}
 - module: wifi_join_own
@@ -31,7 +42,11 @@ steps:
   run_when: [wifi_network=other]
   fixes: pack.healthy_to_router.cause.wrong_network
 # W3 — savas tinklas iš naujo, su slaptažodžiu nuo lipduko.
+- module: wifi_forget
+  args: {device: "{device}"}
 - module: wifi_reconnect
+  args: {device: "{device}"}
+- module: wifi_password
   args: {device: "{device}"}
 - module: verify
   args: {ask: restored}

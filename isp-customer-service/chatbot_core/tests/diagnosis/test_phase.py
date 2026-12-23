@@ -7,9 +7,8 @@ A conclusion is one of three: the fault is solved on the phone, the caller is to
 goes to the ticket dialogue with the card's reason. The speaking LLM is faked: a test checks
 what the ENGINE did — the card, the steps, the conclusion — and the engine's own phrases.
 
-`FIRST` — the answer to the first question after the findings is given twice: the engine's
-own reader does not yet know that question was asked (see the known gap below); in a real
-call the model's read picks it up.
+`FIRST` — the answer to the first question after the findings, read by the engine (T40: the
+finding and that question are the engine's own words).
 """
 
 import pytest
@@ -45,13 +44,13 @@ TO_A_TICKET = [
     ),
     pytest.param(
         "link_down_local",
-        ["Gerai", FIRST, FIRST, "Dega žalia", "Perkišau laidą", "Neveikia"],
+        ["Gerai", FIRST, "Dega žalia", "Perkišau laidą", "Neveikia"],
         "signalas iš linijos neateina",
         id="linija neaktyvi",
     ),
     pytest.param(
         "crc_errors",
-        ["Gerai", FIRST, FIRST, "Patikrinau, laidas sveikas, tvirtai įkištas", "Neveikia"],
+        ["Gerai", FIRST, "Patikrinau, laidas sveikas, tvirtai įkištas", "Neveikia"],
         "pažeistas laidas",
         id="klaidos linijoje",
     ),
@@ -157,10 +156,6 @@ def test_no_question_before_the_reboot_of_a_hung_router(diagnosing):
     assert c.state.case.fault == "router_hung" and c.state.case.awaiting == "reachable"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="atsakymą į pirmą klausimą po radinio skaito tik modelis — variklis klausia dar kartą",
-)
 def test_the_answer_to_the_first_question_is_read_by_the_engine(diagnosing):
     """Atsakymas į pirmą klausimą po radinio — perskaitomas be modelio"""
     c = diagnosing("no_mac_observed")

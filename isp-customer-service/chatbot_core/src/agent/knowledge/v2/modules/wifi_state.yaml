@@ -1,4 +1,4 @@
-# W1 — ar įrenginyje įjungtas Wi-Fi (ir neįjungtas lėktuvo režimas).
+# W1 — ar įrenginyje įjungtas Wi-Fi.
 #
 # „Disable parašyta", „pilkas", „išjungtas" yra rastas gedimas, ne neaiškus atsakymas
 # (gyvai 2026-11-03: klientė pasakė „disable", o agentas klausė toliau).
@@ -12,4 +12,4 @@ answers:
   "yes": wifi_on=yes
   "no": wifi_on=no
 produces: [wifi_on]
-goal: "clear whether Wi-Fi is switched on on the caller's {device} (and flight mode is off)"
+goal: "clear whether Wi-Fi is switched on on the caller's {device}"

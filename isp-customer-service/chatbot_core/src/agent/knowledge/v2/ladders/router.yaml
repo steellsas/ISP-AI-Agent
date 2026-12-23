@@ -9,6 +9,8 @@ steps:
 - module: reach
   args: {device: router}
   done_when: [reachable=yes]
+- module: unplug
+  args: {device: router, method: power}
 - module: reboot
   args: {device: router, method: power}
 - module: verify

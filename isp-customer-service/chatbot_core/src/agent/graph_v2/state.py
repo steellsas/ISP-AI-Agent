@@ -535,6 +535,9 @@ class TurnScratch(BaseModel):
     # L2: faktas, kurį klientas ką tik pasakė, jo reikšmės žodžiais („lemputės nedega") — kad
     # parašytas atsakymas galėtų jį patvirtinti be modelio.
     heard_said: str | None = None
+    # The fact the Case counted as asked while planning this turn (`case.asks`): taken back when
+    # another rule takes the turn (a goodbye), so the question still has its asks left.
+    asked_fact: str | None = None
     # The evidence key the caller reported as done this turn.
     done_report_key: str | None = None
     # How the caller met the question that was out (perception, 2026-11-06): answered | doing |

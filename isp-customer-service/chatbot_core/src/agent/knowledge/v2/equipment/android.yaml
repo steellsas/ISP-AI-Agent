@@ -6,9 +6,13 @@ extends: phone
 matches: [android, samsung, galaxy, xiaomi, redmi, huawei, honor, motorola, nokia, oppo, realme, pixel, oneplus, lenovo, sony]
 
 actions:
-  how.wifi_state: equipment.android.how.wifi_state
-  how.wifi_enable: equipment.android.how.wifi_state
-  how.wifi_network: equipment.android.how.wifi_network
-  how.wifi_join_own: equipment.android.how.wifi_network
-  how.wifi_reconnect: equipment.android.how.wifi_reconnect
-  how.device_restart: equipment.android.how.device_restart
+  wifi_open: equipment.android.wifi_open
+  wifi_state: equipment.android.wifi_state
+  wifi_enable: equipment.android.wifi_enable
+  wifi_list: equipment.android.wifi_list
+  wifi_forget: equipment.android.wifi_forget
+  how.wifi_state: equipment.android.wifi_open
+  how.wifi_enable: equipment.android.wifi_open
+  how.wifi_network: equipment.android.wifi_list
+  how.wifi_join_own: equipment.android.wifi_list
+  how.wifi_reconnect: equipment.android.wifi_forget

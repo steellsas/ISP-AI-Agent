@@ -158,11 +158,12 @@ class TestEnteringTheAnalysis:
     @pytest.mark.parametrize("card", FIX_CARDS)
     def test_the_first_turn_says_what_the_line_showed_and_what_it_means(self, diagnosing, card):
         c = diagnosing(card)
-        c.say("Gerai")
+        reply = c.say("Gerai")
 
-        line = _card_line(c, "FINDINGS MOMENT")
+        # The engine says it in its own words (T40, S1); the model is not asked to.
         assert card in c.state.case.announced
-        assert "together we established —" in line and "Conclusion:" in line
+        assert reply.startswith(phrase(f"verdict.{card}.told")), reply
+        assert not _card_line(c, "FINDINGS MOMENT")
 
     def test_several_faults_open_the_first_question_carries_the_line(self, call):
         """No card settled yet: the question that separates them goes out with the line."""
@@ -185,10 +186,9 @@ class TestTheHypothesisChanges:
     def test_a_ruled_out_card_is_said_before_the_new_direction(self, diagnosing):
         c = _narrated(diagnosing, "pivot")
 
-        line = _card_line(c, "FINDINGS MOMENT")
         pivot = phrase("case.pivot.ruled_out", ne=phrase("verdict.router_hung.not"))
-        assert f"SAY FIRST, in one short sentence: „{pivot}“" in line
-        assert "together we established" not in line, "two sentences: the pivot and the new one"
+        assert c.replies[-1].startswith(pivot), c.replies[-1]
+        assert not _card_line(c, "FINDINGS MOMENT")
         assert c.state.case.dropped is None, "said once"
 
     def test_a_fix_that_did_not_help_says_so(self, call):
@@ -326,11 +326,10 @@ class TestTheModelHearsOnlyWhatTheEnginePassed:
         c = diagnosing("router_hung")
         c.say("Gerai")
 
-        seen = [e for e in c.of("case") if e.get("move") == "finding"][-1]["facts"]
-        line = _card_line(c, "FINDINGS MOMENT")
-        assert f"together we established — {seen}." in line
-        assert f"Conclusion: {phrase('verdict.router_hung.gloss')}." in line
-        assert "SAY FIRST" not in line, "nothing was ruled out, so nothing is said as ruled out"
+        told = [e for e in c.of("case") if e.get("move") == "finding_told"][-1]["text"]
+        assert told == phrase("verdict.router_hung.told")
+        assert c.replies[-1].startswith(told)
+        assert "SAY FIRST" not in "\n".join(c.llm_cards), "nothing was ruled out"
 
     def test_a_finding_held_for_the_name_is_not_on_the_card(self, diagnosing):
         """The finding waits for the caller's name (#114): until then the model is not given it."""

@@ -37,6 +37,9 @@ steps:
   args: {device: router}
   done_when: [reachable=yes]
   run_when: [fail_scope!=one]
+- module: unplug
+  args: {device: router, method: power}
+  run_when: [fail_scope!=one]
 - module: reboot
   args: {device: router, method: power}
   run_when: [fail_scope!=one]

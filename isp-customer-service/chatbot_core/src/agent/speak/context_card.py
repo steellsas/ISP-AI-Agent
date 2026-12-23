@@ -651,7 +651,7 @@ def _delivery(state, rt) -> list[str]:
     if just:
         state.voice.just_said = None
         out.append(
-            f"YOU HAVE JUST SAID (the caller missed it earlier, the engine said it again): "
+            f"YOU HAVE JUST SAID (the engine's own words, heard by the caller already): "
             f"„{just[:220]}“ — do NOT repeat any of it; go on with the rest of your reply."
         )
     from ..perceive.detectors import is_real_question

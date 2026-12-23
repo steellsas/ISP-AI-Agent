@@ -14,14 +14,13 @@ PART_OF_AREA = ("solution",)
 
 FIRST = "Taip, galiu."
 STEPS = {
-    "reach": ("no_mac_observed", ["Gerai", FIRST]),
-    "lights": ("no_mac_observed", ["Gerai", FIRST, FIRST]),
-    "power": ("no_mac_observed", ["Gerai", FIRST, FIRST, "Nedega nė viena"]),
+    "reach": ("no_mac_observed", ["Gerai"]),
+    "lights": ("no_mac_observed", ["Gerai", FIRST]),
+    "power": ("no_mac_observed", ["Gerai", FIRST, "Nedega nė viena"]),
     "bridge": (
         "no_mac_observed",
         [
             "Gerai",
-            FIRST,
             FIRST,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
@@ -30,17 +29,15 @@ STEPS = {
     ),
     "socket": (
         "no_mac_observed",
-        ["Gerai", FIRST, FIRST, "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."],
+        ["Gerai", FIRST, "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."],
     ),
-    "reboot": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti"]),
-    "verify": (
-        "router_hung",
-        ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti", "Perkroviau"],
-    ),
-    "when": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Ne, nesu namie"]),
-    "homework": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Ne, nesu namie", "Vakare"]),
-    "panel": ("dhcp_silent", ["Gerai", "Turiu telefoną."]),
-    "guide_offer": ("dhcp_silent", ["Gerai", "Turiu telefoną.", "Turiu telefoną."]),
+    "unplug": ("router_hung", ["Gerai", "Taip, galiu prieiti"]),
+    "reboot": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Ištraukiau"]),
+    "verify": ("router_hung", ["Gerai", "Taip, galiu prieiti", "Perkroviau"]),
+    "when": ("router_hung", ["Gerai", "Ne, nesu namie"]),
+    "homework": ("router_hung", ["Gerai", "Ne, nesu namie", "Vakare"]),
+    "panel": ("dhcp_silent", ["Gerai"]),
+    "guide_offer": ("dhcp_silent", ["Gerai", "Turiu telefoną."]),
 }
 ASKED = {  # the rule of the turn that asked the step's question
     "reach": "case.reach",
@@ -48,6 +45,7 @@ ASKED = {  # the rule of the turn that asked the step's question
     "power": "case.check_power",
     "socket": "case.power_other_socket",
     "bridge": "case.offer_bridge",
+    "unplug": "case.unplug",
     "reboot": "case.reboot",
     "verify": "case.verify",
     "when": "case.ask_when",
@@ -125,7 +123,17 @@ ANSWERS = [
         id="tiltas: turiu kompiuterį → sutikimas",
     ),
     pytest.param("bridge", "Gerai", "case.bridge_consent", id="tiltas: gerai → sutikimas"),
-    # Perkraukite routerį iš maitinimo.
+    # Ištraukite routerio maitinimo laidą (S5: perkrovimo pirma pusė).
+    pytest.param("unplug", "Ištraukiau", "case.reboot", id="ištraukti: ištraukiau → įkišti"),
+    pytest.param("unplug", "Padariau", "case.reboot", id="ištraukti: padariau → įkišti"),
+    pytest.param("unplug", "Perkroviau", "case.verify", id="ištraukti: jau perkroviau → patikra"),
+    pytest.param(
+        "unplug", "Ištraukiau ir įkišau", "case.verify", id="ištraukti: ištraukiau ir įkišau"
+    ),
+    pytest.param(
+        "unplug", "Negaliu, nesu namie", "case.ask_when", id="ištraukti: nesu namie → kada?"
+    ),
+    # Palaukite penkias sekundes ir įkiškite laidą atgal.
     pytest.param("reboot", "Perkroviau", "case.verify", id="perkrovimas: perkroviau"),
     pytest.param(
         "reboot", "Išjungiau ir įjungiau", "case.verify", id="perkrovimas: išjungiau ir įjungiau"
@@ -150,8 +158,8 @@ ANSWERS = [
     pytest.param("verify", "Veikia", "case.resolved", id="patikra: veikia"),
     pytest.param("verify", "Atsirado", "case.resolved", id="patikra: atsirado"),
     pytest.param("verify", "Taip", "case.resolved", id="patikra: taip"),
-    pytest.param("verify", "Neveikia", "case.reboot", id="patikra: neveikia → dar kartą"),
-    pytest.param("verify", "Vis dar ne", "case.reboot", id="patikra: vis dar ne → dar kartą"),
+    pytest.param("verify", "Neveikia", "case.unplug", id="patikra: neveikia → dar kartą"),
+    pytest.param("verify", "Vis dar ne", "case.unplug", id="patikra: vis dar ne → dar kartą"),
     pytest.param("verify", "Dar kraunasi", "case.verify", id="patikra: dar kraunasi → laukia"),
     # Kada galėsite prieiti?  /  Namų darbas: kai grįšite — perkraukite. Gerai?
     pytest.param("when", "Vakare", "case.homework", id="kada: vakare → namų darbas"),
@@ -226,7 +234,7 @@ def test_cannot_say_when_is_heard(diagnosing):
     assert "cannot_say_when" in [e.get("move") for e in c.of("case")]
 
 
-REBOOTED = ["Gerai", "Taip, galiu prieiti", "Taip, galiu prieiti", "Perkroviau"]
+REBOOTED = ["Gerai", "Taip, galiu prieiti", "Perkroviau"]
 
 
 def test_a_reboot_the_line_did_not_see_is_asked_again(diagnosing, monkeypatch):
@@ -235,14 +243,18 @@ def test_a_reboot_the_line_did_not_see_is_asked_again(diagnosing, monkeypatch):
     monkeypatch.setenv("SIMULATE_REBOOT", "off")  # the line shows no flap
     for text in REBOOTED:
         c.say(text)
-    assert c.rule == "case.reboot" and "retry" in [e.get("move") for e in c.of("case")]
+    # Again from the lead (S5): „Linijoje nematome… Ištraukite maitinimo laidą iš pačios rozetės."
+    assert c.rule == "case.unplug" and "retry" in [e.get("move") for e in c.of("case")]
+    from agent.decide.rules import case_rule
+
+    assert case_rule._current(c.session._state).args.get("reason") == "no_flap"
 
 
 def test_a_reboot_that_never_helped_goes_to_a_ticket(diagnosing, monkeypatch):
     """Perkrovimas nepadėjo — išvada ir tiketas"""
     c = diagnosing("router_hung")
     monkeypatch.setenv("SIMULATE_REBOOT", "off")
-    for text in [*REBOOTED, "Neveikia", "Perkroviau"]:
+    for text in [*REBOOTED, "Neveikia", "Ištraukiau", "Įkišau"]:
         c.say(text)
     assert (
         c.rule == "ticket.phone_intro"
@@ -253,7 +265,7 @@ def test_a_reboot_that_never_helped_goes_to_a_ticket(diagnosing, monkeypatch):
 def test_a_fix_that_failed_twice_reopens_the_case(diagnosing):
     """Sprendimas nepadėjo du kartus — ieškoma kitos kortelės"""
     c = diagnosing("router_hung")
-    for text in [*REBOOTED, "Neveikia", "Perkroviau", "Neveikia"]:
+    for text in [*REBOOTED, "Neveikia", "Ištraukiau", "Įkišau", "Neveikia"]:
         c.say(text)
     assert "fix_failed" in [e.get("move") for e in c.of("case")]
     assert c.rule == "case.ask"  # the Case learns what may fit instead
