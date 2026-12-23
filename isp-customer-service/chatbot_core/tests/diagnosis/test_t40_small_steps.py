@@ -695,3 +695,175 @@ def test_on_is_a_whole_word_for_the_switch(said, value):
     from agent.perceive.detectors import detect_switched
 
     assert detect_switched(said) == value
+
+
+# --- review fixes ---------------------------------------------------------------------------
+
+
+def test_works_said_at_a_step_closes_the_check(diagnosing):
+    """„Taip, dabar veikia" to „Ar matote tinklų sąrašą?": the check's answer, not a nod that
+    walks on to the network question."""
+    c = _walk(diagnosing("healthy_to_router"), [*ANDROID_AT_OPEN, "Matau", "Įjungtas"])
+    assert c.rule == "case.wifi_list"
+    c.say("Taip, dabar veikia")
+    assert c.state.case.facts.get("restored") == "yes"
+    assert c.rule != "case.wifi_network"
+    assert c.state.case.cause
+
+
+def test_not_seeing_it_yet_is_not_the_result(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), ANDROID_AT_OPEN)
+    assert c.rule == "case.wifi_open"
+    c.say("Dar nematau")
+    assert "wifi_open" not in c.state.case.worked
+    assert c.rule == "case.wifi_open"
+
+
+@pytest.mark.parametrize("said", ["Dar nematau", "Dar ne", "Vis dar ne"])
+def test_a_not_yet_names_no_result(said):
+    from agent.perceive.detectors import names_the_result
+
+    assert not names_the_result(said)
+
+
+@pytest.mark.parametrize("said", ["Vis tiek neveikia", "Dabar veikia", "Nepadėjo"])
+def test_the_result_in_so_many_words(said):
+    from agent.perceive.detectors import names_the_result
+
+    assert names_the_result(said)
+
+
+def test_k10_an_answer_with_a_wait_word_is_the_answer(call):
+    c = _at_k10(call)
+    reply = c.say("Palaukite… taip, kompiuteryje veikia.")
+    assert c.state.case.facts.get("fail_scope") == "one"
+    assert reply.startswith(PHONE_ONE), reply
+
+
+@pytest.mark.parametrize(
+    ("said", "label"),
+    [
+        ("Palaukite, kompiuteryje veikia", "one"),
+        ("Tuoj… ne, ir ten neveikia", "all"),
+        ("Taip, pažiūrėsiu", None),
+        ("Pažiūrėsiu, dar nežinau", None),
+    ],
+)
+def test_the_k10_reader_with_a_wait_word(said, label):
+    from agent.perceive.detectors import detect_others
+
+    assert detect_others(said) == label
+
+
+@pytest.mark.parametrize("said", ["A. A.", "Mhm"])
+def test_k10_a_noise_is_not_waited_on(call, said):
+    c = _at_k10(call)
+    assert c.say(said) != "Gerai, palauksiu."
+    assert c.state.case.awaiting == "fail_scope"
+
+
+def test_cannot_now_at_the_system_question_is_not_assumed_away(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone", "Kompiuteryje veikia"])
+    assert c.rule == "case.phone_os"
+    c.say("Telefone")
+    c.say("Negaliu dabar, nesu namie")
+    assert c.state.case.facts.get("reachable") == "no"
+    assert "device_os" not in c.state.case.facts
+    assert c.rule != "case.wifi_open"
+
+
+@pytest.mark.parametrize(
+    ("said", "device", "label"),
+    [
+        ("Neturiu informacijos", "computer", None),
+        ("Nemaciau tokio lango", "computer", None),
+        ("Maciau", "computer", None),
+        ("Macbook", "computer", "mac"),
+        ("Ne iPhone", "phone", None),
+        ("Aš ne iš Apple", "phone", None),
+        ("Ajfonas", "phone", "iphone"),
+        ("HP nešiojamas", "computer", "windows"),
+    ],
+)
+def test_the_system_is_named_by_whole_words(said, device, label):
+    from agent.perceive.detectors import detect_device_os
+
+    assert detect_device_os(said, device) == label
+
+
+def test_a_denied_system_in_passing_is_not_recorded(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), ["Gerai", "Telefone"])
+    c.say("Ne iPhone, bet kompiuteryje veikia")
+    assert "device_os" not in c.state.case.facts
+
+
+def test_walking_ahead_does_not_answer_unheard_questions_with_a_bare_yes(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), ANDROID_AT_OPEN)
+    assert c.rule == "case.wifi_open"
+    c.say("Taip, jau prisijungiau")
+    assert c.state.case.facts.get("wifi_network") != "own"
+
+
+COMPUTER_AGAIN = "Pažiūrėkite, prašau, telefone ar kitame kompiuteryje — ar ten internetas veikia?"
+
+
+def test_k10_offer_never_names_the_failing_device(call):
+    c = _walk(call(ALDONA), [*ALDONA_START, "Kompiuteryje"])
+    assert c.state.case.awaiting == "fail_scope", c.replies[-1]
+    assert c.say("Nebandžiau.") == COMPUTER_AGAIN
+
+
+def _rebranch_to(c, **facts):
+    from types import SimpleNamespace
+
+    from agent.decide.rules.case_rule import _branch_changed
+
+    state = c.state
+    state.case.facts.update(facts)
+    assert _branch_changed(state, SimpleNamespace(tracer=c.tracer), dict(state.case.facts))
+    return state
+
+
+def test_the_system_is_forgotten_when_the_failing_device_changes(diagnosing):
+    """The phone's „Samsung" says nothing about the computer: the new branch asks its own."""
+    c = _walk(diagnosing("healthy_to_router"), [*ANDROID_AT_OPEN])
+    assert c.state.case.facts.get("device_os") == "android"
+    state = _rebranch_to(c, fail_device="computer", connection_type="wifi")
+    assert "device_os" not in state.case.facts
+    assert "device_os" not in state.case.asks
+    assert "device_os" not in state.case.said
+
+
+def test_the_system_stays_when_the_branch_changes_on_the_same_device(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), [*ANDROID_AT_OPEN])
+    state = _rebranch_to(c, fail_scope="all")
+    assert state.case.facts.get("device_os") == "android"
+
+
+def test_after_a_dropped_card_the_finding_keeps_its_held_back_words():
+    from agent.contract import cards as catalog
+    from agent.decide.rules.case_rule import _told_words
+
+    words = _told_words(catalog.card("no_mac_observed"), "Tai nepadėjo.", "")
+    assert words.startswith("Tai nepadėjo. Ryšys iki jūsų buto ateina"), words
+    assert "suged" not in words
+
+
+def test_the_network_list_is_passed_over_once_the_network_is_known(diagnosing):
+    c = _walk(diagnosing("healthy_to_router"), [*ANDROID_AT_OPEN, "Matau"])
+    assert c.rule == "case.wifi_state"
+    c.say("Įjungtas, prisijungęs prie savo tinklo")
+    assert c.state.case.facts.get("wifi_network") == "own"
+    assert c.rule not in ("case.wifi_list", "case.wifi_network")
+
+
+@pytest.mark.parametrize(
+    ("module", "known"), [("nic_open", "nic_enabled"), ("wifi_list", "wifi_network")]
+)
+def test_a_way_to_a_question_is_not_walked_once_its_answer_is_known(module, known):
+    from agent.contract import cards as catalog
+    from agent.decide.rules.case_rule import _already_done
+
+    steps = [s for b in catalog.card("healthy_to_router").solution for s in b.steps]
+    step = next(s for s in steps if s.module == module)
+    assert _already_done(step, {known: "yes"})

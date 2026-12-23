@@ -323,7 +323,12 @@ pack:
         other: "Supratau — internetas neveikia jūsų įrenginyje."
       why: "Taip suprasime, ar kaltas routeris, ar vienas įrenginys."
       # „Taip" to it is the result (veikia), not „yes, I can look".
-      again: "Pažiūrėkite, prašau, kompiuteryje ar kitame telefone — ar ten internetas veikia?"
+      again: "Pažiūrėkite, prašau, telefone ar kompiuteryje — ar ten internetas veikia?"
+      # The same offer named for the failing device: never the device that fails.
+      again_on:
+        phone: "Pažiūrėkite, prašau, kompiuteryje ar kitame telefone — ar ten internetas veikia?"
+        computer: "Pažiūrėkite, prašau, telefone ar kitame kompiuteryje — ar ten internetas veikia?"
+        other: "Pažiūrėkite, prašau, telefone ar kompiuteryje — ar ten internetas veikia?"
       clarify: "Norėjau patikslinti — ar kitame įrenginyje internetas irgi neveikia, ar kito įrenginio neturite?"
     fail_device:
       label: "įrenginys"

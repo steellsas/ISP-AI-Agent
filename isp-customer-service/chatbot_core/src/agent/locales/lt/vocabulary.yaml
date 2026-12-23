@@ -89,6 +89,12 @@ restored_no:
   - "nedirba"
   - "neprisijung"
 
+# The internet's failure named outright — not „dar ne" / „vis dar ne", which answer whatever
+# the step asked („Ar matote mygtukus?" — „Dar nematau"). With `works_words`, what
+# `names_the_result` reads.
+result_no: ["neveik", "nebeveik", "vėl dingo", "vel dingo", "nevyk", "neatsirad", "nėra internet",
+            "nera internet", "nepadėjo", "nepadejo", "nepadeda", "nedirba"]
+
 # The RESULT said outright — not a bare „taip", which answers whatever was asked (2026-10-13:
 # „Taip, galiu prieiti" was read as „it works").
 # „Man gedimo nebėra, aš išsprendžiau, viskas pasitvarkė" (eval S9c, live call 2026-11-10) was

@@ -31,6 +31,7 @@ steps:
 # W2 — prisijungęs prie savo tinklo?
 - module: wifi_list
   args: {device: "{device}"}
+  done_when: [wifi_network=any]     # „Prisijungęs prie savo tinklo" — no need to open the list
 - module: wifi_network
   args: {device: "{device}"}
 - module: wifi_join_own

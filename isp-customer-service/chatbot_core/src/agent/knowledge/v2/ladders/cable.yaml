@@ -22,6 +22,7 @@ steps:
 # K2 — tinklo jungtis įjungta?
 - module: nic_open
   args: {device: "{device}"}
+  done_when: [nic_enabled=any]      # „Jungtis įjungta" — no need to open the settings
 - module: nic_enabled
   args: {device: "{device}"}
 - module: nic_enable

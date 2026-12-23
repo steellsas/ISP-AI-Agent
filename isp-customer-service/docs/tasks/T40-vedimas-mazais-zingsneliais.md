@@ -113,5 +113,17 @@ Andrius patvirtino (2026-12-23, OS žingsnio ir K12 frazių lentelė):
 - **S22.** Eval scenarijai pritaikyti naujai eigai: S9, S9b, C2 – sistema ir smulkūs Wi-Fi žingsniai; D8 –
   perkrovimas dviem ėjimais. S6 ir C1 palikti kaip „sutrumpinto atsakymo“ atvejai („ištraukiau ir įkišau“,
   „perkroviau“). S9c – gyvo skambučio ASR tekstas, nekeičiamas. Naujas `S9d_k10_phone_other_works`.
+- **S23.** (Andrius: „Fix all“ peržiūros radiniams) `/code-review high` radiniai ištaisyti atskiru commit'u:
+  - „dabar veikia“ prie nurodymo prieš patikrą uždaro patikrą (anksčiau – pasenęs `restored=yes` ir žingsnis toliau);
+  - „dar nematau“ / „dar ne“ nėra rezultatas (`names_the_result` – tik `works_words` ir naujas `result_no`);
+  - K10 atsakymas su „palaukite“ tame pačiame ėjime skaitomas; triukšmas ar „mhm“ – ne „Gerai, palauksiu.“;
+  - sistemos klausimo uždarymas neperima „Negaliu dabar“;
+  - OS žodžiai – nuo žodžio pradžios, trumpi – visu žodžiu, su neiginiu ir pakeliui („informacija“, „maciau“ ≠ Mac);
+  - einant į priekį neužduotas klausimas atsakomas tik vertę įvardijančiu žodžiu, ne plikiu „taip“;
+  - K10 pasiūlymas pagal įrenginį (`fail_scope.again_on.<įrenginys>`): kompiuterio klientui – „telefone ar kitame
+    kompiuteryje“;
+  - po kortelės keitimo išvada sakoma kortelės `told` žodžiais (be „sugedęs“ prieš lemputes);
+  - `wifi_list` ir `nic_open` praleidžiami, kai jų klausimo atsakymas jau žinomas;
+  - pakeitus gedusį įrenginį, ankstesnio įrenginio sistema pamirštama.
 
 ## Rezultatas

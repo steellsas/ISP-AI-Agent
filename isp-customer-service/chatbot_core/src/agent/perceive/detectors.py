@@ -63,9 +63,7 @@ def names_the_result(text: str | None) -> bool:
     if not text:
         return False
     low = text.lower()
-    return any(m in low for m in vocab("restored_no")) or any(
-        m in low for m in vocab("restored_yes")
-    )
+    return any(m in low for m in vocab("result_no")) or any(m in low for m in vocab("works_words"))
 
 
 def statements_only(text: str | None) -> str:
@@ -671,13 +669,27 @@ def detect_how_to(text: str | None) -> bool:
     return any(m in low for m in vocab("how_to_request"))
 
 
+def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
+    """The system the words name, and whether it was named only to deny it („Ne iPhone").
+    A word counts from the start of a word only („informacija" names no Mac), a short one as
+    a whole word („mačiau" spelled „maciau" is not a Mac)."""
+    words = re.findall(r"\w+", (text or "").lower())
+    for name, marks in _os_choices(device_type).items():
+        for mark in marks:
+            stem = mark.strip()
+            for at, word in enumerate(words):
+                if not (word == stem or (len(stem) > 3 and word.startswith(stem))):
+                    continue
+                before = words[max(0, at - 2) : at]
+                if before and (before[-1] == "ne" or before == ["ne", "iš"]):
+                    return None, True
+                return name, False
+    return None, False
+
+
 def detect_device_os(text: str | None, device_type: str) -> str | None:
     """Which system the caller's device runs, from their words („Samsung" → android)."""
-    low = f" {(text or '').lower()} "
-    for name, words in _os_choices(device_type).items():
-        if any(m in low for m in words):
-            return name
-    return None
+    return _os_named(text, device_type)[0]
 
 
 def _os_answer(text: str | None, device_type: str) -> str | None:
@@ -689,16 +701,9 @@ def _os_answer(text: str | None, device_type: str) -> str | None:
         return None
     if detect_cannot_now(text):
         return "no"
-    low = f" {text.lower()} "
-    for name, words in _os_choices(device_type).items():
-        for word in words:
-            at = low.find(word)
-            if at < 0:
-                continue
-            before = low[:at].split()[-2:]
-            if before and (before[-1] == "ne" or before[-2:] == ["ne", "iš"]):
-                return None
-            return name
+    named, denied = _os_named(text, device_type)
+    if named or denied:
+        return named
     from ..contract.locale import lang
 
     folded = lang().fold(text)
@@ -780,13 +785,14 @@ def detect_others(text: str | None) -> str | None:
 
     if not text or is_backchannel(text):
         return None
-    if any(m in text.lower() for m in vocab("in_progress")):
-        return None  # „Taip, pažiūrėsiu" — going to look, the result is still to come
+    # „Taip, pažiūrėsiu" — going to look: no result yet, unless the turn also gives one
+    # („Palaukite… kompiuteryje veikia").
+    looking = any(m in text.lower() for m in vocab("in_progress"))
     low = _fold(text.lower())
     if any(_mark_hit(low, m) for m in vocab("others_untried")):
-        return "untried"
+        return None if looking else "untried"
     if any(_mark_hit(low, m) for m in vocab("others_unknown")):
-        return "unsure"
+        return None if looking else "unsure"
     words = {
         "answers": {
             "all": "answers_healthy_to_router_fail_scope_all",
@@ -810,7 +816,7 @@ def detect_others(text: str | None) -> str | None:
         if not any(_fold(d) in low for d in named):
             return "all"  # „Ne, neveikia" — answering THIS question, it is „irgi neveikia"
         return None  # „Telefone neveikia" may only say the failing device again: clarify
-    if is_real_question(text):
+    if looking or is_real_question(text):
         return None
     if vocab_re("bare_no").search(low):
         return None  # a bare „ne" could mean either: the engine clarifies
