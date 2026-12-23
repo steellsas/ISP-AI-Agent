@@ -183,3 +183,49 @@ def test_any_lit_light_means_power_for_every_router_family():
         assert device.light_question("any") == ANY_LIGHT
         assert device.fact_from_light("any", "orange") == ("power", "yes")
         assert device.fact_from_light("any", "no") == ("power", "no")
+
+
+# --- #153: after the bridge the line facts are about the computer -------------------------------
+
+
+def _bridged(diagnosing, monkeypatch):
+    """Giedrius's bridge (T39): the computer is plugged in and the engine binds it."""
+    from tests.diagnosis.test_t39_step_cycle import _at_connect_direct, _plug_the_computer
+
+    c = _at_connect_direct(diagnosing, monkeypatch)
+    _plug_the_computer(c)
+    c.say("Kišau.")
+    assert "update_mac" in c.tools, (c.rules[-6:], c.tools[-6:])
+    return c
+
+
+def test_the_bind_leaves_the_ledger_with_the_bound_computer(diagnosing, monkeypatch):
+    c = _bridged(diagnosing, monkeypatch)
+    facts = c.state.case.facts
+    assert facts.get("device_registered") == "match"
+    assert facts.get("line_device") == "computer"
+
+
+def test_the_line_facts_are_said_about_the_computer(diagnosing, monkeypatch):
+    from agent.facts import summary
+
+    c = _bridged(diagnosing, monkeypatch)
+    said = summary(c.state.case.facts, ["device_seen", "traffic"])
+    assert "routeris" not in said and "kompiuteris linijoje matomas" in said
+
+
+def test_a_reading_without_the_bound_device_is_about_the_router_again(diagnosing, monkeypatch):
+    from agent import ledger
+    from agent.tools import simulate_bridge_disconnect
+
+    c = _bridged(diagnosing, monkeypatch)
+    simulate_bridge_disconnect(c.state.identity.customer_id)
+    ledger.record_telemetry(c.state, None, {"observed_mac": None, "registered_mac": "aa"})
+    assert "line_device" not in c.state.case.facts
+
+
+def test_a_router_bound_on_the_line_is_said_as_the_router():
+    from agent.facts import summary
+
+    facts = {"device_seen": "yes", "line_device": "router"}
+    assert summary(facts, ["device_seen"]) == "routeris linijoje matomas"

@@ -90,15 +90,27 @@ def _neighbours_state(signals: dict[str, Any]) -> str:
 DERIVATIONS = {"mac_match": _mac_match, "neighbours_state": _neighbours_state}
 
 
-def gloss(fact: str, value: str | None) -> str | None:
+# The engine's own fact: the device the line shows, when the engine bound something other than
+# the router to it (the bridge). Telemetry cannot tell a computer from a router by its MAC.
+LINE_DEVICE = "line_device"
+
+
+def gloss(fact: str, value: str | None, device: str | None = None) -> str | None:
     """How this fact sounds to a person ("traffic=none" -> "srautas iki routerio
     nevaikšto"). None when the locale does not gloss it — an internal fact is not said out
     loud rather than said badly.
+
+    `device` is what is on the line when it is not the router (a bridged computer): the line
+    facts are then said about that device, not „routeris linijoje matomas" (#153).
     """
     from .contract.locale import maybe_phrase
 
     if not value:
         return None
+    if device and device != "router":
+        said = maybe_phrase(f"fact_on.{device}.{fact}.{value}")
+        if said:
+            return said
     return maybe_phrase(f"fact.{fact}.{value}")
 
 
@@ -107,5 +119,6 @@ def summary(facts: dict[str, str], keys) -> str:
     half of a finding: without it the caller has no idea why they are being asked to do
     something (Andrius, 2026-09-22).
     """
-    said = [gloss(key, facts.get(key)) for key in keys]
+    device = facts.get(LINE_DEVICE)
+    said = [gloss(key, facts.get(key), device) for key in keys]
     return ", ".join(part for part in said if part)

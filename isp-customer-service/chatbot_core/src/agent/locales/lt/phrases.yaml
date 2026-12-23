@@ -709,6 +709,18 @@ tools:
   unavailable_crm: "Kol kas nepavyksta pasiekti sutarčių duomenų. Labai atsiprašau — paskambinkite kiek vėliau, mielai padėsime."
   unavailable_ticket: "Registracijos sistema kol kas neatsako, bet jūsų kontaktus turiu — kolegos susisieks."
 
+# The same line facts said about the device the engine bound to the line, when it is not the
+# router (the bridge, #153). A fact missing here is said as in `fact:`.
+fact_on:
+  computer:
+    device_seen:
+      "yes": "kompiuteris linijoje matomas"
+    device_registered:
+      match: "kompiuteris pririštas prie jūsų linijos"
+    traffic:
+      none: "srautas iki kompiuterio nevaikšto"
+      flowing: "srautas iki kompiuterio vaikšto"
+
 # FAKTŲ GLOSAI — kaip faktas skamba žmogui. Variklis mąsto raktais (`traffic=none`), o
 # klientui pasakoma sakinio dalimi („srautas iki routerio nevaikšto"). Iš šių dalių
 # sudedama išvados eilutė: „Ką matau: … — panašu, kad …".

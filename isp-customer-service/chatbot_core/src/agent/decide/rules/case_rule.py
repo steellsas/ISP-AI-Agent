@@ -1170,6 +1170,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         # step is done. Measured on the tool COUNTER, because a planned action may never run
         # (a scripted reply overrode the plan and the engine walked past the bind).
         spec = catalog.module(call.module)
+        if call.module == "bind" and state.turn.tool_ok.get(spec.tool or ""):
+            ledger.record_bound(state, rt, str((call.args or {}).get("device") or ""))
         if spec.announce and state.turn.tool_ok.get(spec.tool or ""):
             # It ran in this turn and the turn goes on to the check (#152): the check says it.
             state.turn.action_done = {
@@ -2950,8 +2952,8 @@ def _explain_retry(state: Any, rt: Any) -> None:
     told = [
         part
         for part in (
-            gloss("port_flapped", facts.get("port_flapped")),
-            gloss("traffic", facts.get("traffic")),
+            gloss("port_flapped", facts.get("port_flapped"), facts.get("line_device")),
+            gloss("traffic", facts.get("traffic"), facts.get("line_device")),
         )
         if part
     ]
