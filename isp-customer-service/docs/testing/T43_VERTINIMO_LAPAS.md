@@ -21,12 +21,12 @@ Frazės kabutėse yra variklio žodžiai. Modelis gali suformuluoti kitaip: vert
 |---|---|---|---|---|---|---|
 | 1 | Tomas | `billing_suspended` | `informed_debt`, be tiketo | – | `20261228-115153-074115-0001` | baigtis tinka; #167 |
 | 2 | Rasa | `active_outage` | `informed_outage`, be tiketo | – | `20261228-120850-640140-0003` | baigtis tinka; #167, #168 |
-| 3 | Paulius | `router_hung` | `resolved`, be tiketo | taip | `20261228-124510-665882-0006` | **nepavyko** (`callback`); #160–#163; kartoti po T44 |
-| 4 | Lukas (Giedrius) | `no_mac_observed` | `ticket`, internetas laikinai per kompiuterį | taip | `20261228-134830-284830-0007` | **nepavyko** (tiketas be rozetės ir tilto); #164–#166; kartoti po T44 |
+| 3 | Paulius | `router_hung` | `resolved`, be tiketo | taip | `20261228-124510-665882-0006` | **nepavyko** (`callback`); #160–#163; kartoti rate po pataisų |
+| 4 | Lukas (Giedrius) | `no_mac_observed` | `ticket`, internetas laikinai per kompiuterį | taip | `20261228-134830-284830-0007` | **nepavyko** (tiketas be rozetės ir tilto); #164–#166; kartoti rate po pataisų |
 | 5 | Aldona | `healthy_to_router` | `resolved`, be tiketo | – | `20261228-144826-316930-0001` | baigtis tinka; #169–#171, #181 |
-| 6 | Vilma | `link_down_local` | `ticket` | taip | | atidėta po T44 |
+| 6 | Vilma | `link_down_local` | `ticket` | taip | | **neatliktas** T43 metu; atidėtas ratui po pataisų |
 | 7 | Mantas | `foreign_mac` | `resolved`, be tiketo | taip | `20261228-145332-036703-0002` | baigtis tinka; #172, #173 |
-| 8 | Jonas | `unclear_fault` | `ticket` | – | `20261228-145709-445339-0003` | **nepavyko** (tiketas dėl kito gedimo); #174–#181 |
+| 8 | Jonas | `unclear_fault` | `ticket` | – | `20261228-145709-445339-0003` | **nepavyko** (tiketas dėl kito gedimo); #174–#181; kartoti rate po pataisų |
 
 ## Visuose skambučiuose
 | Fazė | Privaloma | Nepavyko, jei |
@@ -183,16 +183,15 @@ T37 bazė: mediana 2,7 s, p90 7,9 s. ASR klaidų (`asr_error`) nėra, 8 skambuti
 - **8 Jonas.** Skambinta iš Manto numerio (…0105), todėl išbandytas ir adreso pakeitimas: pavyko. Lėtas internetas
   palaikytas neveikiančiu, ir toliau vesta ne tuo keliu.
 
-**Eiga** (Andrius, 2026-12-28): toliau 5, 7 ir 8; po T44 kartojami 3 ir 4 ir atliekamas 6.
+**Eiga** (Andrius, 2026-12-28): toliau 5, 7 ir 8. Ratui po pataisų lieka 6 skambutis ir 3, 4, 8
+pakartojimas: T43 metu jie neatlikti.
 
-## T44 pataisų sąrašas
-Pasiūlymas, Andrius dar netvirtino. 6 skambutis neatliktas.
+## Pataisų paskirstymas (T44–T47)
+Planas sutartas patarėjo sesijoje (S5 užduotyje). Pačių radinių Andrius dar netvirtino.
 
-| Eilė | Tema | Radiniai | Kodėl čia |
-|---|---|---|---|
-| 1 | „Dar einu / palaukit / atėjau“: laukimas nėra nei atsisakymas, nei nesėkmė, nei pasimetimas | #161, #162, #163, #165, #166, #172 | nutraukia skambutį arba registruoja be reikalo |
-| 2 | Atsakymas, kurį suprato tik modelis, patikslinamas („… — ar teisingai?“), o ne išmetamas ar apverčiamas | #160, #164, #170, #177 | agentas sako priešingai, nei klientas |
-| 3 | Lėtas internetas: tipas, „veikia, bet lėtai“, tiketo tekstas | #174, #175, #178 | klaidingas sprendimas ir tiketas |
-| 4 | Uždarymas: „viskas“, televizorius, kuris veikia | #167, #171 | nereikalingi ėjimai |
-| 5 | Klausimas ar prašymas kartu su atsakymu; žmogus, robotas | #168, #169, #173, #176, #179 | klientas lieka neišgirstas |
-| 6 | Laikas tikete ir modelio kalba | #180, #181 | kokybė |
+| Užduotis | Tema | Radiniai |
+|---|---|---|
+| T44 | Matavimas: pažymėti T37 ir T43 ėjimai, dabartinis skaitymo formatas prieš naują (sakinio dalių sąrašas), D-32 projektas. Agentas nekeičiamas | – |
+| T45 | Naujas skaitymas gedimo daliai: laukimas, patikslinimas, niekas nedingsta | #160–#166, #169–#173, #176–#179 |
+| T46 | Prieštaravimai ir grįžimas, lėtas internetas, „išspręsta“ tik su įrodymu | #174, #175; dalis #164 ir #178 |
+| T47 | Smulkmenos: „viskas“, išgalvotas laikas, laikas tikete, modelio kalba | #167, #168, #180, #181 |

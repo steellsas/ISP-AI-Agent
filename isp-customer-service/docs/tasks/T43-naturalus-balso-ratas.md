@@ -48,11 +48,11 @@ Visa tai – T44 kandidatai.
 
 ## Atlikta, kai
 - [x] kortelės ir vertinimo lapas Andriaus patvirtinti;
-- [ ] repeticija atlikta arba pažymėta „neleista: <priežastis>“;
-- [ ] 8 skambučiai atlikti, kiekvienas su ID, baigtimi ir analize;
-- [ ] bent vienas skambutis viršija 40 kalbos atpažinimo užklausų;
-- [ ] delsos mediana ir p90 palygintos su T37;
-- [ ] T44 pataisų sąrašas sudėliotas pagal svarbą.
+- [x] repeticija atlikta arba pažymėta „neleista: <priežastis>“ – neleista: skambučiai pradėti be jos;
+- [ ] 8 skambučiai atlikti, kiekvienas su ID, baigtimi ir analize – atlikti 7, 6 (Vilma) neatliktas;
+- [x] bent vienas skambutis viršija 40 kalbos atpažinimo užklausų;
+- [x] delsos mediana ir p90 palygintos su T37;
+- [x] T44 pataisų sąrašas sudėliotas pagal svarbą – jį pakeitė T44–T47 paskirstymas (S5).
 
 ## Sprendimai eigoje
 - **S1.** (Andrius, 2026-12-28) 8 skambutyje vietoj Dariaus skambina **Jonas**, +37060030302, Šiauliai, Dainavos g. 4.
@@ -64,6 +64,28 @@ Visa tai – T44 kandidatai.
 - **S3.** Delsos bazė, perskaičiuota iš 7 T37 žurnalų: 94 ėjimai, mediana 2,7 s, p90 7,9 s.
 - **S4.** (Andrius, 2026-12-28) 3 ir 4 skambučiai nutrūko dėl variklio klaidų (#160–#166). Toliau skambinami 5, 7 ir 8;
   3 ir 4 kartojami, o 6 atliekamas po T44. Tekstinė repeticija prieš 1–4 skambučius neleista.
+- **S5.** (patarėjo sesija, 2026-12-28; perduota žinute) Vietoj vieno T44 pataisų sąrašo – struktūrinis kelias T44–T47:
+  matavimas, naujas skaitymas, prieštaravimai ir lėtas internetas, smulkmenos. Paskirstymas –
+  [vertinimo lapo](../testing/T43_VERTINIMO_LAPAS.md) gale. S4 „po T44“ dabar reiškia ratą po pataisų; jame
+  kartojamas ir 8 skambutis.
 
 ## Rezultatas
-(pildoma pabaigoje)
+Atlikti 7 skambučiai iš 8 (2026-12-28). Žurnalai `logs/sessions/` yra pagrindiniame checkout'e ir į git nepatenka.
+
+| # | Klientas | Sesijos ID | Baigtis |
+|---|---|---|---|
+| 1 | Tomas | `20261228-115153-074115-0001` | tinka (`informed_debt`) |
+| 2 | Rasa | `20261228-120850-640140-0003` | tinka (`informed_outage`) |
+| 3 | Paulius | `20261228-124510-665882-0006` | nepavyko (`callback`) |
+| 4 | Lukas | `20261228-134830-284830-0007` | nepavyko (tiketas be kitos rozetės ir tilto) |
+| 5 | Aldona | `20261228-144826-316930-0001` | tinka (`resolved`) |
+| 6 | Vilma | – | **neatliktas** |
+| 7 | Mantas | `20261228-145332-036703-0002` | tinka (`resolved`) |
+| 8 | Jonas | `20261228-145709-445339-0003` | nepavyko (tiketas dėl kito gedimo) |
+
+- **Neatlikta T43 metu:** 6 skambutis (Vilma), 3, 4 ir 8 pakartojimas, tekstinė repeticija. Skambučiai lieka ratui po
+  pataisų.
+- **Delsa:** 90 ėjimų, mediana 1,8 s, p90 3,2 s (T37: 2,7 s ir 7,9 s). ASR klaidų nėra; 8 skambutyje 64 užklausos.
+- **Radiniai:** #160–#181 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md), paskirstyti T45–T47. Andrius jų dar
+  netvirtino.
+- **Demo (siūlymas):** 5 ir 7 – po T45. 1 ir 2 baigėsi teisingai, bet turi smulkių trūkumų (#167, #168; T47).
