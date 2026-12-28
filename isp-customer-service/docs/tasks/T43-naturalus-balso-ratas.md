@@ -86,6 +86,6 @@ Atlikti 7 skambučiai iš 8 (2026-12-28). Žurnalai `logs/sessions/` yra pagrind
 - **Neatlikta T43 metu:** 6 skambutis (Vilma), 3, 4 ir 8 pakartojimas, tekstinė repeticija. Skambučiai lieka ratui po
   pataisų.
 - **Delsa:** 90 ėjimų, mediana 1,8 s, p90 3,2 s (T37: 2,7 s ir 7,9 s). ASR klaidų nėra; 8 skambutyje 64 užklausos.
-- **Radiniai:** #160–#181 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md), paskirstyti T45–T47. Andrius jų dar
-  netvirtino.
+- **Radiniai:** #160–#181 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md), paskirstyti T45–T47. Andrius patvirtino
+  2026-12-28.
 - **Demo (siūlymas):** 5 ir 7 – po T45. 1 ir 2 baigėsi teisingai, bet turi smulkių trūkumų (#167, #168; T47).

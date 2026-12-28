@@ -187,7 +187,7 @@ T37 bazė: mediana 2,7 s, p90 7,9 s. ASR klaidų (`asr_error`) nėra, 8 skambuti
 pakartojimas: T43 metu jie neatlikti.
 
 ## Pataisų paskirstymas (T44–T47)
-Planas sutartas patarėjo sesijoje (S5 užduotyje). Pačių radinių Andrius dar netvirtino.
+Planas sutartas patarėjo sesijoje (S5 užduotyje). Radinius #160–#181 Andrius patvirtino 2026-12-28.
 
 | Užduotis | Tema | Radiniai |
 |---|---|---|
