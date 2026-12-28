@@ -48,6 +48,7 @@
 | T41 | Skola ir pokalbio smulkmenos | retro | claude/debt-and-small-talk-07788e | ISP-T41 skola ir pokalbio smulkmenos |
 | T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 | T42 | Dokumentų lentelių patikra ir pasenusios būsenos | retro | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |
+| T43 | Natūralus balso ratas (8 skambučiai) | peržiūra | claude/voice-round-t43-ac4fde | ISP-T43 natūralus balso ratas |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

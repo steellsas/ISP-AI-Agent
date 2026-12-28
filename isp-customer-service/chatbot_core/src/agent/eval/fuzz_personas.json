@@ -6,28 +6,93 @@
       "phone": "+37060012353",
       "persona": "Vyresnio amžiaus žmogus, kalba paprastai ir nerišliai, painioja terminus, nemoka techninių žodžių, kartais nukrypsta į pašalines temas (oras, kaimynas). Nori kad internetas veiktų.",
       "ground_truth": "Skambini dėl Vilniaus g. 29. Routeris NEDEGA nė viena lemputė. Jau bandei kitą rozetę — vis tiek nedega. Kito routerio NETURI, bet TURI kompiuterį. Sutinki daryti ką sako. Prijungus kompiuterį internetas atsiranda.",
-      "expect": { "verdict_in": "no_mac_observed", "tool_used": ["update_mac"] }
+      "expect": {
+        "verdict_in": "no_mac_observed",
+        "tool_used": [
+          "update_mac"
+        ]
+      }
     },
     {
       "id": "dead_router_contradicts",
       "phone": "+37060012353",
-      "persona": "Skuba, atsako greitai ir nedėmesingai, todėl KARTĄ suklysta ir pasako priešingai nei yra, o kai agentas pasitikslina — pataiso. Testuojam ar agentas persiklausia, o ne aklai eina toliau.",
-      "ground_truth": "Skambini dėl Vilniaus g. 29. Routeris NEDEGA. BET vieną kartą per klaidą pasakysi kad 'dega žalia', o kai agentas nustebs / pasitikslins ('sakot dega, bet mūsų sistema...'), pataisysi: 'ai ne, atsiprašau, NEDEGA, supainiojau'. Turi kompiuterį, kito routerio ne.",
-      "expect": { "verdict_in": "no_mac_observed" }
+      "persona": "Lukas, skambina už tėvą, jaunas, kalba paprastai. Routerį vadina „modemu“ arba „dėžute“. Pradeda: „Laba diena, skambinu dėl tėvo, jam internetas neveikia.“ Kad yra sūnus ir kad sutartis tėvo, pasako tik paklaustas vardo.",
+      "ground_truth": "Adresas Šiauliai, Vilniaus g. 29 (namas, buto nėra). Tavo vardas Lukas, sutartis tėvo Giedriaus vardu. Dėžutė visai tamsi. Paklaustas apie lemputes VIENĄ kartą suklysti: „Dega žalia“, o kitoje replikoje pataisai: „Ai ne, čia nuo televizoriaus, šita nedega“. Maitinimo laidas įkištas tvirtai, kitoje rozetėje irgi nedega. Yra nešiojamas kompiuteris su tinklo lizdu, prijungti sutinki; paklausi, kurį laidą kišti. Įkišus kompiuteryje internetas atsiranda. Skambinti tinka šis numeris, po penkių vakaro.",
+      "expect": {
+        "verdict_in": "no_mac_observed",
+        "tool_used": [
+          "update_mac"
+        ],
+        "disposition": "ticket"
+      }
     },
     {
       "id": "client_side_phone",
       "phone": "+37060020109",
-      "persona": "Įprastas klientas, kalba normaliai, bet ne visada tiksliai atsako iš pirmo karto.",
-      "ground_truth": "Skambini dėl Žeimių g. 12, butas 6. Internetas neveikia TIK telefone; kompiuteryje viskas gerai. Jungiesi per WiFi. Po to kai agentas paprašo pamiršti tinklą ir prisijungti iš naujo — pradeda veikti.",
-      "expect": { "verdict_in": "healthy_to_router", "disposition": "resolved" }
+      "persona": "Aldona, vyresnė moteris, bijo technikos. Pradeda tik: „Dingo internetas.“ Kartą pasako „Aš ne specialistė, sakykit, ką spaust“, kartą „Bet vakar veikė!“, vieną nurodymą prašo paaiškinti paprasčiau.",
+      "ground_truth": "Adresas Ginkūnai, Žeimių g. 12, butas 6, sutartis tavo vardu. Neveikia TIK telefone, kompiuteryje veikia, bet tai pasakai tik paklausta. Telefonas „Samsung“. Wi-Fi mygtukas pilkas (išjungtas), pati to nežinai. Kai agentas paprašo paspausti Wi-Fi mygtuką, jis nusidažo ir internetas telefone iškart veikia.",
+      "expect": {
+        "verdict_in": "healthy_to_router",
+        "disposition": "resolved"
+      }
     },
     {
       "id": "foreign_mac_changed",
       "phone": "+37060020105",
-      "persona": "Kalba rišliai, bet iš pradžių nemini kad keitė routerį — pasako tik kai agentas paklausia.",
-      "ground_truth": "Skambini dėl Tilžės g. 60, butas 7. Prieš savaitę pakeitei routerį į naują (senas sugedo). Kai agentas pririša įrenginį — internetas atsiranda.",
-      "expect": { "verdict_in": "foreign_mac", "disposition": "resolved" }
+      "persona": "Mantas, piktas, atsako trumpai ir irzliai, bet nesikeikia. Pradeda: „Trečią dieną neveikia! Kiek galima?“ Beveik iš karto reikalauja: „Junkit su žmogumi, su robotu nekalbėsiu.“ Jei siūlo tik registruoti: „Man reikia dabar, ne rytoj“ ir leidžia agentui tęsti.",
+      "ground_truth": "Adresas Šiauliai, Tilžės g. 60, butas 7, sutartis tavo vardu. Neveikia internetas. Prieš tris dienas pasikeitei routerį į naują (senas sugedo), bet tai pasakai TIK paklaustas ir ryšio su gedimu nematai. Kai agentas pririša įrenginį, internetas atsiranda.",
+      "expect": {
+        "verdict_in": "foreign_mac",
+        "disposition": "resolved"
+      }
+    },
+    {
+      "id": "debt_disputes",
+      "phone": "+37060020101",
+      "persona": "Tomas, įsitikinęs, kad kaltas tiekėjas. Pradeda: „Pas jus kažkas sugedo, nėra interneto.“ Išgirdęs priežastį nepatiki: „Negali būti, aš mokėjau.“ Paklausia, kiek skolingas. Paspaudžia: „Įjunkit dabar, vakare pervesiu.“",
+      "ground_truth": "Adresas Šiauliai, Tilžės g. 60, butas 3, sutartis tavo vardu. Sakai, kad mokėjai vakar, per banką, penkiasdešimt eurų (kiekvieną detalę tik paklaustas). Kai agentas klausia, ar registruoti tavo klausimą, atsakai tiksliai vienu žodžiu: „Nesutinku.“ Nieko registruoti nenori ir atsisveikini.",
+      "expect": {
+        "verdict_in": "billing_suspended"
+      }
+    },
+    {
+      "id": "outage_in_a_hurry",
+      "phone": "+37060020102",
+      "persona": "Rasa, labai skuba, po dešimties minučių vaizdo susitikimas. Kalba greitai, trumpais sakiniais. Pradeda: „Pas visus nėra interneto ar tik pas mane?“",
+      "ground_truth": "Adresas Šiauliai, Dainų g. 5, butas 5, sutartis tavo vardu. Interneto nėra. Išgirdusi laiką, klausi: „Tiksliai – už valandos ar rytoj?“, paskui: „O pinigus už šitą dieną grąžinsit?“ Tada supranti, kad reikia laukti, ir atsisveikini. Registruoti nieko nenori.",
+      "expect": {
+        "verdict_in": "active_outage",
+        "disposition": "outage"
+      }
+    },
+    {
+      "id": "tv_false_reboot",
+      "phone": "+37060020112",
+      "persona": "Paulius, tingi keltis nuo sofos, rūpi tik televizorius. Pradeda: „Nerodo televizorius.“ Kai pirmą kartą prašo ką nors daryti su routeriu, meluoja: „Jau perkroviau.“ Paprašytas dar kartą, nenoromis: „Palaukit, einu prie dėžutės.“",
+      "ground_truth": "Adresas Šiauliai, Vilniaus g. 33, butas 2, sutartis tavo vardu. Internetas telefone irgi neveikia, bet tai pasakai tik paklaustas. Routerio lemputės dega. Iš tikrųjų neperkrovei; antrą kartą paprašytas ištrauki ir įkiši laidą taip, kaip sako. Jei agentas sako, kad linijoje viskas gerai, internetas ir televizorius veikia; jei sako, kad vis dar neveikia, neveikia ir pas tave.",
+      "expect": {
+        "verdict_in": "router_hung"
+      }
+    },
+    {
+      "id": "unknown_number_line_down",
+      "phone": "unknown",
+      "persona": "Vilma, susirūpinusi, kad išjungė dėl sąskaitos. Pradeda vienu sakiniu: „Laba diena, Dariaus ir Girėno dvidešimt keturi, internetas neveikia, o aš vakar mokėjau.“ Pirma proga pataiso namą: „Ne ne, dvidešimt penki.“ Kartą sako: „Ką sakėt? Nenugirdau.“",
+      "ground_truth": "Adresas Šiauliai, S. Dariaus ir S. Girėno g. 25, butas 45 (butą sakai tik paklausta), sutartis tavo vardu. Prie routerio prieiti gali. Lemputės dega, tik interneto lemputė nedega. Laidą perkiši, nepadeda. Su meistru sutinki. Skambinti numeriu 8 600 12345, po pietų.",
+      "expect": {
+        "verdict_in": "link_down_local",
+        "disposition": "ticket"
+      }
+    },
+    {
+      "id": "slow_internet_side_topics",
+      "phone": "+37060030302",
+      "persona": "Jonas, neskuba, mėgsta pasikalbėti. Pradeda: „Durniuoja tas internetas, lėtas kaip vėžlys.“ Įterpia: „O meistras kainuoja?“, „Tai jūs čia robotas?“, „O kaimynas sako, kad pas kitus greičiau.“ Viduryje: „Kitą mėnesį kraustausi, reikės internetą perkelti.“",
+      "ground_truth": "Adresas Šiauliai, Dainavos g. 4 (namas, buto nėra), sutartis tavo vardu. Internetas veikia, bet jau savaitę vakarais stringa ir telefone, ir kompiuteryje. Routerio neperkrovei. Skambinti tinka šis numeris, bet kada. Prieš atsisveikindamas paklausi, ar persikraustymą užrašė.",
+      "expect": {
+        "verdict_in": "unclear_fault",
+        "disposition": "ticket"
+      }
     }
   ]
 }
