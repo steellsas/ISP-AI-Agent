@@ -47,7 +47,7 @@ Visa tai – T44 kandidatai.
 - Prieš ratą: pagrindinis checkout'as ant naujausio `develop`; demo DB perkurta; Groq ASR ir LLM limitus Andrius patikrina konsolėje (T37 ratas nutrūko dėl Groq dienos limito).
 
 ## Atlikta, kai
-- [ ] kortelės ir vertinimo lapas Andriaus patvirtinti;
+- [x] kortelės ir vertinimo lapas Andriaus patvirtinti;
 - [ ] repeticija atlikta arba pažymėta „neleista: <priežastis>“;
 - [ ] 8 skambučiai atlikti, kiekvienas su ID, baigtimi ir analize;
 - [ ] bent vienas skambutis viršija 40 kalbos atpažinimo užklausų;
