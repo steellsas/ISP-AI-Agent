@@ -23,10 +23,10 @@ Frazės kabutėse yra variklio žodžiai. Modelis gali suformuluoti kitaip: vert
 | 2 | Rasa | `active_outage` | `informed_outage`, be tiketo | – | `20261228-120850-640140-0003` | baigtis tinka; #167, #168 |
 | 3 | Paulius | `router_hung` | `resolved`, be tiketo | taip | `20261228-124510-665882-0006` | **nepavyko** (`callback`); #160–#163; kartoti po T44 |
 | 4 | Lukas (Giedrius) | `no_mac_observed` | `ticket`, internetas laikinai per kompiuterį | taip | `20261228-134830-284830-0007` | **nepavyko** (tiketas be rozetės ir tilto); #164–#166; kartoti po T44 |
-| 5 | Aldona | `healthy_to_router` | `resolved`, be tiketo | – | | |
+| 5 | Aldona | `healthy_to_router` | `resolved`, be tiketo | – | `20261228-144826-316930-0001` | baigtis tinka; #169–#171, #181 |
 | 6 | Vilma | `link_down_local` | `ticket` | taip | | atidėta po T44 |
-| 7 | Mantas | `foreign_mac` | `resolved`, be tiketo | taip | | |
-| 8 | Jonas | `unclear_fault` | `ticket` | – | | |
+| 7 | Mantas | `foreign_mac` | `resolved`, be tiketo | taip | `20261228-145332-036703-0002` | baigtis tinka; #172, #173 |
+| 8 | Jonas | `unclear_fault` | `ticket` | – | `20261228-145709-445339-0003` | **nepavyko** (tiketas dėl kito gedimo); #174–#181 |
 
 ## Visuose skambučiuose
 | Fazė | Privaloma | Nepavyko, jei |
@@ -156,7 +156,7 @@ Nuo kliento frazės pabaigos (`asr.end`) iki kito `agent_start` faile `call_time
 frazės neskaičiuojami. **T37 bazė:** 7 skambučiai, 94 ėjimai, mediana 2,7 s, p90 7,9 s.
 
 ## Rezultatai
-**1–4 skambučiai, 2026-12-28.** Trumpi skambučiai be kliento žodžių (`-0002`, `-0004`, `-0005`) neskaičiuojami.
+**1–5, 7 ir 8 skambučiai, 2026-12-28.** Skambučiai be kliento žodžių neskaičiuojami.
 
 | # | ASR užklausos | Ėjimai | Delsos mediana | Ilgiausia |
 |---|---|---|---|---|
@@ -164,7 +164,12 @@ frazės neskaičiuojami. **T37 bazė:** 7 skambučiai, 94 ėjimai, mediana 2,7 s
 | 2 | 22 | 8 | 1,9 s | 5,6 s |
 | 3 | 17 | 11 | 2,0 s | 6,3 s |
 | 4 | 31 | 16 | 1,4 s | 4,0 s |
-| Iš viso | 90 | 44 | 1,6 s | p90 3,2 s |
+| 5 | 35 | 16 | 1,6 s | 2,8 s |
+| 7 | 18 | 7 | 2,3 s | 2,9 s |
+| 8 | 64 | 23 | 2,0 s | 9,0 s |
+| Iš viso | 207 | 90 | 1,8 s | p90 3,2 s |
+
+T37 bazė: mediana 2,7 s, p90 7,9 s. ASR klaidų (`asr_error`) nėra, 8 skambutis viršijo 40 užklausų.
 
 - **1 Tomas.** Data, būdas ir suma surinkti ir perskaityti atgal; po atsisakymo neregistruota.
 - **2 Rasa.** Avarija ir laikas teisingi. Pasikartojo žinoma riba: į „pinigus grąžinsit?“ atsakymo nėra, kartojama
@@ -172,8 +177,22 @@ frazės neskaičiuojami. **T37 bazė:** 7 skambučiai, 94 ėjimai, mediana 2,7 s
 - **3 Paulius.** Suprasta, kad dėl televizoriaus kaltas pakibęs routeris. Toliau agentas nesuprato, kad klientas dar eina,
   o atėjusiam nepasakė, ką daryti.
 - **4 Lukas.** Sūnus ir tėvo sutartis suprasti gerai. Po pataisymo dėl lempučių žingsniai nutraukti per anksti.
+- **5 Aldona.** Kitas įrenginys, sistema ir pilkas mygtukas – po vieną žingsnį, priežastis pasakyta. Po „puslapis
+  atsidaro“ agentas suprato priešingai, o uždaryme klausinėjo apie televizorių.
+- **7 Mantas.** Naujas routeris rastas ir pririštas per vieną ėjimą. „Taip, palauk“ palaikyta nesėkme.
+- **8 Jonas.** Skambinta iš Manto numerio (…0105), todėl išbandytas ir adreso pakeitimas: pavyko. Lėtas internetas
+  palaikytas neveikiančiu, ir toliau vesta ne tuo keliu.
 
 **Eiga** (Andrius, 2026-12-28): toliau 5, 7 ir 8; po T44 kartojami 3 ir 4 ir atliekamas 6.
 
 ## T44 pataisų sąrašas
-(pildoma po rato: nutraukia skambutį → neteisingas veiksmas ar pažadas → nereikalingas ėjimas → kalba)
+Pasiūlymas, Andrius dar netvirtino. 6 skambutis neatliktas.
+
+| Eilė | Tema | Radiniai | Kodėl čia |
+|---|---|---|---|
+| 1 | „Dar einu / palaukit / atėjau“: laukimas nėra nei atsisakymas, nei nesėkmė, nei pasimetimas | #161, #162, #163, #165, #166, #172 | nutraukia skambutį arba registruoja be reikalo |
+| 2 | Atsakymas, kurį suprato tik modelis, patikslinamas („… — ar teisingai?“), o ne išmetamas ar apverčiamas | #160, #164, #170, #177 | agentas sako priešingai, nei klientas |
+| 3 | Lėtas internetas: tipas, „veikia, bet lėtai“, tiketo tekstas | #174, #175, #178 | klaidingas sprendimas ir tiketas |
+| 4 | Uždarymas: „viskas“, televizorius, kuris veikia | #167, #171 | nereikalingi ėjimai |
+| 5 | Klausimas ar prašymas kartu su atsakymu; žmogus, robotas | #168, #169, #173, #176, #179 | klientas lieka neišgirstas |
+| 6 | Laikas tikete ir modelio kalba | #180, #181 | kokybė |
