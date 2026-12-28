@@ -1,5 +1,5 @@
 # T43 – Natūralus balso ratas (8 skambučiai)
-Būsena: peržiūra · Šaka: claude/voice-round-t43-ac4fde · ROADMAP: E8
+Būsena: retro · Šaka: claude/voice-round-t43-ac4fde · ROADMAP: E8
 
 Keičiami tik `isp-customer-service/docs/` ir `isp-customer-service/chatbot_core/src/agent/eval/fuzz_personas.json`. Agento kodo nekeisk.
 
