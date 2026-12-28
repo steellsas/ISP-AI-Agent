@@ -1,5 +1,5 @@
 # T43 – Natūralus balso ratas (8 skambučiai)
-Būsena: vykdoma · Šaka: claude/voice-round-t43-ac4fde · ROADMAP: E8
+Būsena: peržiūra · Šaka: claude/voice-round-t43-ac4fde · ROADMAP: E8
 
 Keičiami tik `isp-customer-service/docs/` ir `isp-customer-service/chatbot_core/src/agent/eval/fuzz_personas.json`. Agento kodo nekeisk.
 
@@ -88,4 +88,5 @@ Atlikti 7 skambučiai iš 8 (2026-12-28). Žurnalai `logs/sessions/` yra pagrind
 - **Delsa:** 90 ėjimų, mediana 1,8 s, p90 3,2 s (T37: 2,7 s ir 7,9 s). ASR klaidų nėra; 8 skambutyje 64 užklausos.
 - **Radiniai:** #160–#181 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md), paskirstyti T45–T47. Andrius patvirtino
   2026-12-28.
+- **Patikros:** `pytest` – 4772 passed, 13 skipped, 28 xfailed; ruff švarus; `/code-review high` svarbių problemų nerado.
 - **Demo (siūlymas):** 5 ir 7 – po T45. 1 ir 2 baigėsi teisingai, bet turi smulkių trūkumų (#167, #168; T47).
