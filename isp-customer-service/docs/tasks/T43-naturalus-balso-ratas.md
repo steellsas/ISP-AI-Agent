@@ -62,6 +62,8 @@ Visa tai – T44 kandidatai.
   [T43_VERTINIMO_LAPAS.md](../testing/T43_VERTINIMO_LAPAS.md). `fuzz.py` nekeičiamas: jo 16 ėjimų riba ilgiems
   vaidmenims nelaikoma radiniu.
 - **S3.** Delsos bazė, perskaičiuota iš 7 T37 žurnalų: 94 ėjimai, mediana 2,7 s, p90 7,9 s.
+- **S4.** (Andrius, 2026-12-28) 3 ir 4 skambučiai nutrūko dėl variklio klaidų (#160–#166). Toliau skambinami 5, 7 ir 8;
+  3 ir 4 kartojami, o 6 atliekamas po T44. Tekstinė repeticija prieš 1–4 skambučius neleista.
 
 ## Rezultatas
 (pildoma pabaigoje)

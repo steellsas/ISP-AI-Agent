@@ -19,12 +19,12 @@ Frazės kabutėse yra variklio žodžiai. Modelis gali suformuluoti kitaip: vert
 ## Suvestinė
 | # | Klientas | Kortelė | Laukiama baigtis | Po ♻ DB | ID | Rezultatas |
 |---|---|---|---|---|---|---|
-| 1 | Tomas | `billing_suspended` | `informed_debt`, be tiketo | – | | |
-| 2 | Rasa | `active_outage` | `informed_outage`, be tiketo | – | | |
-| 3 | Paulius | `router_hung` | `resolved`, be tiketo | taip | | |
-| 4 | Lukas (Giedrius) | `no_mac_observed` | `ticket`, internetas laikinai per kompiuterį | taip | | |
+| 1 | Tomas | `billing_suspended` | `informed_debt`, be tiketo | – | `20261228-115153-074115-0001` | baigtis tinka; #167 |
+| 2 | Rasa | `active_outage` | `informed_outage`, be tiketo | – | `20261228-120850-640140-0003` | baigtis tinka; #167, #168 |
+| 3 | Paulius | `router_hung` | `resolved`, be tiketo | taip | `20261228-124510-665882-0006` | **nepavyko** (`callback`); #160–#163; kartoti po T44 |
+| 4 | Lukas (Giedrius) | `no_mac_observed` | `ticket`, internetas laikinai per kompiuterį | taip | `20261228-134830-284830-0007` | **nepavyko** (tiketas be rozetės ir tilto); #164–#166; kartoti po T44 |
 | 5 | Aldona | `healthy_to_router` | `resolved`, be tiketo | – | | |
-| 6 | Vilma | `link_down_local` | `ticket` | taip | | |
+| 6 | Vilma | `link_down_local` | `ticket` | taip | | atidėta po T44 |
 | 7 | Mantas | `foreign_mac` | `resolved`, be tiketo | taip | | |
 | 8 | Jonas | `unclear_fault` | `ticket` | – | | |
 
@@ -156,7 +156,24 @@ Nuo kliento frazės pabaigos (`asr.end`) iki kito `agent_start` faile `call_time
 frazės neskaičiuojami. **T37 bazė:** 7 skambučiai, 94 ėjimai, mediana 2,7 s, p90 7,9 s.
 
 ## Rezultatai
-(pildoma po kiekvieno skambučio)
+**1–4 skambučiai, 2026-12-28.** Trumpi skambučiai be kliento žodžių (`-0002`, `-0004`, `-0005`) neskaičiuojami.
+
+| # | ASR užklausos | Ėjimai | Delsos mediana | Ilgiausia |
+|---|---|---|---|---|
+| 1 | 20 | 9 | 2,1 s | 3,7 s |
+| 2 | 22 | 8 | 1,9 s | 5,6 s |
+| 3 | 17 | 11 | 2,0 s | 6,3 s |
+| 4 | 31 | 16 | 1,4 s | 4,0 s |
+| Iš viso | 90 | 44 | 1,6 s | p90 3,2 s |
+
+- **1 Tomas.** Data, būdas ir suma surinkti ir perskaityti atgal; po atsisakymo neregistruota.
+- **2 Rasa.** Avarija ir laikas teisingi. Pasikartojo žinoma riba: į „pinigus grąžinsit?“ atsakymo nėra, kartojama
+  avarijos žinia.
+- **3 Paulius.** Suprasta, kad dėl televizoriaus kaltas pakibęs routeris. Toliau agentas nesuprato, kad klientas dar eina,
+  o atėjusiam nepasakė, ką daryti.
+- **4 Lukas.** Sūnus ir tėvo sutartis suprasti gerai. Po pataisymo dėl lempučių žingsniai nutraukti per anksti.
+
+**Eiga** (Andrius, 2026-12-28): toliau 5, 7 ir 8; po T44 kartojami 3 ir 4 ir atliekamas 6.
 
 ## T44 pataisų sąrašas
 (pildoma po rato: nutraukia skambutį → neteisingas veiksmas ar pažadas → nereikalingas ėjimas → kalba)

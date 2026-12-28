@@ -222,6 +222,15 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 157 | 12-18, 12-21 | visi T37 skambučiai | visi | laukimo garsas | tyla, kol agentas galvoja | Balsas | atidėta | P25, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 158 | 12-21 | Vilma (`…105736…`) | D6 | „Ar 25 namas, 45 butas?“ | „25, 45“ suprasta kaip namas 2545 | Identifikacija (adresas) | ✓ T41 | P26, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
 | 159 | 12-21 | Vilma (`…105736…`) | D6 | pasakoma balsu, klaida žurnale | dingus ASR (Groq 429) klientas negauna atsakymo, žurnale klaidos nėra | Balsas | ✓ T38 | P27, `docs/testing/GYVI_SKAMBUCIAI_DEMO.md` |
+| 160 | 12-28 | Paulius (`…124510…`) | T43-3 | „galėčiau“ = taip | „Ar galite prieiti?“ → „Galėčiau“ → klausiama dar kartą (`case.reach_garble`; žodyne tik „galiu“) | Sprendimas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 161 | 12-28 | Paulius (`…124510…`) | T43-3 | „jau perkroviau“ tikrinama linijoje | nurodymas ištraukti laidą laikomas atliktu, iškart „palaukite penkias sekundes ir įkiškite“; linija nepatikrinta | Žingsnio ciklas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 162 | 12-28 | Paulius (`…124510…`) | T43-3 | „dar ne prie jo“, „palaukit“ = eina, laukiama | suprasta kaip „negali prieiti“: „šiandien ar vėliau?“ ir susitarimas vėlesniam laikui | Žingsnio ciklas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 163 | 12-28 | Paulius (`…124510…`) | T43-3 | „prie routerio“ grąžina į žingsnį | faktas atmestas (`out_of_turn_short_quote`); po „atėjau, ką man daryti?“ skambutis uždaromas (`case.later_assumed`) be pagalbos ir tiketo | Žingsnio ciklas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 164 | 12-28 | Lukas (`…134830…`) | T43-4 | po „ai ne, čia televizorius“ klausiama apie routerį iš naujo | variklio faktas „nedega“, o agentas sako „lemputės dega“ ir eina prie maitinimo | Sprendimas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 165 | 12-28 | Lukas (`…134830…`) | T43-4 | laukimas nėra pasimetimas | kartojamas „Gerai, palauksiu.“ didina `stuck_count`; po aiškaus „tvirtai įkištas“ – `caller_lost` ir meistras be kitos rozetės ir kompiuterio | Žingsnio ciklas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 166 | 12-28 | Lukas (`…134830…`) | T43-4 | „niekas nedega“ = atsakymas apie lemputes | analitikas pažymi `dead_end` šiam žingsniui, ir tai leidžia nutraukti sprendimą (#165) | Žingsnio ciklas (6.4) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 167 | 12-28 | Tomas (`…115153…`), Rasa (`…120850…`) | T43-1, T43-2 | „viskas“ baigia pokalbį | „Ne, viskas“ → `devices=all` ir pasiūlymas registruoti kelis kartus; „viskas“ išgirsta „visi dar“ → vėl „Ar turite kitų klausimų?“ | Uždarymas (6.8) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
+| 168 | 12-28 | Rasa (`…120850…`) | T43-2 | laikas tik iš faktų | modelis: „sutvarkys šiandien, dar prieš pietus“, nors terminas 14:08 | Informavimas (2.3) | T44 | `docs/testing/T43_VERTINIMO_LAPAS.md` |
 
 Eval 2026-11-06 (balso režimas, demo tekstai iš `scenarios.yaml`): ① skola ✓, ② tinklo gedimas ✓,
 ③ pakibęs routeris ✓, ④ telefone neveikia ✓; auksiniai `S8b` ✓, `D3` ✓, `D8` ✓, `S9` ✗ (#55–#57).
