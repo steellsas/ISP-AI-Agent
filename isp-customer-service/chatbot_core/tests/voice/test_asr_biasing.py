@@ -75,7 +75,7 @@ class TestPerceptionModelKnob:
         from src.services.llm.client import _get_provider, get_model_info
 
         assert _get_provider("groq/openai/gpt-oss-120b") == "groq"
-        assert get_model_info("groq/qwen/qwen3.6-27b")["supports_json_mode"] is True
+        assert get_model_info("groq/openai/gpt-oss-20b")["supports_json_mode"] is True
 
 
 class TestCheckin:

@@ -32,23 +32,12 @@ logger = logging.getLogger(__name__)
 
 def get_model_info(model: str) -> dict:
     """Get model info including whether it supports JSON mode."""
-    # Models that support JSON mode
-    json_mode_models = {
-        "gpt-4o",
-        "gpt-4o-mini",
-        "gpt-4-turbo",
-        "gpt-3.5-turbo",
-        "gemini/gemini-1.5-pro",
-        "gemini/gemini-1.5-flash",
-        "gemini/gemini-2.0-flash-exp",
-    }
-
     return {
         "model": model,
         # Groq-hosted open models (groq/openai/gpt-oss-*, groq/qwen/…) support
         # response_format json_object across the board; so do Scaleway and vLLM/Ollama
         # (checked 2026-10-07: Gemma 4 on Scaleway returns clean JSON with it).
-        "supports_json_mode": model in json_mode_models
+        "supports_json_mode": model.startswith("gpt-")
         or model.startswith("groq/")
         or endpoints.endpoint_of(model) is not None,
     }
@@ -437,7 +426,7 @@ def llm_completion(
 
         if response_format:
             kwargs["response_format"] = response_format
-        kwargs.update(endpoints.litellm_kwargs(model))
+        endpoints.prepare_request(kwargs, model)
 
         response = _execute_completion(kwargs, model, role, attempts=1 if fallback else None)
     except RateLimitError:
@@ -476,7 +465,7 @@ def warm_up(model: str | None = None) -> float | None:
             "max_tokens": 1,
             "timeout": 10.0,
         }
-        kwargs.update(endpoints.litellm_kwargs(model))
+        endpoints.prepare_request(kwargs, model)
         litellm.completion(**kwargs)
     except Exception as e:
         ops_log.event("llm", "warm-up failed", model=model, error=e)
@@ -609,7 +598,7 @@ def stream_tool_completion(
             }
             if top_p != 1.0:
                 kwargs["top_p"] = top_p
-            kwargs.update(endpoints.litellm_kwargs(current))
+            endpoints.prepare_request(kwargs, current)
 
             for attempt in range(settings.max_retries if is_last else 1):
                 try:

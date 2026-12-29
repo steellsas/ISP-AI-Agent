@@ -57,7 +57,7 @@ os.environ.setdefault("TTS_CACHE_DIR", "off")
 # The model the suite assumes, whatever .env picks for the demo (the app imports load
 # .env, which never overrides an existing variable): tests patch the transport of an
 # OpenAI name and must not be routed to Scaleway or a fallback behind their back.
-os.environ.setdefault("LLM_MODEL", "gpt-4o-mini")
+os.environ.setdefault("LLM_MODEL", "gpt-6-luna")
 os.environ.setdefault("LLM_FALLBACK_MODEL", "")
 os.environ.setdefault("LLM_WARMUP", "off")  # no provider request at app start in tests
 # Ops log of test runs stays out of logs/ops (same reason as the traces).
