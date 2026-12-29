@@ -585,3 +585,57 @@ call round (built in T39–T41).*
 - **Consequences.** Every new question names its owner, declares its mixed turn and either is
   standing or has an asker that calls `ask`, and has its own limit below `question_asks_max`; a
   state built for a test sets the book with `asked.ask_now`.
+
+### D-32 · A turn is read as a list of parts, and the engine guards every one-way step
+
+*Agreed 2026-12-29 (Andrius), recorded in task T44; built in T45.*
+
+- **Context.** The T43 calls (#160–#181): the reader returns one `status` and a closed set of facts, so a turn that says two
+  things loses one. T44 labelled 123 turns (T37 for tuning, T43 for the final test) and measured gemma, 3 runs. On T43 the parts
+  format reads every part of 64 % of the turns against 40 % (+25 points) with 2–5 invented parts against 15–16; turns of reversed
+  meaning are almost as many, 4–5 against 5–6; the median latency is +53 ms, a turn costs +25 % (0.00108 USD).
+- **The limits were not all met.** Agreed were ≥ 85 % and 0 reversed. Andrius goes on as a deliberate exception: the gain in
+  what is read is large, and the harm of a reversal is in the action, not in the reading. The format does not remove reversals:
+  the guards below are what protects the caller. Of the 41 wrong reactions
+  in T43, 14 were the engine's on a turn read right: the format alone does not repair them.
+- **Decision.**
+  1. **Format.** The turn reader returns `parts`: `kind`, `about`, `value`, `quote`, optional `hedged`. A value is `key=value`
+     when the catalogue has it, else a few words. A part whose quote the caller did not say is dropped. An exact fact under an
+     unknown kind is an answer. Of two values of one fact the later stands.
+  2. **Kinds (10).** answer, done, waiting, question, request, correction, problem, refusal, goodbye, unclear.
+  3. **Guards before a one-way step** (register, close, count as solved), in the engine, not in the prompt:
+     a. a later correction or waiting part of the same turn cancels the value said before it;
+     b. an unclear answer is asked again: it is hedged, or the engine's word readers do not hear the same meaning in the quote;
+     c. the value must fit the question's key and the part's `about` („Veikia televizorius“ is not `restored=yes`).
+     A stopped value is a heard note (contract 2.4.4), never lost. Outside a one-way step (c) is not applied.
+  4. **Reactions** follow the table below; every part is handled or noted, none is dropped silently.
+- **Estimate of the guards** (recorded answers, no model; chosen after the T43 errors were seen, so not a test). T43, per run: all
+  4–5 wrong one-way steps are stopped; 4 of 39–41 right values are held, among them 3 of the 6 right steps asked again, mostly a
+  garbled goodbye. T37: no wrong step; 4 of 10 right steps asked again. Not stopped: „lietas internetas“ (slow) read as down;
+  `device_ready=yes` from „Mhm, matau“, which takes no one-way step but can move a guide step too early.
+- **Reactions (sketch for T45).**
+
+| Kind | Reaction | Contract 2.1 |
+|---|---|---|
+| answer | accept, next step; a fact for another question is noted and that question is not asked from zero | YES, NO, VALUE, OTHER_ANSWER |
+| done | the step is done: ask for its result, do not repeat the instruction | VALUE |
+| waiting | say „palauksiu“ once and hold the same question; no result is assumed; the cap is `step_doing_max` (3), then help with the step | **no row: new** |
+| question | answer first, then the same question | QUESTION |
+| request | say what will be done; a ticket only through its own rule (`registracija.yaml`) | **no row: new** |
+| correction | drop the old value, say the new one back | NO + VALUE |
+| problem | the same problem: nothing new; another one: say it back and confirm before changing course | OTHER_ANSWER |
+| refusal | respect it, offer another way; the second one exits | REFUSAL |
+| goodbye | close, or „Ar tikrai baigti?“ when something is still open | FAREWELL |
+| unclear | ask in other words, up to the cap; never a no | UNCLEAR |
+
+  Mixed turn, the order: correction → refusal → question or request → problem → answer or done → waiting → goodbye. The first
+  leads the reply, the rest are applied or noted; a goodbye never hides what was said before it.
+- **Limit for T45:** 0 wrong one-way steps (registered, closed, „solved“) because of a misread turn, in the labelled turns and in
+  the new call round. It replaces „0 reversed meanings“ of the model. The share of right steps asked again is reported beside it.
+- **D-29, D-30, D-31.** D-32 complements D-29: the engine still reads a Reading and rules still go first; the turn reader's output
+  becomes parts, and the kinds D-29 left out (waiting, done, request, correction, problem) are added because T43 lost them.
+  Contract 2.1 (D-30) gets the rows waiting and request in the T45 change itself. D-31 stays: one question, one owner.
+- **Rejected.** Keep the current format and repair only the engine (40 % and 15–16 invented parts stay); more tuning now (T43 has been
+  seen, a fair test needs new calls); guard (c) on every fact (it also held 9–10 of 39–41 right values).
+- **Open.** The prompt is tuned for gemma only; a new model is measured with `run.py --parts` first. Turns with several facts
+  exceed today's `perception_max_tokens: 200` in 3 of 210 calls, so T45 raises it.

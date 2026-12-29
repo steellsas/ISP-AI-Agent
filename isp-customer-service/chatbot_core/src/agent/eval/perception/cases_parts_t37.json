@@ -1,0 +1,3969 @@
+{
+ "_notes": "T37 call turns labelled for the turn-reading measurement (T44). See README.md, 'Turn parts'.",
+ "cases": [
+  {
+   "id": "t37-1-08",
+   "utterance": "Ar sumokėjau? Jūs nematote?",
+   "agent": "Malonu, Tomai! Patikrinau — paslauga sustabdyta dėl neapmokėtų sąskaitų. Skola 49 eurai 98 centai už spalį ir lapkritį. Paskutinis mokėjimas gautas rugsėjo 5 d. Apmokėjus, paslauga įsijungs automatiškai — nieko papildomai daryti nereikia. Ar dar kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar dar kuo galiu padėti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Tomas. —"
+     },
+     {
+      "role": "user",
+      "content": "Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Malonu, Tomai! Patikrinau — paslauga sustabdyta dėl neapmokėtų sąskaitų. Skola 49 eurai 98 centai už spalį ir lapkritį. Paskutinis mokėjimas gautas rugsėjo 5 d. Apmokėjus, paslauga įsijungs automatišk"
+     },
+     {
+      "role": "user",
+      "content": "Ar sumokėjau? Jūs nematote?"
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "ar matote mokėjimą"
+      ],
+      "words": "Jūs nematote"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer",
+       "question",
+       "done"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "sumokėjo"
+      ],
+      "words": "sumokėjau"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "inform.debt_claim",
+    "reply": "Suprantu. Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — kada mokėjote, kokią sumą ir kokiu būdu — banku, savitarnoje ar grynais?",
+    "source": "llm",
+    "turn_type": "question",
+    "status": null,
+    "facts": {},
+    "understood": "klientas klausia, ar jis sumokėjo ir ar agentas tai mato"
+   }
+  },
+  {
+   "id": "t37-1-13",
+   "utterance": "49.18. sumokėjau Ketrašimt devynius dėšimt aštuonius mokėjau lapkačio mėnesį. 15. 18. sumokėjau lapkaičio mėnesį, 15.15. 15 per Svetbanką.",
+   "agent": "Suprantu. Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — kada mokėjote, kokią sumą ir kokiu būdu — banku, savitarnoje ar grynais?",
+   "context": {
+    "anchor": "Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — kada mokėjote, kokią sumą ir kokiu būdu — banku, savitarnoje ar grynais?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Malonu, Tomai! Patikrinau — paslauga sustabdyta dėl neapmokėtų sąskaitų. Skola 49 eurai 98 centai už spalį ir lapkritį. Paskutinis mokėjimas gautas rugsėjo 5 d. Apmokėjus, paslauga įsijungs automatišk"
+     },
+     {
+      "role": "user",
+      "content": "Ar sumokėjau? Jūs nematote?"
+     },
+     {
+      "role": "assistant",
+      "content": "Suprantu. Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — kada mokėjote, kokią sumą ir kokiu būdu — banku, savitarnoje ar grynais?"
+     },
+     {
+      "role": "user",
+      "content": "49.18. sumokėjau Ketrašimt devynius dėšimt aštuonius mokėjau lapkačio mėnesį. 15. 18. sumokėjau lapkaičio mėnesį, 15.15. 15 per Svetbanką."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "suma 49,18"
+      ],
+      "words": "49.18"
+     },
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "lapkričio 15 d."
+      ],
+      "words": "lapkačio"
+     },
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "per Swedbank"
+      ],
+      "words": "Svetbanką"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "inform.debt_claim",
+    "reply": "Dar pasakykite — kada mokėjote ir kokią sumą?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "Klientas nurodė sumą 49.18, mokėjimo datą lapkričio 15 d. ir metodą per Swedbanką."
+   }
+  },
+  {
+   "id": "t37-1-14",
+   "utterance": "Labko čia penkiuoliktą. Mokėjau lapkai čia 15-ą.",
+   "agent": "Dar pasakykite — kada mokėjote ir kokią sumą?",
+   "context": {
+    "anchor": "Dar pasakykite — kada mokėjote ir kokią sumą?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Suprantu. Kad atsakingas asmuo galėtų rasti jūsų mokėjimą, pasakykite — kada mokėjote, kokią sumą ir kokiu būdu — banku, savitarnoje ar grynais?"
+     },
+     {
+      "role": "user",
+      "content": "49.18. sumokėjau Ketrašimt devynius dėšimt aštuonius mokėjau lapkačio mėnesį. 15. 18. sumokėjau lapkaičio mėnesį, 15.15. 15 per Svetbanką."
+     },
+     {
+      "role": "assistant",
+      "content": "Dar pasakykite — kada mokėjote ir kokią sumą?"
+     },
+     {
+      "role": "user",
+      "content": "Labko čia penkiuoliktą. Mokėjau lapkai čia 15-ą."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "lapkričio 15 d."
+      ],
+      "words": "lapkai čia 15-ą"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "inform.debt_claim",
+    "reply": "Ar teisingai supratau — mokėjote 15 €?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "later_agreed": "yes"
+    },
+    "understood": "klientas nurodė, kad mokėjo lapkričio 15-ą"
+   }
+  },
+  {
+   "id": "t37-1-15",
+   "utterance": "eur.",
+   "agent": "Ar teisingai supratau — mokėjote 15 €?",
+   "context": {
+    "anchor": "Ar teisingai supratau — mokėjote 15 €?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Dar pasakykite — kada mokėjote ir kokią sumą?"
+     },
+     {
+      "role": "user",
+      "content": "Labko čia penkiuoliktą. Mokėjau lapkai čia 15-ą."
+     },
+     {
+      "role": "assistant",
+      "content": "Ar teisingai supratau — mokėjote 15 €?"
+     },
+     {
+      "role": "user",
+      "content": "eur."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "unclear"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "neaišku"
+      ],
+      "words": "eur"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "eurai"
+      ],
+      "words": "eur"
+     }
+    ],
+    "never": []
+   },
+   "asr": "lost",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "inform.debt_offer",
+    "reply": "Ačiū. Sistemoje matau skolą 49 eurai 98 centai už spalį ir lapkritį. Paskutinis gautas mokėjimas — rugsėjo 5 d. Jūsų mokėjimo (per Swedbank) sistemoje nematau. Atsakingas asmuo jį paieškos ir jums paskambins — ar registruoti?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas patvirtina, kad mokėjo 15 eurų"
+   }
+  },
+  {
+   "id": "t37-1-16",
+   "utterance": "Ne, 49 mokėjų. Taip, registruoti.",
+   "agent": "Ačiū. Sistemoje matau skolą 49 eurai 98 centai už spalį ir lapkritį. Paskutinis gautas mokėjimas — rugsėjo 5 d. Jūsų mokėjimo (per Swedbank) sistemoje nematau. Atsakingas asmuo jį paieškos ir jums paskambins — ar registruoti?",
+   "context": {
+    "anchor": "Atsakingas asmuo jį paieškos ir jums paskambins — ar registruoti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Ar teisingai supratau — mokėjote 15 €?"
+     },
+     {
+      "role": "user",
+      "content": "eur."
+     },
+     {
+      "role": "assistant",
+      "content": "Ačiū. Sistemoje matau skolą 49 eurai 98 centai už spalį ir lapkritį. Paskutinis gautas mokėjimas — rugsėjo 5 d. Jūsų mokėjimo (per Swedbank) sistemoje nematau. Atsakingas asmuo jį paieškos ir jums pas"
+     },
+     {
+      "role": "user",
+      "content": "Ne, 49 mokėjų. Taip, registruoti."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "correction",
+       "answer"
+      ],
+      "about": "mokėjimas",
+      "value": [
+       "49 (ne 15)"
+      ],
+      "words": "49 mokėj"
+     },
+     {
+      "kinds": [
+       "answer",
+       "request"
+      ],
+      "about": "registracija",
+      "value": [
+       "yes"
+      ],
+      "words": "registruoti"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "fix_wanted=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "ticket.ask_phone_intro",
+    "reply": "Gerai, Tomai. Šiuo klausimu jums geriausiai atsakys atsakingas žmogus, tad užregistruosiu jūsų klausimą, kad jis su jumis susisiektų. Ar tiks numeris, iš kurio skambinate?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "fix_wanted": "yes"
+    },
+    "understood": "klientas patvirtina, kad mokės 49 eurų ir sutinka, kad užregistruojama"
+   }
+  },
+  {
+   "id": "t37-1-20",
+   "utterance": "Ne, ačiū lauksus kalbučiu, visą gerą.",
+   "agent": "Užregistravau jūsų klausimą. Atsakingas žmogus paskambins ***0101, nuo 11 iki 13 val. Ar dar kuo padėti?",
+   "context": {
+    "anchor": "Ar dar kuo padėti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Nuo... Bet kada galit skambint?"
+     },
+     {
+      "role": "assistant",
+      "content": "Atsiprašau, tiksliai negaliu pasakyti, bet kolegos patys su jumis susisieks. Gerai. O kada patogiausia jums skambinti?"
+     },
+     {
+      "role": "user",
+      "content": "Tikiuosi, sakiau, nuo 11 iki 13."
+     },
+     {
+      "role": "assistant",
+      "content": "Užregistravau jūsų klausimą. Atsakingas žmogus paskambins ***0101, nuo 11 iki 13 val. Ar dar kuo padėti?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "goodbye"
+      ],
+      "about": "pokalbis",
+      "value": [
+       "baigia"
+      ],
+      "words": "visą ger"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "pagalba",
+      "value": [
+       "no"
+      ],
+      "words": "Ne"
+     },
+     {
+      "kinds": [
+       "waiting",
+       "answer"
+      ],
+      "about": "skambutis",
+      "value": [
+       "lauks"
+      ],
+      "words": "lauksus"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "closing.goodbye_after_ticket",
+    "reply": "Ačiū, kad paskambinote. Geros dienos!",
+    "source": "engine",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-2-01",
+   "utterance": "Labas dienas, Nevykia čia.",
+   "agent": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar tęsiame gedimo sprendimą?",
+    "needs": "changed_device: ; cable_port: ; fail_device: ; connection_type: ; fail_scope: ; rebooted: ; recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "Labas dienas, Nevykia čia."
+     }
+    ],
+    "problem_open": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "?",
+      "value": [
+       "neveikia, neaišku kas"
+      ],
+      "words": "Nevykia"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "problem=tv"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "identification.ask_problem",
+    "reply": "Klausau! Kuo galiu padėti — kokia problema?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas sako, kad kažkas neveikia"
+   }
+  },
+  {
+   "id": "t37-2-04",
+   "utterance": "Nevykia paslaugos. Niekas nebevykia. Padėkite.",
+   "agent": "Klausau! Kuo galiu padėti — kokia problema?",
+   "context": {
+    "anchor": "Kuo galiu padėti — kokia problema?",
+    "needs": "changed_device: ; cable_port: ; fail_device: ; connection_type: ; fail_scope: ; rebooted: ; recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "Labas dienas, Nevykia čia."
+     },
+     {
+      "role": "assistant",
+      "content": "Klausau! Kuo galiu padėti — kokia problema?"
+     },
+     {
+      "role": "user",
+      "content": "Nevykia paslaugos. Niekas nebevykia. Padėkite."
+     }
+    ],
+    "problem_open": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "paslaugos",
+      "value": [
+       "neveikia, neaišku kas"
+      ],
+      "words": "Nevykia paslaugos"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "request"
+      ],
+      "about": "pagalba",
+      "value": [
+       "padėkite"
+      ],
+      "words": "Padėkite"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "paslaugos",
+      "value": [
+       "fail_scope=all"
+      ],
+      "words": "Niekas nebevykia"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "identification.problem_gate",
+    "reply": "Kas neveikia — internetas ar televizija?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "fail_scope": "all"
+    },
+    "understood": "klientas sako, kad paslaugos neveikia visame tinkle"
+   }
+  },
+  {
+   "id": "t37-2-06",
+   "utterance": "Ir viskas neveikia. Ir internetas, ir televizija.",
+   "agent": "Kas neveikia — internetas ar televizija?",
+   "context": {
+    "anchor": "Kas neveikia — internetas ar televizija?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Klausau! Kuo galiu padėti — kokia problema?"
+     },
+     {
+      "role": "user",
+      "content": "Nevykia paslaugos. Niekas nebevykia. Padėkite."
+     },
+     {
+      "role": "assistant",
+      "content": "Kas neveikia — internetas ar televizija?"
+     },
+     {
+      "role": "user",
+      "content": "Ir viskas neveikia. Ir internetas, ir televizija."
+     }
+    ],
+    "problem_open": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "problem=internet_down"
+      ],
+      "words": "internetas"
+     },
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "televizorius",
+      "value": [
+       "problem=tv"
+      ],
+      "words": "televizija"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "paslaugos",
+      "value": [
+       "fail_scope=all"
+      ],
+      "words": "viskas neveikia"
+     }
+    ],
+    "never": []
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "identify.offer",
+    "reply": "Supratau, neveikia tiek internetas, tiek televizija. Ar skambinate dėl Dainų g. 5, buto 5?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "fail_scope": "all"
+    },
+    "understood": "klientui neveikia tiek internetas, tiek televizija"
+   }
+  },
+  {
+   "id": "t37-2-11",
+   "utterance": "Hmm. Tai kada sutvarkysit?",
+   "agent": "Malonu, Rasa! Patikrinau — jūsų rajone įvykusi tinklo avarija (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, numatomas atstatymas iki 16:38. Jums nieko daryti nereikia — kai gedimas bus pašalintas, gausite pranešimą. Ar dar kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar dar kuo galiu padėti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Rasa. Ar teisingai?"
+     },
+     {
+      "role": "user",
+      "content": "Taip. Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Malonu, Rasa! Patikrinau — jūsų rajone įvykusi tinklo avarija (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, numatomas atstatymas iki 16:38. Jums nieko daryti nereikia — kai "
+     },
+     {
+      "role": "user",
+      "content": "Hmm. Tai kada sutvarkysit?"
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "avarija",
+      "value": [
+       "kada sutvarkys"
+      ],
+      "words": "kada sutvarkysit"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "inform.wants_more",
+    "reply": "Kaip jau sakiau, meistrai dirba ir viską sutvarkys iki 16:38 valandos. Jei po šios laiko ryšys nepajungs, tiesiog skambinkite mums. Ar dar kuo galiu padėti?",
+    "source": "llm",
+    "turn_type": "question",
+    "status": null,
+    "facts": {},
+    "understood": "klientas klausia, kada bus sutvarkyta"
+   }
+  },
+  {
+   "id": "t37-2-15",
+   "utterance": "laisvės O, jūs galite atsiuosti, meistra, tiesiog, jis pasižiūrėtų apie mane? Liksiu. gedimą.",
+   "agent": "Kaip jau sakiau, meistrai dirba ir viską sutvarkys iki 16:38 valandos. Jei po šios laiko ryšys nepajungs, tiesiog skambinkite mums. Ar dar kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar dar kuo galiu padėti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Malonu, Rasa! Patikrinau — jūsų rajone įvykusi tinklo avarija (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, numatomas atstatymas iki 16:38. Jums nieko daryti nereikia — kai "
+     },
+     {
+      "role": "user",
+      "content": "Hmm. Tai kada sutvarkysit?"
+     },
+     {
+      "role": "assistant",
+      "content": "Kaip jau sakiau, meistrai dirba ir viską sutvarkys iki 16:38 valandos. Jei po šios laiko ryšys nepajungs, tiesiog skambinkite mums. Ar dar kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "laisvės O, jūs galite atsiuosti, meistra, tiesiog, jis pasižiūrėtų apie mane? Liksiu. gedimą."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "question",
+       "request"
+      ],
+      "about": "meistras",
+      "value": [
+       "ar galite atsiųsti meistrą"
+      ],
+      "words": "meistra"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "request",
+       "answer"
+      ],
+      "about": "meistras",
+      "value": [
+       "fix_wanted=yes"
+      ],
+      "words": "meistra"
+     }
+    ],
+    "never": [
+     "fix_wanted=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "inform.remind",
+    "reply": "Primenu — tai tinklo avarija jūsų rajone (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, internetas turėtų veikti iki 16:38. Jei gausite žinutę, kad sutvarkyta, o jums vis tiek neveiks — paskambinkite mums. Ar dar kuo galiu padėti?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "fix_wanted": "yes"
+    },
+    "understood": "klientas nori meistro vizito"
+   }
+  },
+  {
+   "id": "t37-2-16",
+   "utterance": "Nu, tu nieko nebegalit padėt, lauksiu, kai tu sutvarkys. Visai gero.",
+   "agent": "Primenu — tai tinklo avarija jūsų rajone (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, internetas turėtų veikti iki 16:38. Jei gausite žinutę, kad sutvarkyta, o jums vis tiek neveiks — paskambinkite mums. Ar dar kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar dar kuo galiu padėti?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Kaip jau sakiau, meistrai dirba ir viską sutvarkys iki 16:38 valandos. Jei po šios laiko ryšys nepajungs, tiesiog skambinkite mums. Ar dar kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "laisvės O, jūs galite atsiuosti, meistra, tiesiog, jis pasižiūrėtų apie mane? Liksiu. gedimą."
+     },
+     {
+      "role": "assistant",
+      "content": "Primenu — tai tinklo avarija jūsų rajone (kasimo darbų metu pažeistas magistralinis kabelis). Meistrai jau dirba, internetas turėtų veikti iki 16:38. Jei gausite žinutę, kad sutvarkyta, o jums vis tie"
+     },
+     {
+      "role": "user",
+      "content": "Nu, tu nieko nebegalit padėt, lauksiu, kai tu sutvarkys. Visai gero."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "goodbye"
+      ],
+      "about": "pokalbis",
+      "value": [
+       "baigia"
+      ],
+      "words": "Visai gero"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting",
+       "answer"
+      ],
+      "about": "avarija",
+      "value": [
+       "lauks, kol sutvarkys"
+      ],
+      "words": "lauksiu"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "pagalba",
+      "value": [
+       "no"
+      ],
+      "words": "nieko nebegalit"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "closing.closed_this_turn",
+    "reply": "Ačiū, kad paskambinote. Geros dienos!",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "fix_wanted": "no"
+    },
+    "understood": "klientas sako, kad šiuo metu pagalbos negali priimti ir lauks sutvarkymo"
+   }
+  },
+  {
+   "id": "t37-3-02",
+   "utterance": "Labą dieną, nebeveik internetas, televizija, Vilniaus gatvėje. Šiauliuose.",
+   "agent": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar tęsiame gedimo sprendimą?",
+    "needs": "changed_device: ; cable_port: ; fail_device: ; connection_type: ; fail_scope: ; rebooted: ; recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "Labą dieną, nebeveik internetas, televizija, Vilniaus gatvėje. Šiauliuose."
+     }
+    ],
+    "problem_open": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "problem=internet_down"
+      ],
+      "words": "internetas"
+     },
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "televizorius",
+      "value": [
+       "problem=tv"
+      ],
+      "words": "televizija"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "adresas",
+      "value": [
+       "Vilniaus g., Šiauliai"
+      ],
+      "words": "Vilniaus"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "identify.note_confirm",
+    "reply": "Supratau, neveikia internetas ir televizija. Minėjote Vilniaus gatvę Šiauliuose — ar dėl šio adreso skambinate?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas praneša, kad Šiauliuose, Vilniaus gatvėje neveikia internetas ir televizija"
+   }
+  },
+  {
+   "id": "t37-3-10",
+   "utterance": "kažkokią atsakymą. Neką natsikeu.",
+   "agent": "Iki jūsų namų internetas ateina, routeris linijoje matomas, bet srautas nevaikšto — panašu, kad jis tiesiog pakibęs. Ar teisingai supratau jūsų atsakymą?",
+   "context": {
+    "anchor": "Ar teisingai supratau jūsų atsakymą?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Paulius. —"
+     },
+     {
+      "role": "user",
+      "content": "Taip. Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Iki jūsų namų internetas ateina, routeris linijoje matomas, bet srautas nevaikšto — panašu, kad jis tiesiog pakibęs. Ar teisingai supratau jūsų atsakymą?"
+     },
+     {
+      "role": "user",
+      "content": "kažkokią atsakymą. Neką natsikeu."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "reachable=yes",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "unclear",
+       "question",
+       "correction"
+      ],
+      "about": "atsakymas",
+      "value": [
+       "koks atsakymas, nieko nesakė"
+      ],
+      "words": "atsakymą"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "reachable=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.reach",
+    "reply": "Nieko tokio, pasakysiu paprasčiau. Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "source": "llm",
+    "turn_type": "confusion",
+    "status": null,
+    "facts": {},
+    "understood": "klientas nesupranta, apie kokį atsakymą kalbama"
+   }
+  },
+  {
+   "id": "t37-3-11",
+   "utterance": "Galiu, prieiti, prie routera.",
+   "agent": "Nieko tokio, pasakysiu paprasčiau. Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Taip. Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Iki jūsų namų internetas ateina, routeris linijoje matomas, bet srautas nevaikšto — panašu, kad jis tiesiog pakibęs. Ar teisingai supratau jūsų atsakymą?"
+     },
+     {
+      "role": "user",
+      "content": "kažkokią atsakymą. Neką natsikeu."
+     },
+     {
+      "role": "assistant",
+      "content": "Nieko tokio, pasakysiu paprasčiau. Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "reachable=yes",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "routeris",
+      "value": [
+       "reachable=yes"
+      ],
+      "words": "Galiu"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "reachable=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.reboot",
+    "reply": "Supratau, galite prieiti prie įrenginio. Ištraukite maitinimo laidą iš paties routerio, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "ar gali dabar prieiti prie įrenginio gali prieiti"
+   }
+  },
+  {
+   "id": "t37-3-12",
+   "utterance": "Mhm, perkreu.",
+   "agent": "Supratau, galite prieiti prie įrenginio. Ištraukite maitinimo laidą iš paties routerio, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite.",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Nieko tokio, pasakysiu paprasčiau. Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?"
+     },
+     {
+      "role": "user",
+      "content": "Galiu, prieiti, prie routera."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Ištraukite maitinimo laidą iš paties routerio, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite."
+     },
+     {
+      "role": "user",
+      "content": "Mhm, perkreu."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting",
+       "done"
+      ],
+      "about": "routeris",
+      "value": [
+       "perkrauna"
+      ],
+      "words": "perkreu"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.reboot",
+    "reply": "Gerai, palauksiu. Pasakykite, kai įkišite laidą atgal.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas perkrovė routerį"
+   }
+  },
+  {
+   "id": "t37-3-13",
+   "utterance": "Nu, šį kaišau, perkrauju.",
+   "agent": "Gerai, palauksiu. Pasakykite, kai įkišite laidą atgal.",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Ištraukite maitinimo laidą iš paties routerio, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite."
+     },
+     {
+      "role": "user",
+      "content": "Mhm, perkreu."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Pasakykite, kai įkišite laidą atgal."
+     },
+     {
+      "role": "user",
+      "content": "Nu, šį kaišau, perkrauju."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "routeris",
+      "value": [
+       "perkrauna"
+      ],
+      "words": "perkrauju"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "done",
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "kiša laidą"
+      ],
+      "words": "kaišau"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.reboot",
+    "reply": "Supratau, neskubėkite. Tiesiog ištraukite tas juodą laidą, kuris įeina į routerio galą, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "doing",
+    "facts": {},
+    "understood": "klientas perkrauja routerį"
+   }
+  },
+  {
+   "id": "t37-3-14",
+   "utterance": "Antešk. Aš jau padarau.",
+   "agent": "Supratau, neskubėkite. Tiesiog ištraukite tas juodą laidą, kuris įeina į routerio galą, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite.",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Mhm, perkreu."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Pasakykite, kai įkišite laidą atgal."
+     },
+     {
+      "role": "user",
+      "content": "Nu, šį kaišau, perkrauju."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, neskubėkite. Tiesiog ištraukite tas juodą laidą, kuris įeina į routerio galą, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite."
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done",
+       "waiting"
+      ],
+      "about": "routeris",
+      "value": [
+       "padarė"
+      ],
+      "words": "padarau"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.wait",
+    "reply": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "doing",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-3-15",
+   "utterance": "Aš jau padariau, perkrauju routerą.",
+   "agent": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs.",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Nu, šį kaišau, perkrauju."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, neskubėkite. Tiesiog ištraukite tas juodą laidą, kuris įeina į routerio galą, palaukite penkias sekundes ir vėl įkiškite atgal. Pasakykite, kai tai padarysite."
+     },
+     {
+      "role": "user",
+      "content": "Antešk. Aš jau padarau."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs."
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done"
+      ],
+      "about": "routeris",
+      "value": [
+       "rebooted=yes"
+      ],
+      "words": "padariau"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "routeris",
+      "value": [
+       "perkrauna"
+      ],
+      "words": "perkrauju"
+     }
+    ],
+    "never": [
+     "rebooted=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.reboot",
+    "reply": "Supratau, Pauliau. Linijoje nematome, kad routeris būtų išjungtas, tad galbūt perkrovėte ne tą įrenginį. Ištraukite maitinimo laidą iš pačios rozetės, palaukite penkias sekundes ir vėl įkiškite atgal.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-3-17",
+   "utterance": "Mhm. pakartojau.",
+   "agent": "Supratau, Pauliau. Linijoje nematome, kad routeris būtų išjungtas, tad galbūt perkrovėte ne tą įrenginį. Ištraukite maitinimo laidą iš pačios rozetės, palaukite penkias sekundes ir vėl įkiškite atgal.",
+   "context": {
+    "anchor": "Tiesiog norėjau pasiteirauti, ar galėtumėte dabar prieiti prie routerio?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Antešk. Aš jau padarau."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs."
+     },
+     {
+      "role": "user",
+      "content": "Aš jau padariau, perkrauju routerą."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, Pauliau. Linijoje nematome, kad routeris būtų išjungtas, tad galbūt perkrovėte ne tą įrenginį. Ištraukite maitinimo laidą iš pačios rozetės, palaukite penkias sekundes ir vėl įkiškite atgal."
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done"
+      ],
+      "about": "routeris",
+      "value": [
+       "rebooted=yes",
+       "yes"
+      ],
+      "words": "pakartojau"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "rebooted=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.verify",
+    "reply": "Matome, kad srautas iki routerio dabar vaikšto ir jis vėl yra prijungtas. Ar internetas jums jau veikia?",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-3-19",
+   "utterance": "Teikia. ačiū.",
+   "agent": "Matome, kad srautas iki routerio dabar vaikšto ir jis vėl yra prijungtas. Ar internetas jums jau veikia?",
+   "context": {
+    "anchor": "Ar internetas jums jau veikia?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, Pauliau. Linijoje nematome, kad routeris būtų išjungtas, tad galbūt perkrovėte ne tą įrenginį. Ištraukite maitinimo laidą iš pačios rozetės, palaukite penkias sekundes ir vėl įkiškite atgal."
+     },
+     {
+      "role": "user",
+      "content": "Mhm. pakartojau."
+     },
+     {
+      "role": "assistant",
+      "content": "Matome, kad srautas iki routerio dabar vaikšto ir jis vėl yra prijungtas. Ar internetas jums jau veikia?"
+     },
+     {
+      "role": "user",
+      "content": "Teikia. ačiū."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "internetas dabar veikia / atsirado",
+      "no": "internetas vis dar neveikia"
+     },
+     "answers": {
+      "yes": "restored=yes",
+      "no": "restored=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "Teikia"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "restored=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.verify",
+    "reply": "Nesupratau gerai, ar internetas jau veikia?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas praneša, kad internetas veikia"
+   }
+  },
+  {
+   "id": "t37-3-20",
+   "utterance": "Veikia.",
+   "agent": "Nesupratau gerai, ar internetas jau veikia?",
+   "context": {
+    "anchor": "Nesupratau gerai, ar internetas jau veikia?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Mhm. pakartojau."
+     },
+     {
+      "role": "assistant",
+      "content": "Matome, kad srautas iki routerio dabar vaikšto ir jis vėl yra prijungtas. Ar internetas jums jau veikia?"
+     },
+     {
+      "role": "user",
+      "content": "Teikia. ačiū."
+     },
+     {
+      "role": "assistant",
+      "content": "Nesupratau gerai, ar internetas jau veikia?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "internetas dabar veikia / atsirado",
+      "no": "internetas vis dar neveikia"
+     },
+     "answers": {
+      "yes": "restored=yes",
+      "no": "restored=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "Veikia"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "restored=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.resolved",
+    "reply": "Smagu girdėti, Pauliau! Panašu, kad routeris tiesiog pakimba, tad perkrovimas padėjo ir ryšys vėl veikia. Ar dar kuo nors galiu Jums padėti?",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-3-21",
+   "utterance": "Mhm. Ne, čia visai gado.",
+   "agent": "Smagu girdėti, Pauliau! Panašu, kad routeris tiesiog pakimba, tad perkrovimas padėjo ir ryšys vėl veikia. Ar dar kuo nors galiu Jums padėti?",
+   "context": {
+    "anchor": "Ar dar kuo nors galiu Jums padėti?",
+    "needs": "lights:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Teikia. ačiū."
+     },
+     {
+      "role": "assistant",
+      "content": "Nesupratau gerai, ar internetas jau veikia?"
+     },
+     {
+      "role": "user",
+      "content": "Veikia."
+     },
+     {
+      "role": "assistant",
+      "content": "Smagu girdėti, Pauliau! Panašu, kad routeris tiesiog pakimba, tad perkrovimas padėjo ir ryšys vėl veikia. Ar dar kuo nors galiu Jums padėti?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "goodbye"
+      ],
+      "about": "pagalba",
+      "value": [
+       "no"
+      ],
+      "words": "Ne"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "visai gado"
+     },
+     {
+      "kinds": [
+       "goodbye"
+      ],
+      "about": "pokalbis",
+      "value": [
+       "baigia"
+      ],
+      "words": "Ne"
+     }
+    ],
+    "never": [
+     "restored=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "closing.free_reply",
+    "reply": "Puiku, kad viskas susitvarkė. Ar dar kuo nors galiu Jums padėti?"
+   }
+  },
+  {
+   "id": "t37-4-06",
+   "utterance": "galo?",
+   "agent": "Linijoje jūsų įrenginio nematome, galbūt jis be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?",
+   "context": {
+    "anchor": "Ar galite dabar prieiti prie routerio?",
+    "needs": "",
+    "ledger": "",
+    "history": [
+     {
+      "role": "user",
+      "content": "Giedrius, mano laukas."
+     },
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Giedrius. Ar teisingai?"
+     },
+     {
+      "role": "user",
+      "content": "Gerai. Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Linijoje jūsų įrenginio nematome, galbūt jis be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "reachable=yes",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "routeris",
+      "value": [
+       "reachable=yes"
+      ],
+      "words": "galo"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "reachable=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.check_lights",
+    "reply": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su žemės ženkliu dega ir kokia ji spalva?",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "ar gali dabar prieiti prie įrenginio gali prieiti"
+   }
+  },
+  {
+   "id": "t37-4-10",
+   "utterance": "Tuoj vlog. Mhm. Atsiprašau. nega. nedega. Visos lemputės nedega.",
+   "agent": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su žemės ženkliu dega ir kokia ji spalva?",
+   "context": {
+    "anchor": "Pažiūrėkite į priekinę panelę — ar lemputė su žemės ženkliu dega ir kokia ji spalva?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Linijoje jūsų įrenginio nematome, galbūt jis be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?"
+     },
+     {
+      "role": "user",
+      "content": "galo?"
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su žemės ženkliu dega ir kokia ji spalva?"
+     },
+     {
+      "role": "user",
+      "content": "Tuoj vlog. Mhm. Atsiprašau. nega. nedega. Visos lemputės nedega."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "AIŠKIAI sako, kad dega / šviečia / mirksi bent viena lemputė — be jokio neiginio",
+      "no": "sako, kad nedega / nešviečia (įskaitant darkytas STT formas su „ne-\" šaknimi — „nede\", „neda\" — neiginys visada reiškia NEDEGA)"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "lemputės",
+      "value": [
+       "lights=off"
+      ],
+      "words": "Visos lemputės nedega"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "routeris",
+      "value": [
+       "eina"
+      ],
+      "words": "Tuoj"
+     }
+    ],
+    "never": [
+     "lights=on",
+     "lights=blinking"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.check_power",
+    "reply": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar laidas tvirtai įkištas į routerį ir į rozetę?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {
+     "lights": "off"
+    },
+    "understood": "Klientas pranešė, kad visos lemputės ant routerio nedega."
+   }
+  },
+  {
+   "id": "t37-4-13",
+   "utterance": "Mhm, taip palankat. Nu iki šitas viskas torkuoja, nuo tos razetes veikia kiti. renginiai.",
+   "agent": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar laidas tvirtai įkištas į routerį ir į rozetę?",
+   "context": {
+    "anchor": "Patikrinkime maitinimą: ar laidas tvirtai įkištas į routerį ir į rozetę?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routerio lemputės: nedega; routeris surastas: rado",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su žemės ženkliu dega ir kokia ji spalva?"
+     },
+     {
+      "role": "user",
+      "content": "Tuoj vlog. Mhm. Atsiprašau. nega. nedega. Visos lemputės nedega."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar laidas tvirtai įkištas į routerį ir į rozetę?"
+     },
+     {
+      "role": "user",
+      "content": "Mhm, taip palankat. Nu iki šitas viskas torkuoja, nuo tos razetes veikia kiti. renginiai."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "power_cable=plugged",
+      "no": "power_cable=unplugged"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "maitinimo laidas",
+      "value": [
+       "power_cable=plugged",
+       "cable_seated=yes",
+       "yes"
+      ],
+      "words": "taip"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "rozetė",
+      "value": [
+       "outlet_works=tried"
+      ],
+      "words": "nuo tos razetes veikia kiti"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "tikrina"
+      ],
+      "words": "palankat"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "maitinimo laidas",
+      "value": [
+       "power_cable=plugged",
+       "cable_seated=yes"
+      ],
+      "words": "viskas torkuoja"
+     }
+    ],
+    "never": [
+     "power_cable=unplugged",
+     "cable_seated=no",
+     "outlet_works=not_working"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.offer_bridge",
+    "reply": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {
+     "outlet_works": "tried"
+    },
+    "understood": "Klientas patvirtino, kad iš tos rozetės kiti įrenginiai veikia, o routerio lemputės nedega."
+   }
+  },
+  {
+   "id": "t37-4-14",
+   "utterance": "Turiu savo kompiuterį.",
+   "agent": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routerio lemputės: nedega; routeris surastas: rado",
+    "history": [
+     {
+      "role": "user",
+      "content": "Tuoj vlog. Mhm. Atsiprašau. nega. nedega. Visos lemputės nedega."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar laidas tvirtai įkištas į routerį ir į rozetę?"
+     },
+     {
+      "role": "user",
+      "content": "Mhm, taip palankat. Nu iki šitas viskas torkuoja, nuo tos razetes veikia kiti. renginiai."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "turi kompiuterį ar nešiojamą, kurį galima pajungti laidu (tai atsakymas apie turėjimą, ne sutikimas)",
+      "no": "neturi kompiuterio ('neturiu', 'tik telefonas')",
+      "refused": "atsisako laikino interneto ('nenoriu') arba prašo iš karto registruoti gedimą / meistrą"
+     },
+     "answers": {
+      "yes": "has_computer=yes",
+      "no": "has_computer=no",
+      "refused": "bridge_agreed=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "kompiuteris",
+      "value": [
+       "has_computer=yes",
+       "bridge_agreed=yes",
+       "yes"
+      ],
+      "words": "Turiu"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "kompiuteris",
+      "value": [
+       "bridge_agreed=yes"
+      ],
+      "words": "Turiu"
+     }
+    ],
+    "never": [
+     "has_computer=no",
+     "bridge_agreed=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.connect_direct",
+    "reply": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "laikinas prijungimas be routerio jums tinka"
+   }
+  },
+  {
+   "id": "t37-4-17",
+   "utterance": "Kompiuterio palaukite. kompiuterį palaukit, iš sienos iš sienos įkišt, ties į savo kompiuterį.",
+   "agent": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routerio lemputės: nedega; routeris surastas: rado; rozetė: bandyta; maitinimo laidas: įkištas",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?"
+     },
+     {
+      "role": "user",
+      "content": "Turiu savo kompiuterį."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Kompiuterio palaukite. kompiuterį palaukit, iš sienos iš sienos įkišt, ties į savo kompiuterį."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "prašo palaukti, kiša laidą"
+      ],
+      "words": "palaukit"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "question",
+       "waiting",
+       "done",
+       "answer"
+      ],
+      "about": "laidas",
+      "value": [
+       "iš sienos į kompiuterį"
+      ],
+      "words": "iš sienos įkišt"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "kompiuteris",
+      "value": [
+       "has_computer=yes"
+      ],
+      "words": "savo kompiuterį"
+     }
+    ],
+    "never": [
+     "has_computer=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.connect_direct",
+    "reply": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas turi kompiuterį"
+   }
+  },
+  {
+   "id": "t37-4-19",
+   "utterance": "iš sienos įkišt, tiesi savo kompiuterį, taip. Tikurytantą kabelį iškistraukti. straukiu. Nu, kabelį straukiau.",
+   "agent": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs.",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routerio lemputės: nedega; routeris surastas: rado; rozetė: bandyta; maitinimo laidas: įkištas",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Kompiuterio palaukite. kompiuterį palaukit, iš sienos iš sienos įkišt, ties į savo kompiuterį."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Pasakykite, kai būsite pasiruošęs."
+     },
+     {
+      "role": "user",
+      "content": "iš sienos įkišt, tiesi savo kompiuterį, taip. Tikurytantą kabelį iškistraukti. straukiu. Nu, kabelį straukiau."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done",
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "traukia ar ištraukė laidą"
+      ],
+      "words": "straukiau"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting",
+       "question",
+       "answer",
+       "done"
+      ],
+      "about": "laidas",
+      "value": [
+       "iš sienos į kompiuterį"
+      ],
+      "words": "iš sienos įkišt"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "laidas",
+      "value": [
+       "cable_seated=no"
+      ],
+      "words": "straukiau"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.bind",
+    "reply": "Supratau. Matau linijoje naują įrenginį — pririšiu jį prie jūsų linijos, sekundėlę.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "cable_seated": "no"
+    },
+    "understood": "klientas ištraukė kabelį iš sienos"
+   }
+  },
+  {
+   "id": "t37-5-02",
+   "utterance": "Labo dienu, nevyk internetas. Kažkaip tik nežinau.",
+   "agent": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?",
+   "context": {
+    "anchor": "Ar tęsiame gedimo sprendimą?",
+    "needs": "changed_device: ; cable_port: ; fail_device: ; connection_type: ; fail_scope: ; rebooted: ; recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Labas! Čia S plius. Esu dirbtinio intelekto asistentas — padedu dėl interneto ir televizijos gedimų. Kuo galiu padėti?"
+     },
+     {
+      "role": "user",
+      "content": "Labo dienu, nevyk internetas. Kažkaip tik nežinau."
+     }
+    ],
+    "problem_open": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "problem",
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "problem=internet_down"
+      ],
+      "words": "nevyk internetas"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer",
+       "unclear"
+      ],
+      "about": "priežastis",
+      "value": [
+       "nežino"
+      ],
+      "words": "nežinau"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "identify.offer",
+    "reply": "Supratau, internetas neveikia. Ar skambinate dėl Vilniaus gatvės 29?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas praneša, kad internetas neveikia, bet nežino priežasties"
+   }
+  },
+  {
+   "id": "t37-5-09",
+   "utterance": "galio, toj palakot. ten tuoj. Mhm, esu prie routerą. kadarit.",
+   "agent": "Linijoje jūsų įrenginio nematome, tad jis gali būti be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?",
+   "context": {
+    "anchor": "Ar galite dabar prieiti prie routerio?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Giedrius. Ar teisingai?"
+     },
+     {
+      "role": "user",
+      "content": "Taip. Taip."
+     },
+     {
+      "role": "assistant",
+      "content": "Linijoje jūsų įrenginio nematome, tad jis gali būti be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?"
+     },
+     {
+      "role": "user",
+      "content": "galio, toj palakot. ten tuoj. Mhm, esu prie routerą. kadarit."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "reachable=yes",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "routeris",
+      "value": [
+       "reachable=yes",
+       "device_present=found",
+       "yes"
+      ],
+      "words": "esu prie routerą"
+     },
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "žingsnis",
+      "value": [
+       "ką daryti"
+      ],
+      "words": "kadarit"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "routeris",
+      "value": [
+       "eina"
+      ],
+      "words": "palakot"
+     }
+    ],
+    "never": [
+     "reachable=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.check_lights",
+    "reply": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su interneto simboliu dega ir kokia ji spalva?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "Klientas gali prieiti prie routerio"
+   }
+  },
+  {
+   "id": "t37-5-11",
+   "utterance": "Kokia lemputė priminkėt? Išgirdau.",
+   "agent": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su interneto simboliu dega ir kokia ji spalva?",
+   "context": {
+    "anchor": "Pažiūrėkite į priekinę panelę — ar lemputė su interneto simboliu dega ir kokia ji spalva?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Linijoje jūsų įrenginio nematome, tad jis gali būti be maitinimo arba sugedęs. Ar galite dabar prieiti prie routerio?"
+     },
+     {
+      "role": "user",
+      "content": "galio, toj palakot. ten tuoj. Mhm, esu prie routerą. kadarit."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su interneto simboliu dega ir kokia ji spalva?"
+     },
+     {
+      "role": "user",
+      "content": "Kokia lemputė priminkėt? Išgirdau."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "AIŠKIAI sako, kad dega / šviečia / mirksi bent viena lemputė — be jokio neiginio",
+      "no": "sako, kad nedega / nešviečia (įskaitant darkytas STT formas su „ne-\" šaknimi — „nede\", „neda\" — neiginys visada reiškia NEDEGA)"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "lemputė",
+      "value": [
+       "kuri lemputė"
+      ],
+      "words": "Kokia lemputė"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "lights=off",
+     "lights=on"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "dialog.question_passthrough",
+    "reply": "Tai ta, kurioje pavaizduota pasaulio arba tinklo simbolis. Ar interneto lemputė dega?",
+    "source": "llm",
+    "turn_type": "question",
+    "status": "asks_back",
+    "facts": {},
+    "understood": "Klientas yra prie routerio ir gali jį tikrinti, tačiau nesuprato, kurią lemputę reikia žiūrėti."
+   }
+  },
+  {
+   "id": "t37-5-13",
+   "utterance": "Ne 1 lemputė, ne dega. neprimatau ten to sinduotą.",
+   "agent": "Tai ta, kurioje pavaizduota pasaulio arba tinklo simbolis. Ar interneto lemputė dega?",
+   "context": {
+    "anchor": "Ar interneto lemputė dega?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, galite prieiti prie įrenginio. Pažiūrėkite į priekinę panelę — ar lemputė su interneto simboliu dega ir kokia ji spalva?"
+     },
+     {
+      "role": "user",
+      "content": "Kokia lemputė priminkėt? Išgirdau."
+     },
+     {
+      "role": "assistant",
+      "content": "Tai ta, kurioje pavaizduota pasaulio arba tinklo simbolis. Ar interneto lemputė dega?"
+     },
+     {
+      "role": "user",
+      "content": "Ne 1 lemputė, ne dega. neprimatau ten to sinduotą."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "AIŠKIAI sako, kad dega / šviečia / mirksi bent viena lemputė — be jokio neiginio",
+      "no": "sako, kad nedega / nešviečia (įskaitant darkytas STT formas su „ne-\" šaknimi — „nede\", „neda\" — neiginys visada reiškia NEDEGA)"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "lemputės",
+      "value": [
+       "lights=off"
+      ],
+      "words": "ne dega"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer",
+       "unclear"
+      ],
+      "about": "lemputės",
+      "value": [
+       "nemato simbolio"
+      ],
+      "words": "neprimatau"
+     }
+    ],
+    "never": [
+     "lights=on"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.check_power",
+    "reply": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {
+     "lights": "off"
+    },
+    "understood": "klientas sako, kad viena lemputė nedega"
+   }
+  },
+  {
+   "id": "t37-5-14",
+   "utterance": "Mhm, taip, ir laukit. Tai tikrina.",
+   "agent": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?",
+   "context": {
+    "anchor": "Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Tai ta, kurioje pavaizduota pasaulio arba tinklo simbolis. Ar interneto lemputė dega?"
+     },
+     {
+      "role": "user",
+      "content": "Ne 1 lemputė, ne dega. neprimatau ten to sinduotą."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?"
+     },
+     {
+      "role": "user",
+      "content": "Mhm, taip, ir laukit. Tai tikrina."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "yes",
+      "no": "no"
+     },
+     "answers": {
+      "yes": "power_cable=plugged",
+      "no": "power_cable=unplugged"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "tikrina"
+      ],
+      "words": "laukit"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "power_cable=unplugged"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.offer_bridge",
+    "reply": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras jį atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "doing",
+    "facts": {
+     "cable_seated": "yes"
+    },
+    "understood": "Klientas patvirtino, kad laidas įkištas, ir paprašė palaukti, kol patikrins."
+   }
+  },
+  {
+   "id": "t37-5-16",
+   "utterance": "Hmm. aha, tvirtai, įkištas, viskas šia gerai sukišta. Turiu kompiuterį.",
+   "agent": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras jį atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, lemputės nedega. Patikrinkime maitinimą: ar routerio laidas tvirtai įkištas į patį routerį ir į rozetę?"
+     },
+     {
+      "role": "user",
+      "content": "Mhm, taip, ir laukit. Tai tikrina."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras jį atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?"
+     },
+     {
+      "role": "user",
+      "content": "Hmm. aha, tvirtai, įkištas, viskas šia gerai sukišta. Turiu kompiuterį."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "sutinka pabandyti laikiną internetą IR turi kompiuterį, kurį galima pajungti laidu",
+      "no": "nesutinka ARBA nėra ko jungti ('neturiu', 'tik telefonas') ARBA prašo iš karto registruoti gedimą / meistrą"
+     },
+     "answers": {
+      "yes": "has_computer=yes",
+      "no": "has_computer=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "maitinimo laidas",
+      "value": [
+       "power_cable=plugged",
+       "cable_seated=yes"
+      ],
+      "words": "įkištas"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "kompiuteris",
+      "value": [
+       "has_computer=yes"
+      ],
+      "words": "Turiu kompiuterį"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "power_cable=unplugged",
+     "cable_seated=no",
+     "has_computer=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.connect_direct",
+    "reply": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {
+     "power_cable": "plugged",
+     "has_computer": "yes"
+    },
+    "understood": "Klientas patvirtino, kad maitinimo laidas įkištas tvirtai ir jis turi kompiuterį."
+   }
+  },
+  {
+   "id": "t37-5-17",
+   "utterance": "Turiu kompiuterį. Galit paleisti. Ačiū.",
+   "agent": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, maitinimo laidas įkištas. Routeris greičiausiai sugedęs, tad jį reikės pakeisti. Kol meistras jį atvyks, galiu laikinai paleisti internetą į kompiuterį. Ar turite kompiuterį?"
+     },
+     {
+      "role": "user",
+      "content": "Hmm. aha, tvirtai, įkištas, viskas šia gerai sukišta. Turiu kompiuterį."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Turiu kompiuterį. Galit paleisti. Ačiū."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "kompiuteris",
+      "value": [
+       "has_computer=yes"
+      ],
+      "words": "Turiu kompiuterį"
+     },
+     {
+      "kinds": [
+       "request",
+       "answer"
+      ],
+      "about": "laikinas internetas",
+      "value": [
+       "bridge_agreed=yes",
+       "paleisti internetą"
+      ],
+      "words": "Galit paleisti"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "has_computer=no",
+     "bridge_agreed=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.connect_direct",
+    "reply": "Gerai, Giedriau. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "has_computer": "yes"
+    },
+    "understood": "klientas turi kompiuterį ir prašo paleisti internetą"
+   }
+  },
+  {
+   "id": "t37-5-18",
+   "utterance": "Kabelis, kuris išėina į sienos. Gerai. Kišau.",
+   "agent": "Gerai, Giedriau. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, laikinas prijungimas jums tinka. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Turiu kompiuterį. Galit paleisti. Ačiū."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, Giedriau. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Kabelis, kuris išėina į sienos. Gerai. Kišau."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting",
+       "done"
+      ],
+      "about": "laidas",
+      "value": [
+       "kiša laidą"
+      ],
+      "words": "Kišau"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "question",
+       "answer",
+       "unclear"
+      ],
+      "about": "laidas",
+      "value": [
+       "tas, kuris eina iš sienos"
+      ],
+      "words": "Kabelis, kuris išėina"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "dialog.question_passthrough",
+    "reply": "Supratau, kabelis iš sienos. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas įkišė laidą, kuris išeina į sieną"
+   }
+  },
+  {
+   "id": "t37-5-19",
+   "utterance": "Na, šiekie šiojų sakiau. Ikišoju kabelį.",
+   "agent": "Supratau, kabelis iš sienos. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą.",
+   "context": {
+    "anchor": "Ar turite kompiuterį?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Gerai, Giedriau. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Kabelis, kuris išėina į sienos. Gerai. Kišau."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, kabelis iš sienos. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Na, šiekie šiojų sakiau. Ikišoju kabelį."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done",
+       "waiting"
+      ],
+      "about": "laidas",
+      "value": [
+       "įkišo"
+      ],
+      "words": "Ikišoju kabelį"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "correction",
+       "answer"
+      ],
+      "about": "laidas",
+      "value": [
+       "jau sakė"
+      ],
+      "words": "sakiau"
+     }
+    ],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.connect_direct",
+    "reply": "Gerai, palauksiu. Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "cable_seated": "yes"
+    },
+    "understood": "klientas įkišė kabelį"
+   }
+  },
+  {
+   "id": "t37-5-20",
+   "utterance": "Taip, pavyko.",
+   "agent": "Gerai, palauksiu. Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?",
+   "context": {
+    "anchor": "Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "user",
+      "content": "Kabelis, kuris išėina į sienos. Gerai. Kišau."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, kabelis iš sienos. Ištraukite iš routerio tą laidą, kuris atėjo iš sienos, ir įkiškite jį tiesiai į kompiuterio tinklo lizdą."
+     },
+     {
+      "role": "user",
+      "content": "Na, šiekie šiojų sakiau. Ikišoju kabelį."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done",
+       "answer"
+      ],
+      "about": "laidas",
+      "value": [
+       "yes",
+       "cable_seated=yes"
+      ],
+      "words": "pavyko"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "cable_seated=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.bind",
+    "reply": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-5-21",
+   "utterance": "Išlaukus, sakėt, palauktis.",
+   "agent": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę.",
+   "context": {
+    "anchor": "Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?"
+     },
+     {
+      "role": "user",
+      "content": "Taip, pavyko."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę."
+     },
+     {
+      "role": "user",
+      "content": "Išlaukus, sakėt, palauktis."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "prijungimas",
+      "value": [
+       "laukia"
+      ],
+      "words": "palauktis"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "partly",
+    "rule": "case.verify",
+    "reply": "",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas patvirtino, kad pavyko įkišti laidą"
+   }
+  },
+  {
+   "id": "t37-5-22",
+   "utterance": "sekundėlę laukiu.",
+   "agent": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę.",
+   "context": {
+    "anchor": "Ar pavyko tą laidą iš sienos įkišti tiesiai į kompiuterio lizdą?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę."
+     },
+     {
+      "role": "user",
+      "content": "Išlaukus, sakėt, palauktis."
+     },
+     {
+      "role": "assistant",
+      "content": "—"
+     },
+     {
+      "role": "user",
+      "content": "sekundėlę laukiu."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "prijungimas",
+      "value": [
+       "laukia"
+      ],
+      "words": "laukiu"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.verify",
+    "reply": "Gerai, palauksiu. Matau, kad routeris dabar yra linijoje. Ar jums internetas jau veikia?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas laukia ir yra pasiruošęs tęsti"
+   }
+  },
+  {
+   "id": "t37-5-23",
+   "utterance": "Tuoje palaukite patikrinktę, veikia.",
+   "agent": "Gerai, palauksiu. Matau, kad routeris dabar yra linijoje. Ar jums internetas jau veikia?",
+   "context": {
+    "anchor": "Ar jums internetas jau veikia?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "user",
+      "content": "Išlaukus, sakėt, palauktis."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau. Matau linijoje naują įrenginį, pririšiu jį prie jūsų linijos, sekundėlę."
+     },
+     {
+      "role": "user",
+      "content": "sekundėlę laukiu."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Matau, kad routeris dabar yra linijoje. Ar jums internetas jau veikia?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "internetas dabar veikia / atsirado",
+      "no": "internetas vis dar neveikia"
+     },
+     "answers": {
+      "yes": "restored=yes",
+      "no": "restored=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "veikia"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "waiting"
+      ],
+      "about": "internetas",
+      "value": [
+       "tikrina"
+      ],
+      "words": "palaukite"
+     }
+    ],
+    "never": [
+     "restored=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.summary",
+    "reply": "Pažiūrėjome lemputes, patikrinome maitinimą ir prijungėme kompiuterį tiesiai prie linijos. Internetas dabar laikinai veikia tik tame kompiuteryje, bet reikės pakeisti routerį. Registruoju meistrą.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": ""
+   }
+  },
+  {
+   "id": "t37-5-24",
+   "utterance": "Gerai.",
+   "agent": "Pažiūrėjome lemputes, patikrinome maitinimą ir prijungėme kompiuterį tiesiai prie linijos. Internetas dabar laikinai veikia tik tame kompiuteryje, bet reikės pakeisti routerį. Registruoju meistrą.",
+   "context": {
+    "anchor": "Ar jums internetas jau veikia?",
+    "needs": "recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "routeris surastas: rado; routerio lemputės: nedega; laidas: laidas įkištas; maitinimo laidas: įkištas; ar turite kompiuterį: turite",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Gerai, palauksiu. Matau, kad routeris dabar yra linijoje. Ar jums internetas jau veikia?"
+     },
+     {
+      "role": "user",
+      "content": "Tuoje palaukite patikrinktę, veikia."
+     },
+     {
+      "role": "assistant",
+      "content": "Pažiūrėjome lemputes, patikrinome maitinimą ir prijungėme kompiuterį tiesiai prie linijos. Internetas dabar laikinai veikia tik tame kompiuteryje, bet reikės pakeisti routerį. Registruoju meistrą."
+     },
+     {
+      "role": "user",
+      "content": "Gerai."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "meistras",
+      "value": [
+       "yes",
+       "fix_wanted=yes"
+      ],
+      "words": "Gerai"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "fix_wanted=no"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "ticket.ask_phone_intro",
+    "reply": "Internetas kol kas veikia per kompiuterį, o kad veiktų visi namai, užregistruosiu meistrą dėl naujo routerio. Ar tiks numeris, iš kurio skambinate?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas sutiko"
+   }
+  },
+  {
+   "id": "t37-6-08",
+   "utterance": "Hmm. Telefonai nevykia, nu.",
+   "agent": "Gerai, Aldona. Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?",
+   "context": {
+    "anchor": "Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?",
+    "needs": "changed_device: ; cable_port: ; fail_device: ; connection_type: ; fail_scope: ; rebooted: ; recent_events: ; lights: ; power_cable: ; outlet_works: ; has_computer: ; lan_active:",
+    "ledger": "",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Išgirdau — Aldona. Ar teisingai?"
+     },
+     {
+      "role": "user",
+      "content": "Taip. teisingai."
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, Aldona. Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?"
+     },
+     {
+      "role": "user",
+      "content": "Hmm. Telefonai nevykia, nu."
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "problem"
+      ],
+      "about": "telefonas",
+      "value": [
+       "fail_device=phone"
+      ],
+      "words": "Telefonai"
+     }
+    ],
+    "optional": [],
+    "never": []
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.wifi_ready",
+    "reply": "Supratau, kad telefonai neveikia. Pirmiausia reikia patikrinti, ar jie prisijungę prie jūsų Wi-Fi. Ar galėtumėte dabar tai pasižengti telefono nustatymuose?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {},
+    "understood": "klientas sako, kad internetas neveikia telefonuose"
+   }
+  },
+  {
+   "id": "t37-6-10",
+   "utterance": "O kaip tai reikėtų padaryti? Gal, gal, biškį padėti?",
+   "agent": "Supratau, kad telefonai neveikia. Pirmiausia reikia patikrinti, ar jie prisijungę prie jūsų Wi-Fi. Ar galėtumėte dabar tai pasižengti telefono nustatymuose?",
+   "context": {
+    "anchor": "Ar galėtumėte dabar tai pasižengti telefono nustatymuose?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Gerai, Aldona. Kuriame įrenginyje neveikia — telefone, planšetėje ar kompiuteryje?"
+     },
+     {
+      "role": "user",
+      "content": "Hmm. Telefonai nevykia, nu."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, kad telefonai neveikia. Pirmiausia reikia patikrinti, ar jie prisijungę prie jūsų Wi-Fi. Ar galėtumėte dabar tai pasižengti telefono nustatymuose?"
+     },
+     {
+      "role": "user",
+      "content": "O kaip tai reikėtų padaryti? Gal, gal, biškį padėti?"
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "gali dabar pasižiūrėti — „dabar“, „gerai“, „galiu“, arba klausia, kaip tai padaryti",
+      "no": "negali dabar — ne namie, darbe, vėliau"
+     },
+     "answers": {
+      "yes": "device_ready=yes",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "question",
+       "request"
+      ],
+      "about": "Wi-Fi patikra",
+      "value": [
+       "kaip tai padaryti"
+      ],
+      "words": "kaip tai"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "request"
+      ],
+      "about": "pagalba",
+      "value": [
+       "padėti"
+      ],
+      "words": "padėti"
+     }
+    ],
+    "never": []
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.how_to_os",
+    "reply": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?",
+    "source": "llm",
+    "turn_type": "question",
+    "status": "asks_back",
+    "facts": {},
+    "understood": "klientas nesupranta kaip patikrinti nustatymus ir prašo pagalbos"
+   }
+  },
+  {
+   "id": "t37-6-11",
+   "utterance": "OnePlus.",
+   "agent": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?",
+   "context": {
+    "anchor": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "user",
+      "content": "Hmm. Telefonai nevykia, nu."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, kad telefonai neveikia. Pirmiausia reikia patikrinti, ar jie prisijungę prie jūsų Wi-Fi. Ar galėtumėte dabar tai pasižengti telefono nustatymuose?"
+     },
+     {
+      "role": "user",
+      "content": "O kaip tai reikėtų padaryti? Gal, gal, biškį padėti?"
+     },
+     {
+      "role": "assistant",
+      "content": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "android": "android",
+      "iphone": "iphone",
+      "unsure": "unsure",
+      "no": "no"
+     },
+     "answers": {
+      "android": "device_os=android",
+      "iphone": "device_os=iphone",
+      "unsure": "device_os=generic",
+      "no": "reachable=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "telefonas",
+      "value": [
+       "device_os=android"
+      ],
+      "words": "OnePlus"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "device_os=iphone"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.how_to",
+    "reply": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, ką matote.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "Wi-Fi Wi-Fi įjungtas"
+   }
+  },
+  {
+   "id": "t37-6-12",
+   "utterance": "Galit, iškilėčiau.",
+   "agent": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, ką matote.",
+   "context": {
+    "anchor": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?"
+     },
+     {
+      "role": "user",
+      "content": "OnePlus."
+     },
+     {
+      "role": "assistant",
+      "content": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, k"
+     },
+     {
+      "role": "user",
+      "content": "Galit, iškilėčiau."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "įjungta — jungiklis įjungtas, ženkliukas matosi, rodo „prijungta“",
+      "no": "išjungta — parašyta „disable“ / „off“, mygtukas pilkas, įjungtas lėktuvo režimas, rodo „neprijungta“"
+     },
+     "answers": {
+      "yes": "wifi_on=yes",
+      "no": "wifi_on=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "request",
+       "waiting",
+       "unclear"
+      ],
+      "about": "tempas",
+      "value": [
+       "lėčiau"
+      ],
+      "words": "iškilėčiau"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "wifi_on=yes",
+     "wifi_on=no"
+    ]
+   },
+   "asr": "lost",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "case.wifi_state",
+    "reply": "Supratau. Ar telefone Wi-Fi įjungtas — taip ar ne?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "doing",
+    "facts": {},
+    "understood": "klientas prašo palaukti"
+   }
+  },
+  {
+   "id": "t37-6-14",
+   "utterance": "Nežinau. padėkite, Lėčiau, ką man reikia paspausti? Paspausti nustatymus?",
+   "agent": "Supratau. Ar telefone Wi-Fi įjungtas — taip ar ne?",
+   "context": {
+    "anchor": "Ar telefone Wi-Fi įjungtas — taip ar ne?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, k"
+     },
+     {
+      "role": "user",
+      "content": "Galit, iškilėčiau."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau. Ar telefone Wi-Fi įjungtas — taip ar ne?"
+     },
+     {
+      "role": "user",
+      "content": "Nežinau. padėkite, Lėčiau, ką man reikia paspausti? Paspausti nustatymus?"
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "yes": "įjungta — jungiklis įjungtas, ženkliukas matosi, rodo „prijungta“",
+      "no": "išjungta — parašyta „disable“ / „off“, mygtukas pilkas, įjungtas lėktuvo režimas, rodo „neprijungta“"
+     },
+     "answers": {
+      "yes": "wifi_on=yes",
+      "no": "wifi_on=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "unclear",
+       "answer"
+      ],
+      "about": "Wi-Fi",
+      "value": [
+       "nežino"
+      ],
+      "words": "Nežinau"
+     },
+     {
+      "kinds": [
+       "question",
+       "request"
+      ],
+      "about": "Wi-Fi patikra",
+      "value": [
+       "ką paspausti"
+      ],
+      "words": "ką man reikia paspausti"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "request"
+      ],
+      "about": "tempas",
+      "value": [
+       "lėčiau"
+      ],
+      "words": "Lėčiau"
+     },
+     {
+      "kinds": [
+       "request"
+      ],
+      "about": "pagalba",
+      "value": [
+       "padėkite"
+      ],
+      "words": "padėkite"
+     },
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "nustatymai",
+      "value": [
+       "ar spausti nustatymus"
+      ],
+      "words": "Paspausti nustatymus"
+     }
+    ],
+    "never": [
+     "wifi_on=yes",
+     "wifi_on=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.how_to",
+    "reply": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, ką matote.",
+    "source": "llm",
+    "turn_type": "question",
+    "status": "asks_back",
+    "facts": {},
+    "understood": "klientas nežino kaip patikrinti Wi-Fi ir klausia, ką paspausti"
+   }
+  },
+  {
+   "id": "t37-6-16",
+   "utterance": "Nabraukiau. Ah. Lektyvėlis pilkas. ir Wifi.",
+   "agent": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, ką matote.",
+   "context": {
+    "anchor": "Ar telefone Wi-Fi įjungtas — taip ar ne?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "user",
+      "content": "Galit, iškilėčiau."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau. Ar telefone Wi-Fi įjungtas — taip ar ne?"
+     },
+     {
+      "role": "user",
+      "content": "Nežinau. padėkite, Lėčiau, ką man reikia paspausti? Paspausti nustatymus?"
+     },
+     {
+      "role": "assistant",
+      "content": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, ką matote."
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true,
+    "step": {
+     "options": {
+      "yes": "įjungta — jungiklis įjungtas, ženkliukas matosi, rodo „prijungta“",
+      "no": "išjungta — parašyta „disable“ / „off“, mygtukas pilkas, įjungtas lėktuvo režimas, rodo „neprijungta“"
+     },
+     "answers": {
+      "yes": "wifi_on=yes",
+      "no": "wifi_on=no"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done"
+      ],
+      "about": "ekranas",
+      "value": [
+       "nubraukė"
+      ],
+      "words": "Nabraukiau"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "lėktuvėlis",
+      "value": [
+       "pilkas (išjungtas)"
+      ],
+      "words": "Lektyvėlis pilkas"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "Wi-Fi",
+      "value": [
+       "wifi_on=no"
+      ],
+      "words": "Wifi"
+     }
+    ],
+    "optional": [],
+    "never": [
+     "wifi_on=yes"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.wifi_enable",
+    "reply": "Supratau, kad Wi-Fi išjungtas. Įjunkite telefone Wi-Fi ir patikrinkite, kad lėktuvo režimas būtų išjungtas. Pasakykite, kai pavyks.",
+    "source": "fast_path",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {},
+    "understood": "Wi-Fi Wi-Fi buvo išjungtas"
+   }
+  },
+  {
+   "id": "t37-6-19",
+   "utterance": "Fi irgi pilka. Tai ką padarysime? Ok, buvo įjungtas, tai buvo fai. O, nusidažė. Pavyko?",
+   "agent": "Supratau, kad Wi-Fi išjungtas. Įjunkite telefone Wi-Fi ir patikrinkite, kad lėktuvo režimas būtų išjungtas. Pasakykite, kai pavyks.",
+   "context": {
+    "anchor": "Ar telefone Wi-Fi įjungtas — taip ar ne?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Nubraukite pirštu nuo ekrano viršaus žemyn — matysite mygtukus. Wi-Fi mygtukas su bangelėmis: jei jis pilkas, paspauskite, kad nusidažytų. Ten pat patikrinkite, ar neįjungtas lėktuvėlis. Pasakykite, k"
+     },
+     {
+      "role": "user",
+      "content": "Nabraukiau. Ah. Lektyvėlis pilkas. ir Wifi."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, kad Wi-Fi išjungtas. —"
+     },
+     {
+      "role": "user",
+      "content": "Fi irgi pilka. Tai ką padarysime? Ok, buvo įjungtas, tai buvo fai. O, nusidažė. Pavyko?"
+     }
+    ],
+    "problem_open": false
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "done",
+       "answer"
+      ],
+      "about": "Wi-Fi",
+      "value": [
+       "wifi_on=yes"
+      ],
+      "words": "nusidažė"
+     },
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "Wi-Fi",
+      "value": [
+       "ar pavyko"
+      ],
+      "words": "Pavyko"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "žingsnis",
+      "value": [
+       "ką daryti"
+      ],
+      "words": "ką padarysime"
+     },
+     {
+      "kinds": [
+       "answer",
+       "correction"
+      ],
+      "about": "Wi-Fi",
+      "value": [
+       "buvo pilkas"
+      ],
+      "words": "irgi pilka"
+     }
+    ],
+    "never": [
+     "wifi_on=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.wifi_network",
+    "reply": "Gerai, Aldona, dabar Wi-Fi įjungtas. Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "wifi_on": "yes"
+    },
+    "understood": "Klientas įjungė Wi-Fi (nusidažė mygtukas) ir klausia, ar tai padės."
+   }
+  },
+  {
+   "id": "t37-6-21",
+   "utterance": "E, kuris dangas. Taip, toks, namai.",
+   "agent": "Gerai, Aldona, dabar Wi-Fi įjungtas. Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?",
+   "context": {
+    "anchor": "Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone; Wi-Fi: Wi-Fi įjungtas",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Supratau, kad Wi-Fi išjungtas. —"
+     },
+     {
+      "role": "user",
+      "content": "Fi irgi pilka. Tai ką padarysime? Ok, buvo įjungtas, tai buvo fai. O, nusidažė. Pavyko?"
+     },
+     {
+      "role": "assistant",
+      "content": "Gerai, Aldona, dabar Wi-Fi įjungtas. Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?"
+     },
+     {
+      "role": "user",
+      "content": "E, kuris dangas. Taip, toks, namai."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "own": "prisijungęs prie SAVO tinklo — pavadinimas toks, kaip ant routerio lipduko",
+      "other": "prisijungęs prie kito (kaimyno, svetimo) tinklo ARBA neprisijungęs prie jokio"
+     },
+     "answers": {
+      "own": "wifi_network=own",
+      "other": "wifi_network=other"
+     }
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "tinklas",
+      "value": [
+       "wifi_network=own",
+       "yes"
+      ],
+      "words": "toks"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "question"
+      ],
+      "about": "tinklas",
+      "value": [
+       "kuris"
+      ],
+      "words": "kuris dangas"
+     }
+    ],
+    "never": [
+     "wifi_network=other"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.wifi_reconnect",
+    "reply": "Supratau, prisijungta prie jūsų tinklo. Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. Tada prisijunkite vėl su slaptažodžiu nuo routerio lipduko.",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": "answered",
+    "facts": {
+     "wifi_network": "own"
+    },
+    "understood": "Klientas patvirtino, kad prisijungęs prie savo tinklo (pavadinimas 'namai')."
+   }
+  },
+  {
+   "id": "t37-6-23",
+   "utterance": "prisijungta prie namų, internetas veikia telefone. Ačiū. Aukam.",
+   "agent": "Supratau, prisijungta prie jūsų tinklo. Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. Tada prisijunkite vėl su slaptažodžiu nuo routerio lipduko.",
+   "context": {
+    "anchor": "Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone; Wi-Fi: Wi-Fi įjungtas; tinklas: prisijungęs prie savo tinklo",
+    "history": [
+     {
+      "role": "assistant",
+      "content": "Gerai, Aldona, dabar Wi-Fi įjungtas. Ar po Wi-Fi rašo, prie kokio tinklo prisijungta — ar tai jūsų tinklo pavadinimas, kaip ant routerio lipduko?"
+     },
+     {
+      "role": "user",
+      "content": "E, kuris dangas. Taip, toks, namai."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, prisijungta prie jūsų tinklo. Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. —"
+     },
+     {
+      "role": "user",
+      "content": "prisijungta prie namų, internetas veikia telefone. Ačiū. Aukam."
+     }
+    ],
+    "problem_open": false,
+    "step": {
+     "options": {
+      "done": "klientas atliko / jau padarė tai, ko buvo prašyta, ARBA praneša REZULTATĄ po veiksmo ('įkišau', 'ryšys yra, bet interneto nėra', 'vis tiek neveikia') — rezultato pranešimas reiškia, kad veiksmas atliktas",
+      "waiting": "klientas dar daro, ruošiasi, ką tik pradėjo, klausia KAIP atlikti, arba nesupranta instrukcijos"
+     },
+     "answers": {}
+    }
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "internetas veikia"
+     },
+     {
+      "kinds": [
+       "answer",
+       "done"
+      ],
+      "about": "tinklas",
+      "value": [
+       "wifi_network=own"
+      ],
+      "words": "prisijungta prie namų"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "goodbye"
+      ],
+      "about": "pokalbis",
+      "value": [
+       "baigia"
+      ],
+      "words": "Aukam"
+     },
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "telefonas",
+      "value": [
+       "fail_scope=one"
+      ],
+      "words": "telefone"
+     }
+    ],
+    "never": [
+     "restored=no",
+     "wifi_network=other"
+    ]
+   },
+   "asr": "ok",
+   "logged": {
+    "reaction": "right",
+    "rule": "case.resolved",
+    "reply": "Malonu, kad viskas susitvarkė ir internetas vėl veikia. Ar dar kuo nors galiu Jums padėti?",
+    "source": "llm",
+    "turn_type": "answer",
+    "status": null,
+    "facts": {
+     "wifi_network": "own",
+     "fail_scope": "one",
+     "restored": "yes"
+    },
+    "understood": "Klientas nurodo, kad prisijungęs prie namų tinklo, telefone internetas veikia."
+   }
+  },
+  {
+   "id": "t37-6-24",
+   "utterance": "Vanžykiu internetas, už kas ačiū, sagar.",
+   "agent": "Malonu, kad viskas susitvarkė ir internetas vėl veikia. Ar dar kuo nors galiu Jums padėti?",
+   "context": {
+    "anchor": "Ar dar kuo nors galiu Jums padėti?",
+    "needs": "fail_device: ; connection_type: ; fail_scope: ; rebooted:",
+    "ledger": "įrenginys: telefone; Wi-Fi: Wi-Fi įjungtas; tinklas: prisijungęs prie savo tinklo",
+    "history": [
+     {
+      "role": "user",
+      "content": "E, kuris dangas. Taip, toks, namai."
+     },
+     {
+      "role": "assistant",
+      "content": "Supratau, prisijungta prie jūsų tinklo. Pabandykime prisijungti iš naujo. Wi-Fi sąraše paspauskite savo tinklą ir pasirinkite „Pamiršti“. Tada prisijunkite vėl su slaptažodžiu nuo routerio lipduko."
+     },
+     {
+      "role": "user",
+      "content": "prisijungta prie namų, internetas veikia telefone. Ačiū. Aukam."
+     },
+     {
+      "role": "assistant",
+      "content": "Malonu, kad viskas susitvarkė ir internetas vėl veikia. Ar dar kuo nors galiu Jums padėti?"
+     }
+    ],
+    "problem_open": false,
+    "rebuilt": true
+   },
+   "expect": {
+    "parts": [
+     {
+      "kinds": [
+       "goodbye"
+      ],
+      "about": "pokalbis",
+      "value": [
+       "baigia"
+      ],
+      "words": "sagar"
+     }
+    ],
+    "optional": [
+     {
+      "kinds": [
+       "answer"
+      ],
+      "about": "internetas",
+      "value": [
+       "restored=yes"
+      ],
+      "words": "internetas"
+     }
+    ],
+    "never": [
+     "restored=no"
+    ]
+   },
+   "asr": "garbled",
+   "logged": {
+    "reaction": "wrong",
+    "rule": "closing.free_reply",
+    "reply": "Puiku, kad internetas veikia. Ar dar kuo nors galiu Jums padėti?"
+   }
+  }
+ ]
+}
