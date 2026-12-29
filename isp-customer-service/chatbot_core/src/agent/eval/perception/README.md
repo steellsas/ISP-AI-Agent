@@ -57,7 +57,8 @@ uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format
   (`docs/testing/T44_ZYMES.md`); do not change them to fit a result.
 - `expect.parts` must all be found: `kinds` (any of them), `value` (any of them), `words` (the
   quote has to touch them), `about` (checked only with `about_required`). `optional` parts cost
-  nothing. `never` lists the values that would reverse the meaning.
+  nothing. `never` lists the values that would reverse the meaning; an earlier value is fine when
+  a later part gives the right one, because the last state counts.
 - A free-text value is matched by its kind and quote; the text itself is not compared.
 - The current format is projected to parts in its favour: a type or a status needs no quote and no
   topic. `ceiling_current` is what it could reach with a perfect model.

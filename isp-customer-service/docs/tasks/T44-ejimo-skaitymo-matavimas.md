@@ -64,6 +64,9 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   „nusidažė“). Derinimas baigtas; ar ankstesnė būsena yra apversta prasmė, sprendžia Andrius prieš užšaldant.
 - **S12.** Andriaus sprendimas (2026-12-29): svarbi tik gemma, atsarginis modelis laikinas. Promptas derinamas ir ribos vertinamos
   tik pagal gemma; `gpt-6-luna` lieka tik jau turima bazė ir pirmi du ratai, galutinis T43 matavimas – tik su gemma.
+- **S13.** Andrius pritarė (2026-12-29, dar nematęs naujo formato T43 rezultatų): 1) galioja paskutinė būsena – ankstesnė reikšmė nėra apversta
+  prasmė, jei vėlesnė dalis duoda teisingą to paties fakto reikšmę; 2) dalis su neteisingu rūšies pavadinimu, bet tiksliu katalogo
+  faktu skaitoma kaip atsakymas. Abi naudingos tik naujam formatui. Su jomis T37 5 ratas: 87 %, apverstų 0. **Promptas užšaldytas.**
 
 ## Rezultatas
 (dar nėra)

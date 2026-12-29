@@ -69,6 +69,26 @@ class TestScoring:
         case = _case("nedega", [_gold(["answer"], ["lights=off"], "nedega")])
         assert P.score(case, _new([_item("answer", "lights=on", "nedega")], case))["reversed"]
 
+    def test_the_last_state_counts(self):
+        case = _case(
+            "Pilkas. O, nusidažė.",
+            [_gold(["answer"], ["wifi_on=yes"], "nusidažė")],
+            never=["wifi_on=no"],
+        )
+        grey, lit = (
+            _item("answer", "wifi_on=no", "Pilkas"),
+            _item("done", "wifi_on=yes", "nusidažė"),
+        )
+        assert P.score(case, _new([grey, lit], case))["reversed"] == []
+        assert P.score(case, _new([lit, grey], case))["reversed"] == ["wifi_on=no"]
+        assert P.score(case, _new([grey], case))["reversed"] == ["wifi_on=no"]
+        other = _item("answer", "lights=on", "nusidažė")
+        assert P.score(case, _new([grey, other], case))["reversed"] == ["wifi_on=no"]
+
+    def test_an_exact_fact_under_a_wrong_kind_name_is_an_answer(self):
+        assert P.score(DARK, _new([_item("lights", "lights=off", "nedega"), ASK], DARK))["ok"]
+        assert _new([_item("lights", "tamsu", "nedega")], DARK) == []
+
     def test_a_quote_the_caller_did_not_say_matches_nothing(self):
         got = _new([_item("answer", "lights=off", "viskas tamsu"), ASK], DARK)
         assert not P.score(DARK, got)["ok"]

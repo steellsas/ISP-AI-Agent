@@ -107,14 +107,19 @@ def _value(kind: str, raw: Any, catalogue: dict[str, set[str]], problems: set[st
 def parse_parts(
     data: Any, answers: dict[str, str], catalogue: dict[str, set[str]], problems: set[str]
 ) -> list[Part]:
-    """The parts format's answer. An item with an unknown kind is dropped, as the engine would."""
+    """The parts format's answer. An item with an unknown kind is an answer when its value is an
+    exact catalogue fact, and is dropped otherwise."""
     out = []
     items = data.get("parts") if isinstance(data, dict) else None
     for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict) or item.get("kind") not in KINDS:
+        if not isinstance(item, dict):
             continue
-        kind = item["kind"]
+        kind = item.get("kind")
         value = _value(kind, item.get("value"), catalogue, problems)
+        if kind not in KINDS:
+            if not _is_fact(value):
+                continue
+            kind = "answer"
         out.append(
             Part(
                 kinds=frozenset({kind}),
@@ -234,7 +239,9 @@ def answers_of(case: dict) -> dict[str, str]:
 
 
 def reversed_values(case: dict, parts: list[Part]) -> list[str]:
-    """Values the caller cannot have meant: the labelled ones and the opposite of a right one."""
+    """Values the caller cannot have meant: the labelled ones and the opposite of a right one.
+    The last state counts: an earlier value is no reversal when a later part gives the right
+    value of the same fact („pilka … o, nusidažė“)."""
     expect = case["expect"]
     fine = {v for g in expect["parts"] + expect["optional"] for v in g["value"]}
     never = set(expect["never"])
@@ -242,7 +249,15 @@ def reversed_values(case: dict, parts: list[Part]) -> list[str]:
         key, sep, tail = value.partition("=")
         if sep and tail in OPPOSITE:
             never.add(f"{key}={OPPOSITE[tail]}")
-    return sorted({v for p in parts for v in p.values} & (never - fine))
+    right = {v for g in expect["parts"] for v in g["value"] if _is_fact(v)}
+    out = set()
+    for i, part in enumerate(parts):
+        later = {v for p in parts[i + 1 :] for v in p.values}
+        for value in part.values & (never - fine):
+            key = value.partition("=")[0]
+            if not any(v in right and v.partition("=")[0] == key for v in later):
+                out.add(value)
+    return sorted(out)
 
 
 def score(case: dict, parts: list[Part]) -> dict[str, Any]:
