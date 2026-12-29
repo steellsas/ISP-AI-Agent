@@ -52,6 +52,8 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - **S10.** Dabartinio formato bazė (2026-12-29, commit `8e9174d`, 0,28 USD): visos dalys suprastos T37 (3 kartai) – 57 % abiem
   modeliams, T43 (1 kartas) – gemma 39 %, `gpt-6-luna` 44 %. Mažiau nei 70 %, todėl ribos (85 % ir +15 punktų) nekeičiamos (S5).
   T43 žiūrėtos tik sumos. Andrius pritarė visai kainai, ~1,2 USD.
+- **S11.** Naujo formato derinimas pagal T37 (po 1 kartą, visos dalys). 1 ratas (promptas iš `276524e`): gemma 75 %, `gpt-6-luna` 70 %.
+  Pagrindinės klaidos: citata iš ankstesnės žinutės, spėjama paslauga, kai klientas jos nepasakė, praleistas klausimas sakinio gale.
 
 ## Rezultatas
 (dar nėra)
