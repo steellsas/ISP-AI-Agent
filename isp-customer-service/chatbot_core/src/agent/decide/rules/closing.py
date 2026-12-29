@@ -100,6 +100,14 @@ def _on_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return _trailing(state, False)
 
 
+def _on_no(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Ne, ačiū" to „anything else?" is the goodbye; „Ne" to „ar televizija dabar veikia?" is
+    about the service and ends nothing (D-32)."""
+    if reading.has("still_down") and not state.ticket.ticket_id:
+        return _on_more(state, rt, reading)
+    return _on_other(state, rt, reading)
+
+
 def _on_more(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """The caller has more to say: a yes or a no with more in it („Taip, turiu dar klausimą",
     „Ne, Tomas"), or words the rules could not read („Kadėl tai buvo?"). Answered like a
@@ -305,7 +313,7 @@ QUESTIONS = [
         expectation=_expectation,
         handlers={
             _K.YES: _on_other,
-            _K.NO: _on_other,  # „Ne, ačiū" to „anything else?": the short goodbye follows
+            _K.NO: _on_no,
             _K.VALUE: _on_other,
             _K.QUESTION: _on_question,
             _K.REFUSAL: _on_other,

@@ -306,7 +306,7 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
             rule="case.ask_when",
             say=Say(kind="phrase", text=phrase("modules.homework.when_ask"), stage="diagnosis"),
         )
-    if state.case.homework_asks >= 2:
+    if state.case.homework_asks >= _homework_asks_max(state):
         # They have been told twice and the answer is not readable. Asking again is pressure;
         # the honest end is a warm goodbye with the door open.
         rt.tracer.emit("case", move="callback", fault=state.case.fault, why="homework_untold")
@@ -339,6 +339,14 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
         ),
         awaiting="later_agreed",
     )
+
+
+def _homework_asks_max(state: Any) -> int:
+    """Two unreadable answers end the call kindly; „Nesupratau, ką man daryti?" is a question, not
+    one of them: it gets the instruction once more."""
+    read = (state.turn.perception or {}).get("turn_type")
+    asks = read in ("question", "confusion") or guard.asks_back(state.dialog.last_heard)
+    return 3 if asks else 2
 
 
 def _read_homework_answer(state: Any, rt: Any) -> str | None:
@@ -1692,8 +1700,9 @@ def _ask_held_result(state: Any, rt: Any, call: Any) -> str | None:
     asked = call.module == "verify" and _step_was_asked(state)
     held = state.turn.held_fact
     if asked and held is None and state.case.facts.get("restored") is None:
-        if _model_read(state, rt, call) == ("restored", "yes"):
-            held = {"fact": "restored", "value": "yes", "why": "not_heard"}
+        why = guard.not_the_result(state.dialog.last_heard, asked=True)
+        if why and _model_read(state, rt, call) == ("restored", "yes"):
+            held = {"fact": "restored", "value": "yes", "why": why}
     if held is None or held["fact"] != "restored" or _not_mine(state):
         return None
     if held["why"] == guard.TAKEN_BACK:

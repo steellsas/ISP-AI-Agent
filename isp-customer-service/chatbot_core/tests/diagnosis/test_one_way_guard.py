@@ -173,6 +173,12 @@ def test_a_doubted_result_twice_stays_open(at_check):
     assert at_check.rule == "case.resolved"
 
 
+def test_a_clear_result_on_the_fast_path_is_not_asked_again(at_check):
+    """The reader gave only the step's „yes": the caller's own words are clear."""
+    at_check.say("Veikia. Veikia internetuose.")
+    assert at_check.rule == "case.resolved"
+
+
 # --- „it works" before the check -----------------------------------------------------------------
 
 
@@ -408,3 +414,49 @@ def test_a_broken_tv_only_the_model_heard(diagnosing, monkeypatch):
     )
     c.say(said)
     assert _others(c) == ["tv"]
+
+
+# --- the end after „when can you get to it?" -------------------------------------------------------
+
+
+@pytest.fixture
+def at_homework(diagnosing):
+    """The instruction for later has been given twice and nobody could read the answer."""
+    c = diagnosing("router_hung")
+    for text in ["Gerai", "Negaliu, nesu namuose", "Vakare"]:
+        c.say(text)
+    assert c.rule == "case.homework", c.rules
+    c.say("Hmm")
+    assert _case(c).homework_asks == 2
+    return c
+
+
+def test_a_question_to_the_homework_ends_nothing(at_homework):
+    at_homework.say("Nesupratau, tai ką man daryti?")
+    assert at_homework.session._state.closing.closed_reason is None
+    for _ in range(3):  # and it does not circle: the question buys one more round
+        at_homework.say("Nesupratau, tai ką man daryti?")
+    assert at_homework.rules.count("case.homework") <= 3
+
+
+def test_an_unreadable_answer_still_ends_it_kindly(at_homework):
+    at_homework.say("Hmm")
+    assert at_homework.session._state.closing.closed_reason == "callback"
+
+
+def test_a_no_about_another_service_is_no_goodbye(at_homework):
+    at_homework.say("Hmm")
+    at_homework.session._write_between_turns(
+        lambda s, rt: setattr(s.dialog, "last_question", "Ar televizija dabar veikia?")
+    )
+    at_homework.say("Ne.")
+    assert at_homework.rule == "closing.free_reply"
+
+
+def test_a_no_to_anything_else_is_the_goodbye(at_check):
+    at_check.say("Taip, dabar veikia")
+    at_check.session._write_between_turns(
+        lambda s, rt: setattr(s.dialog, "last_question", "Ar dar kuo galiu padėti?")
+    )
+    at_check.say("Ne, ačiū")
+    assert at_check.session._state.closing.is_complete

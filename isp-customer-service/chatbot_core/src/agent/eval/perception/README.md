@@ -69,8 +69,17 @@ uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format
 - The fallback model is never used. A failed call is listed and left out of the scores; an answer
   that is not JSON counts as a wrong reading.
 
-`run.py --guards logs/<report>.json …` calls no model: it takes the recorded parts answers of
-`--parts … --json` and estimates what three engine guards would stop (`parts_guards.py`): a later
-correction or waiting part cancels a value, a one-way step needs clearly heard words, a catalogue
-fact must fit the question and its topic. An estimate, not a test: the guards were chosen after
-the T43 errors were seen.
+`run.py --replay logs/<report>.json … [--checkpoints logs/graph_checkpoints.sqlite]` calls no
+model and needs no keys (`replay.py`). Each labelled turn starts from the recorded call's own state
+before it and runs through the whole engine, the reader answering with the recorded output of
+`--parts … --json` (`new` as `TURN_READING=parts`, `current` as `status`). It prints the one-way
+steps (solved, registered, call ended):
+
+- `WRONG` – no label of the turn allows the step; the run exits with 1;
+- `its own` – no label allows it, and the engine takes it on an empty „Hmm" too: a limit, the end of
+  a card, the goodbye after a ticket. Read these by hand, an unclear answer that registers would
+  land here as well;
+- `not taken` – a label allows it and the engine asked or answered something first;
+- `right`.
+
+A regression test, not independent proof: the guards were chosen after the T43 errors were seen.

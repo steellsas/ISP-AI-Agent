@@ -44,5 +44,16 @@ Likusios reakcijos iškeltos į naują užduotį T48, kuri eina iškart po T45 (
 - **S4.** Nesaugoma, kas remiasi ne kliento atsakymu: tinklo avarija, `_close_stuck`, tylos ar ASR pabaiga, įrankio klaida, kortelės pabaiga, `_caller_is_lost` riba.
 - **S5.** Saugikliai ir laukimas veikia su abiem skaitymais; `TURN_READING` keičia tik skaitymą.
 
+Atsirado darant (patvirtinti peržiūroje):
+- **E1.** Problema, kurią išgirdo tik modelis, patvirtinama klausimu („Ar gerai suprantu…“): dalių formatas neduoda pasitikėjimo skaičiaus.
+- **E2.** „O kam to reikia?“ su dalimis skaitoma kaip klausimas, atskiros būsenos „priekaištas“ nebėra.
+- **E3.** Abejojantis „lyg ir veikia“ po „pažiūrėkite“ antrą kartą nebepriimamas kaip išspręsta (susiaurina 2026-11-06 taisyklę, tik vienakrypčiams žingsniams).
+- **E4.** „Veikia televizorius“, kai apie internetą neklausta, tiesiog nelaikoma rezultatu, be klausimo.
+- **E5.** Sulaikytas „veikia“ gyvena `case.confirming` ir trace (`facts held`), ne atskiroje pastaboje.
+- **E6.** #171: antrą problemą užrašydavo raktažodis (`intake._is_secondary`), ne modelis. Paslauga be gedimo žodžio („rodo televizorius“) nebėra problema.
+- **E7.** „Nesupratau, ką man daryti?“ po dviejų namų darbų nebebaigia pokalbio (dar vienas kartas), o „Ne“ į „ar televizija veikia?“ nebėra atsisveikinimas. Abu radau leisdamas įrašytus atsakymus per variklį.
+- **E8.** T44 saugiklių bandymas (`run.py --guards`) pakeistas `run.py --replay`: tie patys įrašai eina per tikrą variklį.
+- **E9.** Testai nebegali kviesti tikro LLM (`tests/conftest.py`). Iki tol dalis testų worktree jį kvietė.
+
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

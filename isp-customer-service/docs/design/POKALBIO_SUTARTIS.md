@@ -46,12 +46,18 @@ klientas kalba
 | REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas (pvz. `ident_refusals_max` 2) |
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
+| *laukia* (T45) | „palaukit“, „einu“, „dar ne prie jo“, „taip, palauk“ | ▶ „Gerai, palauksiu.“, iš eilės vėl – ▶ „Gerai, neskubėkite.“; klausimas lieka tas pats, niekas neužrašoma. Tai ne „ne“ ir ne „negaliu“. Po laukimo pasakyta reikšmė galioja („palauk… veikia“) | `step_doing_max` 3 iš eilės, tada žingsnio pagalba arba tas pats klausimas |
 | UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
 | *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė meistrą → `TIKETAS(padejo_rageli)` (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 | *ASR neveikia* | kalbos atpažinimas negrąžino žodžių (klaida, limitas, laikas) | dalis išgirsta → „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“; nieko → „Atsiprašau, neišgirdau.“ + paskutinis agento klausimas (T38) | `asr_wait_max_s` 4 s; `asr_lost_max` 2 iš eilės, trečią kartą sąžininga pabaiga: neišspręstas gedimas → `TIKETAS(nebaigtas)` ir tai pasakoma |
 
 **Mišrus ėjimas** („Ne, mano vardas Jonas, internetas neveikia“): visos dalys skaitomos ir užrašomos. Reaguojama į svarbiausią dalį, kitos lieka pastabose ir nedingsta.
+
+**Vienakryptis žingsnis** (registruoti, baigti pokalbį, laikyti išspręstu; D-32, T45) daromas tik iš žodžių, kurie galioja:
+klientas jų pats neatšaukė („Dega… ai ne, čia televizorius“, „Taip, palauk“), jie neabejojantys ir apie tą patį daiktą
+(„Veikia televizorius“ nėra „internetas veikia“). Kitaip perklausiama **vieną kartą**; po antro neaiškaus atsakymo
+neregistruojama ir nelaikoma išspręsta, lieka tas pats žingsnis. Neaiškus atsisveikinimas antrą kartą priimamas.
 
 ### 2.2 Agentas visada
 1. **Pakartoja tai, ką suprato**, kai tai lemia tolesnę eigą: problemą, adresą, vardą, sumą. Nepaneigta laikoma priimta. Spėta tikslinama atskiru klausimu.

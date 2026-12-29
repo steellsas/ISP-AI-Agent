@@ -53,6 +53,13 @@ def not_standing(text: str | None, says: Callable[[str], bool]) -> str | None:
     return None if found is None or (found[1] and says(found[1])) else found[0]
 
 
+def asks_back(text: str | None) -> bool:
+    """„Nesupratau, tai ką man daryti?": a question, or words that did not follow ours."""
+    from ..perceive.detectors import detect_confusion, is_real_question
+
+    return is_real_question(text) or detect_confusion(text)
+
+
 # --- a question of the layer -------------------------------------------------------------------
 
 

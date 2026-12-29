@@ -633,6 +633,11 @@ T48.*
   leads the reply, the rest are applied or noted; a goodbye never hides what was said before it.
 - **Limit for T45:** 0 wrong one-way steps (registered, closed, „solved“) because of a misread turn, in the labelled turns and in
   the new call round. It replaces „0 reversed meanings“ of the model. The share of right steps asked again is reported beside it.
+- **Built in T45.** Reading: `perceive/parts.py` behind the temporary `TURN_READING` (`parts` by default, `status` = the reader
+  before; deleted in T48). Guards: `understanding/guard.py`, for both readings. (b) and (c) read the caller's words, not the
+  model's `about`: „veikia“ nobody asked for is taken at once only when it names the internet, the page or the fault, or a change
+  („dabar veikia“). A value is asked about once; a second unclear answer registers nothing and solves nothing. Not guarded, because
+  no answer of the caller decides them: the outage registration, the limits, silence, a failed tool, the end of a card.
 - **D-29, D-30, D-31.** D-32 complements D-29: the engine still reads a Reading and rules still go first; the turn reader's output
   becomes parts, and the kinds D-29 left out (waiting, done, request, correction, problem) are added because T43 lost them.
   Contract 2.1 (D-30) gets the row waiting in the T45 change and the row request in the T48 change. D-31 stays: one question, one owner.
