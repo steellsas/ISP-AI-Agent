@@ -167,6 +167,9 @@ def guards_main(files: list[str]) -> int:
             r for r in report["rows"]
             if r["format"] == "new" and "error" not in r and "gemma" in r["model"]
         ]  # fmt: skip
+        if not rows:
+            print(f"\n{Path(name).name}: no parts answers of gemma in it")
+            continue
         runs = sorted({r["run"] for r in rows})
         seen: Counter = Counter()
         by_run: dict[int, list[dict]] = {run: [] for run in runs}

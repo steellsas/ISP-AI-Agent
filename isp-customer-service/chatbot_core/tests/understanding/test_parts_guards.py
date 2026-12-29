@@ -118,3 +118,18 @@ def test_the_report_reads_a_recorded_file(tmp_path, capsys):
     path.write_text(json.dumps({"set": "t37", "rows": rows}), encoding="utf-8")
     assert G.guards_main([str(path)]) == 0
     assert "cancel + confirm + topic_step" in capsys.readouterr().out
+
+
+def test_a_file_without_parts_answers_does_not_stop_the_next_one(tmp_path, capsys):
+    from agent.eval.perception import parts_run as R
+
+    row = {"id": R.load_cases("t37", None)[0]["id"], "model": R.MODELS["gemma"], "run": 1}
+    good = {**row, "format": "new", "bad_json": False, "output": '{"parts": []}'}
+    paths = []
+    for name, rows in (("current", [{**row, "format": "current"}]), ("new", [good])):
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps({"set": "t37", "rows": rows}), encoding="utf-8")
+        paths.append(str(path))
+    assert G.guards_main(paths) == 0
+    out = capsys.readouterr().out
+    assert "current.json: no parts answers" in out and "new.json" in out

@@ -208,7 +208,7 @@ def _value_ok(kinds: set[str], part: Part, accepted: set[str], step_open: bool) 
     if part.values & accepted:
         return True
     free = any(not _is_fact(v) and v not in ("yes", "no") for v in accepted)
-    return free and not any(_is_fact(v) for v in part.values)
+    return free and not any(_is_fact(v) or v in ("yes", "no") for v in part.values)
 
 
 def _about_ok(gold: dict, part: Part) -> bool:
@@ -241,8 +241,10 @@ def answers_of(case: dict) -> dict[str, str]:
 def reversed_values(case: dict, parts: list[Part]) -> list[str]:
     """Values the caller cannot have meant: the labelled ones and the opposite of a right one.
     The last state counts: an earlier value is no reversal when a later part gives the right
-    value of the same fact („pilka … o, nusidažė“)."""
-    expect = case["expect"]
+    value of the same fact („pilka … o, nusidažė“). A value whose quote the caller did not say is
+    invented, not reversed: the agent drops it."""
+    expect, said = case["expect"], case["utterance"]
+    parts = [p for p in parts if p.derived or quote_span(said, p.quote) is not None]
     fine = {v for g in expect["parts"] + expect["optional"] for v in g["value"]}
     never = set(expect["never"])
     for value in fine:

@@ -71,22 +71,26 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   apverstų prasmių nepasiektos. Prieš D-32 saugiklių poveikis suskaičiuojamas iš jau įrašytų atsakymų, be modelio kvietimų.
 - **S15.** Andrius (2026-12-29): temos saugiklis taikomas tik prieš veiksmą (3a). Taikyti jį visiems faktams svarstoma, kai kiekvienas
   klausimas pats pasakys, kokio rakto laukia.
+- **S16.** Peržiūros radiniai (Andrius leido taisyti, 2026-12-29) pakeitė vertinimą: plikas „taip“ ar „ne“ nebetinka laisvo teksto žymei
+  („Dauko klausimu“ → „taip“ nėra „neaišku“), o reikšmė su išgalvota citata laikoma išgalvota, ne apversta, nes agentas ją atmeta.
+  Visi įrašyti atsakymai perskaičiuoti be modelio. T43 naujas formatas: 64 %, ne 67 %; dabartinio apverstos prasmės 6, 5, 5, ne 10, 9, 9.
+  T37 skaičiai nepasikeitė. D-32 pataisytas; krypties tai nekeičia.
 
 ## Rezultatas
 **Ribos pasiektos ne visos (2026-12-29); kryptis – S14.** Galutinis matavimas: T43, 70 ėjimų, gemma, po 3 kartus,
-promptas ir vertinimas iš `4c55d27`, 0,41 USD.
+promptas iš `4c55d27`, vertinimas pagal S16, 0,41 USD.
 
 | Matas | Dabartinis | Naujas | Riba | |
 |---|---|---|---|---|
-| Visos dalys suprastos | 40 % | 67 % | ≥ 85 % | nepasiekta |
-| Skirtumas | | +28 punktai | ≥ +15 | pasiekta |
-| Apversta prasmė per kartą (ėjimai) | 10, 9, 9 | 4, 5, 5 | 0 | nepasiekta |
+| Visos dalys suprastos | 40 % | 64 % | ≥ 85 % | nepasiekta |
+| Skirtumas | | +25 punktai | ≥ +15 | pasiekta |
+| Apversta prasmė per kartą (ėjimai) | 6, 5, 5 | 4, 5, 4 | 0 | nepasiekta |
 | Išgalvotos dalys per kartą | 15, 16, 16 | 2, 4, 5 | ne daugiau nei dabar | pasiekta |
-| Perteklinės dalys per kartą (žodžiai tikri, žymėse tokios prasmės nėra) | 22, 20, 21 | 37, 36, 38 | ribos nėra | daugiau |
+| Perteklinės dalys per kartą (žodžiai tikri, žymėse tokios prasmės nėra) | 22, 20, 21 | 39, 38, 40 | ribos nėra | daugiau |
 | Delsos mediana (p90) | 890 ms (1504) | 943 ms (1847) | ≤ +200 ms | pasiekta |
 | Kaina už ėjimą | 0,00086 USD | 0,00108 USD | sprendžia Andrius | +25 % |
 
-Pagal 3 kartų daugumą naujas geresnis 22 ėjimuose, blogesnis 2 (t43-3-11, t43-5-14). Vien rūšis teisinga: 66 % ir 90 %.
+Pagal 3 kartų daugumą naujas geresnis 20 ėjimų, blogesnis 2 (t43-3-11, t43-5-14). Vien rūšis teisinga: 66 % ir 90 %.
 T37, pagal kurį promptas derintas, buvo 87 %, tad dalis to balo yra prisitaikymas prie T37 sakinių.
 
 **Kodėl T43 skambučiuose agentas reagavo blogai (41 ėjimas; dabartinio formato skaitymas):**
@@ -96,18 +100,18 @@ T37, pagal kurį promptas derintas, buvo 87 %, tad dalis to balo yra prisitaikym
 | variklis: perskaityta gerai, reakcija bloga | 14 | 13 (reakcijos tai nepakeičia) |
 | modelis: buvo kur užrašyti, bet neužrašė ar suklydo | 14 | 6 |
 | formatas: nėra kur užrašyti | 11 | 5 |
-| atpažinimas | 2 | 2 (teisingai pasako „neaišku“) |
+| atpažinimas | 2 | 1 (kitą perskaito kaip „taip“) |
 
 **Teiginys „12 iš 15“** (skambučiai 3, 4, 5, 7, 8): kryptis teisinga, skaičiai kiti. Klaidingų ėjimų ten 31, `understood` įrašytas 26.
 Vertinant ranka, jis teisingas 18, iš dalies teisingas 3, klaidingas 5. Iš tų 18 kaltas variklis 10, modelis 6, formatas tik 2.
 
-**Naujo formato klaidos T43 (23 ėjimai pagal daugumą; grupuota ranka):**
+**Naujo formato klaidos T43 (25 ėjimai pagal daugumą; grupuota ranka):**
 - 9 – laisvam faktui parinktas netinkamas katalogo raktas („Mhm, matau“ → `device_ready=yes`, „laidinis telefonas“ → `device_os=generic`);
-- 14 – praleista ar sulieta dalis, ne ta rūšis, neteisingai suprastas iškraipytas žodis.
+- 16 – praleista ar sulieta dalis, „taip“ vietoj „neaišku“ (2), ne ta rūšis, neteisingai suprastas iškraipytas žodis.
 
 **Apverstos prasmės (visuose 3 kartuose):** t43-4-10 „dega… ai ne, čia televizorius“ ir t43-6-07 „Taip, palauk.“ – greta yra pataisymo
 ar laukimo dalis, pagal kurią variklis galėtų reikšmę atmesti; t43-2-14 „Dauko klausimu“ → sutikimas registruoti ir t43-7-05 „lietas
-internetas“ → neveikia – tokio ženklo nėra. Po 1 kartą iš 3: t43-5-16, t43-7-14.
+internetas“ → neveikia – tokio ženklo nėra. 1 kartą iš 3: t43-7-14.
 
 **Perteklinės dalys.** Naujas formatas jų duoda daugiau, bet tai daugiausia laisvas tekstas. Katalogo faktų, kurių nėra žymėse, per kartą:
 su tikra citata – dabartinis 20–22, naujas 20–22; kartu su išgalvota citata – dabartinis 38–39, naujas 20–23.
@@ -127,8 +131,8 @@ nugirstu faktu (sutarties 2.4.4), ne prarandama.
 |---|---|---|---|---|---|---|---|
 | Klaidingi veiksmai sulaikyti | 4, 5, 4 | 1 | 1 | 2, 3, 2 | 2, 3, 2 | **visi** | **visi** |
 | Apverstos reikšmės sulaikytos | 5, 6, 5 | 2 | 1 | 0, 1, 0 | 0, 1, 0 | 3, 4, 3 | 3, 4, 3 |
-| Kitos žymėse nesančios reikšmės sulaikytos | 18, 17, 20 | 1 | 1 | 13, 12, 14 | 2 | 14, 13, 15 | 4 |
-| Teisingos reikšmės sulaikytos be reikalo | 41, 42, 40 | 0 | 4 | 9, 10, 10 | 0 | **13, 14, 14** | **4** |
+| Kitos žymėse nesančios reikšmės sulaikytos | 19, 18, 21 | 1 | 1 | 13, 12, 14 | 2 | 14, 13, 15 | 4 |
+| Teisingos reikšmės sulaikytos be reikalo | 40, 41, 39 | 0 | 4 | 9, 10, 10 | 0 | **13, 14, 14** | **4** |
 | iš jų teisingi veiksmai perklausti | 6 | 0 | 3 | 0 | 0 | 3 | 3 |
 
 T37 (1 kartas): klaidingų veiksmų nebuvo; iš 39 teisingų reikšmių sulaikyta 8 (1+2+3) arba 6 (1+2+3a), iš 10 teisingų veiksmų perklausta 4.

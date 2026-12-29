@@ -59,7 +59,9 @@ uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format
   quote has to touch them), `about` (checked only with `about_required`). `optional` parts cost
   nothing. `never` lists the values that would reverse the meaning; an earlier value is fine when
   a later part gives the right one, because the last state counts.
-- A free-text value is matched by its kind and quote; the text itself is not compared.
+- A free-text value is matched by its kind and quote; the text itself is not compared, but a bare
+  yes or no is not free text.
+- A value with an invented quote counts as invented, never as reversed: the agent drops it.
 - The current format is projected to parts in its favour: a type or a status needs no quote and no
   topic. `ceiling_current` is what it could reach with a perfect model.
 - `all_parts_read_today` counts only the turns the perception reads in a live call; the others

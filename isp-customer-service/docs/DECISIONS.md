@@ -592,10 +592,11 @@ call round (built in T39–T41).*
 
 - **Context.** The T43 calls (#160–#181): the reader returns one `status` and a closed set of facts, so a turn that says two
   things loses one. T44 labelled 123 turns (T37 for tuning, T43 for the final test) and measured gemma, 3 runs. On T43 the parts
-  format reads every part of 67 % of the turns against 40 % (+28 points), with 4–5 turns of reversed meaning against 9–10 and 2–5
-  invented parts against 15–16; the median latency is +53 ms, a turn costs +25 % (0.00108 USD).
-- **The limits were not all met.** Agreed were ≥ 85 % and 0 reversed. Andrius goes on as a deliberate exception: the gain is
-  large, no prompt round removed the last reversals, and the harm is in the action, not in the reading. Of the 41 wrong reactions
+  format reads every part of 64 % of the turns against 40 % (+25 points) with 2–5 invented parts against 15–16; turns of reversed
+  meaning are almost as many, 4–5 against 5–6; the median latency is +53 ms, a turn costs +25 % (0.00108 USD).
+- **The limits were not all met.** Agreed were ≥ 85 % and 0 reversed. Andrius goes on as a deliberate exception: the gain in
+  what is read is large, and the harm of a reversal is in the action, not in the reading. The format does not remove reversals:
+  the guards below are what protects the caller. Of the 41 wrong reactions
   in T43, 14 were the engine's on a turn read right: the format alone does not repair them.
 - **Decision.**
   1. **Format.** The turn reader returns `parts`: `kind`, `about`, `value`, `quote`, optional `hedged`. A value is `key=value`
@@ -609,7 +610,7 @@ call round (built in T39–T41).*
      A stopped value is a heard note (contract 2.4.4), never lost. Outside a one-way step (c) is not applied.
   4. **Reactions** follow the table below; every part is handled or noted, none is dropped silently.
 - **Estimate of the guards** (recorded answers, no model; chosen after the T43 errors were seen, so not a test). T43, per run: all
-  4–5 wrong one-way steps are stopped; 4 of 40–42 right values are held, among them 3 of the 6 right steps asked again, mostly a
+  4–5 wrong one-way steps are stopped; 4 of 39–41 right values are held, among them 3 of the 6 right steps asked again, mostly a
   garbled goodbye. T37: no wrong step; 4 of 10 right steps asked again. Not stopped: „lietas internetas“ (slow) read as down;
   `device_ready=yes` from „Mhm, matau“, which takes no one-way step but can move a guide step too early.
 - **Reactions (sketch for T45).**
@@ -634,7 +635,7 @@ call round (built in T39–T41).*
 - **D-29, D-30, D-31.** D-32 complements D-29: the engine still reads a Reading and rules still go first; the turn reader's output
   becomes parts, and the kinds D-29 left out (waiting, done, request, correction, problem) are added because T43 lost them.
   Contract 2.1 (D-30) gets the rows waiting and request in the T45 change itself. D-31 stays: one question, one owner.
-- **Rejected.** Keep the current format and repair only the engine (40 % and 9–10 reversals stay); more tuning now (T43 has been
-  seen, a fair test needs new calls); guard (c) on every fact (it also held 9–10 of 40–42 right values).
+- **Rejected.** Keep the current format and repair only the engine (40 % and 15–16 invented parts stay); more tuning now (T43 has been
+  seen, a fair test needs new calls); guard (c) on every fact (it also held 9–10 of 39–41 right values).
 - **Open.** The prompt is tuned for gemma only; a new model is measured with `run.py --parts` first. Turns with several facts
   exceed today's `perception_max_tokens: 200` in 3 of 210 calls, so T45 raises it.

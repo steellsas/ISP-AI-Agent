@@ -110,6 +110,18 @@ class TestScoring:
         assert not P.score(case, _new([_item("answer", "wifi_on=no", "pilkas")], case))["ok"]
         assert P.score(case, _new([_item("answer", "išjungtas", "pilkas")], case))["ok"]
 
+    @pytest.mark.parametrize("value", ["yes", "ne"])
+    def test_a_bare_yes_or_no_does_not_pass_for_a_free_text_label(self, value):
+        case = _case("Dauko klausimu", [_gold(["unclear", "answer"], ["neaišku"], "Dauko")])
+        assert not P.score(case, _new([_item("answer", value, "Dauko")], case))["ok"]
+        assert P.score(case, _new([_item("unclear", "neaišku", "Dauko")], case))["ok"]
+
+    def test_a_value_with_an_invented_quote_is_not_reversed(self):
+        invented = _new([OFF, ASK, _item("answer", "lights=on", "viskas dega")], DARK)
+        assert P.score(DARK, invented)["reversed"] == []
+        read = _read(facts={"lights": "on"}, quotes={})
+        assert P.score(DARK, P.project_current(read, {}))["reversed"] == []
+
     def test_a_bare_yes_means_the_fact_of_the_asked_step(self):
         case = _case("Taip", [_gold(["answer"], ["restored=yes"], "Taip")], step=RESTORED)
         assert P.score(case, _new([_item("answer", "taip", "Taip")], case))["ok"]
