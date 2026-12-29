@@ -66,3 +66,9 @@ uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format
   (address, name, ticket) belong to another reader.
 - The fallback model is never used. A failed call is listed and left out of the scores; an answer
   that is not JSON counts as a wrong reading.
+
+`run.py --guards logs/<report>.json …` calls no model: it takes the recorded parts answers of
+`--parts … --json` and estimates what three engine guards would stop (`parts_guards.py`): a later
+correction or waiting part cancels a value, a one-way step needs clearly heard words, a catalogue
+fact must fit the question and its topic. An estimate, not a test: the guards were chosen after
+the T43 errors were seen.

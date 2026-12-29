@@ -116,6 +116,7 @@ def main() -> int:
     ap.add_argument("--model", default="gemma", help="--parts: gemma, luna, all or a model id")
     ap.add_argument("--runs", type=int, default=1, help="--parts: how many times each turn")
     ap.add_argument("--details", action="store_true", help="--parts t43: print each wrong turn")
+    ap.add_argument("--guards", nargs="+", metavar="JSON", help="recorded --parts reports: guards")
     args = ap.parse_args()
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -128,6 +129,10 @@ def main() -> int:
     loader.startup()
     if args.reading:
         return reading_main(args.limit, args.json)
+    if args.guards:
+        from agent.eval.perception.parts_guards import guards_main
+
+        return guards_main(args.guards)
     if args.parts:
         from agent.eval.perception.parts_run import parts_main
 

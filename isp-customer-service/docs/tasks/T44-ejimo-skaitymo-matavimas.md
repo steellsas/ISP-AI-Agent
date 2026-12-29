@@ -67,9 +67,11 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - **S13.** Andrius pritarė (2026-12-29, dar nematęs naujo formato T43 rezultatų): 1) galioja paskutinė būsena – ankstesnė reikšmė nėra apversta
   prasmė, jei vėlesnė dalis duoda teisingą to paties fakto reikšmę; 2) dalis su neteisingu rūšies pavadinimu, bet tiksliu katalogo
   faktu skaitoma kaip atsakymas. Abi naudingos tik naujam formatui. Su jomis T37 5 ratas: 87 %, apverstų 0. **Promptas užšaldytas.**
+- **S14.** Andrius (per Patarėjo sesiją, 2026-12-29) pasirinko kryptį: naujas formatas su variklio saugikliais, nors ribos 85 % ir 0
+  apverstų prasmių nepasiektos. Prieš D-32 saugiklių poveikis suskaičiuojamas iš jau įrašytų atsakymų, be modelio kvietimų.
 
 ## Rezultatas
-**Ribos pasiektos ne visos (2026-12-29), laukiama Andriaus sprendimo.** Galutinis matavimas: T43, 70 ėjimų, gemma, po 3 kartus,
+**Ribos pasiektos ne visos (2026-12-29); kryptis – S14.** Galutinis matavimas: T43, 70 ėjimų, gemma, po 3 kartus,
 promptas ir vertinimas iš `4c55d27`, 0,41 USD.
 
 | Matas | Dabartinis | Naujas | Riba | |
@@ -78,6 +80,7 @@ promptas ir vertinimas iš `4c55d27`, 0,41 USD.
 | Skirtumas | | +28 punktai | ≥ +15 | pasiekta |
 | Apversta prasmė per kartą (ėjimai) | 10, 9, 9 | 4, 5, 5 | 0 | nepasiekta |
 | Išgalvotos dalys per kartą | 15, 16, 16 | 2, 4, 5 | ne daugiau nei dabar | pasiekta |
+| Perteklinės dalys per kartą (žodžiai tikri, žymėse tokios prasmės nėra) | 22, 20, 21 | 37, 36, 38 | ribos nėra | daugiau |
 | Delsos mediana (p90) | 890 ms (1504) | 943 ms (1847) | ≤ +200 ms | pasiekta |
 | Kaina už ėjimą | 0,00086 USD | 0,00108 USD | sprendžia Andrius | +25 % |
 
@@ -103,3 +106,35 @@ Vertinant ranka, jis teisingas 18, iš dalies teisingas 3, klaidingas 5. Iš tų
 **Apverstos prasmės (visuose 3 kartuose):** t43-4-10 „dega… ai ne, čia televizorius“ ir t43-6-07 „Taip, palauk.“ – greta yra pataisymo
 ar laukimo dalis, pagal kurią variklis galėtų reikšmę atmesti; t43-2-14 „Dauko klausimu“ → sutikimas registruoti ir t43-7-05 „lietas
 internetas“ → neveikia – tokio ženklo nėra. Po 1 kartą iš 3: t43-5-16, t43-7-14.
+
+**Perteklinės dalys.** Naujas formatas jų duoda daugiau, bet tai daugiausia laisvas tekstas. Katalogo faktų, kurių nėra žymėse, per kartą:
+su tikra citata – dabartinis 20–22, naujas 20–22; kartu su išgalvota citata – dabartinis 38–39, naujas 20–23.
+
+### Saugiklių patikra be modelio
+**Tai tik įvertis:** T43 klaidos matytos prieš parenkant saugiklius. Tikras patikrinimas – T45 ir naujas balso ratas.
+Skaičiuota `run.py --guards` iš `t44-08` (T37, 1 kartas) ir `t44-09` (T43, 3 kartai). „Sulaikyta“ reiškia: perklausiama arba lieka
+nugirstu faktu (sutarties 2.4.4), ne prarandama.
+
+1. **Atšaukimas:** vėlesnė to paties ėjimo pataisymo ar laukimo dalis atšaukia prieš ją pasakytą reikšmę. Po jos pasakyta reikšmė galioja.
+2. **Patikslinimas prieš veiksmą** (registruoti, užbaigti, laikyti išspręstu). Atsakymas **neaiškus**, jei klientas abejoja arba esami
+   variklio žodžių skaitytuvai (`detect_yes_no`, `detect_restored`, `detect_farewell`) jo cituotuose žodžiuose negirdi tos pačios prasmės.
+3. **Tema:** faktas priimamas tik tada, kai klausimas laukia jo rakto ir dalies „apie ką“ yra to rakto daiktas.
+   **3a (siauras):** ta pati taisyklė, bet tik reikšmėms, kurios sukeltų veiksmą.
+
+| T43, per kartą (3 kartai) | Iš viso | 1 | 2 | 3 | 3a | 1+2+3 | 1+2+3a |
+|---|---|---|---|---|---|---|---|
+| Klaidingi veiksmai sulaikyti | 4, 5, 4 | 1 | 1 | 2, 3, 2 | 2, 3, 2 | **visi** | **visi** |
+| Apverstos reikšmės sulaikytos | 5, 6, 5 | 2 | 1 | 0, 1, 0 | 0, 1, 0 | 3, 4, 3 | 3, 4, 3 |
+| Kitos žymėse nesančios reikšmės sulaikytos | 18, 17, 20 | 1 | 1 | 13, 12, 14 | 2 | 14, 13, 15 | 4 |
+| Teisingos reikšmės sulaikytos be reikalo | 41, 42, 40 | 0 | 4 | 9, 10, 10 | 0 | **13, 14, 14** | **4** |
+| iš jų teisingi veiksmai perklausti | 6 | 0 | 3 | 0 | 0 | 3 | 3 |
+
+T37 (1 kartas): klaidingų veiksmų nebuvo; iš 39 teisingų reikšmių sulaikyta 8 (1+2+3) arba 6 (1+2+3a), iš 10 teisingų veiksmų perklausta 4.
+
+- **Sulaikyti klaidingi veiksmai:** t43-2-14 „Dauko klausimu“ (2), t43-6-07 „Taip, palauk.“ (1), t43-5-26 „Veikia televizorius“ ir t43-7-33
+  „Veikia pas mane“ (3), t43-7-14 (3, 1 kartas iš 3).
+- **Praslysta:** t43-7-05 „lietas internetas“ → neveikia ir televizija; t43-7-15 „laidinis telefonas“ → `device_os=generic`; su 3a dar ir
+  t43-5-14 „Mhm, matau“ → `device_ready=yes` bei panašūs faktai, kurie veiksmo nesukelia, bet gali pastumti žingsnį.
+- **Be reikalo perklausiama (2):** iškraipytas atsisveikinimas („Sagaru“, „nieko“) ir „puslapis atsidaro“, kurio skaitytuvas nežino.
+- **Be reikalo sulaikoma (3):** „Galėčiau“ (`reachable=yes`), „Prie routerę“, „tvirtai, ikištas“ (`cable_seated` vietoj `power_cable`), tikras
+  problemos pakeitimas į lėtą internetą. Dalį lemia tai, kad žurnale nėra, kokio rakto klausimas laukė; T45 tai turėtų pasakyti pats klausimas.
