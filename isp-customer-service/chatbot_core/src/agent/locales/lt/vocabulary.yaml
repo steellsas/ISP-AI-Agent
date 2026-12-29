@@ -392,6 +392,35 @@ in_progress:
   - "rankoje"
   - "laikau"
 
+# „Galiu palaukti" — the caller waits for US: no „still doing it". A form of „palaukti" right
+# after one of these words, or „palauksiu" on its own.
+caller_waits: ["palauksi"]
+# They ask US to wait before we act on what they said: „Taip, palaukit" registers nothing.
+asks_to_wait: ["palauk", "laukit", "sekundėl", "sekundel", "minutėl", "minutel", "tuoj"]
+can_wait_words: ["galiu", "galim", "galime", "galėsiu", "galesiu", "galėsim", "galesim"]
+can_wait_verb: ["palaukt"]
+# „Aš dar ne prie jo" — on the way to the device: waiting, not „I cannot now".
+not_there_yet: ["dar ne prie", "dar neprie", "dar nesu prie", "dar nepriėjau", "dar nepriejau", "dar neatėjau", "dar neatejau", "dar nenuėjau", "dar nenuejau", "dar nepasiekiau"]
+# „Dega… ai ne, čia televizorius": what was said before these words is taken back. Matched as
+# whole words, punctuation aside.
+correction_marks: ["ai ne", "oi ne", "apsirikau", "suklydau", "sumaišiau", "sumaisiau", "supainiojau"]
+
+# Something is wrong: a service named together with one of these is a problem, a service only
+# mentioned („Taip, rodo televizorius") is not.
+fault_words: ["neveik", "nebeveik", "nevei", "nerod", "neberod", "neįsijung", "neisijung", "neįjung", "nejung", "nesijung", "nėra", "nera", "nebėr", "neber", "dingo", "dingst", "dings", "string", "užstring", "uzstring", "trūkin", "trukin", "sutrik", "suged", "gedim", "problem", "bėd", "blogai", "prast", "mirga", "užšal", "uzsal", "lėt", "nesimato", "juodas", "nevyk"]
+
+# --- agent/understanding/guard.py ------------------------------------------------------------
+
+# What a „veikia" is about. The internet, by any of its names; something else („Veikia
+# televizorius", „kompiuteris veikia"); or no thing at all („Veikia pas mane").
+result_internet: ["internet", "wifi", "wi-fi", "vaifaj", "puslap", "ryšys", "rysys", "tinklas", "gedim", "problem"]
+result_other_thing: ["televiz", "lemput", "telefonas", "kompiuteris", "routeris", "maršrutizatorius", "modemas", "rozetė", "rozete", "planšetė", "planšete"]
+result_my_place: ["pas mane"]
+# A change said along with it: „dabar veikia", „susitvarkė" is the result even unasked.
+result_change: ["dabar", "jau ", "vėl ", "vel ", "pagaliau", "atsirad", "atsarad", "satsarad", "susitvark", "pasitvark", "pasisitvark", "sutvark", "išsprend", "issprend", "nebėr", "neber", "nebeliko", "sugrįžo", "sugrizo", "atsistat", "įsijungė", "isijunge"]
+# „Veikia, bet lėtai": works, and still complains.
+result_complaint: ["lėt", "letai", "stringa", "strigin", "durniuoj", "trūkin", "trukin", "dingsta", "blogai", "prastai"]
+
 done:
   - "padariau"
   - "padaryta"

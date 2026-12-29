@@ -1230,6 +1230,7 @@ def test_s6_a_second_fault_mid_case_is_recorded(case_call):
     state.intake.problem_type = "internet_down"
     state.dialog.last_heard = "Ir televizorius irgi nerodo jokių kanalų"
     state.turn.problem_reading = "tv_down"
+    state.turn.fault_named = True
     _apply_problem(state, rt)
 
     assert [p["type"] for p in state.intake.secondary_problems] == ["tv_down"]

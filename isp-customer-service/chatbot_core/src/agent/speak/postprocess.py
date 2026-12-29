@@ -82,6 +82,7 @@ def track_stuck(state: Any, rt: Any, reply: str) -> None:
     window = state.dialog.recent_replies[: max(1, limits.get("reply_repeat_window"))]
     repeat = bool(
         not asked_again
+        and not state.turn.step_doing  # „Gerai, palauksiu." again: they are doing it (#165)
         and (
             (is_q and state.dialog.last_question and similar(reply, state.dialog.last_question))
             or any(similar(reply, earlier) for earlier in window)

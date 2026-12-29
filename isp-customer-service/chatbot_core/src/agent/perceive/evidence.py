@@ -129,7 +129,13 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
     # chance — "Pabandžiau kitą rozetę, kiti įrenginiai veikia" lost
     # outlet_works and the hypothesis froze (live). Pass facts win on
     # overlap; keywords fill the keys the pass did not provide.
-    kw_facts = extract_client_facts(user_input)
+    from .detectors import not_there_yet, standing_words
+
+    kw_facts = extract_client_facts(standing_words(user_input))
+    if read:
+        # A value the model heard taken back is not mined back from the same words.
+        taken = read.get("cancelled") or {}
+        kw_facts = {k: v for k, v in kw_facts.items() if taken.get(k) != v}
     kw_disagreements: dict[str, str] = {}
     if facts is None:
         facts = kw_facts
@@ -154,6 +160,11 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
                 )
     from ..decide.asked import case_owns_turn
 
+    if state.turn.taken_back:
+        rt.tracer.emit("evidence", action="taken_back", keys=sorted({*facts, *kw_disagreements}))
+        return
+    if not_there_yet(user_input) is not None and facts.get("reachable") == "no":
+        facts = {k: v for k, v in facts.items() if k != "reachable"}  # on the way, not „cannot"
     if state.turn.step_held:
         # Still doing the step (#139, #151): heard, not the answer yet. Not handed to anyone
         # this turn; the step asked again checks it with them.
@@ -206,6 +217,9 @@ def _commit_client_facts(
 ) -> None:
     """Commit the facts read from the caller's turn to the evidence ledger."""
     from ..evidence import CLIENT, extract_client_facts, polarity, set_fact
+    from .detectors import standing_words
+
+    user_input = standing_words(user_input)
 
     s = state
     # The JUST-ASKED evidence question gives short answers their meaning:

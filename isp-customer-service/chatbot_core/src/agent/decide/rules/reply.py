@@ -17,6 +17,7 @@ from typing import Any
 from ...contract import limits
 from ...contract.locale import phrase_or
 from ...faults import verdict_flag
+from ...understanding import guard
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from ..plan import Action, Say, TurnPlan
@@ -1001,6 +1002,13 @@ def _wrap_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return wrap_rest(state, rt, reading.has("content"))
 
 
+def _wrap_unclear(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Ne, palaukit" to „Ar dar kuo galiu padėti?": they are not done, the call stays."""
+    if guard.held(reading):
+        return wrap_wants_more(state, rt)
+    return _wrap_other(state, rt, reading)
+
+
 def _wrap_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """A yes or a no with more in it: „Ne, Tomas, mano vardas" to „Ar dar kuo galiu padėti?" is
     no goodbye (#124) — the narrator reacts; a yes is a yes."""
@@ -1047,6 +1055,7 @@ def _wrap_expectation(state: Any, rt: Any) -> Expectation:
         anchor=state.dialog.last_question or "",
         refusals=["stop"],
         use_llm=False,
+        irreversible=[_K.NO, _K.FAREWELL, _K.REFUSAL],
         context={"news_out": news_out(state), "asked_more": _anything_else_out(state)},
     )
 
@@ -1067,7 +1076,7 @@ QUESTIONS = [
             _K.REFUSAL: _wrap_other,
             _K.FAREWELL: _wrap_other,
             _K.OTHER_ANSWER: _wrap_other,  # content: the narrator reacts, then „anything else?"
-            _K.UNCLEAR: _wrap_other,  # a backchannel or nothing: the wrap-up closes
+            _K.UNCLEAR: _wrap_unclear,  # a backchannel or nothing: the wrap-up closes
         },
         replaces_perception=False,
         lazy=True,

@@ -70,9 +70,51 @@ def record_bound(state: Any, rt: Any, device: str) -> None:
         )
 
 
-def record_client(state: Any, rt: Any, fact: str, value: str | None) -> bool:
+def _result_asked(state: Any) -> bool:
+    """Is „ar internetas veikia?" out — the check's question, or our „… — ar teisingai?"?"""
+    from .contract import cards as catalog
+
+    case = state.case
+    if (case.confirming or {}).get("fact") == "restored":
+        return True
+    card = catalog.card(case.fault) if case.fault else None
+    if card is None or case.solution is None or case.step_said != case.step:
+        return False
+    steps = card.solution[case.solution].steps
+    return 0 <= case.step < len(steps) and steps[case.step].module == "verify"
+
+
+def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
+    """The guard before a one-way step (D-32): the fact is not written, and nothing that shows
+    the turn's facts (the speaker's card, the next turn's mirror) keeps it."""
+    from .understanding.guard import fact_held
+
+    text = state.dialog.last_heard
+    why = fact_held(fact, value, text, asked=_result_asked(state)) if text else None
+    if why is None:
+        return False
+    state.turn.held_fact = {"fact": fact, "value": value, "why": why}
+    state.diagnosis.evidence.pop(fact, None)
+    from .perceive.parts import understood
+
+    for shown in (state.turn.perception, state.turn.understanding):
+        if shown and fact in (shown.get("facts") or {}):
+            kept = {k: v for k, v in shown["facts"].items() if k != fact}
+            shown["facts"] = kept
+            shown["understood"] = understood(
+                {k: v["value"] if isinstance(v, dict) else v for k, v in kept.items()}
+            )
+    if rt is not None:
+        rt.tracer.emit("facts", source=CLIENT, held=fact, said=value, why=why)
+    return True
+
+
+def record_client(
+    state: Any, rt: Any, fact: str, value: str | None, *, confirmed: bool = False
+) -> bool:
     """What the caller said. A value that contradicts TELEMETRY is not written — the line
-    is not a matter of opinion — and the engine asks about the difference instead."""
+    is not a matter of opinion — and the engine asks about the difference instead. A value that would
+    take a one-way step is written only on words that stand (`_held`), or once `confirmed`."""
     if not value:
         return False
     known = state.case.facts.get(fact)
@@ -82,6 +124,8 @@ def record_client(state: Any, rt: Any, fact: str, value: str | None) -> bool:
         # A telemetry-owned fact: the caller's word does not overwrite the line.
         if rt is not None:
             rt.tracer.emit("facts", source=CLIENT, refused=fact, said=value, seen=known)
+        return False
+    if not confirmed and _held(state, rt, fact, value):
         return False
     if known is not None and fact in state.case.said and not fact.startswith("_"):
         # A CORRECTION of what they told us („ne, palaukit, išjungtas"): the engine says it back,
@@ -160,7 +204,7 @@ def mirror_evidence(state: Any, rt: Any) -> dict[str, str]:
     from .evidence import UNKNOWN
 
     changed: dict[str, str] = {}
-    for fact, entry in (state.diagnosis.evidence or {}).items():
+    for fact, entry in list((state.diagnosis.evidence or {}).items()):  # a held one leaves it
         value = entry.get("value")
         if not value or value == UNKNOWN or entry.get("conflict"):
             continue  # a value in doubt is not a fact yet: the clarify question settles it

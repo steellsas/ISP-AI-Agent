@@ -134,16 +134,17 @@ def _other_street(exp: Expectation, text: str) -> bool:
 
 
 def _common_signals(exp: Expectation, text: str) -> list[str]:
-    from ...perceive.detectors import detect_address_correction, detect_refuse_or_ticket
+    from ...perceive.detectors import detect_address_correction
+    from ..guard import demands_ticket, says_the_result
 
     signals = []
-    if says_it_works(text):
+    if says_the_result(text):
         signals.append("works")
     if exp.context.get("identified") and (
         detect_address_correction(text) or _other_street(exp, text)
     ):
         signals.append("other_address")
-    if detect_refuse_or_ticket(text) == "demand":
+    if demands_ticket(text):
         signals.append("ticket_demand")
     return signals
 
@@ -213,8 +214,9 @@ def read_end_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None
         is_real_question,
         refuses_to_continue,
     )
+    from ..guard import says_the_result
 
-    signals = ["works"] if says_it_works(text) else []
+    signals = ["works"] if says_the_result(text) else []
     consent = detect_ticket_consent(text)
     if detect_farewell(text):
         return _reading(exp, text, _K.FAREWELL, signals=signals), True
@@ -237,8 +239,9 @@ def read_end_ticket_offer(exp: Expectation, text: str) -> tuple[Reading, bool] |
         is_real_question,
         refuses_to_continue,
     )
+    from ..guard import says_the_result
 
-    signals = ["works"] if says_it_works(text) else []
+    signals = ["works"] if says_the_result(text) else []
     consent = detect_ticket_consent(text)
     if consent == "yes":
         return _reading(exp, text, _K.YES, signals=signals), True
@@ -342,14 +345,14 @@ def read_closing_turn(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     from ...perceive.detectors import (
         carries_more,
         detect_farewell,
-        detect_refuse_or_ticket,
         detect_ticket_consent,
         is_bare_negation,
         is_real_question,
     )
+    from ..guard import demands_ticket
 
     signals = []
-    if detect_refuse_or_ticket(text) == "demand":
+    if demands_ticket(text):
         signals.append("ticket_demand")
     if still_down(text, asks_anything_else(exp.anchor)):
         signals.append("still_down")

@@ -1069,6 +1069,8 @@ case:
     default: "Ar internetas jau veikia?"
   # Klientas dar daro žingsnį („palaukit, tikrinu"): agentas laukia ir nieko nekartoja (T39, 6.4).
   wait_doing: "Gerai, palauksiu."
+  # The second and third „palaukit" in a row.
+  wait_still: "Gerai, neskubėkite."
   # Vedamas sprendimas (`pace: guided`): klientas daro savo įrenginyje, agentas neskuba.
   say_when_done_guided: "Neskubėkite — pasakykite, kai padarysite, ar ką matote."
   # Pagalba, ne meistras: meistrą klientas gali paprašyti pats (Andrius, 2026-11-05).

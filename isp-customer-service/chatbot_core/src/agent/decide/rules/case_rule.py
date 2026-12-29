@@ -22,6 +22,7 @@ from ...case import judge, next_move
 from ...contract import cards as catalog
 from ...contract import narration
 from ...contract.locale import maybe_phrase, phrase, vocab
+from ...understanding import guard
 from ..plan import Action, Say, TurnPlan
 
 
@@ -247,6 +248,10 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
         return None  # #86: the technician they asked for is on its way — no „kada galėsite?"
     agreed = facts.get("later_agreed")
     if agreed is None and state.case.awaiting == "later_agreed":
+        if guard.read_offer(state.dialog.last_heard) == "waiting":
+            waiting = _wait_on_a_question(state, rt, "homework")
+            if waiting is not None:
+                return waiting
         agreed = _read_homework_answer(state, rt)
     if agreed == "yes":
         rt.tracer.emit("case", move="callback", fault=state.case.fault)
@@ -355,6 +360,7 @@ def _read_homework_answer(state: Any, rt: Any) -> str | None:
         value = "yes"
     if value is not None:
         ledger.record_client(state, rt, "later_agreed", value)
+        value = ledger.facts_of(state).get("later_agreed")  # None when the guard held it
     return value
 
 
@@ -407,15 +413,13 @@ def _away_and_wants_technician(state: Any, rt: Any) -> TurnPlan | None:
     Andrius (2026-11-23): while the cause is not clear, a technician is not registered at the
     first word — the caller hears what it costs them (a call back, a wait) and that a few steps
     usually do it, when they are back. Once; their answer decides."""
-    from ...perceive.detectors import detect_refuse_or_ticket
-
     s = state
     if s.ticket.stage or s.ticket.ticket_id or s.case.summarised or not s.case.in_progress:
         return None
     offered = s.case.facts.get("_away_offer")
-    if offered and offered not in ("callback", "register"):
+    if offered and offered not in ("callback", "register", "unanswered"):
         return _answer_to_the_away_offer(state, rt, offered)
-    if offered or detect_refuse_or_ticket(s.dialog.last_heard) != "demand":
+    if offered or not guard.demands_ticket(s.dialog.last_heard):
         return None
     pending = _phone_work_left(state, s.case.fault)
     if pending is None:
@@ -439,29 +443,20 @@ def _phrase_plan(rule: str, key: str) -> TurnPlan:
 def _answer_to_the_away_offer(state: Any, rt: Any, module: str) -> TurnPlan | None:
     """„Ar vis tiek registruoti meistrą?" — „paskambinsiu, kai grįšiu" / „ne": the call back
     (the instruction for later, then goodbye); „taip" / „registruokit": registered, and the
-    ticket says the checks could not be done. Unclear: asked once more, then registered —
-    the technician is what they asked for."""
-    from ...perceive.detectors import detect_refuse_or_ticket, detect_yes_no
-    from ...resolution import Outcome
-
+    ticket says the checks could not be done. Unclear: asked once more; a second unclear answer
+    registers nothing (D-32) and goes back to „when can you get to it"."""
     s = state
-    heard = s.dialog.last_heard or ""
-    answer = detect_yes_no(heard)
-    if detect_refuse_or_ticket(heard) == "demand":
-        answer = Outcome.YES
-    elif _heard_any(heard, vocab("away_callback_words")):
-        answer = Outcome.NO
-    elif _heard_any(heard, vocab("shrug")):
-        answer = None  # „nežinau" is no „ne" — asked once more, not guessed
-    if answer is Outcome.NO:
+    answer = guard.read_offer(s.dialog.last_heard, no=tuple(vocab("away_callback_words")))
+    if answer == "no":
         s.case.facts["_away_offer"] = "callback"
         rt.tracer.emit("case", move="away_callback", fault=s.case.fault)
-        ledger.record_client(state, rt, "later_agreed", "yes")
+        ledger.record_client(state, rt, "later_agreed", "yes", confirmed=True)
         return _not_now_plan(state, rt, ledger.facts_of(state))
-    if answer is not Outcome.YES and not s.case.facts.get("_away_offer_clarified"):
-        s.case.facts["_away_offer_clarified"] = "yes"
-        rt.tracer.emit("case", move="away_offer_clarify", fault=s.case.fault)
-        return _phrase_plan("case.away_offer", "case.away_offer_clarify")
+    if answer not in ("yes", "demand"):
+        stays = _offer_stays(state, rt, answer, "case.away_offer", "case.away_offer_clarify")
+        if stays is None:
+            s.case.facts["_away_offer"] = "unanswered"
+        return stays
     s.case.facts["_away_offer"] = "register"
     s.case.facts["_phone_work_offer"] = "declined"
     s.case.facts["_phone_work_declined"] = module
@@ -657,7 +652,7 @@ def _wait_while_looking(
     return TurnPlan(
         owner="diagnosis",
         rule="case.wait_doing",
-        say=Say(kind="phrase", text=phrase("case.wait_doing"), stage="diagnosis", written=True),
+        say=Say(kind="phrase", text=_wait_words(state), stage="diagnosis", written=True),
         awaiting=move.fact,
     )
 
@@ -1299,6 +1294,12 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
     seen = _line_shows_it_done(state, rt, call, facts)
     if seen is not None:
         return seen
+    if state.turn.taken_back and not state.turn.step_doing:
+        return _answer_was_unclear(state, rt, call)  # „Dega… ai ne, čia televizorius"
+    if state.turn.step_held:
+        # Still doing it: nothing this turn, nor a „neveikia" said before this step, judges the
+        # step (#172).
+        return "waiting"
     back = _not_done_yet(state, rt, call)
     if back is not None:
         return back
@@ -1308,6 +1309,10 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
     works = _works_now(state, rt, call)
     if works is not None:
         return works
+    if not call.args.get("evidence"):
+        held = _ask_held_result(state, rt, call)
+        if held is not None:
+            return held
     facts = ledger.facts_of(state)
     settled = modules.step_done(call, facts)
     if settled is True and call.args.get("ask") and not _verify_must_be_told(state, call):
@@ -1321,7 +1326,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
                 return _fix_did_not_help(state, rt, call)  # the fix check found nothing
             return _retry_or_give_up(state, rt)
         if said is None:
-            return _answer_was_unclear(state, rt, call)
+            held = _ask_held_result(state, rt, call)
+            return held if held is not None else _answer_was_unclear(state, rt, call)
+        state.case.confirming = None
     if settled is True and getattr(call, "fixes", None) and not _verify_must_be_told(state, call):
         # A FIX CHECK came back (v3 stage 4): the fault is solved by what the caller just did,
         # and the cause is known — it goes into the conclusion they hear.
@@ -1367,9 +1374,12 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         state.case.reflect = None  # it did not happen — the demo line must not show it either
         return moved
     if state.case.confirming and state.case.confirming.get("step") == state.case.step:
-        return _read_confirmation(state, rt, call)
+        if not _check_denied(state, call):
+            return _read_confirmation(state, rt, call)
     state.case.confirming = None  # the step it was about is behind us
     works = _works_said_at_a_step(state, rt, call) if _step_was_asked(state) else None
+    if works is None:
+        works = _ask_held_result(state, rt, call)
     if works is not None:
         return works
     later = _heard_later(state, rt)
@@ -1422,6 +1432,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             fact, value = read
             ledger.record_client(state, rt, fact, value)
             facts = ledger.facts_of(state)
+            held = _ask_held_result(state, rt, call)
+            if held is not None:
+                return held
         # What the CALLER owns, beside what their answer MEANS: the lights they see are
         # theirs, `wan_link` is the line's, and only the first settles a question we asked.
         own = modules.client_fact(call, state.dialog.last_heard)
@@ -1507,6 +1520,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
                 return _park(state, rt, call, None, None)
         if awaited:
             ledger.record_client(state, rt, awaited, _done_value(awaited))
+            if (state.turn.held_fact or {}).get("fact") == awaited:
+                return _answer_was_unclear(state, rt, call)  # the guard did not take it as said
         return _advance(state, rt, by_words=True)
     return "waiting"
 
@@ -1610,6 +1625,13 @@ def _caller_hedges(state: Any, rt: Any, call: Any) -> str | None:
             }
     if value is None:
         return None
+    if state.case.hedge_asks >= 1 and guard.fact_held(
+        fact, str(value), state.dialog.last_heard, asked=True
+    ):
+        # Asked to look, and still in doubt: a doubted „veikia" ends nothing (D-32).
+        rt.tracer.emit("case", move="hedge_kept_open", fact=fact, value=value)
+        state.case.hedged.pop(fact, None)
+        return _answer_was_unclear(state, rt, call)
     if state.case.hedge_asks >= 1:
         rt.tracer.emit("case", move="hedge_taken", fact=fact, value=value)
         state.case.hedged.pop(fact, None)
@@ -1654,6 +1676,60 @@ def _works_now(state: Any, rt: Any, call: Any) -> str | None:
     rt.tracer.emit("case", move="works_now", fault=state.case.fault)
     if getattr(check, "fixes", None):
         state.case.cause = check.fixes
+    return "solved"
+
+
+def _check_ahead(state: Any) -> Any:
+    """The check of this branch that comes next, or None."""
+    steps = _solution_steps(state)
+    return next((s for s in steps[state.case.step + 1 :] if s.module == "verify"), None)
+
+
+def _ask_held_result(state: Any, rt: Any, call: Any) -> str | None:
+    """A „veikia" the guard held (D-32): the caller is asked once „internetas dabar veikia — ar
+    teisingai?". A second unclear one closes nothing: the step is asked again. None when there is
+    nothing to ask — nothing was held, or the line will read the check ahead."""
+    asked = call.module == "verify" and _step_was_asked(state)
+    held = state.turn.held_fact
+    if asked and held is None and state.case.facts.get("restored") is None:
+        if _model_read(state, rt, call) == ("restored", "yes"):
+            held = {"fact": "restored", "value": "yes", "why": "not_heard"}
+    if held is None or held["fact"] != "restored" or _not_mine(state):
+        return None
+    if held["why"] == guard.TAKEN_BACK:
+        return _answer_was_unclear(state, rt, call) if asked else None
+    if not asked:
+        check = call if call.module == "verify" else _check_ahead(state)
+        if check is None or check.args.get("evidence") or held["why"] == "other_thing":
+            return None  # „Veikia televizorius" out of turn says nothing about the internet
+    branch = f"{state.case.fault}.{state.case.solution}"
+    if state.case.guard_asked == branch:
+        rt.tracer.emit("case", move="held_again", why=held["why"])
+        return _answer_was_unclear(state, rt, call) if asked else None
+    state.case.guard_asked = branch
+    return _park(state, rt, call, "restored", "yes")
+
+
+def _check_denied(state: Any, call: Any) -> bool:
+    """„Ne" to „internetas dabar veikia — ar teisingai?" at the check itself is the check's own
+    answer: read the usual way, not as a wrong guess."""
+    if state.case.confirming.get("fact") != "restored" or call.module != "verify":
+        return False
+    if state.case.confirming.get("turn") == _utterance_mark(state):
+        return False
+    return modules.read_answer(call, state.dialog.last_heard) == ("restored", "no")
+
+
+def _result_confirmed(state: Any, rt: Any, call: Any) -> str:
+    """„Taip" to „internetas dabar veikia — ar teisingai?": the check's answer."""
+    ledger.record_client(state, rt, "restored", "yes", confirmed=True)
+    state.case.facts["_restored_step"] = str(state.case.step)
+    check = call if call.module == "verify" else _check_ahead(state)
+    fixes = getattr(check, "fixes", None) if check is not None else None
+    if call.module == "verify" and not fixes:
+        return _advance(state, rt, by_words=True)
+    if fixes:
+        state.case.cause = fixes
     return "solved"
 
 
@@ -1795,6 +1871,10 @@ def _read_confirmation(state: Any, rt: Any, call: Any) -> str:
     fact, value = held.get("fact"), held.get("value")
     heard = state.dialog.last_heard or ""
     answer = detect_yes_no(heard)
+    if fact == "restored" and value == "yes" and answer is not Outcome.NO:
+        # „Dabar veikia" is a yes; „Taip, bet lėtai" is no clear one to a one-way step.
+        said_yes = answer is Outcome.YES or guard.not_the_result(heard, asked=True) is None
+        answer = Outcome.YES if said_yes and guard.confirms_the_result(heard) else None
     # „Ne, ne įkišau, nes neturiu" holds „įkišau" — a no is never a done-report (live
     # 2026-10-14: the ticket said „prijungėme kompiuterį" for a caller with no computer).
     if answer is Outcome.YES or (
@@ -1802,12 +1882,16 @@ def _read_confirmation(state: Any, rt: Any, call: Any) -> str:
     ):
         state.case.confirming = None
         rt.tracer.emit("case", move="confirmed", fact=fact, value=value)
+        if fact == "restored" and value == "yes":
+            return _result_confirmed(state, rt, call)
         if fact:
-            ledger.record_client(state, rt, fact, value)
+            ledger.record_client(state, rt, fact, value, confirmed=True)
         elif state.case.awaiting:
             ledger.record_client(state, rt, state.case.awaiting, _done_value(state.case.awaiting))
         return _advance(state, rt, by_words=True)
     own = modules.read_answer(call, heard, device=_device(state)) if fact else None
+    if own == ("restored", "yes"):
+        own = None  # only a clear yes ends the fix
     # Their own words settle it either way — the guess in their words is a yes, another
     # value is the correction; only a bare „ne" repeating the guess's own yes/no is a denial.
     if own is not None and own[0] == fact and not (answer is Outcome.NO and own[1] == value):
@@ -1872,6 +1956,8 @@ def _caller_on_the_check(state: Any, rt: Any, call: Any, facts: dict[str, str]) 
             said = read[1]
     if said:
         ledger.record_client(state, rt, "restored", said)
+        if state.case.facts.get("restored") != said:
+            return None  # held by the guard, or the line says otherwise
         state.case.facts["_restored_step"] = here
     return said
 
@@ -2724,6 +2810,8 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
             # check's answer (the bridge) — the guard reads only what was said about THIS one.
             state.case.facts.pop("restored", None)
             state.case.facts.pop("_restored_step", None)
+            state.diagnosis.evidence.pop("restored", None)  # or the next turn mirrors it back
+            state.case.guard_asked = ""
             if "restored" in (state.case.said or []):
                 state.case.said.remove("restored")
         if spec is not None and spec.kind == "action" and spec.tool:
@@ -2953,6 +3041,7 @@ def _not_done_yet(state: Any, rt: Any, call: Any) -> str | None:
     state.case.stall = 0
     state.turn.heard_said = ""
     state.case.facts.pop("restored", None)
+    state.diagnosis.evidence.pop("restored", None)
     state.case.said = [f for f in state.case.said if f != "restored"]
     rt.tracer.emit("case", move="back_to_step", module=steps[before].module)
     return "moved"
@@ -3548,12 +3637,11 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
             # Įrodymas jau yra (zondas atsakė ankstesniame ėjime), tad šis ėjimas nebezonduoja —
             # jis PASAKO, ką linija rodo, ir paklausia kliento. Andrius (2026-09-28): *„turėtų
             # pasakyti, kad matau, jog srautas atsirado… ir pasiklausti kliento."*
-            if _caller_says_it_works(state):
+            if _caller_says_it_works(state) and _line_and_caller_agree(state, rt):
                 # …unless they already said it („Gerai, ačiū, veikia…"): the line agrees and
                 # their answer is in — asking „ar jums jau veikia?" again drifted the call away
                 # from the registration (eval S4b, 2026-10-12). Settle it and decide again.
                 state.case.step_said = state.case.step
-                ledger.record_client(state, rt, "restored", "yes")
                 state.case.facts["_restored_step"] = str(state.case.step)
                 rt.tracer.emit("case", move="restored_unasked", step=state.case.step)
                 return TurnPlan(
@@ -3612,6 +3700,12 @@ def _module_plan_inner(state: Any, rt: Any, call, facts: dict[str, str], *, rule
     )
 
 
+def _line_and_caller_agree(state: Any, rt: Any) -> bool:
+    """Their „veikia" is taken as the check's answer, unless the guard holds it."""
+    ledger.record_client(state, rt, "restored", "yes")
+    return state.case.facts.get("restored") == "yes"
+
+
 def _opening_question(state: Any, call: Any) -> str | None:
     """The module's `ask_first` when the card step before it did not run (it opens the topic)."""
     spec = catalog.module(call.module)
@@ -3625,6 +3719,29 @@ def _opening_question(state: Any, call: Any) -> str | None:
     return maybe_phrase(spec.ask_first)
 
 
+def _wait_words(state: Any) -> str:
+    """„Gerai, palauksiu." once; the next in a row is not the same words again."""
+    return phrase("case.wait_doing" if state.case.doing_turns <= 1 else "case.wait_still")
+
+
+def _wait_on_a_question(state: Any, rt: Any, what: str) -> TurnPlan | None:
+    """„Palaukit" to an offer or an agreement that is no step: we wait and it stays open. None
+    past `step_doing_max` in a row: it is asked again."""
+    from ...contract import limits
+
+    if state.case.doing_turns >= limits.get("step_doing_max"):
+        rt.tracer.emit("case", move="doing_cap", module=what, turns=state.case.doing_turns)
+        return None
+    state.case.doing_turns += 1
+    state.turn.step_doing = True  # they are busy: the run counts on, the reply is no loop
+    rt.tracer.emit("case", move="wait_doing", module=what, turns=state.case.doing_turns)
+    return TurnPlan(
+        owner="procedure",
+        rule="case.wait_doing",
+        say=Say(kind="phrase", text=_wait_words(state), stage="diagnosis", written=True),
+    )
+
+
 def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | None:
     """„Taip, palaukit, tikrinu" to a step already said (#139, #151, contract 6.4): the agent
     waits — „Gerai, palauksiu." in written words, the step not said again. Perceive held what
@@ -3632,7 +3749,7 @@ def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | N
     its usual help (said in other words)."""
     from ...contract import limits
 
-    if not state.turn.step_doing or step.kind not in ("ask", "instruct"):
+    if not state.turn.step_doing or step.kind not in ("ask", "instruct", "verify"):
         return None
     if state.case.step_said != state.case.step:
         return None
@@ -3644,7 +3761,7 @@ def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | N
     return TurnPlan(
         owner="procedure",
         rule="case.wait_doing",
-        say=Say(kind="phrase", text=phrase("case.wait_doing"), stage="diagnosis", written=True),
+        say=Say(kind="phrase", text=_wait_words(state), stage="diagnosis", written=True),
         awaiting=step.awaits,
     )
 
@@ -3849,8 +3966,6 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
         return None
     if s.case.summarised:
         return None  # the registration is already on its way
-    from ...perceive.detectors import detect_refuse_or_ticket
-
     heard = s.dialog.last_heard
     out = _current(state)
     if out is not None and out.module == "offer_fix" and _step_was_asked(state):
@@ -3858,9 +3973,9 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
         # registers as that help, not as a technician the caller demanded.
         return None
     offered = s.case.facts.get("_phone_work_offer")
-    if offered and offered not in ("accepted", "declined"):
+    if offered and offered not in _OFFER_SETTLED:
         return _answer_to_the_phone_work_offer(state, rt, offered, heard)
-    if detect_refuse_or_ticket(heard) == "demand":
+    if guard.demands_ticket(heard):
         # The caller said it themselves: the engine handles it now, and the analyst's later
         # inference of the same wish must not ask it again (eval D8e).
         s.case.technician_offer = "answered"
@@ -3877,6 +3992,10 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
         # „Meistrą ar pabandome kartu?" is a choice, not a yes/no (#79, live 2026-11-20: „Taip,
         # galvojau." registered, and „Galiu prieiti, pabandome kartu" could not undo it).
         choice = technician_choice(heard)
+        if choice == "technician" and guard.not_standing(
+            heard, lambda words: technician_choice(words) == "technician"
+        ):
+            choice = None  # „Meistrą… palaukit": put off, not chosen
         if choice is None and s.case.technician_offer == "asked":
             s.case.technician_offer = "clarify"
             rt.tracer.emit("case", move="technician_offer_clarify", fault=s.case.fault)
@@ -3971,19 +4090,69 @@ def technician_choice(heard: str | None) -> str | None:
     return "technician" if tech > tries else "try"
 
 
+# The phone-work offer is behind us: taken, declined, or left without a clear answer.
+_OFFER_SETTLED = ("accepted", "declined", "unanswered")
+
+
+def _offer_key(module: str) -> str:
+    from ...contract.locale import phrase_or
+
+    named = phrase_or(f"summary.work_noun.{module}", None)
+    return "case.phone_work_offer" if named else "case.phone_work_offer_plain"
+
+
+def _offer_stays(state: Any, rt: Any, answer: str, rule: str, key: str) -> TurnPlan | None:
+    """An answer that settles no registration offer: „palaukit" — we wait; a question — it is
+    answered and the offer asked again; anything unclear — asked once more. None past that: the
+    offer is over, nothing is registered on it."""
+    from ...contract import limits
+
+    s = state
+    if answer == "waiting":
+        waiting = _wait_on_a_question(state, rt, rule)
+        if waiting is not None:
+            return waiting
+        s.case.doing_turns = 0
+    if answer == "question" and s.case.offer_explained < limits.get("debt_offer_explain_max"):
+        s.case.offer_explained += 1
+        rt.tracer.emit("case", move="offer_question", rule=rule)
+        return TurnPlan(
+            owner="procedure",
+            rule=rule,
+            say=Say(
+                kind="directive",
+                text=phrase(key),
+                goal="they asked something instead of answering: answer it in one sentence from "
+                "the facts, then ask this same offer again — register nothing yet",
+                stage="diagnosis",
+            ),
+        )
+    if s.case.offer_unclear >= 1:
+        s.case.offer_unclear = s.case.offer_explained = 0
+        rt.tracer.emit("case", move="offer_unanswered", rule=rule)
+        return None
+    s.case.offer_unclear += 1
+    rt.tracer.emit("case", move="offer_clarify", rule=rule)
+    return _phrase_plan(rule, key)
+
+
 def _answer_to_the_phone_work_offer(
     state: Any, rt: Any, module: str, heard: str | None
 ) -> TurnPlan | None:
-    """„Gal pabandome?" — yes: the fix goes on with that work; anything else: registered,
-    and the ticket and the conclusion say what they did not want to do now."""
-    from ...perceive.detectors import detect_refuse_or_ticket, detect_yes_no
-    from ...resolution import Outcome
-
+    """„Gal pabandome?" — yes: the fix goes on with that work; no, or „registruokit": registered,
+    and the ticket and the conclusion say what they did not want to do now. Unclear: asked once
+    more; a second unclear answer registers nothing (D-32) and the fix goes on from its step."""
     s = state
     s.case.confirming = None  # an older „ar teisingai?" is not what they are answering now
-    wants_to_try = detect_refuse_or_ticket(heard) != "demand" and (
-        detect_yes_no(heard) is Outcome.YES or _heard_any(heard, vocab("phone_work_try"))
-    )
+    answer = guard.read_offer(heard, yes=tuple(vocab("phone_work_try")))
+    if answer not in ("yes", "no", "demand"):
+        stays = _offer_stays(state, rt, answer, "case.phone_work_offer", _offer_key(module))
+        if stays is None:
+            s.case.facts["_phone_work_offer"] = "unanswered"
+            for store in (s.case.facts, s.diagnosis.evidence):
+                store.pop("later_agreed", None)  # the no that led to the offer is spent with it
+        return stays
+    wants_to_try = answer == "yes"
     if wants_to_try:
         s.case.facts["_phone_work_offer"] = "accepted"
         rt.tracer.emit("case", move="phone_work_accepted", fault=s.case.fault, module=module)

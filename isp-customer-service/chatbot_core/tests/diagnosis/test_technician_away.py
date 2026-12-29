@@ -65,8 +65,11 @@ def test_away_and_unclear_is_asked_once(call):
     c = _away(call)
     said = c.say("Hmm, nežinau.")
     assert "registruoti meistrą, ar paskambinsite" in said
-    c.say("Na.")
-    assert c.rule == "case.summary"
+    c.say("Na.")  # a second unclear answer registers nothing: back to when they can get to it
+    assert c.rule == "case.ask_when"
+    assert c.state.ticket.stage is None and not c.state.case.summarised
+    c.say("Registruokit meistrą")
+    assert c.state.case.summarised or c.rule.startswith("case.")
 
 
 def test_after_the_offer_a_refusal_is_no_end_of_the_call(call):

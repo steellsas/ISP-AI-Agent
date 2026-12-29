@@ -137,8 +137,9 @@ def test_the_wait_is_capped_then_the_step_gets_its_help(diagnosing):
     from agent.contract import limits
 
     c = _at_check_power(diagnosing)
-    for _ in range(limits.get("step_doing_max")):
-        assert c.say("Palaukit, tikrinu") == WAIT
+    assert c.say("Palaukit, tikrinu") == WAIT
+    for _ in range(limits.get("step_doing_max") - 1):
+        assert c.say("Palaukit, tikrinu") == "Gerai, neskubėkite."
     c.say("Palaukit, tikrinu")
     assert c.rule != "case.wait_doing"
     assert any(e.get("move") == "doing_cap" for e in c.of("case"))

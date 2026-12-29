@@ -234,6 +234,7 @@ def test_what_a_problem_reading_becomes(reading, known, becomes, make_state, mak
     if known.get("solving"):
         state.identity.customer_id = "CUST009"
     state.turn.problem_reading = reading
+    state.turn.fault_named = True
 
     apply_readings(state, rt)
 
