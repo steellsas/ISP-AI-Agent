@@ -665,3 +665,13 @@ formatu 64 %). Andrius pritarė T45 planui.
 | Senas skaitymas | – | lieka su `TURN_READING=status`, nepakeistas; ištrina T48 |
 
 **Matavimas:** abu skaitymai toje pačioje sesijoje (70 T43 ėjimų × 3) ir eval ×2 – paleidžia Andrius šakos kodui.
+
+**Neaiškus rezultatas** (`neaiskus_rezultatas`; Andrius patvirtino tekstus). Kodėl: klientas sakė „lyg ir veikia“, o
+modeliui buvo liepiama pasakyti „it does not work for them“.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| išvada prieš registraciją (`speak/context_card.py`) | „that the line shows it working but it does not work for them, so you are registering it for a colleague …“ | „that it stayed unclear whether the internet now works normally for them, so you are registering it for a colleague who will review it and call back — do NOT say it does not work, do NOT promise a technician“ |
+| kontaktų įvadas, `case.escalate` tikslas | tas pats „does not work for them“ | ta pati nauja mintis |
+
+Kitoms priežastims tekstai nepakeisti. Suvokimo promptas nepakeistas.

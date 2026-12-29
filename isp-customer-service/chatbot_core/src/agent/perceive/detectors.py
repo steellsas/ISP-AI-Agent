@@ -503,6 +503,21 @@ def asks_us_to_wait(text: str | None) -> str | None:
     return rest if _bare_words(rest) else ""  # „Ar galit palaukti?"
 
 
+def only_agrees(text: str | None) -> bool:
+    """„Gerai", „Nu gerai, pabandysiu": an agreement and nothing else said."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    agrees = vocab("agrees_to_act")
+    return any(w in agrees for w in words) and all(
+        w in agrees or w in vocab("agrees_to_act_filler") for w in words
+    )
+
+
+def bare_yes_no(text: str | None) -> bool:
+    """„Taip", „Ne, ačiū", „Taip, teisingai": a yes or a no with nothing else said."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    return detect_yes_no(text) is not None and all(w in vocab("answer_filler") for w in words)
+
+
 def detect_turn_intent(text: str | None) -> str:
     """Classify the caller's turn before the walker routes it.
 

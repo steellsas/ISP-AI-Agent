@@ -1258,7 +1258,11 @@ def _summary_to_tell(state) -> list[str]:
     # Linija rodo, kad veikia, o klientas sako, kad ne: ne meistras — kolega peržiūrės ir
     # perskambins (Andrius, 2026-10-22).
     handover = (
-        "that the line shows it working but it does not work for them, so you are registering "
+        "that it stayed unclear whether the internet now works normally for them, so you are "
+        "registering it for a colleague who will review it and call back — do NOT say it does "
+        "not work, do NOT promise a technician"
+        if _result_unclear(state)
+        else "that the line shows it working but it does not work for them, so you are registering "
         "it for a colleague who will review it and call back — do NOT promise a technician"
         if callback
         else "that you are registering a technician"
@@ -1269,6 +1273,12 @@ def _summary_to_tell(state) -> list[str]:
         f"what works now, and {handover}. No greeting, no new "
         "question, do NOT ask for contact details in this reply — that is the next turn."
     ]
+
+
+def _result_unclear(state) -> bool:
+    """Registered because the caller's answers never said whether the internet works."""
+    why = state.ticket.reason or (state.case.facts or {}).get("_escalate_why")
+    return why == "neaiskus_rezultatas"
 
 
 def _callback_only(state) -> bool:
@@ -1568,6 +1578,13 @@ def _goal_ticket(state, rt) -> list[str]:
             goal = (
                 "you have JUST summed up what was done and why it is registered — do NOT "
                 "repeat it. Ask ONE thing only: whether the number they are calling from suits "
+                "for contact"
+            )
+        elif _result_unclear(state):
+            goal = (
+                "say that it stayed unclear whether the internet now works normally for them, and "
+                "that a colleague will review it and call back (do NOT say it does not work, no "
+                "technician); ask ONE thing only: whether the number they are calling from suits "
                 "for contact"
             )
         elif _callback_only(state):

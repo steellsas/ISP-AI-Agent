@@ -587,7 +587,7 @@ the model, so it holds for both turn readings.
 
 | Step | Where the words are checked | Held → |
 |---|---|---|
-| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again up to `held_result_asks_max`, then `case.technician_offer` (`held_result_offers_max`), then the ticket `nebaigtas` |
+| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again up to `held_result_asks_max`, then `case.technician_offer` (`held_result_offers_max`), then the ticket `neaiskus_rezultatas` with the caller's last words |
 | paid help, call back later (`fix_wanted`, `later_agreed`) | the same | the question again, up to its cap |
 | register, from an offer in a fix | `guard.read_offer` (`case.phone_work_offer`, the away offer) | asked once more (`case.offer_unclear`), then the step the offer left |
 | register or end, from a layer question | `irreversible` of its `Expectation`, `guard.check` in `reader.read` | the question's UNCLEAR handler and its cap |
@@ -598,7 +598,9 @@ new one: it is guarded, or no answer of the caller decides it.
 **Waiting.** „Palaukit", „einu", „dar ne prie jo" (`detectors.doing_mark`, `asks_us_to_wait`, a `waiting`
 part) holds the open question: `turn.step_held`, no fact, no step moved, no `stuck_count`; said once
 (`case.wait_doing`), then `case.wait_still`, up to `step_doing_max`. A contact or identification question
-waits in its own row, `dialog.wait` (§5.2).
+waits in its own row, `dialog.wait` (§5.2). An agreement alone („gerai") to an instruction, or to a
+question that asks for an action first (`acts_first` in its module), is a wait too. A `case.confirm` the
+caller left with a wait is answered only by a bare yes or no; other words are read afresh.
 
 A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą") carries the
 signal `mixed` (`reader._mixed`, `detectors.carries_more`). Every question declares its mixed-turn

@@ -61,6 +61,10 @@ Po kodo peržiūros (Andrius: „Taisyk visus“, 8 radiniai):
 - **E12.** Laukimas skaitomas iš tikslių žodžių: „negaliu palaukti“, „tuoj išeinu“, „užtruks minutėlę“ nėra prašymas palaukti.
 - **E13.** Taisomas telefonas ar kompiuteris yra rezultatas („telefonas jau veikia“); kiti įrenginiai – ne.
 - **E14.** Aiškus prašymas po neatsakyto pasiūlymo registruoja. Kiekvienas naujas pasiūlymas savo neaiškius atsakymus skaičiuoja iš naujo; „Ar užregistruoti gedimą?“ pokalbio pabaigoje – iki `end_offer_rounds_max` (2) ratų.
+- **E15.** Kai po visų patikslinimų neaišku, ar internetas veikia, registruojama su sava priežastimi `neaiskus_rezultatas` (Andriaus sprendimas per patarėją, tekstus patvirtino pats): klientui sakoma, ko nepavyko išsiaiškinti, tikete – ta pati priežastis ir paskutiniai kliento žodžiai, be `line_vs_client` ir be kortelės „nepadėjo“. Tipas lieka `call_unfinished`. Keičia E10 pabaigą („registruojama kaip nebaigta“). Padėjus ragelį po išvados priežastis išlieka.
+- **E16.** Vien sutikimas („gerai“, „sutariam“) į nurodymą arba į klausimą, kuris pirma prašo veiksmo (`acts_first`: `power_other_socket`, `wifi_compare`, `check_power`), yra laukimas, ne rezultatas (eval S4, S4b).
+- **E17.** „… — ar teisingai?“, po kurio klientas paprašė palaukti, atsakomas tik pliku „taip“ ar „ne“; bet kas kita skaitoma iš naujo. Plikas „taip“ paliktas tyčia: užmiršus klausimą, jis būtų priskirtas žingsniui ir „nedega?“ – „Taip“ virstų „užsidegė“. „Ar internetas veikia?“ lieka saugikliui.
+- **E18.** „Nuo ryto neveikia“ į „Ar gerai suprantu — dingo internetas?“ yra patvirtinimas (eval G1). Priimama tik frazė, kurioje be „neveikia“ yra laiko ar „pas mane“ žodžiai; kitas daiktas, kitas asmuo, abejonė ar „bet“ perklausiami.
 
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

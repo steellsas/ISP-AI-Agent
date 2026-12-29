@@ -2039,3 +2039,13 @@ switched_on_report: ["paspaud", "nusidažė", "nusidaze", "pažaliavo", "pazalia
 pressed_report: ["paspaud", "pamiršau", "pamirsau", "ištryniau", "istryniau", "perkroviau", "perkišau", "perkisau", "įjungiau", "ijungiau"]
 # „Ištraukite routerio maitinimo laidą." (S5)
 unplugged_report: ["ištraukiau", "istraukiau", "ištrauktas", "istrauktas", "atjungiau", "išjungiau", "isjungiau"]
+
+# „Gerai" to „Pabandykite… Ar užsidega?": they agree to do it, no result is said yet. Whole words;
+# the turn holds nothing but these and the filler.
+agrees_to_act: ["gerai", "sutariam", "sutarta", "sutinku", "ok", "okei", "okey", "pabandysiu", "pabandom", "pabandykim", "bandysiu", "bandom", "darom", "padarysiu"]
+agrees_to_act_filler: ["nu", "na", "tai", "tada", "aišku", "aisku", "supratau", "mhm", "aha"]
+# „Nuo ryto neveikia" to „Ar gerai suprantu — dingo internetas?": the fault said again. Whole
+# words: the verb, and the only words that may stand beside it in its clause.
+problem_again_verbs: ["neveikia", "nebeveikia", "dingo", "dingęs", "dinges"]
+problem_again_around: ["nuo", "ryto", "vakaro", "vakar", "šiandien", "siandien", "šįryt", "siryt", "jau", "dar", "dabar", "vis", "tiek", "visai", "visiškai", "visiskai", "man", "mums", "pas", "mane", "mus", "nu", "na", "tai", "taip"]
+problem_again_but: ["bet", "tik", "o", "gal", "lyg", "turbūt", "turbut"]

@@ -121,7 +121,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             state.case.technician_offer = "asked"
             return _phrase_plan("case.technician_offer", "case.technician_offer")
         if status == "held_out":
-            return _escalate(state, rt, state.case.fault, why="nebaigtas")
+            state.case.facts["_result_said"] = state.dialog.last_heard or ""
+            return _escalate(state, rt, state.case.fault, why="neaiskus_rezultatas")
         if status == "explain_refusal":
             return _refusal_explained(state, rt)
         if status == "declined_action":
@@ -1395,7 +1396,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         state.case.reflect = None  # it did not happen — the demo line must not show it either
         return moved
     if state.case.confirming and state.case.confirming.get("step") == state.case.step:
-        if not _check_denied(state, call):
+        if not _check_denied(state, call) and not _confirmation_passed(state, rt):
             return _read_confirmation(state, rt, call)
     state.case.confirming = None  # the step it was about is behind us
     works = _works_said_at_a_step(state, rt, call) if _step_was_asked(state) else None
@@ -1899,6 +1900,21 @@ def _park(state: Any, rt: Any, call: Any, fact: str | None, value: str | None) -
     }
     rt.tracer.emit("case", move="confirm_ask", module=call.module, fact=fact, value=value)
     return "confirm"
+
+
+def _confirmation_passed(state: Any, rt: Any) -> bool:
+    """„… — ar teisingai?" was followed by „palaukit" and now by something else than a bare yes or
+    no: the caller went on doing, so their words are read afresh, not as the old question's
+    answer. „Ar veikia?" itself stays with the guard, which holds it to clear words."""
+    from ...perceive.detectors import bare_yes_no
+
+    held = state.case.confirming or {}
+    if not held.get("waited") or held.get("fact") == "restored" or state.turn.step_held:
+        return False
+    if bare_yes_no(state.dialog.last_heard):
+        return False
+    rt.tracer.emit("case", move="confirm_passed", fact=held.get("fact"), value=held.get("value"))
+    return True
 
 
 def _read_confirmation(state: Any, rt: Any, call: Any) -> str:
@@ -3808,6 +3824,8 @@ def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | N
         rt.tracer.emit("case", move="doing_cap", module=call.module, turns=state.case.doing_turns)
         return None
     state.case.doing_turns += 1
+    if state.case.confirming:
+        state.case.confirming["waited"] = True
     rt.tracer.emit("case", move="wait_doing", module=call.module, turns=state.case.doing_turns)
     return TurnPlan(
         owner="procedure",
@@ -3939,8 +3957,9 @@ def _escalate(
         return offered
     card = catalog.card(fault) if fault else None
     if card is not None and card.escalate and not state.case.facts.get("_phone_work_declined"):
-        # (the card's note assumes its phone work ran — not when the caller declined it)
-        note = note or card.escalate.note
+        # (the card's note assumes its phone work ran — not when the caller declined it — and
+        # says it did not help, which an unclear result does not)
+        note = note or (card.escalate.note if why != "neaiskus_rezultatas" else None)
     state.case.fault = state.case.fault or fault
     # IŠVADA prieš registraciją — savo ėjimu. Andrius (2026-10-02): *„pasakyti, ką padarėme ir
     # kodėl registruojame tiketą… klientas atsimins galutinį pokalbį."* Atskiras ėjimas, nes
@@ -3986,6 +4005,12 @@ def _escalate(
         goal = (
             "say you are registering the paid help they agreed to: a technician will call them "
             "and tell the price and the options — promise nothing else"
+        )
+    elif why == "neaiskus_rezultatas":
+        goal = (
+            "say plainly that it stayed unclear whether the internet now works normally for them, "
+            "and that you are registering it so a colleague reviews it and calls them back — do "
+            "NOT say it does not work, no technician is promised"
         )
     elif _callback_card(fault) or why == "nebaigtas":
         goal = (
@@ -4475,6 +4500,7 @@ _NO_OFFER_BEFORE = (
     "nesusikalbame",
     "kliento_pagalba",
     "nebaigtas",
+    "neaiskus_rezultatas",
 )
 
 

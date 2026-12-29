@@ -186,7 +186,14 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     if checks:
         details += phrase("ticket.details.technician", items="; ".join(checks))
     ticket_type = for_call(cause, s.ticket.reason)
-    if ticket_type == "call_unfinished" and cause and _line_said_healthy(cause) and not not_reached:
+    said = (s.case.facts or {}).get("_result_said")
+    if s.ticket.reason == "neaiskus_rezultatas":
+        # The caller never said it fails: their own words go on the ticket, not the two sides.
+        if said:
+            details += phrase("ticket.details.result_unclear", said=said)
+    elif (
+        ticket_type == "call_unfinished" and cause and _line_said_healthy(cause) and not not_reached
+    ):
         # Two sources disagree (Andrius, 2026-10-22): the person calling back reads both.
         details += phrase("ticket.details.line_vs_client")
     actions = tools_called_this_session(rt.tracer)

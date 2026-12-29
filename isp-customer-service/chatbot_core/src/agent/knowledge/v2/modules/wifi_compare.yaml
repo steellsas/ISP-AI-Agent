@@ -2,6 +2,7 @@
 # (Andrius, 2026-11-05). Skiriasi — sugedęs įrenginys jungiamas prie to paties.
 module: wifi_compare
 kind: ask
+acts_first: true
 params:
   device: {required: true}
 ask: modules.wifi_compare.question

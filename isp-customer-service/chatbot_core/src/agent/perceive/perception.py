@@ -677,6 +677,29 @@ def _took_it_back(read: Perception, active_step: Any, utterance: str) -> bool:
     return not (read.parts and read.facts and not read.taken_back)
 
 
+def _asks_to_act(active_step: Any) -> bool:
+    """Does the asked step tell the caller to do something (an instruction, or a question whose
+    answer comes after an action)?"""
+    from ..contract import cards as catalog
+
+    spec = catalog.module(active_step.module) if active_step is not None else None
+    return spec is not None and (spec.kind == "instruct" or spec.acts_first)
+
+
+def _agreement_is_no_result(read: Perception, active_step: Any) -> Perception:
+    """„Sutariam, viskas ačiū" to „Pabandykite… Ar užsidega?": the model's yes that stands only
+    on the agreement says nothing about the result."""
+    from .detectors import only_agrees
+
+    said = [p for p in read.parts or [] if p.get("value") == "yes"]
+    label = (read.step or {}).get("label")
+    if label not in ("yes", "done") or not said or not _asks_to_act(active_step):
+        return read
+    if any(p.get("kind") == "done" or not only_agrees(p.get("quote")) for p in said):
+        return read
+    return read.model_copy(update={"step": {**read.step, "label": "unclear", "is_answer": False}})
+
+
 def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | None:
     """Is the caller still on the asked step, with no result yet (#139, #151)? „doing", „asks"
     or None.
@@ -691,6 +714,7 @@ def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | No
         doing_tail,
         looks_to_see,
         not_there_yet,
+        only_agrees,
         tail_asks,
     )
 
@@ -703,6 +727,8 @@ def _still_doing(read: Perception, active_step: Any, utterance: str) -> str | No
         if tail_asks(on_the_way):
             return "asks"
         return None if readable(on_the_way) else "doing"
+    if _asks_to_act(active_step) and only_agrees(utterance):
+        return "doing"  # „Gerai": they will try it, whatever the model made of it
     if read.status in _NOT_DOING:
         return None  # the model heard „not now", a refusal or a doubt: its own rule takes it
     tail = doing_tail(utterance)
@@ -737,7 +763,7 @@ def _hold_while_doing(
     state.turn.taken_back = _took_it_back(read, active_step, utterance)
     kind = _still_doing(read, active_step, utterance)
     if kind is None and not state.turn.taken_back:
-        return read
+        return _agreement_is_no_result(read, active_step)
     if read.facts:
         rt.tracer.emit(
             "evidence", action="step_doing_held", keys=sorted(read.facts), step=active_step.id
