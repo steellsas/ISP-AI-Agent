@@ -39,6 +39,9 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - **S4.** Vertinimas automatinis, be LLM teisėjo. Dabartinio formato atsakymas verčiamas į dalis palankiausiu jam būdu; kur jis
   neturi vietos temai, užtenka rūšies. Atsarginis modelis matavimo metu išjungtas.
 - **S5.** Pirma leidžiama dabartinio formato bazė. Jei ji ≥ 70 %, ribos persvarstomos prieš naują formatą.
+- **S6.** Matuojami 123 ėjimai: T37 – 53, T43 – 70. Prie S2 pridėti uždarymo ėjimai su atsisveikinimu ar keliais dalykais (#171) ir
+  Manto „Taip, palauk.“ (#172): tai ilgesnio sakinio gabalas, bet agentas į jį jau buvo paruošęs klaidingą atsakymą.
+  Žymės laukia patvirtinimo: [T44_ZYMES.md](../testing/T44_ZYMES.md).
 
 ## Rezultatas
 (dar nėra)
