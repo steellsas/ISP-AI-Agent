@@ -57,6 +57,9 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   2 ratas (`4f4b99f`): gemma 85 %, `gpt-6-luna` 77 %, bet abu po vieną apverstą prasmę (t37-6-16: „Lektyvėlis pilkas. ir Wifi.“).
   3 ratas (`e59b57b`, tik gemma, 3 kartai): 81 %, ta pati apversta prasmė kiekviename; papildomos taisyklės nepadėjo.
   4 ratui grįžta prie 2 rato teksto, o kliento žodžiai JSON'e rašomi pirmi, prieš aiškinimą.
+  Išmatuota (`8872dfd`, 1 kartas): 85 %, bet 2 apverstos prasmės ir 36 perteklinės dalys vietoj 16, todėl atmesta.
+  5 ratas, paskutinis: 2 rato tekstas ir antras pavyzdys. Pavyzdyje sąmoningai yra t37-6-16 atvejis („režimas pilkas, Wi-Fi irgi“),
+  tad jo pataisymas T37 nieko neįrodo; sprendžia T43.
 - **S12.** Andriaus sprendimas (2026-12-29): svarbi tik gemma, atsarginis modelis laikinas. Promptas derinamas ir ribos vertinamos
   tik pagal gemma; `gpt-6-luna` lieka tik jau turima bazė ir pirmi du ratai, galutinis T43 matavimas – tik su gemma.
 
