@@ -1,5 +1,5 @@
 # T44 – Kaip agentas supranta sakinį: matavimas ir skaitymo formatas
-Būsena: peržiūra · Šaka: claude/turn-reading-t44-5146de · ROADMAP: E8 · Agento elgsena nekeičiama · Sutarties eilutės: 2.1, 2.4
+Būsena: retro · Šaka: claude/turn-reading-t44-5146de · ROADMAP: E8 · Agento elgsena nekeičiama · Sutarties eilutės: 2.1, 2.4
 
 ## Tikslas
 Skaičiais pasirinkti, kaip agentas turi skaityti kliento sakinį, kad nepamestų nė vienos jo dalies. Tuo remsis T45.
