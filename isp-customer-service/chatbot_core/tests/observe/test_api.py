@@ -355,8 +355,8 @@ class TestConfigPage:
 
         before = get_config().model
         try:
-            client.put("/admin/config", json={"agent_model": "gpt-4o"})
-            assert get_config().model == "gpt-4o"
+            client.put("/admin/config", json={"agent_model": "scaleway/gemma-4-26b-a4b-it"})
+            assert get_config().model == "scaleway/gemma-4-26b-a4b-it"
         finally:
             client.put("/admin/config", json={"agent_model": before})
 

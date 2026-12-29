@@ -11,7 +11,7 @@ Usage:
     config = get_config()
 
     # Create config with custom settings
-    config = create_config(model="gpt-4o")
+    config = create_config(model="gpt-6-luna")
 
     # Update runtime settings
     update_config(temperature=0.5)
@@ -69,7 +69,7 @@ class AgentConfig:
     # =========================================================================
     # LLM_MODEL in .env picks it (e.g. scaleway/gemma-4-26b-a4b-it, later local/…);
     # LLM_FALLBACK_MODEL takes over when it fails (services/llm/client.py).
-    model: str = field(default_factory=lambda: os.getenv("LLM_MODEL") or "gpt-4o-mini")
+    model: str = field(default_factory=lambda: os.getenv("LLM_MODEL") or "gpt-6-luna")
     # R4c model tiering: the SOLVER (the reasoner) may run on a stronger model
     # than the fast narrator/perception calls. None = same as `model`.
     solver_model: str | None = None
@@ -162,7 +162,7 @@ def create_config(**kwargs) -> AgentConfig:
         New AgentConfig instance
 
     Example:
-        config = create_config(language="en", model="gpt-4o", temperature=0.5)
+        config = create_config(language="en", model="gpt-6-luna", temperature=0.5)
     """
     return AgentConfig(**kwargs)
 

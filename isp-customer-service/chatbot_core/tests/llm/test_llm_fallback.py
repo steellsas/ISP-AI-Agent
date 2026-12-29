@@ -1,5 +1,5 @@
 """Open-model routing and the fallback model (2026-10-07: Gemma 4 on Scaleway as the
-main model, gpt-4o-mini taking over when it fails). Transport is patched — no network."""
+main model, gpt-6-luna taking over when it fails). Transport is patched — no network."""
 
 import logging
 from types import SimpleNamespace
@@ -18,7 +18,7 @@ def keys(monkeypatch):
     monkeypatch.setenv("SCW_SECRET_KEY", "test-scw")
     monkeypatch.delenv("SCW_API_BASE", raising=False)
     monkeypatch.delenv("LLM_REASONING_EFFORT", raising=False)
-    monkeypatch.setenv("LLM_FALLBACK_MODEL", "gpt-4o-mini")
+    monkeypatch.setenv("LLM_FALLBACK_MODEL", "gpt-6-luna")
     from src.services.llm import client
 
     monkeypatch.setattr(
@@ -90,7 +90,7 @@ class TestEndpoints:
     def test_other_models_are_left_to_litellm(self):
         from src.services.llm.endpoints import litellm_kwargs
 
-        assert litellm_kwargs("gpt-4o-mini") == {}
+        assert litellm_kwargs("gpt-4o") == {}
         assert litellm_kwargs("groq/openai/gpt-oss-20b") == {}
 
     def test_open_models_get_json_mode_and_local_costs_nothing(self):
@@ -100,6 +100,108 @@ class TestEndpoints:
         assert get_model_info(GEMMA)["supports_json_mode"] is True
         assert calculate_cost("local/gemma4:26b", 1000, 1000) == 0.0
         assert calculate_cost(GEMMA, 1_000_000, 0) == pytest.approx(0.25)
+
+
+class TestGpt6Request:
+    """gpt-6 rejects `max_tokens`, and `temperature` unless the effort is "none"."""
+
+    def _assert_accepted(self, kw, limit):
+        assert kw["model"] == "gpt-6-luna"
+        assert "max_tokens" not in kw and kw["max_completion_tokens"] == limit
+        assert kw["extra_body"] == {"reasoning_effort": "none"}
+        assert "api_base" not in kw and "api_key" not in kw
+
+    @pytest.mark.parametrize("effort", ["", "medium"])
+    def test_the_open_model_effort_setting_does_not_reach_it(self, monkeypatch, effort):
+        from src.services.llm.client import llm_completion
+
+        monkeypatch.setenv("LLM_REASONING_EFFORT", effort)
+        with patch("litellm.completion", return_value=_response()) as transport:
+            llm_completion([{"role": "user", "content": "x"}], model="gpt-6-luna")
+        self._assert_accepted(transport.call_args.kwargs, 100)
+        assert transport.call_args.kwargs["temperature"] == 0.3
+
+    def test_warm_up(self):
+        from src.services.llm.client import warm_up
+
+        with patch("litellm.completion", return_value=_response()) as transport:
+            assert warm_up("gpt-6-luna") is not None
+        self._assert_accepted(transport.call_args.kwargs, 1)
+
+    def test_json_and_stream_hand_over_with_its_own_parameters(self):
+        from src.services.llm.client import llm_json_completion, stream_tool_completion
+
+        seen = []
+
+        def _completion(**kw):
+            seen.append(kw)
+            if kw.get("api_base"):
+                raise RuntimeError("503")
+            return _Stream(["Gerai."]) if kw.get("stream") else _response('{"a": 1}')
+
+        messages = [{"role": "user", "content": "x"}]
+        with patch("litellm.completion", side_effect=_completion):
+            assert llm_json_completion(messages) == {"a": 1}
+            assert list(stream_tool_completion(messages, tools=None)) == ["Gerai."]
+
+        main, json_call, main_stream, stream_call = seen
+        assert main["max_tokens"] == main_stream["max_tokens"] == 100
+        self._assert_accepted(json_call, 100)
+        assert json_call["response_format"] == {"type": "json_object"}
+        self._assert_accepted(stream_call, 100)
+
+    def test_litellm_puts_the_parameters_on_the_wire(self):
+        """Through the real litellm, down to the HTTP body: it must neither refuse nor
+        rename them for a model it does not know."""
+        import json
+
+        import httpx
+        import litellm
+        from openai import OpenAI
+        from src.services.llm.endpoints import prepare_request
+
+        bodies = []
+
+        def _handler(request):
+            bodies.append(json.loads(request.content))
+            message = {"role": "assistant", "content": "{}"}
+            return httpx.Response(
+                200,
+                json={
+                    "id": "x",
+                    "object": "chat.completion",
+                    "created": 0,
+                    "model": "gpt-6-luna",
+                    "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+                },
+            )
+
+        http = httpx.Client(transport=httpx.MockTransport(_handler))
+        request = {
+            "model": "gpt-6-luna",
+            "messages": [{"role": "user", "content": "JSON"}],
+            "temperature": 0.3,
+            "max_tokens": 50,
+            "response_format": {"type": "json_object"},
+        }
+        litellm.completion(
+            **prepare_request(request, "gpt-6-luna"),
+            client=OpenAI(api_key="test", http_client=http),
+        )
+        (body,) = bodies
+        assert body["model"] == "gpt-6-luna"
+        assert body["reasoning_effort"] == "none"
+        assert body["max_completion_tokens"] == 50 and "max_tokens" not in body
+        assert body["temperature"] == 0.3
+        assert body["response_format"] == {"type": "json_object"}
+
+    def test_price_and_dashboard_price_agree(self):
+        from app.config import cost_usd
+        from src.services.llm.models import calculate_cost
+
+        assert calculate_cost("gpt-6-luna", 1_000_000, 1_000_000) == pytest.approx(0.60)
+        assert cost_usd("gpt-6-luna", 1_000_000, 1_000_000) == pytest.approx(0.60)
 
 
 class TestCompletionFallback:
@@ -132,7 +234,7 @@ class TestCompletionFallback:
             )
 
         # ONE try on the main model (no retries before the hand-over), then the fallback
-        assert [_routed_to(k) for k in seen] == ["scaleway", "gpt-4o-mini"]
+        assert [_routed_to(k) for k in seen] == ["scaleway", "gpt-6-luna"]
         ops = [r.getMessage() for r in caplog.records if r.name == "ops"]
         assert any("[llm] fallback" in m and GEMMA in m and "503" in m for m in ops)
 
@@ -178,7 +280,7 @@ class TestCompletionFallback:
         monkeypatch.delenv("SCW_SECRET_KEY")
         with patch("litellm.completion", return_value=_response("Atsarginis.")) as transport:
             assert llm_completion([{"role": "user", "content": "x"}]) == "Atsarginis."
-        assert transport.call_args.kwargs["model"] == "gpt-4o-mini"
+        assert transport.call_args.kwargs["model"] == "gpt-6-luna"
 
 
 class TestJsonFallback:
@@ -194,7 +296,7 @@ class TestJsonFallback:
         assert [_routed_to(c.kwargs) for c in transport.call_args_list] == [
             "scaleway",
             "scaleway",
-            "gpt-4o-mini",
+            "gpt-6-luna",
         ]
 
 
@@ -221,7 +323,7 @@ class TestStreamFallback:
             )
         assert "".join(tokens) == "Laba diena."
         assert message.content == "Laba diena."
-        assert get_last_call_stats()["model"] == "gpt-4o-mini"  # cost follows who answered
+        assert get_last_call_stats()["model"] == "gpt-6-luna"  # cost follows who answered
 
     def test_a_stream_failing_before_its_first_token_still_falls_back(self):
         from src.services.llm.client import stream_tool_completion

@@ -31,7 +31,9 @@ class ApiSettings(BaseSettings):
 
 # USD per 1M tokens (input, output) — the dashboard's live call-cost counter.
 # Model names are matched by prefix so "gpt-4o-mini-2024-07-18" hits "gpt-4o-mini".
+# Models OpenAI has retired stay here: the traces of old calls are still priced.
 MODEL_PRICES_USD_PER_1M: dict[str, tuple[float, float]] = {
+    "gpt-6-luna": (0.10, 0.50),
     "gpt-4o-mini": (0.15, 0.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-4.1-mini": (0.40, 1.60),

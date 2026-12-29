@@ -28,29 +28,17 @@ MODEL_REGISTRY: dict[str, ModelInfo] = {
     # =========================================================================
     # OpenAI Models
     # =========================================================================
-    "gpt-4o": ModelInfo(
-        id="gpt-4o",
-        name="GPT-4o",
+    "gpt-6-luna": ModelInfo(
+        id="gpt-6-luna",
+        name="GPT-6 Luna",
         provider="openai",
-        input_cost_per_1k=0.005,
-        output_cost_per_1k=0.015,
-        max_tokens=128000,
+        input_cost_per_1k=0.0001,
+        output_cost_per_1k=0.0005,
+        max_tokens=1050000,
         default_temperature=0.3,
         supports_json_mode=True,
         supports_vision=True,
-        description="Most capable OpenAI model, multimodal",
-    ),
-    "gpt-4o-mini": ModelInfo(
-        id="gpt-4o-mini",
-        name="GPT-4o Mini",
-        provider="openai",
-        input_cost_per_1k=0.00015,
-        output_cost_per_1k=0.0006,
-        max_tokens=128000,
-        default_temperature=0.3,
-        supports_json_mode=True,
-        supports_vision=True,
-        description="Fast and affordable, good for most tasks",
+        description="Fast and affordable, the fallback model",
     ),
     # =========================================================================
     # Open models — Scaleway Generative APIs (Paris, EU). Priced in EUR
@@ -68,95 +56,7 @@ MODEL_REGISTRY: dict[str, ModelInfo] = {
         supports_vision=True,
         description="Open model (Apache-2.0), EU-hosted demo of the model we deploy locally",
     ),
-    # =========================================================================
-    # Google Gemini Models
-    # =========================================================================
-    "gemini/gemini-2.5-pro": ModelInfo(
-        id="gemini/gemini-2.5-pro",
-        name="Gemini 2.5 Pro",
-        provider="google",
-        input_cost_per_1k=0.00125,
-        output_cost_per_1k=0.005,
-        max_tokens=1000000,
-        default_temperature=0.3,
-        supports_json_mode=True,
-        supports_vision=True,
-        description="Google's most capable model, huge context",
-    ),
-    "gemini/gemini-2.0-flash": ModelInfo(
-        id="gemini/gemini-2.0-flash",
-        name="Gemini 2.0 Flash",
-        provider="google",
-        input_cost_per_1k=0.000075,
-        output_cost_per_1k=0.0003,
-        max_tokens=1000000,
-        default_temperature=0.3,
-        supports_json_mode=True,
-        supports_vision=True,
-        description="Fast and cheap, good for simple tasks",
-    ),
 }
-
-# MODEL_REGISTRY: dict[str, ModelInfo] = {
-#     # =========================================================================
-#     # OpenAI Models (Atnaujintos)
-#     # =========================================================================
-#     "gpt-4o": ModelInfo(
-#         id="gpt-4o",
-#         name="GPT-4o",
-#         provider="openai",
-#         input_cost_per_1k=0.005,  # $5.00 / 1M tokens
-#         output_cost_per_1k=0.015, # $15.00 / 1M tokens
-#         max_tokens=128000,
-#         default_temperature=0.3,
-#         supports_json_mode=True,
-#         supports_vision=True,
-#         description="Most capable OpenAI model, multimodal, good pricing.",
-#     ),
-#     "gpt-4o-mini": ModelInfo(
-#         id="gpt-4o-mini",
-#         name="GPT-4o Mini",
-#         provider="openai",
-#         input_cost_per_1k=0.00015, # $0.15 / 1M tokens
-#         output_cost_per_1k=0.0006, # $0.60 / 1M tokens
-#         max_tokens=128000,
-#         default_temperature=0.3,
-#         supports_json_mode=True,
-#         supports_vision=True,
-#         description="Fast and affordable OpenAI model, excellent for general tasks.",
-#     ),
-#     # =========================================================================
-#     # Google Gemini Models (NAUJAUSIOS KAINOS)
-#     # Konvertuota iš 1M žetonų kainos (USD):
-#     # Gemini 2.5 Flash: Input $0.30/1M -> $0.0003/1K; Output $2.50/1M -> $0.0025/1K
-#     # Gemini 2.5 Pro: Input $1.25/1M -> $0.00125/1K; Output $10.00/1M -> $0.01/1K
-#     # =========================================================================
-#     "gemini-2.5-pro": ModelInfo(
-#         id="gemini-2.5-pro", # Naudojant google-genai SDK, gali reikėti "gemini-2.5-pro"
-#         name="Gemini 2.5 Pro",
-#         provider="google",
-#         input_cost_per_1k=0.00125,
-#         output_cost_per_1k=0.01,
-#         max_tokens=1000000,
-#         default_temperature=0.3,
-#         supports_json_mode=True,
-#         supports_vision=True,
-#         description="Google's most capable model, huge context, for complex reasoning.",
-#     ),
-#     "gemini-2.5-flash": ModelInfo(
-#         id="gemini-2.5-flash", # Naudojant google-genai SDK, gali reikėti "gemini-2.5-flash"
-#         name="Gemini 2.5 Flash",
-#         provider="google",
-#         # Rekomenduojama jūsų chatbot'ui dėl mažos kainos ir didelio greičio
-#         input_cost_per_1k=0.0003,
-#         output_cost_per_1k=0.0025,
-#         max_tokens=1000000,
-#         default_temperature=0.3,
-#         supports_json_mode=True,
-#         supports_vision=True,
-#         description="Fastest and cheapest Gemini model, recommended for technical support agents.",
-#     ),
-# }
 
 
 def get_available_models() -> list[dict]:
@@ -197,7 +97,7 @@ def get_model_info(model_id: str) -> ModelInfo:
     """Get model info by ID."""
     if model_id not in MODEL_REGISTRY:
         # Return default if unknown
-        return MODEL_REGISTRY["gpt-4o-mini"]
+        return MODEL_REGISTRY["gpt-6-luna"]
     return MODEL_REGISTRY[model_id]
 
 
