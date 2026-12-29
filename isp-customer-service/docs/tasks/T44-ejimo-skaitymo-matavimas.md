@@ -54,6 +54,7 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   T43 žiūrėtos tik sumos. Andrius pritarė visai kainai, ~1,2 USD.
 - **S11.** Naujo formato derinimas pagal T37 (po 1 kartą, visos dalys). 1 ratas (promptas iš `276524e`): gemma 75 %, `gpt-6-luna` 70 %.
   Pagrindinės klaidos: citata iš ankstesnės žinutės, spėjama paslauga, kai klientas jos nepasakė, praleistas klausimas sakinio gale.
+  2 ratas (`4f4b99f`): gemma 85 %, `gpt-6-luna` 77 %, bet abu po vieną apverstą prasmę (t37-6-16: „Lektyvėlis pilkas. ir Wifi.“).
 
 ## Rezultatas
 (dar nėra)
