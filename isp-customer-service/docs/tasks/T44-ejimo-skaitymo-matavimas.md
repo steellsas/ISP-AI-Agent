@@ -60,6 +60,8 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   Išmatuota (`8872dfd`, 1 kartas): 85 %, bet 2 apverstos prasmės ir 36 perteklinės dalys vietoj 16, todėl atmesta.
   5 ratas, paskutinis: 2 rato tekstas ir antras pavyzdys. Pavyzdyje sąmoningai yra t37-6-16 atvejis („režimas pilkas, Wi-Fi irgi“),
   tad jo pataisymas T37 nieko neįrodo; sprendžia T43.
+  Išmatuota (`aef7531`, 1 kartas): 85 %, viena apversta prasmė (t37-6-19: nurodyta ir ankstesnė būsena „pilka“, ir galutinė
+  „nusidažė“). Derinimas baigtas; ar ankstesnė būsena yra apversta prasmė, sprendžia Andrius prieš užšaldant.
 - **S12.** Andriaus sprendimas (2026-12-29): svarbi tik gemma, atsarginis modelis laikinas. Promptas derinamas ir ribos vertinamos
   tik pagal gemma; `gpt-6-luna` lieka tik jau turima bazė ir pirmi du ratai, galutinis T43 matavimas – tik su gemma.
 
