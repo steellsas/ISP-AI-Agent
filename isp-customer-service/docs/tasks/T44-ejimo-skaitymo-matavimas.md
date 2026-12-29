@@ -1,0 +1,44 @@
+# T44 – Kaip agentas supranta sakinį: matavimas ir skaitymo formatas
+Būsena: vykdoma · Šaka: claude/turn-reading-t44-5146de · ROADMAP: E8 · Agento elgsena nekeičiama · Sutarties eilutės: 2.1, 2.4
+
+## Tikslas
+Skaičiais pasirinkti, kaip agentas turi skaityti kliento sakinį, kad nepamestų nė vienos jo dalies. Tuo remsis T45.
+
+## Kodėl
+T43 skambučiuose modelis dažnai prasmę suprato, bet dabartinis formatas (viena būsena ir uždaras faktų sąrašas) jos neperdavė varikliui. Prieš keičiant didžiausią agento failą reikia įrodymo, kad naujas formatas geresnis.
+
+## Daroma
+1. **Pažymėti ėjimai.** T43 ir T37 skambučių kliento sakiniai su kontekstu: ko agentas klausė ir kas jau žinoma. Prie kiekvieno pažymima, ką reikėjo suprasti. Kartojami to paties sakinio gabalai išmetami. Žymes tvirtina Andrius.
+2. **Naujas formatas (juodraštis).** Sąrašas dalių: rūšis, reikšmė, apie ką kalbama, kliento žodžiai. Rūšys: atsakymas, atlikta, laukia, klausimas, prašymas, atšaukimas ar pataisymas, problemos pakeitimas, atsisakymas, atsisveikinimas, neaišku.
+3. **Palyginimas:** dabartinis ir naujas formatas su dabartiniu modeliu ir vienu alternatyviu. Kitą modelį pasiūlo sesija, tvirtina Andrius.
+4. **Klaidų priežastys.** Kiekvienam klaidingam ėjimui: suklydo atpažinimas, modelis, formatas ar variklis.
+5. **Sprendimo projektas D-32:** formatas, dalių rūšys ir reakcijų lentelės eskizas T45. Papildo D-29, kur naujų rūšių buvo atsisakyta.
+
+**Nedaroma:** agento kodo ir veikiančių promptų pakeitimai, kalbos atpažinimo keitimas, modelio apmokymas. Bandomasis promptas ir formatas gyvena tik `eval/perception/`.
+
+**Kad rezultatas būtų sąžiningas:** promptas derinamas tik pagal T37 ėjimus, o galutinai tikrinamas pagal T43; žymės patvirtinamos prieš pirmą paleidimą; kiekvienas variantas leidžiamas 3 kartus.
+
+**Ribos naujam formatui:** teisingai suprastos visos sakinio dalys – bent 85 % ir bent 15 punktų geriau nei dabar; apversta prasmė – 0; išgalvota dalis be kliento žodžių – ne daugiau nei dabar; skaitymo delsos mediana – ne daugiau kaip +200 ms; kaina už ėjimą užrašoma, sprendžia Andrius. Jei ribos nepasiektos, sustojame ir aptariame; T45 tada nepradedama. (Pastaba: jei dabartinis formatas jau surenka labai daug, „+15 punktų“ ribą persvarstyti prieš bandant naują formatą.)
+
+## Andriaus dalis
+Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matavimą pagrindiniame checkout'e. Pradedama nuo 10 ėjimų, pagal juos apskaičiuojama visa kaina.
+
+## Atlikta, kai
+- [ ] ėjimai pažymėti ir Andriaus patvirtinti;
+- [ ] visi variantai išmatuoti, rezultatų lentelė šiame faile;
+- [ ] klaidos suskirstytos pagal priežastį;
+- [ ] D-32 projektas aptartas ir Andriaus patvirtintas arba atmestas;
+- [ ] testai ir ruff žali, `/code-review high` padarytas.
+
+## Sprendimai eigoje
+- **S1.** (Andrius patvirtino planą, 2026-12-29) Alternatyvus modelis – `gpt-6-luna` be „mąstymo“: OpenAI 2027-01-14 išjungia
+  `gpt-4o-mini` (atsarginį) ir `gpt-4.1-mini` ir pakaitalu nurodo jį. Atsarginio modelio keitimas agente – atskira užduotis.
+- **S2.** Matuojami ėjimai, kuriuos šiandien skaito perception modelis arba jo greitasis kelias, ir identifikacijos ar tiketo
+  ėjimai, kuriuose pasakyta daugiau, nei klausta. Gryni „Taip.“ ir vardas į adreso ar vardo klausimą neįeina (D-29).
+- **S3.** Dalis turi papildomą žymę „abejoja“ (dabartinis `hedged`); į pagrindinį balą ji neįeina.
+- **S4.** Vertinimas automatinis, be LLM teisėjo. Dabartinio formato atsakymas verčiamas į dalis palankiausiu jam būdu; kur jis
+  neturi vietos temai, užtenka rūšies. Atsarginis modelis matavimo metu išjungtas.
+- **S5.** Pirma leidžiama dabartinio formato bazė. Jei ji ≥ 70 %, ribos persvarstomos prieš naują formatą.
+
+## Rezultatas
+(dar nėra)
