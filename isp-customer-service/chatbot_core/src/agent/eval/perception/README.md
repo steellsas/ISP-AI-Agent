@@ -41,3 +41,27 @@ uv run python src/agent/eval/perception/run.py --limit 20 --json report.json
    the queue).
 2. Re-collect the baseline from fresh traces when the reading changes on purpose.
 3. Keep cases short and about ONE thing: they are a table, not a conversation.
+
+## Turn parts
+
+`--parts` asks whether the agent caught **everything** the caller said in one turn, and compares
+two answer formats: `current` (the agent's own `understand()`) and `new` (a list of parts, prompt
+in `parts_prompt.md`). The agent does not use the new format.
+
+```bash
+uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format both --model all --runs 1 --limit 10 --json logs/t44-01-smoke.json
+```
+
+- `cases_parts_t37.json` tunes the prompt; `cases_parts_t43.json` is the final check, so it prints
+  totals only unless `--details` is given. The labels were approved by the owner
+  (`docs/testing/T44_ZYMES.md`); do not change them to fit a result.
+- `expect.parts` must all be found: `kinds` (any of them), `value` (any of them), `words` (the
+  quote has to touch them), `about` (checked only with `about_required`). `optional` parts cost
+  nothing. `never` lists the values that would reverse the meaning.
+- A free-text value is matched by its kind and quote; the text itself is not compared.
+- The current format is projected to parts in its favour: a type or a status needs no quote and no
+  topic. `ceiling_current` is what it could reach with a perfect model.
+- `all_parts_read_today` counts only the turns the perception reads in a live call; the others
+  (address, name, ticket) belong to another reader.
+- The fallback model is never used. A failed call is listed and left out of the scores; an answer
+  that is not JSON counts as a wrong reading.

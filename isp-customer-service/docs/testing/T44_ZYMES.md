@@ -1,7 +1,7 @@
 # T44 – žymės: ką reikėjo suprasti
 
 > Vieta: `docs/testing/T44_ZYMES.md`. Užduotis: [T44](../tasks/T44-ejimo-skaitymo-matavimas.md).
-> Būsena: **laukia Andriaus patvirtinimo**. Kol nepatvirtinta, joks modelis neleidžiamas.
+> Būsena: **patvirtinta** (Andrius, 2026-12-29, su siūlymais prie abejotinų ėjimų).
 > Vertinimas skaito `cases_parts_t37.json` ir `cases_parts_t43.json`; ši lentelė yra jų santrauka.
 
 ## Kaip skaityti

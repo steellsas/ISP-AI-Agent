@@ -41,7 +41,11 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - **S5.** Pirma leidžiama dabartinio formato bazė. Jei ji ≥ 70 %, ribos persvarstomos prieš naują formatą.
 - **S6.** Matuojami 123 ėjimai: T37 – 53, T43 – 70. Prie S2 pridėti uždarymo ėjimai su atsisveikinimu ar keliais dalykais (#171) ir
   Manto „Taip, palauk.“ (#172): tai ilgesnio sakinio gabalas, bet agentas į jį jau buvo paruošęs klaidingą atsakymą.
-  Žymės laukia patvirtinimo: [T44_ZYMES.md](../testing/T44_ZYMES.md).
+  Andrius žymes patvirtino 2026-12-29: [T44_ZYMES.md](../testing/T44_ZYMES.md).
+- **S7.** Vertinimo tikslinimas: laisvo teksto reikšmė netikrinama žodis žodin, užtenka rūšies ir teisingos citatos. Atskirai rodomas
+  balas tik tiems ėjimams, kuriuos skambutyje skaito perception (T37 – 50, T43 – 63): vardą, adresą ir tiketą skaito kitas skaitytuvas.
+  Naujas promptas visada gauna problemų sąrašą, dabartinis – tik kol problema neaiški: tai formato, ne konteksto skirtumas.
+- **S8.** Dabartinio formato lubos (be modelio, pagal žymes): T37 – 74 %, T43 – 73 % ėjimų; tik perception ėjimuose – po 78 %.
 
 ## Rezultatas
 (dar nėra)
