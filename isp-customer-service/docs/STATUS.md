@@ -92,7 +92,7 @@ network, in the browser, with cloud LLM and ASR.
 
 | Risk | Why it matters | Mitigation |
 |---|---|---|
-| **Small-model Lithuanian** | Gemma makes grammar errors even via API; the OpenAI fallback (`gpt-6-luna`; its Lithuanian is measured in T44) is not on-prem | fixed phrases where possible, examples, word fixes; A/B on eval; fine-tune later |
+| **Small-model Lithuanian** | Gemma makes grammar errors even via API; the OpenAI fallback (`gpt-6-luna`; T44: it reads 44 % of the T43 turns whole in the current format, Gemma 39 %; the D-32 format is not measured with it there) is not on-prem | fixed phrases where possible, examples, word fixes; A/B on eval; fine-tune later |
 | **Latency** | two serial LLM calls + ASR + TTS | engine readers first (6b), written phrases, local GPU, streaming ASR |
 | **Knowledge per customer** | every ISP has its own equipment, faults, words | data-driven cards; needs a clear instructor process and tooling |
 | **Real telemetry differs from demo** | the demo world is clean | design the adapters early with one real system; keep `on_failure` fallbacks |
