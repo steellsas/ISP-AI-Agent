@@ -69,4 +69,37 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
   faktu skaitoma kaip atsakymas. Abi naudingos tik naujam formatui. Su jomis T37 5 ratas: 87 %, apverstų 0. **Promptas užšaldytas.**
 
 ## Rezultatas
-(dar nėra)
+**Ribos pasiektos ne visos (2026-12-29), laukiama Andriaus sprendimo.** Galutinis matavimas: T43, 70 ėjimų, gemma, po 3 kartus,
+promptas ir vertinimas iš `4c55d27`, 0,41 USD.
+
+| Matas | Dabartinis | Naujas | Riba | |
+|---|---|---|---|---|
+| Visos dalys suprastos | 40 % | 67 % | ≥ 85 % | nepasiekta |
+| Skirtumas | | +28 punktai | ≥ +15 | pasiekta |
+| Apversta prasmė per kartą (ėjimai) | 10, 9, 9 | 4, 5, 5 | 0 | nepasiekta |
+| Išgalvotos dalys per kartą | 15, 16, 16 | 2, 4, 5 | ne daugiau nei dabar | pasiekta |
+| Delsos mediana (p90) | 890 ms (1504) | 943 ms (1847) | ≤ +200 ms | pasiekta |
+| Kaina už ėjimą | 0,00086 USD | 0,00108 USD | sprendžia Andrius | +25 % |
+
+Pagal 3 kartų daugumą naujas geresnis 22 ėjimuose, blogesnis 2 (t43-3-11, t43-5-14). Vien rūšis teisinga: 66 % ir 90 %.
+T37, pagal kurį promptas derintas, buvo 87 %, tad dalis to balo yra prisitaikymas prie T37 sakinių.
+
+**Kodėl T43 skambučiuose agentas reagavo blogai (41 ėjimas; dabartinio formato skaitymas):**
+
+| Priežastis | Ėjimų | Naujas formatas perskaito teisingai |
+|---|---|---|
+| variklis: perskaityta gerai, reakcija bloga | 14 | 13 (reakcijos tai nepakeičia) |
+| modelis: buvo kur užrašyti, bet neužrašė ar suklydo | 14 | 6 |
+| formatas: nėra kur užrašyti | 11 | 5 |
+| atpažinimas | 2 | 2 (teisingai pasako „neaišku“) |
+
+**Teiginys „12 iš 15“** (skambučiai 3, 4, 5, 7, 8): kryptis teisinga, skaičiai kiti. Klaidingų ėjimų ten 31, `understood` įrašytas 26.
+Vertinant ranka, jis teisingas 18, iš dalies teisingas 3, klaidingas 5. Iš tų 18 kaltas variklis 10, modelis 6, formatas tik 2.
+
+**Naujo formato klaidos T43 (23 ėjimai pagal daugumą; grupuota ranka):**
+- 9 – laisvam faktui parinktas netinkamas katalogo raktas („Mhm, matau“ → `device_ready=yes`, „laidinis telefonas“ → `device_os=generic`);
+- 14 – praleista ar sulieta dalis, ne ta rūšis, neteisingai suprastas iškraipytas žodis.
+
+**Apverstos prasmės (visuose 3 kartuose):** t43-4-10 „dega… ai ne, čia televizorius“ ir t43-6-07 „Taip, palauk.“ – greta yra pataisymo
+ar laukimo dalis, pagal kurią variklis galėtų reikšmę atmesti; t43-2-14 „Dauko klausimu“ → sutikimas registruoti ir t43-7-05 „lietas
+internetas“ → neveikia – tokio ženklo nėra. Po 1 kartą iš 3: t43-5-16, t43-7-14.
