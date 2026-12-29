@@ -1,5 +1,5 @@
 # T44 – Kaip agentas supranta sakinį: matavimas ir skaitymo formatas
-Būsena: vykdoma · Šaka: claude/turn-reading-t44-5146de · ROADMAP: E8 · Agento elgsena nekeičiama · Sutarties eilutės: 2.1, 2.4
+Būsena: peržiūra · Šaka: claude/turn-reading-t44-5146de · ROADMAP: E8 · Agento elgsena nekeičiama · Sutarties eilutės: 2.1, 2.4
 
 ## Tikslas
 Skaičiais pasirinkti, kaip agentas turi skaityti kliento sakinį, kad nepamestų nė vienos jo dalies. Tuo remsis T45.
@@ -28,7 +28,7 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - [x] visi variantai išmatuoti, rezultatų lentelė šiame faile;
 - [x] klaidos suskirstytos pagal priežastį;
 - [x] D-32 projektas aptartas ir Andriaus patvirtintas arba atmestas;
-- [ ] testai ir ruff žali, `/code-review high` padarytas.
+- [x] testai ir ruff žali, `/code-review high` padarytas.
 
 ## Sprendimai eigoje
 - **S1.** (Andrius patvirtino planą, 2026-12-29) Alternatyvus modelis – `gpt-6-luna` be „mąstymo“: OpenAI 2027-01-14 išjungia
@@ -148,3 +148,6 @@ T37 (1 kartas): klaidingų veiksmų nebuvo; iš 39 teisingų reikšmių sulaikyt
 ## Sprendimas
 D-32 Andrius patvirtino 2026-12-29: [DECISIONS.md](../DECISIONS.md). Dalių tvarka mišriame ėjime ir naujos sutarties eilutės (laukia,
 prašymas) matavimu nepatikrintos; jas įgyvendina ir tikrina T45.
+
+**Patikra:** pilni testai – 5205 passed, 13 skipped, 28 xfailed; ruff žalias; `/code-review high` – 3 svarbūs radiniai ištaisyti (S16).
+Agento kodas ir veikiantys promptai nepakeisti. Modelio kvietimai kainavo ~1,14 USD.
