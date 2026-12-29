@@ -13,6 +13,11 @@ hundreds of hidden tokens — seconds on a phone call (measured 2026-10-06: Gemm
 Scaleway spent its whole 300-token budget thinking and said nothing). `reasoning_effort:
 "none"` switches that off on both Scaleway and Ollama; `LLM_REASONING_EFFORT` overrides
 it (empty = send nothing, e.g. for gpt-oss, which only knows low/medium/high).
+
+OpenAI's gpt-6 family thinks by default too, and takes `temperature` and tools in Chat
+Completions only at effort "none"; it also wants `max_completion_tokens` instead of
+`max_tokens`. litellm does not map these names, so `prepare_request` does. The effort is
+fixed there: any other value makes the request invalid, not just slow.
 """
 
 from __future__ import annotations
@@ -63,4 +68,19 @@ def litellm_kwargs(model: str) -> dict:
     effort = os.getenv("LLM_REASONING_EFFORT", "none").strip()
     if effort:
         kwargs["extra_body"] = {"reasoning_effort": effort}
+    return kwargs
+
+
+def is_gpt_6(model: str) -> bool:
+    return model.removeprefix("openai/").startswith("gpt-6")
+
+
+def prepare_request(kwargs: dict, model: str) -> dict:
+    """Turn the client's common request into the one `model` accepts (in place)."""
+    kwargs.update(litellm_kwargs(model))
+    if is_gpt_6(model):
+        if "max_tokens" in kwargs:
+            kwargs["max_completion_tokens"] = kwargs.pop("max_tokens")
+        # extra_body: litellm refuses a plain `reasoning_effort` for a name it does not know
+        kwargs["extra_body"] = {"reasoning_effort": "none"}
     return kwargs

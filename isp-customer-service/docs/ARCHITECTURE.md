@@ -52,7 +52,7 @@ flowchart LR
   end
   ASR[(ASR<br/>Groq whisper-large-v3<br/>or local faster-whisper)]
   TTS[(TTS<br/>Piper local<br/>fallback edge-tts)]
-  LLM[(LLM via litellm<br/>Scaleway Gemma 4 26B<br/>fallback gpt-4o-mini)]
+  LLM[(LLM via litellm<br/>Scaleway Gemma 4 26B<br/>fallback gpt-6-luna)]
   TOOLS[ToolGateway<br/>agent/tooling/]
   DB[(SQLite demo world<br/>CRM + network)]
   KB[(knowledge base<br/>rag/knowledge_base/*.md<br/>files or Qdrant)]
@@ -797,7 +797,9 @@ caller model in `eval/fuzz.py`.
 
 **Providers** (`services/llm/endpoints.py`, chosen by the model-id prefix): `scaleway/…` (EU API),
 `local/…` (Ollama or any OpenAI-compatible server), plain ids (OpenAI), `groq/…`, `gemini…`.
-Current `.env`: `LLM_MODEL=scaleway/gemma-4-26b-a4b-it`, `LLM_FALLBACK_MODEL=gpt-4o-mini`.
+Current `.env`: `LLM_MODEL=scaleway/gemma-4-26b-a4b-it`, `LLM_FALLBACK_MODEL=gpt-6-luna`.
+`gpt-6…` requests are rewritten by `prepare_request`: `max_completion_tokens` instead of `max_tokens`,
+`reasoning_effort` fixed at `none` (the model takes `temperature` and tools only then).
 
 **Fallback**: with a fallback configured the primary gets one try with an 8 s timeout; twice-invalid
 JSON also switches; when streaming, only before the first token. **Rate limit**: 30 calls/min per

@@ -16,7 +16,7 @@ class LLMSettings:
     """LLM settings for client.py"""
 
     # Model settings
-    model: str = "gpt-4o-mini"
+    model: str = "gpt-6-luna"
     temperature: float = 0.3
     max_tokens: int = 500
     top_p: float = 1.0
