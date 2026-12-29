@@ -376,6 +376,7 @@ Then the first rule that returns a plan wins:
 | 1 | `dialog.greeting` | the first turn: greeting, AI disclosure, `preflight_phone` |
 | 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
 | 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
+| 2.8 | `dialog.wait` | „palaukit“ and no answer to a contact or identification question: the question stays out (`step_doing_max`) |
 | 3 | `ticket` | the contact dialogue (phone, hours) is open |
 | 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
 | 3.5 | `identify` | the phase holds the call (§4.2) |
@@ -586,7 +587,7 @@ the model, so it holds for both turn readings.
 
 | Step | Where the words are checked | Held → |
 |---|---|---|
-| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again |
+| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again up to `held_result_asks_max`, then `case.technician_offer` (`held_result_offers_max`), then the ticket `nebaigtas` |
 | paid help, call back later (`fix_wanted`, `later_agreed`) | the same | the question again, up to its cap |
 | register, from an offer in a fix | `guard.read_offer` (`case.phone_work_offer`, the away offer) | asked once more (`case.offer_unclear`), then the step the offer left |
 | register or end, from a layer question | `irreversible` of its `Expectation`, `guard.check` in `reader.read` | the question's UNCLEAR handler and its cap |
@@ -596,7 +597,8 @@ new one: it is guarded, or no answer of the caller decides it.
 
 **Waiting.** „Palaukit", „einu", „dar ne prie jo" (`detectors.doing_mark`, `asks_us_to_wait`, a `waiting`
 part) holds the open question: `turn.step_held`, no fact, no step moved, no `stuck_count`; said once
-(`case.wait_doing`), then `case.wait_still`, up to `step_doing_max`.
+(`case.wait_doing`), then `case.wait_still`, up to `step_doing_max`. A contact or identification question
+waits in its own row, `dialog.wait` (§5.2).
 
 A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą") carries the
 signal `mixed` (`reader._mixed`, `detectors.carries_more`). Every question declares its mixed-turn

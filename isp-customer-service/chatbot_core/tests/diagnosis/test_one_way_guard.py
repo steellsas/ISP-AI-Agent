@@ -460,3 +460,175 @@ def test_a_no_to_anything_else_is_the_goodbye(at_check):
     )
     at_check.say("Ne, ačiū")
     assert at_check.session._state.closing.is_complete
+
+
+# --- limits, rounds and waiting on the other questions --------------------------------------------
+
+
+@pytest.mark.parametrize("said", ["Taip, telefonas jau veikia", "Telefonas veikia"])
+def test_the_fixed_phone_works_is_the_result(at_check, said):
+    at_check.say(said)
+    assert at_check.rule == "case.resolved"
+
+
+def _until_the_offer(c, said):
+    for _ in range(6):
+        c.say(said)
+        if c.rule == "case.technician_offer":
+            return
+    raise AssertionError(c.rules)
+
+
+HELD = ["Lyg ir veikia", "Taip, veikia, bet lėtai", "Veikia pas mane"]
+
+
+@pytest.mark.parametrize("said", HELD)
+def test_held_results_bring_the_offer_then_a_registration(at_check, said):
+    _until_the_offer(at_check, said)
+    assert _open(at_check)
+    for _ in range(4):  # the clarification, the check again, the limit
+        at_check.say(said)
+    assert at_check.rules.count("case.technician_offer") == 2
+    assert "case.summary" in at_check.rules
+
+
+@pytest.mark.parametrize(
+    ("said", "rule"),
+    [
+        ("Dabar jau veikia internetas", "case.resolved"),
+        ("Registruokit meistrą", "case.summary"),
+        ("Pabandykim kartu", "case.verify"),
+        ("Taip", "case.technician_offer"),
+        ("Viso gero", "dialog.confirm_end"),
+    ],
+)
+def test_each_answer_to_the_offer_after_held_results(at_check, said, rule):
+    _until_the_offer(at_check, "Lyg ir veikia")
+    at_check.say(said)
+    assert at_check.rule == rule
+
+
+def test_a_bare_yes_to_the_offer_is_never_the_result(at_check):
+    _until_the_offer(at_check, "Lyg ir veikia")
+    at_check.say("Taip")
+    at_check.say("Taip")
+    assert _open(at_check)
+
+
+def test_after_the_offer_the_fix_ends_as_usual(at_check):
+    _until_the_offer(at_check, "Lyg ir veikia")
+    at_check.say("Pabandykim kartu")
+    at_check.say("Taip, veikia")
+    assert at_check.rule == "case.resolved"
+
+
+def test_each_end_offer_round_asks_once_more(at_wifi):
+    for text in ["Viso gero", "Taip", "Palaukit", "Palaukit"]:
+        at_wifi.say(text)
+    assert _open(at_wifi)
+    at_wifi.say("Viso gero")
+    assert at_wifi.say("Taip").startswith("Gerai. Ar užregistruoti")
+    at_wifi.say("Hmm")
+    assert _open(at_wifi)
+    at_wifi.say("Hmm")
+    assert at_wifi.session._state.closing.closed_reason == "declined"
+
+
+def test_end_offer_rounds_are_limited(at_wifi):
+    from agent.contract import limits
+
+    for _ in range(limits.get("end_offer_rounds_max")):
+        for text in ["Viso gero", "Taip", "Palaukit", "Palaukit"]:
+            at_wifi.say(text)
+        assert _open(at_wifi)
+    for text in ["Viso gero", "Taip", "Hmm"]:
+        at_wifi.say(text)
+    assert at_wifi.session._state.closing.closed_reason == "declined"
+
+
+def test_a_new_offer_counts_its_own_unclear_answers(offered):
+    offered.say("Hmm")
+    offered.say("Gerai, pabandom")
+    offered.say("Negaliu, nesu namuose")
+    offered.say("Registruokit meistrą")
+    assert offered.rule == "case.away_offer", offered.rules
+    offered.say("Hmm")
+    assert offered.rule == "case.away_offer"
+
+
+@pytest.fixture
+def at_phone(offered):
+    offered.say("Ne")
+    offered.say("Gerai")
+    assert offered.session._state.ticket.stage == "phone"
+    return offered
+
+
+def test_a_wait_keeps_the_contact_questions(at_phone):
+    assert at_phone.say("Palaukit") == WAIT
+    assert at_phone.say("Palaukit, paieškosiu numerio") == STILL
+    assert at_phone.session._state.ticket.contact_phone is None
+    at_phone.say("861234567")
+    assert at_phone.rule == "ticket.phone_confirm"
+    assert at_phone.say("Sekundėlę") == WAIT
+    at_phone.say("Taip")
+    assert at_phone.session._state.ticket.contact_phone == "861234567"
+    assert at_phone.say("Palaukit, pažiūrėsiu kalendorių") == WAIT
+    at_phone.say("Bet kada")
+    assert at_phone.session._state.ticket.ticket_id
+
+
+def test_waits_at_a_contact_question_are_capped(at_phone):
+    from agent.contract import limits
+
+    for _ in range(limits.get("step_doing_max")):
+        at_phone.say("Palaukit")
+        assert at_phone.rule == "dialog.wait"
+    at_phone.say("Palaukit")
+    assert at_phone.rule == "ticket.retry_phone"
+
+
+@pytest.mark.parametrize("said", ["Taip", "Neregistruokit", "Viso gero", "O kam to reikia?"])
+def test_after_the_wait_the_contact_question_reads_as_before(at_phone, said):
+    at_phone.say("Palaukit")
+    at_phone.say(said)
+    assert at_phone.rule != "dialog.wait"
+
+
+def test_a_wait_keeps_the_identification_questions(call):
+    c = call("+37060012353")
+    c.say("Neveikia internetas")
+    for _ in range(2):
+        c.say("Palaukit")
+        assert c.rule == "dialog.wait"
+    c.say("Taip")
+    assert c.rule == "identification.caller_name"
+    c.say("Palaukit")
+    assert c.rule == "dialog.wait" and c.session._state.identity.caller_name is None
+    c.say("Giedrius")
+    assert c.session._state.identity.caller_name == "Giedrius"
+
+
+def test_yes_with_a_wait_is_waited_on_at_the_address(call):
+    c = call("+37060012353")
+    c.say("Neveikia internetas")
+    c.say("Taip, palaukit")
+    assert c.rule == "dialog.wait"
+    c.say("Taip")
+    assert c.rule == "identification.caller_name"
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Dar televizija neina visai",
+        "Televizija nekrauna kanalų",
+        "Dar ir televizija atsijungia nuolat",
+        "Televizorius kapoja vaizdą irgi",
+        "Televizijos irgi neturiu dabar",
+    ],
+)
+def test_a_tv_fault_in_other_words_is_noted(diagnosing, said):
+    c = diagnosing("router_hung")
+    c.say(said)
+    assert [x["type"] for x in c.session._state.intake.secondary_problems] == ["tv"]

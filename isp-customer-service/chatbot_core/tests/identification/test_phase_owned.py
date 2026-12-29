@@ -233,9 +233,12 @@ def test_partial_address_is_never_a_reason_to_end(call, monkeypatch):
     c.say("Neveikia internetas")
     c.say("Dainų gatvė 5")
     assert c.rule == "identify.ask_apartment"
-    asks = [c.say(text) for text in ("Nežinau", "Palaukite", "Hmm", "Nežinau tiksliai")]
+    asks = [c.say("Nežinau")]
+    c.say("Palaukite")
+    assert c.rule == "dialog.wait"
+    asks += [c.say(text) for text in ("Hmm", "Nežinau tiksliai")]
     assert not c.state.closing.case_closed
-    assert all(r == "identify.ask_apartment" for r in c.rules[-4:])
+    assert all(r == "identify.ask_apartment" for r in [c.rules[-4], *c.rules[-2:]])
     assert len(set(asks)) >= 3  # asked in other words, not the same sentence
     c.say("5")
     assert c.rule == "identify.address_confirm"

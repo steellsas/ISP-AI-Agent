@@ -10,7 +10,7 @@ It reads the caller's words, never the model's, so it holds for every reader.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ..contract.locale import vocab
 from .contracts import AnswerKind, Expectation, Reading
@@ -53,6 +53,16 @@ def not_standing(text: str | None, says: Callable[[str], bool]) -> str | None:
     return None if found is None or (found[1] and says(found[1])) else found[0]
 
 
+def waits(text: str | None) -> bool:
+    """„Palaukit", „Palaukit, paieškosiu numerio": the caller asks for time and answers nothing."""
+    from ..perceive.detectors import starts_a_word
+
+    found = tail(text)
+    if found is None or found[0] != WAITING:
+        return False
+    return not found[1] or (starts_a_word(found[1], vocab("busy_words")) and not asks_back(text))
+
+
 def asks_back(text: str | None) -> bool:
     """„Nesupratau, tai ką man daryti?": a question, or words that did not follow ours."""
     from ..perceive.detectors import detect_confusion, is_real_question
@@ -78,7 +88,8 @@ def check(
     question's own rules: they may give the answer themselves."""
     found = tail(text)
     if not _one_way(exp, reading):
-        if found == (WAITING, "") and reading.kind in (_K.UNCLEAR, _K.OTHER_ANSWER):
+        nothing_said = found == (WAITING, "") and reading.kind == _K.OTHER_ANSWER
+        if nothing_said or (reading.kind == _K.UNCLEAR and waits(text)):
             return unclear(reading, WAITING)
         return reading
     if found is not None:
@@ -158,12 +169,13 @@ def read_offer(text: str | None, *, yes: tuple[str, ...] = (), no: tuple[str, ..
 # --- „it works" --------------------------------------------------------------------------------
 
 
-def not_the_result(text: str | None, *, asked: bool) -> str | None:
+def not_the_result(text: str | None, *, asked: bool, fixing: Sequence[str] = ()) -> str | None:
     """Why the caller's words are not „the internet works", or None when they are.
 
     Asked („Ar internetas veikia?"): a yes the word readers hear, about the internet or about
     nothing named. Not asked: they also name the internet, the page or the fault, or say a
-    change („dabar veikia", „susitvarkė")."""
+    change („dabar veikia", „susitvarkė"). `fixing`: the words for the caller's own device the
+    fix is about — „telefonas jau veikia" is the result when the phone is what did not work."""
     from ..fact_catalog import hedged
     from ..perceive.detectors import detect_restored, says_it_works, starts_a_word
     from ..resolution import Outcome
@@ -183,7 +195,8 @@ def not_the_result(text: str | None, *, asked: bool) -> str | None:
     if hedged(text):
         return HEDGED
     internet = starts_a_word(text, vocab("result_internet"))
-    another = any(m in low for m in vocab("result_other_thing"))
+    others = [m for m in vocab("result_other_thing") if not m.startswith(tuple(fixing))]
+    another = any(m in low for m in others)
     if not internet and another:
         return "other_thing"
     if any(m in low for m in vocab("result_complaint")):
@@ -199,23 +212,25 @@ def not_the_result(text: str | None, *, asked: bool) -> str | None:
     return None
 
 
-def confirms_the_result(text: str | None) -> bool:
+def confirms_the_result(text: str | None, *, fixing: Sequence[str] = ()) -> bool:
     """A yes to „internetas dabar veikia — ar teisingai?" that puts nothing against it („Taip,
     bet lėtai", „Taip, veikia televizorius" do)."""
-    return not_the_result(text, asked=True) in (None, "not_heard", "no_thing_named")
+    return not_the_result(text, asked=True, fixing=fixing) in (None, "not_heard", "no_thing_named")
 
 
-def says_the_result(text: str | None) -> bool:
+def says_the_result(text: str | None, *, fixing: Sequence[str] = ()) -> bool:
     """„It works", said about the service and not taken back: worth the Case's reading."""
     from ..perceive.detectors import says_it_works
 
-    return says_it_works(text) and not_the_result(text, asked=True) not in (
+    return says_it_works(text) and not_the_result(text, asked=True, fixing=fixing) not in (
         TAKEN_BACK,
         "other_thing",
     )
 
 
-def fact_held(fact: str, value: str, text: str | None, *, asked: bool) -> str | None:
+def fact_held(
+    fact: str, value: str, text: str | None, *, asked: bool, fixing: Sequence[str] = ()
+) -> str | None:
     """Why a fact that takes a one-way step on the caller's word is not written yet, or None.
 
     `restored=yes` ends the fix, `fix_wanted=yes` registers the paid help, `later_agreed=yes`
@@ -223,7 +238,7 @@ def fact_held(fact: str, value: str, text: str | None, *, asked: bool) -> str | 
     if value != "yes":
         return None
     if fact == "restored":
-        return not_the_result(text, asked=asked)
+        return not_the_result(text, asked=asked, fixing=fixing)
     if fact == "fix_wanted":
         from ..perceive.detectors import detect_ticket_consent
 

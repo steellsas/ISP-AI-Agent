@@ -70,11 +70,23 @@ def record_bound(state: Any, rt: Any, device: str) -> None:
         )
 
 
+def fixing_words(state: Any) -> tuple[str, ...]:
+    """The words for the caller's own device this fix is about (the phone, the computer)."""
+    from .contract.locale import vocab
+
+    device = state.case.facts.get("fail_device")
+    if device not in ("phone", "computer"):
+        return ()
+    return tuple(vocab(f"answers_healthy_to_router_fail_device_{device}"))
+
+
 def _result_asked(state: Any) -> bool:
     """Is „ar internetas veikia?" out — the check's question, or our „… — ar teisingai?"?"""
     from .contract import cards as catalog
 
     case = state.case
+    if case.technician_offer in ("asked", "clarify") or state.turn.answers_offer:
+        return False  # „Taip" to „meistrą ar pabandome kartu?" is no result
     if (case.confirming or {}).get("fact") == "restored":
         return True
     card = catalog.card(case.fault) if case.fault else None
@@ -90,7 +102,11 @@ def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
     from .understanding.guard import fact_held
 
     text = state.dialog.last_heard
-    why = fact_held(fact, value, text, asked=_result_asked(state)) if text else None
+    why = (
+        fact_held(fact, value, text, asked=_result_asked(state), fixing=fixing_words(state))
+        if text
+        else None
+    )
     if why is None:
         return False
     state.turn.held_fact = {"fact": fact, "value": value, "why": why}

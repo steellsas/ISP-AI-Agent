@@ -55,5 +55,12 @@ Atsirado darant (patvirtinti peržiūroje):
 - **E8.** T44 saugiklių bandymas (`run.py --guards`) pakeistas `run.py --replay`: tie patys įrašai eina per tikrą variklį.
 - **E9.** Testai nebegali kviesti tikro LLM (`tests/conftest.py`). Iki tol dalis testų worktree jį kvietė.
 
+Po kodo peržiūros (Andrius: „Taisyk visus“, 8 radiniai):
+- **E10.** Kartojamas neaiškus „veikia“ turi ribą: po patvirtinimo klausimo patikra klausiama, kol susikaupia `held_result_asks_max` (2) sulaikyti atsakymai, tada „meistrą ar pabandome kartu?“ (`held_result_offers_max` 1); pasikartojus registruojama kaip nebaigta. Plikas „taip“ į šį pasiūlymą nėra rezultatas.
+- **E11.** „Palaukit“ į kontaktų ir atpažinimo klausimą – „Gerai, palauksiu.“, klausimas lieka (`dialog.wait`, eilutė 2.8, `step_doing_max`). „Taip, palaukit“ į adreso klausimą taip pat laukia: tas „taip“ ir anksčiau nebuvo skaitomas. Abonento kodo klausimas „palaukit“ tvarko kaip anksčiau: kodas klausiamas kitais žodžiais.
+- **E12.** Laukimas skaitomas iš tikslių žodžių: „negaliu palaukti“, „tuoj išeinu“, „užtruks minutėlę“ nėra prašymas palaukti.
+- **E13.** Taisomas telefonas ar kompiuteris yra rezultatas („telefonas jau veikia“); kiti įrenginiai – ne.
+- **E14.** Aiškus prašymas po neatsakyto pasiūlymo registruoja. Kiekvienas naujas pasiūlymas savo neaiškius atsakymus skaičiuoja iš naujo; „Ar užregistruoti gedimą?“ pokalbio pabaigoje – iki `end_offer_rounds_max` (2) ratų.
+
 ## Rezultatas
 (commit'ai, compare URL, kas liko)

@@ -60,6 +60,13 @@ reading_confirm_confidence: 0.45
 # išvada, ką padarėm, ir meistru. Iki 7f bangos tai darė identifikacijos kopėčia — pasiūlydavo
 # abonento kodą ir uždarydavo skambutį vedimo viduryje.
 stuck_fix_gives_up: 3
+# „Veikia, bet lėtai", „lyg ir veikia" to „ar internetas veikia?" (D-32): after the confirming
+# question the check is asked again until this many held answers; the last one brings the offer
+# „meistrą ar pabandome kartu?". The offer goes out this many times, then the call is registered
+# as unfinished: a person reviews it.
+held_result_asks_max: 2
+held_result_offers_max: 1
+end_offer_rounds_max: 2             # rounds of „Ar užregistruoti gedimą?" at the end that get their own second ask
 # Po kiek TUŠČIŲ ėjimų (klientas nieko nepridėjo — nei fakto, nei veiksmo, nei klausimo) agentas
 # pradeda vyniotis: pirma sąžiningai pasako, ko nepavyksta išsiaiškinti, ir duoda DAR VIENĄ šansą,
 # ir tik tada registruoja. Tai ne ėjimų skaičius: klientas, kuris ieško ir pasakoja, gali ieškoti

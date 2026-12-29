@@ -58,6 +58,8 @@ klientas kalba
 klientas jų pats neatšaukė („Dega… ai ne, čia televizorius“, „Taip, palauk“), jie neabejojantys ir apie tą patį daiktą
 („Veikia televizorius“ nėra „internetas veikia“). Kitaip perklausiama **vieną kartą**; po antro neaiškaus atsakymo
 neregistruojama ir nelaikoma išspręsta, lieka tas pats žingsnis. Neaiškus atsisveikinimas antrą kartą priimamas.
+Neaiškus „veikia“ kartojamas iki `held_result_asks_max` 2, tada klausiama „meistrą ar pabandome kartu?“; po
+`held_result_offers_max` 1 tokio pasiūlymo – `TIKETAS(nebaigtas)`.
 
 ### 2.2 Agentas visada
 1. **Pakartoja tai, ką suprato**, kai tai lemia tolesnę eigą: problemą, adresą, vardą, sumą. Nepaneigta laikoma priimta. Spėta tikslinama atskiru klausimu.

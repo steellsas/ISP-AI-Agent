@@ -176,6 +176,13 @@ def test_a_question_that_takes_no_one_way_step_is_not_guarded():
         ("Laukiu meistro", None),
         ("Nelaukit", None),
         ("Palauk… veikia", "veikia"),
+        ("Taip, minutėlę", ""),
+        ("Taip, tuoj", ""),
+        ("Ar galit truputį palaukti?", ""),
+        ("Registruokit, negaliu palaukti", None),
+        ("Registruokit, reikės palaukti, supratau", None),
+        ("Taip, registruokit, tuoj išeinu", None),
+        ("Registruokit, tai užtruks minutėlę", None),
     ],
 )
 def test_who_waits_for_whom(said, waits):
@@ -214,3 +221,59 @@ def test_not_there_yet(said, rest):
     from agent.perceive.detectors import not_there_yet
 
     assert not_there_yet(said) == rest
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Taip, registruokit, tuoj išeinu",
+        "Registruokit, negaliu palaukti",
+        "Registruokit, aš tuoj išvažiuoju",
+    ],
+)
+def test_hurry_is_no_request_to_wait(said):
+    assert guard.demands_ticket(said) and guard.read_offer(said) == "demand"
+
+
+def test_a_goodbye_with_soon_in_it_is_the_goodbye():
+    exp = Expectation(
+        question_id="closing_turn", expects="open", use_llm=False, irreversible=[K.FAREWELL]
+    )
+    assert read(exp, "Viso gero, tuoj pabandysiu").kind == K.FAREWELL
+
+
+@pytest.mark.parametrize(
+    ("said", "waits"),
+    [
+        ("Palaukit", True),
+        ("Palaukit, paieškosiu numerio", True),
+        ("Palaukit, nežinau numerio", False),
+        ("Palaukit, o kur žiūrėti?", False),
+        ("Palaukit, 861234567", False),
+        ("Negaliu palaukti", False),
+    ],
+)
+def test_only_a_wait_that_answers_nothing_is_waited_on(said, waits):
+    assert guard.waits(said) == waits
+
+
+PHONE = ("telefon", "planšet")
+
+
+@pytest.mark.parametrize(
+    ("said", "why"),
+    [
+        ("Taip, telefonas jau veikia", None),
+        ("Telefonas veikia", None),
+        ("Kompiuteris veikia", "other_thing"),
+        ("Veikia televizorius", "other_thing"),
+        ("Telefonas veikia, bet lėtai", "complaint"),
+    ],
+)
+def test_the_device_being_fixed_is_the_result(said, why):
+    assert guard.not_the_result(said, asked=True, fixing=PHONE) == why
+
+
+def test_the_device_being_fixed_unasked_still_needs_a_change():
+    assert guard.not_the_result("Telefonas veikia", asked=False, fixing=PHONE) == "not_asked"
+    assert guard.not_the_result("Telefonas veikia", asked=True) == "other_thing"

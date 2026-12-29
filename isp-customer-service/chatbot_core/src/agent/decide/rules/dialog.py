@@ -56,3 +56,54 @@ def greeting(state: Any, rt: Any) -> TurnPlan | None:
             required=phrase("system.ai_disclosure"),
         ),
     )
+
+
+# Whose questions wait here; the end, the wrap-up and the Case have their own waiting.
+_WAITS = ("ticket", "identify")
+
+
+def wait(state: Any, rt: Any) -> TurnPlan | None:
+    """„Palaukit, paieškosiu numerio" to a contact or identification question: „Gerai,
+    palauksiu.", and the question stays out unanswered. Past `step_doing_max` such turns in a row
+    the question's own rule takes the turn (asked again, up to its limit)."""
+    from ...contract import limits
+    from ...contract.locale import phrase
+    from ...understanding import guard
+    from ...understanding.contracts import AnswerKind, Reading
+    from ..asked import layer_out
+    from ..dispatch import may_read, read_quiet
+
+    asked = layer_out(state)
+    heard = (state.turn.user_input or "").strip()
+    if asked is None or asked.owner not in _WAITS or state.closing.case_closed:
+        return None
+    if not guard.waits(heard) or not may_read(state, asked.id):
+        return None
+    raw = state.turn.reading or {}
+    if raw.get("question_id") == asked.id and raw.get("utterance") == heard:
+        reading = Reading.model_validate({k: v for k, v in raw.items() if k != "consumed"})
+    else:
+        reading = read_quiet(state, rt, asked.id, heard)
+    if reading.has("code_wait"):
+        return None  # the code question has its own „palaukit, ieškau"
+    # „Palaukit" is nobody's name
+    as_value = reading.kind == AnswerKind.VALUE and guard.waits(reading.value)
+    if reading.kind != AnswerKind.UNCLEAR and not as_value:
+        return None  # the reading found an answer in the same words
+    if state.case.doing_turns >= limits.get("step_doing_max"):
+        rt.tracer.emit("decision", intent="wait", action="cap", question=asked.id)
+        return None
+    state.case.doing_turns += 1
+    state.turn.step_doing = True  # the reply said again is no loop
+    rt.tracer.emit("decision", intent="wait", action="wait", question=asked.id)
+    first = state.case.doing_turns == 1
+    return TurnPlan(
+        owner="ticket" if asked.owner == "ticket" else "identification",
+        rule="dialog.wait",
+        say=Say(
+            kind="phrase",
+            text=phrase("case.wait_doing" if first else "case.wait_still"),
+            stage="intake",
+            remember_question=False,
+        ),
+    )

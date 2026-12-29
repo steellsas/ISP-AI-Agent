@@ -138,7 +138,7 @@ def _common_signals(exp: Expectation, text: str) -> list[str]:
     from ..guard import demands_ticket, says_the_result
 
     signals = []
-    if says_the_result(text):
+    if says_the_result(text, fixing=exp.context.get("fixing") or ()):
         signals.append("works")
     if exp.context.get("identified") and (
         detect_address_correction(text) or _other_street(exp, text)
@@ -216,7 +216,7 @@ def read_end_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | None
     )
     from ..guard import says_the_result
 
-    signals = ["works"] if says_the_result(text) else []
+    signals = ["works"] if says_the_result(text, fixing=exp.context.get("fixing") or ()) else []
     consent = detect_ticket_consent(text)
     if detect_farewell(text):
         return _reading(exp, text, _K.FAREWELL, signals=signals), True
@@ -241,7 +241,7 @@ def read_end_ticket_offer(exp: Expectation, text: str) -> tuple[Reading, bool] |
     )
     from ..guard import says_the_result
 
-    signals = ["works"] if says_the_result(text) else []
+    signals = ["works"] if says_the_result(text, fixing=exp.context.get("fixing") or ()) else []
     consent = detect_ticket_consent(text)
     if consent == "yes":
         return _reading(exp, text, _K.YES, signals=signals), True

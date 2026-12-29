@@ -392,13 +392,22 @@ in_progress:
   - "rankoje"
   - "laikau"
 
-# „Galiu palaukti" — the caller waits for US: no „still doing it". A form of „palaukti" right
-# after one of these words, or „palauksiu" on its own.
+# „Palauksiu" — the caller waits for US: no „still doing it".
 caller_waits: ["palauksi"]
-# They ask US to wait before we act on what they said: „Taip, palaukit" registers nothing.
-asks_to_wait: ["palauk", "laukit", "sekundėl", "sekundel", "minutėl", "minutel", "tuoj"]
-can_wait_words: ["galiu", "galim", "galime", "galėsiu", "galesiu", "galėsim", "galesim"]
-can_wait_verb: ["palaukt"]
+# They ask US to wait before we act on what they said: „Taip, palaukit" registers nothing. Whole
+# words. „Palaukti" is no request („negaliu palaukti"), unless one of `wait_request_words` stands
+# up to three words before it („Ar galit truputį palaukti").
+asks_to_wait: ["palauk", "palaukit", "palaukite", "palaukitę", "laukit", "laukite"]
+wait_verb: ["palaukt"]
+wait_request_words: ["galit", "galite", "galėtumėt", "galetumet", "galėtumėte", "galetumete", "prašau", "prasau", "prašyčiau", "prasyciau"]
+# „Sekundėlę", „Taip, minutėlę": a request to wait only at the start of a clause or after one of
+# `wait_moment_before` — „užtruks minutėlę" is none. `wait_soon_words` only when nothing follows:
+# „Taip, tuoj" waits, „Registruokit, tuoj išeinu" does not.
+wait_moment_words: ["sekundėlę", "sekundėle", "sekundele", "sekundę", "minutėlę", "minutėle", "minutele", "minutę"]
+wait_moment_before: ["dar", "tik", "vieną", "viena", "taip", "gerai", "ne", "nu", "na", "oi", "palauk", "palaukit", "palaukite"]
+wait_soon_words: ["tuoj", "tuojau"]
+# After „palaukit": what the caller goes to do meanwhile („paieškosiu numerio"), no answer.
+busy_words: ["iešk", "paiešk", "suiešk", "iesk", "paiesk", "susiras", "surasiu", "žiūr", "pažiūr", "ziur", "paziur", "tikrin", "patikrin", "tikslin", "pasitikslin", "patikslin", "atsineš", "atsines", "pasiims", "paims", "einu", "nueisiu", "paklaus", "užsiraš", "uzsiras"]
 # „Aš dar ne prie jo" — on the way to the device: waiting, not „I cannot now".
 not_there_yet: ["dar ne prie", "dar neprie", "dar nesu prie", "dar nepriėjau", "dar nepriejau", "dar neatėjau", "dar neatejau", "dar nenuėjau", "dar nenuejau", "dar nepasiekiau"]
 # „Dega… ai ne, čia televizorius": what was said before these words is taken back. Matched as
@@ -407,7 +416,7 @@ correction_marks: ["ai ne", "oi ne", "apsirikau", "suklydau", "sumaišiau", "sum
 
 # Something is wrong: a service named together with one of these is a problem, a service only
 # mentioned („Taip, rodo televizorius") is not.
-fault_words: ["neveik", "nebeveik", "nevei", "nerod", "neberod", "neįsijung", "neisijung", "neįjung", "nejung", "nesijung", "nėra", "nera", "nebėr", "neber", "dingo", "dingst", "dings", "string", "užstring", "uzstring", "trūkin", "trukin", "sutrik", "suged", "gedim", "problem", "bėd", "blogai", "prast", "mirga", "užšal", "uzsal", "lėt", "nesimato", "juodas", "nevyk"]
+fault_words: ["neveik", "nebeveik", "nevei", "nerod", "neberod", "neįsijung", "neisijung", "neįjung", "nejung", "nesijung", "nėra", "nera", "nebėr", "neber", "dingo", "dingst", "dings", "string", "užstring", "uzstring", "trūkin", "trukin", "sutrik", "suged", "gedim", "problem", "bėd", "blogai", "prast", "mirga", "užšal", "uzsal", "lėt", "nesimato", "juod", "nevyk", "neina", "nebeina", "neėjo", "nekrau", "nebekrau", "neužkrau", "neuzkrau", "nepakrau", "neatsidar", "nesileid", "neleid", "neprisijung", "atsijung", "išsijung", "issijung", "nutrūk", "nutruk", "trūkčioj", "trukcioj", "trūksta", "kapoja", "neturi", "nebeturi", "neranda", "neberanda", "negaud", "nebegaud", "pilk", "klaid", "sniegas", "dingę", "dingus"]
 
 # --- agent/understanding/guard.py ------------------------------------------------------------
 

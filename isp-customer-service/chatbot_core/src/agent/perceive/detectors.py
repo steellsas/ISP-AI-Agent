@@ -443,14 +443,12 @@ def standing_words(text: str | None) -> str:
     return (text or "") if found is None else found[1]
 
 
-def doing_mark(
-    text: str | None, marks: tuple[str, ...] | list[str] | None = None
-) -> tuple[str, str] | None:
+def doing_mark(text: str | None) -> tuple[str, str] | None:
     """(the last unnegated „still doing it" word, the words after it), or None. „Galiu palaukti"
-    is the caller waiting for us, not such a word. `marks`: other words to look for."""
+    is the caller waiting for us, not such a word."""
     if not text:
         return None
-    marks = vocab("in_progress") if marks is None else marks
+    marks = vocab("in_progress")
     negation = vocab("negation_prefixes")
     tokens = text.split()
     last = None
@@ -468,18 +466,41 @@ def doing_mark(
 
 
 def _waits_for_us(tokens: list[str], index: int) -> bool:
-    """„Galiu palaukti", „palauksiu"."""
-    word, before = tokens[index].lower(), tokens[index - 1].lower().strip(".,!?…") if index else ""
+    """„Galiu palaukti", „negaliu palaukti", „palauksiu"."""
+    word = tokens[index].lower()
     if word.startswith(tuple(vocab("caller_waits"))):
         return True
-    return word.startswith(tuple(vocab("can_wait_verb"))) and before in vocab("can_wait_words")
+    said = [t.lower().strip(".,!?…") for t in tokens[:index]]
+    return word.startswith(tuple(vocab("wait_verb"))) and not _asks_us(said)
+
+
+def _asks_us(before: list[str]) -> bool:
+    """„Ar galit truputį" before „palaukti"."""
+    return any(word in vocab("wait_request_words") for word in before[-3:])
 
 
 def asks_us_to_wait(text: str | None) -> str | None:
     """„Taip, palaukit": the words after the caller's last request to wait, which may hold the
-    answer; None when they did not ask."""
-    found = doing_mark(text, vocab("asks_to_wait"))
-    return found[1] if found is not None else None
+    answer; None when they did not ask („negaliu palaukti", „tuoj išeinu", „užtruks minutėlę")."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    end = None
+    for i, word in enumerate(words):
+        clause_starts = i == 0 or bool(
+            re.search(r"[.,!?…;:–-]", text[found[i - 1].end() : found[i].start()])
+        )
+        moment = clause_starts or words[i - 1] in vocab("wait_moment_before")
+        if (
+            word in vocab("asks_to_wait")
+            or (word.startswith(tuple(vocab("wait_verb"))) and _asks_us(words[:i]))
+            or (word in vocab("wait_moment_words") and moment)
+            or (word in vocab("wait_soon_words") and moment and i == len(words) - 1)
+        ):
+            end = found[i].end()
+    if end is None:
+        return None
+    rest = text[end:].strip(" .,!…")
+    return rest if _bare_words(rest) else ""  # „Ar galit palaukti?"
 
 
 def detect_turn_intent(text: str | None) -> str:

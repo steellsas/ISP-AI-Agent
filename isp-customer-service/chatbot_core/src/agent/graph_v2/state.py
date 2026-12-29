@@ -356,6 +356,7 @@ class DialogState(BaseModel):
     # F-27: the end is confirmed and the second question — register the fault? — is out.
     end_ticket_offer: bool = False
     end_ticket_offer_repeated: bool = False
+    end_ticket_offers: int = 0  # rounds of it: „palaukit" takes the call back to the fix
     # Hold the process one turn after a detour / re-anchor from the ledger next reply.
     resume_hold_due: bool = False
     resync_note: bool = False
@@ -594,6 +595,8 @@ class TurnScratch(BaseModel):
     # A fact that would take a one-way step, held by the guard (`understanding/guard.py`):
     # {"fact", "value", "why"}. The Case asks about it once.
     held_fact: dict[str, Any] | None = None
+    # This turn answered „meistrą ar pabandome kartu?": a bare „taip" in it is no result.
+    answers_offer: bool = False
     # The engine's own action ran this turn and the turn went on to the check (#152):
     # {"module", "device"} — the check says it in written words („Pririšau…").
     action_done: dict[str, Any] | None = None
@@ -784,6 +787,10 @@ class CaseState(BaseModel):
     # The branch („fault.solution") whose held „veikia" was already asked about: a second unclear
     # one closes nothing. A new check clears it.
     guard_asked: str = ""
+    # Held answers to this check after that question, and the offers made because of them.
+    held_checks: int = 0
+    held_mark: Any = None  # the utterance counted last: a turn decided twice counts once
+    held_offers: int = 0
     # The registration offer in the middle of a fix: unclear answers and questions to it so far.
     offer_unclear: int = 0
     offer_explained: int = 0

@@ -17,6 +17,7 @@ from typing import Any
 from ...closing import close_call
 from ...contract import limits
 from ...execute.ticket import request_ticket
+from ...ledger import fixing_words
 from ...perceive.detectors import refuses_to_continue as refuses_to_continue
 from ...understanding import guard
 from ...understanding.contracts import AnswerKind, Expectation, Reading
@@ -126,6 +127,9 @@ def _end_confirmed(state: Any, rt: Any, reading: Reading) -> bool:
         # The end is confirmed; registering is its own question (F-27).
         state.dialog.end_confirm_pending = True
         state.dialog.end_ticket_offer = True
+        state.dialog.end_ticket_offers += 1
+        if state.dialog.end_ticket_offers <= limits.get("end_offer_rounds_max"):
+            state.dialog.end_ticket_offer_repeated = False  # a new round asks once more again
         rt.tracer.emit("decision", intent="end_confirmed", action="offer_ticket")
         return True
     _end_declined(state, rt)
@@ -537,6 +541,7 @@ def _anchor(state: Any) -> str:
 def _expectation(question_id: str, expects: str, refusals: list[str]):
     def build(state: Any, rt: Any) -> Expectation:
         context = _free_context(state, rt) if question_id in ("free_turn", "caller_name") else {}
+        context["fixing"] = fixing_words(state)
         return Expectation(
             question_id=question_id,
             expects=expects,

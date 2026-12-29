@@ -117,6 +117,11 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             return _hedged_plan(state, rt)
         if status == "pushback":
             return _pushback_plan(state, rt)
+        if status == "held_offer":
+            state.case.technician_offer = "asked"
+            return _phrase_plan("case.technician_offer", "case.technician_offer")
+        if status == "held_out":
+            return _escalate(state, rt, state.case.fault, why="nebaigtas")
         if status == "explain_refusal":
             return _refusal_explained(state, rt)
         if status == "declined_action":
@@ -427,13 +432,16 @@ def _away_and_wants_technician(state: Any, rt: Any) -> TurnPlan | None:
     offered = s.case.facts.get("_away_offer")
     if offered and offered not in ("callback", "register", "unanswered"):
         return _answer_to_the_away_offer(state, rt, offered)
-    if offered or not guard.demands_ticket(s.dialog.last_heard):
+    if offered in ("callback", "register") or not guard.demands_ticket(s.dialog.last_heard):
         return None
     pending = _phone_work_left(state, s.case.fault)
     if pending is None:
         card = catalog.card(s.case.fault) if s.case.fault else None
         must = list(card.escalate.only_after or []) if card and card.escalate else []
         pending = must[0] if must else "reach"
+    if offered == "unanswered":
+        return _register_away(state, rt, pending)  # they heard the offer; now they ask clearly
+    _new_offer(state)
     s.case.technician_offer = "answered"
     s.case.facts["_away_offer"] = pending
     rt.tracer.emit("case", move="away_offer", fault=s.case.fault, module=pending)
@@ -465,6 +473,11 @@ def _answer_to_the_away_offer(state: Any, rt: Any, module: str) -> TurnPlan | No
         if stays is None:
             s.case.facts["_away_offer"] = "unanswered"
         return stays
+    return _register_away(state, rt, module)
+
+
+def _register_away(state: Any, rt: Any, module: str) -> TurnPlan:
+    s = state
     s.case.facts["_away_offer"] = "register"
     s.case.facts["_phone_work_offer"] = "declined"
     s.case.facts["_phone_work_declined"] = module
@@ -1634,12 +1647,12 @@ def _caller_hedges(state: Any, rt: Any, call: Any) -> str | None:
     if value is None:
         return None
     if state.case.hedge_asks >= 1 and guard.fact_held(
-        fact, str(value), state.dialog.last_heard, asked=True
+        fact, str(value), state.dialog.last_heard, asked=True, fixing=ledger.fixing_words(state)
     ):
         # Asked to look, and still in doubt: a doubted „veikia" ends nothing (D-32).
         rt.tracer.emit("case", move="hedge_kept_open", fact=fact, value=value)
         state.case.hedged.pop(fact, None)
-        return _answer_was_unclear(state, rt, call)
+        return _held_again(state, rt, call)
     if state.case.hedge_asks >= 1:
         rt.tracer.emit("case", move="hedge_taken", fact=fact, value=value)
         state.case.hedged.pop(fact, None)
@@ -1700,7 +1713,9 @@ def _ask_held_result(state: Any, rt: Any, call: Any) -> str | None:
     asked = call.module == "verify" and _step_was_asked(state)
     held = state.turn.held_fact
     if asked and held is None and state.case.facts.get("restored") is None:
-        why = guard.not_the_result(state.dialog.last_heard, asked=True)
+        why = guard.not_the_result(
+            state.dialog.last_heard, asked=True, fixing=ledger.fixing_words(state)
+        )
         if why and _model_read(state, rt, call) == ("restored", "yes"):
             held = {"fact": "restored", "value": "yes", "why": why}
     if held is None or held["fact"] != "restored" or _not_mine(state):
@@ -1714,9 +1729,30 @@ def _ask_held_result(state: Any, rt: Any, call: Any) -> str | None:
     branch = f"{state.case.fault}.{state.case.solution}"
     if state.case.guard_asked == branch:
         rt.tracer.emit("case", move="held_again", why=held["why"])
-        return _answer_was_unclear(state, rt, call) if asked else None
+        return _held_again(state, rt, call) if asked else None
     state.case.guard_asked = branch
     return _park(state, rt, call, "restored", "yes")
+
+
+def _held_again(state: Any, rt: Any, call: Any) -> str:
+    """Another held answer to the check: it is asked again, up to `held_result_asks_max`; then
+    „meistrą ar pabandome kartu?", and past `held_result_offers_max` such offers the call is
+    registered as unfinished."""
+    from ...contract import limits
+
+    s = state.case
+    mark = _utterance_mark(state)
+    if s.held_mark == mark:
+        return _answer_was_unclear(state, rt, call)
+    s.held_mark = mark
+    s.held_checks += 1
+    if s.held_checks < limits.get("held_result_asks_max"):
+        return _answer_was_unclear(state, rt, call)
+    s.held_checks = 0
+    s.held_offers += 1
+    over = s.held_offers > limits.get("held_result_offers_max")
+    rt.tracer.emit("case", move="held_cap", fault=s.fault, offers=s.held_offers)
+    return "held_out" if over else "held_offer"
 
 
 def _check_denied(state: Any, call: Any) -> bool:
@@ -1882,8 +1918,13 @@ def _read_confirmation(state: Any, rt: Any, call: Any) -> str:
     answer = detect_yes_no(heard)
     if fact == "restored" and value == "yes" and answer is not Outcome.NO:
         # „Dabar veikia" is a yes; „Taip, bet lėtai" is no clear one to a one-way step.
-        said_yes = answer is Outcome.YES or guard.not_the_result(heard, asked=True) is None
-        answer = Outcome.YES if said_yes and guard.confirms_the_result(heard) else None
+        own_device = ledger.fixing_words(state)
+        said_yes = (
+            answer is Outcome.YES
+            or guard.not_the_result(heard, asked=True, fixing=own_device) is None
+        )
+        clear = said_yes and guard.confirms_the_result(heard, fixing=own_device)
+        answer = Outcome.YES if clear else None
     # „Ne, ne įkišau, nes neturiu" holds „įkišau" — a no is never a done-report (live
     # 2026-10-14: the ticket said „prijungėme kompiuterį" for a caller with no computer).
     if answer is Outcome.YES or (
@@ -2821,6 +2862,7 @@ def _advance(state: Any, rt: Any, *, by_words: bool = False, ran: bool = True) -
             state.case.facts.pop("_restored_step", None)
             state.diagnosis.evidence.pop("restored", None)  # or the next turn mirrors it back
             state.case.guard_asked = ""
+            state.case.held_checks = 0
             if "restored" in (state.case.said or []):
                 state.case.said.remove("restored")
         if spec is not None and spec.kind == "action" and spec.tool:
@@ -3871,6 +3913,7 @@ def _escalate(
         # insisting: the second time it is their call, and the ticket says what was not done.
         if "_phone_work_offer" not in state.case.facts:
             state.case.facts["_phone_work_offer"] = pending
+            _new_offer(state)
             rt.tracer.emit("case", move="phone_work_offer", fault=fault, module=pending)
             from ...contract.locale import phrase, phrase_or
 
@@ -3998,6 +4041,7 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
         rt.tracer.emit("case", move="technician_demanded", fault=s.case.fault)
         return _escalate(state, rt, s.case.fault, why="klientas_praso")
     if s.case.technician_offer in ("asked", "clarify"):
+        s.turn.answers_offer = True
         # „Meistrą ar pabandome kartu?" is a choice, not a yes/no (#79, live 2026-11-20: „Taip,
         # galvojau." registered, and „Galiu prieiti, pabandome kartu" could not undo it).
         choice = technician_choice(heard)
@@ -4005,6 +4049,10 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
             heard, lambda words: technician_choice(words) == "technician"
         ):
             choice = None  # „Meistrą… palaukit": put off, not chosen
+        fixed = guard.not_the_result(heard, asked=False, fixing=ledger.fixing_words(s)) is None
+        if choice is None and fixed:
+            s.case.technician_offer = "answered"
+            return None  # „Jau veikia" to the offer: the check has its answer
         if choice is None and s.case.technician_offer == "asked":
             s.case.technician_offer = "clarify"
             rt.tracer.emit("case", move="technician_offer_clarify", fault=s.case.fault)
@@ -4103,6 +4151,11 @@ def technician_choice(heard: str | None) -> str | None:
 _OFFER_SETTLED = ("accepted", "declined", "unanswered")
 
 
+def _new_offer(state: Any) -> None:
+    """A registration offer goes out: its own unclear answers and questions are counted."""
+    state.case.offer_unclear = state.case.offer_explained = 0
+
+
 def _offer_key(module: str) -> str:
     from ...contract.locale import phrase_or
 
@@ -4137,7 +4190,6 @@ def _offer_stays(state: Any, rt: Any, answer: str, rule: str, key: str) -> TurnP
             ),
         )
     if s.case.offer_unclear >= 1:
-        s.case.offer_unclear = s.case.offer_explained = 0
         rt.tracer.emit("case", move="offer_unanswered", rule=rule)
         return None
     s.case.offer_unclear += 1
