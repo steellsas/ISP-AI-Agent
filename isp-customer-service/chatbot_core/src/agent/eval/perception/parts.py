@@ -140,12 +140,17 @@ _TYPE_KINDS = {
 }
 
 
+# Facts that carry a request: the engine registers a technician on them.
+_REQUEST_FACTS = {"fix_wanted=yes"}
+
+
 def project_current(read: dict[str, Any], answers: dict[str, str]) -> list[Part]:
     """What `understand()` returned, as parts. The type and the status name a kind without
     words or a topic, so the kind alone is enough for them."""
     out = [
         Part(
-            kinds=frozenset({"answer", "done"}),
+            kinds=frozenset({"answer", "done"})
+            | ({"request"} if f"{key}={value}" in _REQUEST_FACTS else set()),
             values=_resolve(f"{key}={value}", answers),
             quote=(read.get("quotes") or {}).get(key),
             hedged=key in (read.get("hedged") or ()),

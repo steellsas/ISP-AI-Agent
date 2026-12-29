@@ -157,6 +157,11 @@ class TestCurrentFormat:
         assert P.invented_current(raw, DARK["utterance"]) == 2
         assert P.invented_current({"facts": {"lights": "off", "quote": "nedega"}}, "nedega") == 0
 
+    def test_a_wanted_technician_is_a_request(self):
+        case = _case("Atsiųskit meistrą", [_gold(["request"], ["meistras"], "meistrą")])
+        read = _read(facts={"fix_wanted": "yes"}, quotes={"fix_wanted": "Atsiųskit meistrą"})
+        assert P.score(case, P.project_current(read, {}))["ok"]
+
     def test_a_goodbye_has_no_place_in_it(self):
         bye = _case("Viso gero", [_gold(["goodbye"], ["baigia"], "Viso gero")])
         assert not P.expressible(bye, R._catalogue())

@@ -45,7 +45,10 @@ Patvirtinti žymes (lentelė dalimis, abejotini ėjimai pirma) ir paleisti matav
 - **S7.** Vertinimo tikslinimas: laisvo teksto reikšmė netikrinama žodis žodin, užtenka rūšies ir teisingos citatos. Atskirai rodomas
   balas tik tiems ėjimams, kuriuos skambutyje skaito perception (T37 – 50, T43 – 63): vardą, adresą ir tiketą skaito kitas skaitytuvas.
   Naujas promptas visada gauna problemų sąrašą, dabartinis – tik kol problema neaiški: tai formato, ne konteksto skirtumas.
-- **S8.** Dabartinio formato lubos (be modelio, pagal žymes): T37 – 74 %, T43 – 73 % ėjimų; tik perception ėjimuose – po 78 %.
+- **S8.** Dabartinio formato lubos (be modelio, pagal žymes): T37 – 74 %, T43 – 74 % ėjimų; tik perception ėjimuose – po 78 %.
+- **S9.** 10 ėjimų bandymas (2026-12-29, 0,026 USD): įrankis veikia su abiem modeliais, nepavykusių kvietimų nėra. Po jo pataisytas
+  dabartinio formato vertimas jo naudai: `fix_wanted=yes` yra ir prašymas (S4). Perskaičiavus iš įrašytų atsakymų gemma dabartiniu
+  formatu surinko 8 iš 10, o ne 7. Iš 10 ėjimų išvadų nedaroma.
 
 ## Rezultatas
 (dar nėra)
