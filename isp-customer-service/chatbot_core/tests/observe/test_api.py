@@ -149,7 +149,17 @@ class TestTurns:
 
 
 class TestEventStream:
-    def test_ws_receives_turn_events(self, client):
+    def test_ws_receives_turn_events(self, client, monkeypatch):
+        from types import SimpleNamespace
+
+        def _stream(**kwargs):
+            def _gen():
+                yield "Atsakau."
+                return SimpleNamespace(content="Atsakau.", tool_calls=None)
+
+            return _gen()
+
+        monkeypatch.setattr("agent.speak.node.stream_tool_completion", _stream)
         sid = _create(client)["session_id"]
         with client.websocket_connect(f"/ws/call/{sid}") as ws:
             ws.send_json({"type": "turn", "text": "neveikia internetas"})

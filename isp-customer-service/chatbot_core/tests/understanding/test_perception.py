@@ -41,7 +41,7 @@ FAST = [
 def test_the_fast_path_reads_closed_answers_without_the_model(utterance, expected, db_connection):
     agent = _asked(_agent())
 
-    with patch("agent.perceive.understand.understand", side_effect=AssertionError("no LLM")):
+    with patch("agent.perceive.parts.read", side_effect=AssertionError("no LLM")):
         read = fast_read(agent.state, utterance, None)
 
     if expected is None:
@@ -112,7 +112,7 @@ class TestGroundingInTheReadingPath:
             "confidence": 0.9,
         }
 
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "Galim patikrinti ką man daryti?")
 
         assert "power_cable" not in agent.state.diagnosis.evidence
@@ -136,7 +136,7 @@ class TestGroundingInTheReadingPath:
             "confidence": 0.9,
         }
 
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "Taip, ištraukiau laidą iš routerio")
 
         assert agent.state.diagnosis.evidence["power_cable"]["value"] == "unplugged"

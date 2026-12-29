@@ -134,7 +134,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand") as llm,
+            patch("agent.perceive.parts.read") as llm,
         ):
             read = _read(state, rt, "Nedega nė viena")
         assert llm.call_count == 0, "uždaram atsakymui modelis nebešaukiamas"
@@ -146,7 +146,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand"),
+            patch("agent.perceive.parts.read"),
         ):
             read = _read(state, rt, "Nedega nė viena")
         assert read.understood and "nedega" in read.understood.lower()
@@ -155,7 +155,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand", return_value=None) as llm,
+            patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(state, rt, "O kuri iš tų lempučių?")
         assert llm.call_count == 1
@@ -164,7 +164,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand", return_value=None) as llm,
+            patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(state, rt, "Nesuprantu, ko jūs iš manęs norite")
         assert llm.call_count == 1
@@ -174,7 +174,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand", return_value=None) as llm,
+            patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(
                 state,
@@ -191,7 +191,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state.ticket.stage = "hours"
         with (
             patch("agent.perceive.understand.enabled", return_value=True),
-            patch("agent.perceive.understand.understand", return_value=None) as llm,
+            patch("agent.perceive.parts.read", return_value=None) as llm,
             # The layer (default): the hours question's own reader replaces the turn's call.
             patch("agent.understanding.reader._llm_read", return_value=None) as reader,
         ):

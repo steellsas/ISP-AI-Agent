@@ -42,6 +42,7 @@ def _canned(facts=None, turn_type="answer", understood="", confusion="", conf=0.
     }
 
 
+@pytest.mark.status_reading
 class TestUnderstandModule:
     def test_disabled_under_classifier_off(self, monkeypatch):
         import os
@@ -79,6 +80,7 @@ class TestUnderstandModule:
             )
 
 
+@pytest.mark.status_reading
 class TestHallucinationGuards:
     """Live 2026-08-10: a question came back with FIVE facts the caller never
     said — the ledger was poisoned and two phantom clarifies followed."""
@@ -189,7 +191,7 @@ class TestRound2Fixes:
         agent.state.diagnosis.evidence_ask_counts["device_present"] = 2
         agent.state.diagnosis.pending_evidence_key = "device_present"
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(turn_type="answer", understood="klientas rado routerį"),
         ):
             ingest_client_evidence(agent.state, agent.runtime, "Atsiprašau, tik sakiau, kad radau")
@@ -235,7 +237,7 @@ class TestKeywordSupplement:
 
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(facts={}, understood="bandė kitą rozetę", conf=0.9),
         ):
             ingest_client_evidence(
@@ -250,7 +252,7 @@ class TestKeywordSupplement:
 
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(facts={"lights": "blinking"}, understood="lemputė mirksi"),
         ):
             ingest_client_evidence(agent.state, agent.runtime, "Ta lemputė tai mirksi")
@@ -262,7 +264,7 @@ class TestKeywordSupplement:
 
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(
                 facts={"lights": "blinking"}, understood="lemputė mirksi", quote="Lemputė"
             ),
@@ -283,7 +285,7 @@ class TestKeywordSupplement:
         # recap and the announce. Now: conflict -> ONE clarify -> settled.
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(
                 facts={"outlet_works": "not_working"},
                 understood="rozetė neveikia",
@@ -298,7 +300,7 @@ class TestKeywordSupplement:
         e = agent.state.diagnosis.evidence["outlet_works"]
         assert e["conflict"] is True  # neither reader won silently
         assert agent.state.diagnosis.contradiction is not None  # the clarify goes out
-        with patch("agent.perceive.understand.understand", return_value=None):
+        with patch("agent.perceive.parts.read", return_value=None):
             reply = scripted_words(agent.state, agent.runtime, "na")
         assert reply is not None and "rozetė" in reply  # "kaip yra iš tiesų?"
 
@@ -310,11 +312,11 @@ class TestContradictionCorroboration:
         # "Neturi kompiuterio" hallucinated device_present=nerado against a
         # settled "rado" — the keyword layer sees no such flip -> dropped.
         agent = _diagnosing_agent(monkeypatch)
-        with patch("agent.perceive.understand.understand", return_value=None):
+        with patch("agent.perceive.parts.read", return_value=None):
             ingest_client_evidence(agent.state, agent.runtime, "Radau routerį prie lango")
         assert agent.state.diagnosis.evidence["device_present"]["value"] == "found"
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(
                 facts={"device_present": "not_found", "has_computer": "no"},
                 understood="klientas neturi kompiuterio",
@@ -329,10 +331,10 @@ class TestContradictionCorroboration:
         from agent.perceive.evidence import ingest_client_evidence
 
         agent = _diagnosing_agent(monkeypatch)
-        with patch("agent.perceive.understand.understand", return_value=None):
+        with patch("agent.perceive.parts.read", return_value=None):
             ingest_client_evidence(agent.state, agent.runtime, "Nedega nė viena lemputė")
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(facts={"lights": "on"}, understood="lemputė užsidegė"),
         ):
             ingest_client_evidence(agent.state, agent.runtime, "O, dabar lemputė dega!")
@@ -350,7 +352,7 @@ class TestContradictionCorroboration:
         # (read_pending_answer) now corroborate the flip.
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(
                 facts={"power_cable": "unplugged"},
                 understood="routeris be maitinimo",
@@ -360,7 +362,7 @@ class TestContradictionCorroboration:
             ingest_client_evidence(agent.state, agent.runtime, "routeris neturi maitinimo")
         assert agent.state.diagnosis.evidence["power_cable"]["value"] == "unplugged"
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(
                 facts={"power_cable": "plugged"}, understood="laidas įkištas", quote="ikištas"
             ),
@@ -431,7 +433,7 @@ class TestUnderstandWiring:
         canned = _canned(
             facts={"device_present": "found"}, understood="klientas rado routerį", quote="Radau"
         )
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "Radau.")
         assert agent.state.diagnosis.evidence["device_present"]["value"] == "found"
         assert agent.state.turn.understanding["understood"] == "klientas rado routerį"
@@ -440,7 +442,7 @@ class TestUnderstandWiring:
         from agent.perceive.evidence import ingest_client_evidence
 
         agent = _diagnosing_agent(monkeypatch)
-        with patch("agent.perceive.understand.understand", return_value=None):
+        with patch("agent.perceive.parts.read", return_value=None):
             ingest_client_evidence(agent.state, agent.runtime, "Nedega nė viena lemputė")
         assert agent.state.diagnosis.evidence["lights"]["value"] == "off"  # keyword layer caught it
 
@@ -450,7 +452,7 @@ class TestUnderstandWiring:
 
         agent = _diagnosing_agent(monkeypatch)
         canned = _canned(turn_type="question", understood="klausia kainos")
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "O kiek man tai kainuos?")
         assert classify_side_topic(agent.state, agent.runtime, "O kiek man tai kainuos?") is True
 
@@ -467,7 +469,7 @@ class TestUnderstandWiring:
             understood="klientas neranda routerio",
             confusion="nežino, kuri dėžutė yra routeris",
         )
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(
                 agent.state, agent.runtime, "Nu nerandu aš čia nieko, kur ta dėžutė?"
             )
@@ -487,7 +489,7 @@ class TestUnderstandWiring:
 
         agent = _diagnosing_agent(monkeypatch)
         canned = _canned(facts={"lights": "off"}, understood="lemputės nedega")
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "ne daganiai viena")
         facts = context_card(agent.state, agent.runtime)
         assert "ACKNOWLEDGE" in facts and "lemputės nedega" in facts
@@ -499,12 +501,12 @@ class TestUnderstandWiring:
 
         agent = _diagnosing_agent(monkeypatch)
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(facts={"has_computer": "no"}),
         ):
             ingest_client_evidence(agent.state, agent.runtime, "Neturiu kompiuterio")
         with patch(
-            "agent.perceive.understand.understand",
+            "agent.perceive.parts.read",
             return_value=_canned(facts={"has_computer": "yes"}, turn_type="contradiction"),
         ):
             ingest_client_evidence(agent.state, agent.runtime, "Turiu kompiuterį")
@@ -524,7 +526,7 @@ class TestUnderstandWiring:
             called["v"] = True
             return None
 
-        with patch("agent.perceive.understand.understand", side_effect=_boom):
+        with patch("agent.perceive.parts.read", side_effect=_boom):
             ingest_client_evidence(agent.state, agent.runtime, "Nedega nė viena lemputė")
         assert called["v"] is False
         assert agent.state.diagnosis.evidence["lights"]["value"] == "off"

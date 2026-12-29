@@ -19,7 +19,7 @@ against one engine question, the expected `AnswerKind` and value. `--reading` re
 through the layer and reports the result per kind.
 
 `--parts t37|t43` measures whole-turn reading (T44): the current format against the parts format
-(`parts.py`, `parts_run.py`, `parts_prompt.md`; README, "Turn parts").
+(`parts.py`, `parts_run.py`; README, "Turn parts").
 
 Usage (needs LLM keys in .env):
     cd chatbot_core

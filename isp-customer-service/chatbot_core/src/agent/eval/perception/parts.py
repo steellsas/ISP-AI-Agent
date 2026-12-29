@@ -9,15 +9,13 @@ anything: a gold part is matched by kind, value and the words the reading quotes
 from __future__ import annotations
 
 import re
-import unicodedata
 from dataclasses import dataclass
 from itertools import product
 from typing import Any
 
-KINDS = (
-    "answer", "done", "waiting", "question", "request",
-    "correction", "problem", "refusal", "goodbye", "unclear",
-)  # fmt: skip
+from agent.perceive import parts as agent_parts
+from agent.perceive.parts import fold as _fold
+from agent.perceive.parts import quote_span, tokens
 
 # The kinds whose VALUE carries the meaning; for the others the kind itself says it.
 VALUE_KINDS = {"answer", "done", "problem", "correction"}
@@ -27,8 +25,6 @@ _OPPOSITES = {
     "own": "other", "active": "inactive", "tried": "not_working",
 }  # fmt: skip
 OPPOSITE = {**_OPPOSITES, **{v: k for k, v in _OPPOSITES.items()}}
-
-_YES_NO = {"yes": "yes", "taip": "yes", "no": "no", "ne": "no"}
 
 
 @dataclass(frozen=True)
@@ -42,26 +38,6 @@ class Part:
 
 
 # --- The caller's words ----------------------------------------------------------------------
-
-
-def _fold(text: str) -> str:
-    plain = unicodedata.normalize("NFKD", text or "")
-    return "".join(c for c in plain if not unicodedata.combining(c)).casefold()
-
-
-def tokens(text: str) -> list[str]:
-    return re.findall(r"\w+", _fold(text))
-
-
-def quote_span(utterance: str, quote: str | None) -> frozenset[int] | None:
-    """The utterance's word positions the quote covers (every occurrence); None when the caller
-    did not say these words in this order."""
-    said, words = tokens(utterance), tokens(quote or "")
-    if not words:
-        return None
-    n = len(words)
-    found = {i + j for i in range(len(said) - n + 1) if said[i : i + n] == words for j in range(n)}
-    return frozenset(found) or None
 
 
 def label_span(utterance: str, words: str) -> frozenset[int]:
@@ -94,42 +70,20 @@ def _resolve(value: str, answers: dict[str, str]) -> frozenset[str]:
     return frozenset(out)
 
 
-def _value(kind: str, raw: Any, catalogue: dict[str, set[str]], problems: set[str]) -> str:
-    text = str(raw if raw is not None else "").strip()
-    m = re.fullmatch(r"(\w+)\s*[=:]\s*(\w+)", text)
-    if m and (m[2] in catalogue.get(m[1], ()) or (m[1] == "problem" and m[2] in problems)):
-        return f"{m[1]}={m[2]}"
-    if kind == "problem" and text in problems:
-        return f"problem={text}"
-    return _YES_NO.get(text.casefold().strip(" .,!"), text.replace("=", " "))
-
-
 def parse_parts(
     data: Any, answers: dict[str, str], catalogue: dict[str, set[str]], problems: set[str]
 ) -> list[Part]:
-    """The parts format's answer. An item with an unknown kind is an answer when its value is an
-    exact catalogue fact, and is dropped otherwise."""
-    out = []
-    items = data.get("parts") if isinstance(data, dict) else None
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict):
-            continue
-        kind = item.get("kind")
-        value = _value(kind, item.get("value"), catalogue, problems)
-        if kind not in KINDS:
-            if not _is_fact(value):
-                continue
-            kind = "answer"
-        out.append(
-            Part(
-                kinds=frozenset({kind}),
-                values=_resolve(value, answers) if value else frozenset(),
-                about=str(item.get("about") or ""),
-                quote=str(item.get("quote") or "") or None,
-                hedged=item.get("hedged") is True,
-            )
+    """The parts format's answer, parsed by the agent's own reader."""
+    return [
+        Part(
+            kinds=frozenset({p.kind}),
+            values=_resolve(p.value, answers) if p.value else frozenset(),
+            about=p.about,
+            quote=p.quote or None,
+            hedged=p.hedged,
         )
-    return out
+        for p in agent_parts.parse(data, catalogue, problems)
+    ]
 
 
 _STATUS_KINDS = {

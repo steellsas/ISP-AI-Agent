@@ -102,4 +102,9 @@ def flags() -> dict[str, str]:
     """The behaviour flags a call runs with — the path, not a version, but a run on another
     path is not comparable either. Callers' answers are read only through the understanding
     layer (D-29); the value stays so runs remain comparable with earlier history."""
-    return {"understanding": "layer"}
+    from .perceive import parts
+
+    return {
+        "understanding": "layer",
+        "turn_reading": "parts" if parts.enabled() else "status",
+    }

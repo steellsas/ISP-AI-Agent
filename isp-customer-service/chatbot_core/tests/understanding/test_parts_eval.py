@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from agent.eval.perception import parts as P
 from agent.eval.perception import parts_run as R
+from agent.prompts import load_node_prompt
 
 FUNCTION = "Sakinio dalių matavimas"
 
@@ -217,7 +218,7 @@ class TestLabels:
 
 class TestPrompt:
     def test_no_example_comes_from_the_final_set(self):
-        text = (R._DIR / "parts_prompt.md").read_text(encoding="utf-8")
+        text = load_node_prompt("sensors/turn_parts")
         said = [P.tokens(c["utterance"]) for c in CASES["t43"]]
         for example in re.findall(r"„([^“<]+)“", text):
             words = P.tokens(example)
@@ -227,7 +228,14 @@ class TestPrompt:
 
     @pytest.mark.parametrize("case", ALL, ids=lambda c: c["id"])
     def test_every_token_is_filled(self, case):
-        messages = R.parts_messages(case)
+        sent = []
+
+        def transport(messages, _model):
+            sent.extend(messages)
+            return R.Call(data={"parts": []})
+
+        R.read_new(case, "m", transport)
+        messages = sent
         assert "<<" not in messages[0]["content"]
         assert messages[-1] == {"role": "user", "content": case["utterance"][:400]}
 

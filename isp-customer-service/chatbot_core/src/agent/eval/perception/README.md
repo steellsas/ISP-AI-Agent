@@ -45,8 +45,8 @@ uv run python src/agent/eval/perception/run.py --limit 20 --json report.json
 ## Turn parts
 
 `--parts` asks whether the agent caught **everything** the caller said in one turn, and compares
-two answer formats: `current` (the agent's own `understand()`) and `new` (a list of parts, prompt
-in `parts_prompt.md`). The agent does not use the new format.
+two readers of the agent: `current` (`perceive/understand.py`, `TURN_READING=status`) and `new`
+(`perceive/parts.py`, the default; prompt `prompts/sensors/turn_parts.md`).
 
 ```bash
 uv run python chatbot_core/src/agent/eval/perception/run.py --parts t37 --format both --model all --runs 1 --limit 10 --json logs/t44-01-smoke.json

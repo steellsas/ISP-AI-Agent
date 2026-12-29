@@ -123,10 +123,8 @@ def _problems() -> dict[str, str]:
     return problem_catalog_options()
 
 
-def read_current(case: dict, model: str, transport: Transport) -> tuple[Call, list[P.Part], dict]:
-    """The agent's own `understand()`, prompt and parsing included, over the measured transport."""
-    from agent.perceive import understand as u
-
+def _agent_read(reader: Callable, case: dict, model: str, transport: Transport) -> tuple:
+    """One of the agent's own readers, prompt and parsing included, over the measured transport."""
     calls: list[Call] = []
 
     def swapped(messages, **_):
@@ -135,19 +133,29 @@ def read_current(case: dict, model: str, transport: Transport) -> tuple[Call, li
             raise ValueError("no JSON answer")
         return calls[-1].data
 
-    ctx = _context(case)
     with patch("src.services.llm.client.llm_json_completion", swapped):
-        read = u.understand(
-            case["utterance"],
-            anchor=ctx["anchor"] or "",
-            needs=ctx["needs"] or "",
-            ledger_summary=ctx["ledger"] or "",
-            history_tail=case["context"].get("history"),
-            step_options=ctx["step"].get("options"),
-            step_answers=ctx["step"].get("answers"),
-            problem_options=_problems() if case["context"].get("problem_open") else None,
-        )
-    call = calls[0] if calls else Call(error="the reader made no call")
+        read = reader(case["utterance"], **reader_inputs(case))
+    return (calls[0] if calls else Call(error="the reader made no call")), read
+
+
+def reader_inputs(case: dict) -> dict[str, Any]:
+    """What the agent gives its reader, from the labelled turn's context."""
+    ctx = _context(case)
+    return {
+        "anchor": ctx["anchor"] or "",
+        "needs": ctx["needs"] or "",
+        "ledger_summary": ctx["ledger"] or "",
+        "history_tail": case["context"].get("history"),
+        "step_options": ctx["step"].get("options"),
+        "step_answers": ctx["step"].get("answers"),
+        "problem_options": _problems() if case["context"].get("problem_open") else None,
+    }
+
+
+def read_current(case: dict, model: str, transport: Transport) -> tuple[Call, list[P.Part], dict]:
+    from agent.perceive.understand import understand
+
+    call, read = _agent_read(understand, case, model, transport)
     info = {
         "invented": P.invented_current(call.data, case["utterance"]),
         "understood": (read or {}).get("understood", ""),
@@ -155,51 +163,10 @@ def read_current(case: dict, model: str, transport: Transport) -> tuple[Call, li
     return call, P.project_current(read or {}, P.answers_of(case)), info
 
 
-def parts_messages(case: dict) -> list[dict]:
-    """The parts prompt over the same context: the same facts, step answers, document list and
-    conversation tail the current prompt gets."""
-    from agent.contract import limits
-    from agent.fact_catalog import fact_line
-    from agent.perceive.understand import _knowledge_map, _may_ask
-    from agent.prompts import load_node_prompt
-
-    ctx = _context(case)
-    options = ctx["step"].get("options")
-    step = ""
-    if options:
-        step = "ŽINGSNIS LAUKIA VIENO IŠ ŠIŲ ATSAKYMŲ:\n" + "\n".join(
-            f'    - "{k}": {v}' for k, v in options.items()
-        )
-    knows = _may_ask(case["utterance"])
-    rules = ""
-    if knows:
-        rules = load_node_prompt("sensors/knowledge_route").replace(
-            "<<documents>>", _knowledge_map()[0]
-        )
-    fill = {
-        "anchor": ctx["anchor"] or "",
-        "needs": ctx["needs"] or "",
-        "ledger": ctx["ledger"] or "(nieko)",
-        "step": step,
-        "extra_json": ', "knowledge": int|null' if knows else "",
-        "allowed": "\n".join(fact_line(k, v) for k, v in sorted(_catalogue().items())),
-        "problems": "\n".join(f"    - problem={k}: {v}" for k, v in _problems().items()),
-        "extra_example": ', "knowledge": null' if knows else "",
-        "extra_rules": rules,
-    }
-    system = (_DIR / "parts_prompt.md").read_text(encoding="utf-8")
-    for token, text in fill.items():
-        system = system.replace(f"<<{token}>>", text)
-    messages = [{"role": "system", "content": system.strip()}]
-    history = case["context"].get("history") or []
-    for m in history[-limits.get("understand_history_messages") :]:
-        if m.get("content"):
-            messages.append({"role": m["role"], "content": m["content"][:200]})
-    return [*messages, {"role": "user", "content": case["utterance"][:400]}]
-
-
 def read_new(case: dict, model: str, transport: Transport) -> tuple[Call, list[P.Part], dict]:
-    call = transport(parts_messages(case), model)
+    from agent.perceive.parts import read
+
+    call, _ = _agent_read(read, case, model, transport)
     parts = P.parse_parts(call.data, P.answers_of(case), _catalogue(), set(_problems()))
     invented = sum(P.quote_span(case["utterance"], p.quote) is None for p in parts)
     return call, parts, {"invented": invented}

@@ -302,6 +302,7 @@ class TestLabelOutsideTheCatalog:
         self._gate(agent, text)
         assert agent.state.intake.problem_type is None
 
+    @pytest.mark.status_reading
     def test_understand_drops_a_label_outside_the_catalog(self, monkeypatch):
         from agent.perceive import understand
 
@@ -370,7 +371,7 @@ class TestPendingFallback:
             pasitikejimas=1.0,
             atsakymo_kokybe="pilnas",
         )
-        with patch("agent.perceive.understand.understand", return_value=canned):
+        with patch("agent.perceive.parts.read", return_value=canned):
             ingest_client_evidence(agent.state, agent.runtime, "Telefone")
         # 2026-11-05: the device is the client-side card's first question now.
         assert agent.state.diagnosis.evidence["fail_device"]["value"] == "phone"
@@ -385,7 +386,7 @@ class TestPendingFallback:
         agent = make_agent("+37060020112")
         agent.state.identity.customer_id = "CUST112"
         agent.state.intake.problem_type = "internet_down"
-        with patch("agent.perceive.understand.understand", return_value=None):
+        with patch("agent.perceive.parts.read", return_value=None):
             ingest_client_evidence(agent.state, agent.runtime, "O kiek visa tai kainuos?")
         assert agent.state.diagnosis.evidence.get("fail_scope") is None
 

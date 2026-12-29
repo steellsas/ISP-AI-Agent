@@ -34,7 +34,7 @@ def _model_reads(monkeypatch, *, status, facts=None, quotes=None, label="unclear
         "hedged": [],
     }
     monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
-    monkeypatch.setattr("agent.perceive.understand.understand", lambda *a, **k: data)
+    monkeypatch.setattr("agent.perceive.parts.read", lambda *a, **k: data)
 
 
 def _model_off(monkeypatch):

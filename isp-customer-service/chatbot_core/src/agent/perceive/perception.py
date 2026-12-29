@@ -62,6 +62,13 @@ class Perception(BaseModel):
     # AGENTO: jis renkasi iš savo žinių žemėlapio, o ne ieško kliento sakiniu (išmatuota: 69 %
     # prieš 57 %). `None` reiškia „nieko nereikia" arba „ne mūsų sritis".
     knowledge: str | None = None
+    # Every part of the sentence as read (D-32): {kind, about, value, quote, hedged}. The fields
+    # above are made from them; a part no field takes is kept here and in the trace.
+    parts: list[dict[str, Any]] = Field(default_factory=list)
+    # The facts the caller took back in the same turn („dega… ai ne, čia televizorius").
+    cancelled: dict[str, str] = Field(default_factory=dict)
+    # A value of this turn was taken back by a later correction or „palaukit".
+    taken_back: bool = False
 
     def values(self) -> dict[str, str]:
         """The facts as the ledger takes them (key -> canonical value)."""
@@ -404,6 +411,7 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     still unknown — what the caller's problem sounds like. Before wave 2a those were
     three separate model calls in three different places.
     """
+    from . import parts as _parts
     from . import understand as _und
     from .evidence import step_perception_options
 
@@ -423,7 +431,8 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
         return _record(state, rt, quick, active_step, utterance)
     if not _und.enabled() or not _needs_reading(state):
         return None
-    data = _und.understand(
+    reader = _parts.read if _parts.enabled() else _und.understand
+    data = reader(
         utterance,
         anchor=_anchor(state, rt),
         needs=_needs(state),
@@ -463,9 +472,14 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
             ticket=data.get("ticket"),
             problem=data.get("problem"),
             knowledge=data.get("knowledge"),
+            parts=data.get("parts") or [],
+            cancelled=data.get("cancelled") or {},
+            taken_back=bool(data.get("taken_back")),
         ),
         utterance,
     )
+    for part in data.get("dropped") or []:
+        rt.tracer.emit("evidence", action="part_ungrounded", **part)
     # A fact whose quote is NOT in what the caller said is dropped: a hallucination has
     # no words to show for itself.
     for key, fact in read.facts.items():
@@ -476,6 +490,9 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     read = read.model_copy(update={"facts": {k: f for k, f in read.facts.items() if f.grounded}})
     read = _hold_hedged(state, rt, read, options, active_step)
     read = _drop_short_out_of_turn(state, rt, read, active_step, utterance)
+    if read.parts:
+        # Only what was taken: a value held for its question is not „understood".
+        read = read.model_copy(update={"understood": _parts.understood(read.values())})
     return _record(state, rt, read, active_step, utterance)
 
 
@@ -736,6 +753,8 @@ def _record(state: Any, rt: Any, read: Perception, active_step: Any, utterance: 
         status=read.status,
         ticket=read.ticket,
         problem=read.problem,
+        parts=read.parts,
+        cancelled=read.cancelled,
     )
     return read
 

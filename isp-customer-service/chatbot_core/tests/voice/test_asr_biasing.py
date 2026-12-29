@@ -9,6 +9,7 @@ so the replay bench can reproduce the live decoding exactly.
 
 from types import SimpleNamespace
 
+import pytest
 from agent.background import apply_bg_diagnosis
 from agent.delivery import apply_delivery
 from agent.graph_v2.state import DiagnosisState, GraphState, IntakeState
@@ -54,6 +55,7 @@ class TestPerceptionModelKnob:
         monkeypatch.setenv("PERCEPTION_MODEL", "groq/openai/gpt-oss-120b")
         assert perception_model("gpt-4o-mini") == "groq/openai/gpt-oss-120b"
 
+    @pytest.mark.status_reading
     def test_understand_call_uses_the_override(self, monkeypatch):
         from agent.perceive import understand
         from src.services.llm import client as llm_client

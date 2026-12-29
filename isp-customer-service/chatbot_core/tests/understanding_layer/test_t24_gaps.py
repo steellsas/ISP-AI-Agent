@@ -38,7 +38,8 @@ def test_g1_the_offer_survives_one_answer_to_another_question(call, monkeypatch,
     _classifier(monkeypatch, confidence)
     c = call(DEBTOR)
     c.say("Laba diena, niekas man nekrauna nuo pat ryto, nei telefone, nei kompiuteryje")
-    c.say("Nuo ryto neveikia, niekas nenutiko")
+    # At 0.6 the agent asked „Ar gerai suprantu – …?" first, so the same words come with a yes.
+    c.say(("Taip, nuo" if confidence < 0.8 else "Nuo") + " ryto neveikia, niekas nenutiko")
     assert c.rule == "identify.offer"
     c.say("Taip")
     assert c.identity.customer_id == "CUST101"
