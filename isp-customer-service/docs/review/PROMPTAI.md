@@ -675,3 +675,19 @@ modeliui buvo liepiama pasakyti „it does not work for them“.
 | kontaktų įvadas, `case.escalate` tikslas | tas pats „does not work for them“ | ta pati nauja mintis |
 
 Kitoms priežastims tekstai nepakeisti. Suvokimo promptas nepakeistas.
+
+### T49 Kolegos peržiūra vietoj meistro (2026-12-30)
+
+**Kodėl:** kai lieka neaišku, ką daryti vietoje, registruojama kolegai peržiūrėti, o promptas ir kortelė kalbėjo tik
+apie meistrą. Andrius patvirtino tekstus.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| `prompts/skills/sum_up.md`, įvadas | „a technician is being registered“ | „the engine is registering it: for a technician or for a colleague's review — the card says which“ |
+| ten pat, trys sakiniai | „that you are registering a technician“ | „what is being registered, exactly as the card says“ |
+| kortelė, peržiūros priežastys (`ticket_types.review_goal`) | atskiri angliški tekstai `neaiskus_rezultatas` ir „line shows it working“ | viena forma: patvirtinta priežasties frazė + „a colleague reviews it and calls back; do NOT promise a technician, a visit or a time“ (`neaiskus_rezultatas` dar „do NOT say it does not work“) |
+| kortelė, „WHY A TECHNICIAN“ | nededama tik perskambinimo kortelei | nededama jokiai peržiūros priežasčiai |
+
+Ko kolegai paklausti ir ko trūko, į kortelę nepatenka.
+
+**Matavimas:** pilnas eval – paleidžia Andrius šakos kodui.
