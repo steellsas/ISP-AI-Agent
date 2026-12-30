@@ -66,7 +66,7 @@ def _turn(state, rt, text, understood=None):
     state.turn.reading = None
     layer_read = _as_reading(understood) if understood is not None else lambda *a, **k: None
     with (
-        patch("agent.perceive.understand.enabled", return_value=understood is not None),
+        patch("agent.perceive.shared.enabled", return_value=understood is not None),
         patch("agent.understanding.reader._llm_read", side_effect=layer_read),
     ):
         return ticket.plan(next_turn(state), rt)

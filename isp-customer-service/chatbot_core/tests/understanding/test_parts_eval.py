@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 from agent.eval.perception import parts as P
 from agent.eval.perception import parts_run as R
+from agent.perceive.parts import tokens
 from agent.prompts import load_node_prompt
 
 FUNCTION = "Sakinio dalių matavimas"
@@ -120,8 +121,6 @@ class TestScoring:
     def test_a_value_with_an_invented_quote_is_not_reversed(self):
         invented = _new([OFF, ASK, _item("answer", "lights=on", "viskas dega")], DARK)
         assert P.score(DARK, invented)["reversed"] == []
-        read = _read(facts={"lights": "on"}, quotes={})
-        assert P.score(DARK, P.project_current(read, {}))["reversed"] == []
 
     def test_a_bare_yes_means_the_fact_of_the_asked_step(self):
         case = _case("Taip", [_gold(["answer"], ["restored=yes"], "Taip")], step=RESTORED)
@@ -147,60 +146,6 @@ class TestScoring:
             assert P.parse_parts(broken, {}, {}, set()) == []
 
 
-def _read(**given):
-    return {"facts": {}, "quotes": {}, "type": "answer", "status": None, "step": None, **given}
-
-
-class TestCurrentFormat:
-    @pytest.mark.parametrize(
-        ("read", "kind"),
-        [
-            (_read(status="doing"), "waiting"),
-            (_read(status="asks_back"), "question"),
-            (_read(status="pushback"), "correction"),
-            (_read(status="not_now"), "refusal"),
-            (_read(status="refuses"), "refusal"),
-            (_read(step={"label": "done"}), "done"),
-            (_read(type="question"), "question"),
-            (_read(type="confusion"), "unclear"),
-            (_read(type="contradiction"), "correction"),
-            (_read(problem={"label": "tv"}), "problem"),
-        ],
-    )
-    def test_a_type_or_status_becomes_its_kind(self, read, kind):
-        (part,) = P.project_current(read, {})
-        assert kind in part.kinds and part.derived
-
-    @pytest.mark.parametrize("read", [_read(), _read(status="off_topic"), _read(type="deviation")])
-    def test_nothing_said_is_no_part(self, read):
-        assert P.project_current(read, {}) == []
-
-    def test_a_fact_keeps_its_quote(self):
-        read = _read(facts={"lights": "off"}, quotes={"lights": "nedega"}, type="question")
-        assert P.score(DARK, P.project_current(read, {}))["ok"]
-
-    def test_a_fact_without_the_callers_words_is_invented(self):
-        raw = {
-            "facts": {
-                "lights": {"value": "off", "quote": "nedega"},
-                "rebooted": {"value": "yes", "quote": "perkroviau"},
-                "reachable": {"value": "yes"},
-            }
-        }
-        assert P.invented_current(raw, DARK["utterance"]) == 2
-        assert P.invented_current({"facts": {"lights": "off", "quote": "nedega"}}, "nedega") == 0
-
-    def test_a_wanted_technician_is_a_request(self):
-        case = _case("Atsiųskit meistrą", [_gold(["request"], ["meistras"], "meistrą")])
-        read = _read(facts={"fix_wanted": "yes"}, quotes={"fix_wanted": "Atsiųskit meistrą"})
-        assert P.score(case, P.project_current(read, {}))["ok"]
-
-    def test_a_goodbye_has_no_place_in_it(self):
-        bye = _case("Viso gero", [_gold(["goodbye"], ["baigia"], "Viso gero")])
-        assert not P.expressible(bye, R._catalogue())
-        assert P.expressible(DARK, R._catalogue())
-
-
 class TestLabels:
     @pytest.mark.parametrize("case", ALL, ids=lambda c: c["id"])
     def test_a_perfect_reading_scores_and_reverses_nothing(self, case):
@@ -219,9 +164,9 @@ class TestLabels:
 class TestPrompt:
     def test_no_example_comes_from_the_final_set(self):
         text = load_node_prompt("sensors/turn_parts")
-        said = [P.tokens(c["utterance"]) for c in CASES["t43"]]
+        said = [tokens(c["utterance"]) for c in CASES["t43"]]
         for example in re.findall(r"„([^“<]+)“", text):
-            words = P.tokens(example)
+            words = tokens(example)
             assert words not in [s for s in said if len(s) > 1], example
             if len(words) >= 3:
                 assert not any(P.quote_span(" ".join(s), example) for s in said), example
@@ -245,39 +190,27 @@ def _call(data, **extra):
 
 
 def _fake(messages, model):
-    """Reads the dark router in either format, the parts format being the slower one."""
-    if '{"parts"' in messages[0]["content"]:
-        call = _call({"parts": [OFF, ASK]})
-        call.ms = 150
-        return call
-    fact = {"value": "off", "quote": "nedega", "hedged": False}
-    return _call({"facts": {"lights": fact}, "type": "answer", "confidence": 0.9})
+    return _call({"parts": [OFF, ASK]})
 
 
 class TestRunner:
-    def test_both_formats_over_a_fake_model(self, capsys):
+    def test_the_report_over_a_fake_model(self, capsys):
         model = R.MODELS["gemma"]
-        rows = R.measure([DARK], R.FORMATS, [model], 2, _fake)
-        assert [r["format"] for r in rows] == ["current", "new", "new", "current"]
-        out = R.report(rows, [DARK], details=True)
-        assert out[f"{model} new"]["all_parts"] == 100
-        assert out[f"{model} current"]["all_parts"] == 0
-        assert {r["found"] for r in rows if r["format"] == "current"} == {1}
-        assert out[f"{model} compared"] == {"better": ["x-1"], "worse": [], "paired_ms": 50}
-        assert out[f"{model} causes"] == {"model": 1}
-        assert out[f"{model} new"]["cost_per_turn"] == pytest.approx((1000 * 0.25 + 50 * 0.5) / 1e6)
+        rows = R.measure([DARK], [model], 2, _fake)
+        assert [(r["run"], r["format"]) for r in rows] == [(1, "new"), (2, "new")]
+        got = R.report(rows, [DARK], details=True)[model]
+        assert got["all_parts"] == 100 and got["failed"] == 0
+        assert got["cost_per_turn"] == pytest.approx((1000 * 0.25 + 50 * 0.5) / 1e6)
 
     def test_a_failed_call_is_not_an_answer(self):
-        for fmt in R.FORMATS:
-            rows = R.measure([DARK], (fmt,), ["m"], 1, lambda *_: R.Call(error="down"))
-            assert rows[0]["error"] == "down" and "ok" not in rows[0]
-            assert R.summary(rows, [DARK])["failed"] == 1
+        rows = R.measure([DARK], ["m"], 1, lambda *_: R.Call(error="down"))
+        assert rows[0]["error"] == "down" and "ok" not in rows[0]
+        assert R.summary(rows, [DARK])["failed"] == 1
 
     def test_an_answer_cut_short_is_a_wrong_reading(self):
-        cut = R.Call(text='{"facts', ms=10, tokens_out=400, truncated=True)
-        for fmt in R.FORMATS:
-            (row,) = R.measure([DARK], (fmt,), ["m"], 1, lambda *_: cut)
-            assert row["truncated"] and row["bad_json"] and not row["ok"]
+        cut = R.Call(text='{"parts', ms=10, tokens_out=400, truncated=True)
+        (row,) = R.measure([DARK], ["m"], 1, lambda *_: cut)
+        assert row["truncated"] and row["bad_json"] and not row["ok"]
 
     def test_a_limit_spreads_over_the_calls(self):
         picked = R.load_cases("t37", 10)

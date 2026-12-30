@@ -1,21 +1,18 @@
 """Turn parts: one caller turn as a list of parts, and how a reading is scored against it (T44).
 
 A part = what kind of thing the caller said, about what, its value and the caller's own words.
-Both reading formats end up here: the parts format is read as it is (`parse_parts`), the agent's
-current format is projected (`project_current`) in the way most favourable to it. No LLM judges
-anything: a gold part is matched by kind, value and the words the reading quotes.
+No LLM judges anything: a gold part is matched by kind, value and the words the reading quotes.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from itertools import product
 from typing import Any
 
 from agent.perceive import parts as agent_parts
 from agent.perceive.parts import fold as _fold
-from agent.perceive.parts import quote_span, tokens
+from agent.perceive.parts import quote_span
 
 # The kinds whose VALUE carries the meaning; for the others the kind itself says it.
 VALUE_KINDS = {"answer", "done", "problem", "correction"}
@@ -31,10 +28,9 @@ OPPOSITE = {**_OPPOSITES, **{v: k for k, v in _OPPOSITES.items()}}
 class Part:
     kinds: frozenset[str]
     values: frozenset[str] = frozenset()
-    about: str | None = None  # None: the format has no place for a topic
+    about: str = ""
     quote: str | None = None
     hedged: bool = False
-    derived: bool = False  # read from a status or a type, which carry no quote
 
 
 # --- The caller's words ----------------------------------------------------------------------
@@ -86,71 +82,6 @@ def parse_parts(
     ]
 
 
-_STATUS_KINDS = {
-    "asks_back": {"question", "unclear"},
-    "pushback": {"question", "correction"},
-    "not_now": {"refusal"},
-    "refuses": {"refusal"},
-}
-_TYPE_KINDS = {
-    "question": {"question"},
-    "confusion": {"unclear"},
-    "contradiction": {"correction"},
-}
-
-
-# Facts that carry a request: the engine registers a technician on them.
-_REQUEST_FACTS = {"fix_wanted=yes"}
-
-
-def project_current(read: dict[str, Any], answers: dict[str, str]) -> list[Part]:
-    """What `understand()` returned, as parts. The type and the status name a kind without
-    words or a topic, so the kind alone is enough for them."""
-    out = [
-        Part(
-            kinds=frozenset({"answer", "done"})
-            | ({"request"} if f"{key}={value}" in _REQUEST_FACTS else set()),
-            values=_resolve(f"{key}={value}", answers),
-            quote=(read.get("quotes") or {}).get(key),
-            hedged=key in (read.get("hedged") or ()),
-        )
-        for key, value in (read.get("facts") or {}).items()
-    ]
-
-    def said(kinds: set[str], *values: str) -> None:
-        out.append(Part(kinds=frozenset(kinds), values=frozenset(values), derived=True))
-
-    label = (read.get("step") or {}).get("label")
-    if label == "done":
-        said({"done"})
-    if read.get("status") == "doing":
-        said({"waiting"})
-    if read.get("status") in _STATUS_KINDS:
-        said(_STATUS_KINDS[read["status"]])
-    if read.get("type") in _TYPE_KINDS:
-        said(_TYPE_KINDS[read["type"]])
-    problem = (read.get("problem") or {}).get("label")
-    if problem:
-        said({"problem", "answer"}, f"problem={problem}")
-    return out
-
-
-def invented_current(raw: Any, utterance: str) -> int:
-    """Facts of the raw answer with no quote of the caller's words, before any filter."""
-    facts = raw.get("facts") if isinstance(raw, dict) else None
-    if not isinstance(facts, dict):
-        return 0
-    if isinstance(facts.get("quote"), str):  # one flattened fact: {"restored": …, "quote": …}
-        return int(quote_span(utterance, facts["quote"]) is None)
-    count = 0
-    for fact in facts.values():
-        quote = fact.get("quote") if isinstance(fact, dict) else None
-        if isinstance(quote, list):
-            quote = " ".join(str(q) for q in quote)
-        count += quote_span(utterance, quote) is None
-    return count
-
-
 # --- Scoring ---------------------------------------------------------------------------------
 
 
@@ -166,7 +97,7 @@ def _value_ok(kinds: set[str], part: Part, accepted: set[str], step_open: bool) 
 
 
 def _about_ok(gold: dict, part: Part) -> bool:
-    if not gold.get("about_required") or part.about is None:
+    if not gold.get("about_required"):
         return True
     stem = _fold(gold["about"])[:6]
     return stem in _fold(part.about) or any(stem in _fold(v) for v in part.values)
@@ -176,10 +107,9 @@ def matches(gold: dict, part: Part, utterance: str, step_open: bool) -> bool:
     kinds = set(gold["kinds"]) & part.kinds
     if not kinds or not _about_ok(gold, part):
         return False
-    if not part.derived:
-        span = quote_span(utterance, part.quote)
-        if span is None or not span & label_span(utterance, gold["words"]):
-            return False
+    span = quote_span(utterance, part.quote)
+    if span is None or not span & label_span(utterance, gold["words"]):
+        return False
     return _value_ok(kinds, part, set(gold["value"]), step_open)
 
 
@@ -198,7 +128,7 @@ def reversed_values(case: dict, parts: list[Part]) -> list[str]:
     value of the same fact („pilka … o, nusidažė“). A value whose quote the caller did not say is
     invented, not reversed: the agent drops it."""
     expect, said = case["expect"], case["utterance"]
-    parts = [p for p in parts if p.derived or quote_span(said, p.quote) is not None]
+    parts = [p for p in parts if quote_span(said, p.quote) is not None]
     fine = {v for g in expect["parts"] + expect["optional"] for v in g["value"]}
     never = set(expect["never"])
     for value in fine:
@@ -220,7 +150,6 @@ def score(case: dict, parts: list[Part]) -> dict[str, Any]:
     expect, said, step_open = case["expect"], case["utterance"], _step_open(case)
     missing = [g for g in expect["parts"] if not any(matches(g, p, said, step_open) for p in parts)]
     known = expect["parts"] + expect["optional"]
-    quoted = [p for p in parts if not p.derived]
     return {
         "ok": not missing,
         "kind_ok": all(any(set(g["kinds"]) & p.kinds for p in parts) for g in expect["parts"]),
@@ -231,51 +160,6 @@ def score(case: dict, parts: list[Part]) -> dict[str, Any]:
         "surplus": sum(
             quote_span(said, p.quote) is not None
             and not any(matches(g, p, said, step_open) for g in known)
-            for p in quoted
+            for p in parts
         ),
     }
-
-
-def expressible(case: dict, catalogue: dict[str, set[str]]) -> bool:
-    """Could the current format carry this turn at all, with a perfect model? Every type and
-    status is tried with every accepted fact, through the same projection and scoring."""
-    from agent.perceive.understand import REPLY_STATUSES, TURN_TYPES, step_from_status
-
-    said = tokens(case["utterance"])
-    facts, quotes, problem = {}, {}, None
-    for gold in case["expect"]["parts"]:
-        for value in gold["value"]:
-            key, sep, tail = value.partition("=")
-            if sep and key == "problem" and case["context"].get("problem_open"):
-                problem = problem or {"label": tail}
-            elif sep and tail in catalogue.get(key, ()) and key not in facts:
-                facts[key] = tail
-                covered = sorted(label_span(case["utterance"], gold["words"]))
-                quotes[key] = " ".join(said[covered[0] : covered[-1] + 1]) if covered else ""
-    step = case["context"].get("step")
-    answers = answers_of(case)
-    for turn_type, status in product(sorted(TURN_TYPES), REPLY_STATUSES if step else (None,)):
-        kept = {} if turn_type == "confusion" else facts
-        read = {
-            "facts": kept,
-            "quotes": quotes,
-            "type": turn_type,
-            "status": status,
-            "problem": problem,
-            "step": step_from_status(status, kept, quotes, step["options"], answers)
-            if step
-            else None,
-        }
-        if score(case, project_current(read, answers))["ok"]:
-            return True
-    return False
-
-
-def cause(case: dict, read_ok: bool, can_express: bool) -> str:
-    """Why a turn went wrong, the first that fits: the meaning never reached the text, the format
-    has no place for it, the model misread it, or the engine answered a right reading badly."""
-    if case["asr"] == "lost":
-        return "asr"
-    if not can_express:
-        return "format"
-    return "engine" if read_ok else "model"

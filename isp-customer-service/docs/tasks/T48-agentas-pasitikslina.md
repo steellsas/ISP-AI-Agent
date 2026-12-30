@@ -31,14 +31,14 @@ Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (
 
 ## Atlikta, kai
 - [x] visi ①–④ tekstai patvirtinti lentelėje prieš kodą;
-- [ ] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
+- [x] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
 - [x] laiptų skaitiklis ir priminimui laikomi žodžiai išvalomi kiekviename išėjime, taip pat perėjus prie kito adreso ir atidarius skambutį iš naujo po „išspręsta“; testas kiekvienam;
 - [x] tas pats sakinys nesakomas du kartus iš eilės, nebent klientas paprašo;
 - [x] niekas neregistruojama be tikslios priežasties;
 - [x] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
-- [ ] 0 klaidingų veiksmų T43 ėjimuose;
+- [x] 0 klaidingų veiksmų T43 ėjimuose;
 - [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
-- [ ] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
+- [x] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
 
 ## Andriaus dalis
 Patvirtinti planą ir tekstų lentelę, leisti eval (~0,10 USD už pilną), 2 skambučiai.
@@ -108,4 +108,55 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/clar
 - S4 scenarijus baigiasi ties pasirinkimu „greitai, lėtai ar visai neatsidaro?“: trūksta kliento atsakymų (pridėti su antru PR).
 - D8e: po „Gerai, pabandom“ laiptai tęsiasi nuo ③ „Dar nesuprantu, ar esate prie routerio“, nors klientas atsakė į kitą klausimą.
 - Radiniai #188–#190 ir adreso keitimas (atskira užduotis).
-- 2 skambučiai.
+- 2 skambučiai – atlikti 2026-12-30, žr. žemiau.
+
+### Gyvi skambučiai (Mantas ir Lukas, 2026-12-30, kodas `573d972`)
+Mantas – išspręsta telefonu, be tiketo. Lukas – meistro tiketas, laikinai internetas per kompiuterį. Laiptai suveikė, per anksti neregistruota. Kiti šių skambučių radiniai priklauso T53.
+
+Luko skambutyje (17:51:32–17:52:06) klausimas apie kitą rozetę kartojosi, nes skaitytuvas nesuprato atpažinto teksto; laiptai veikė taip, kaip numatyta.
+
+### Antras PR: apimtis
+Daromas prieš T53 (Andrius, 2026-12-30).
+1. 6 punktas: `TURN_READING` ir seno skaitymo trynimas.
+2. **Skaitytuvas supranta „nei 1 lemputė“ ir „nedagą“** (Andrius pritarė 2026-12-30). ASR „nei viena“ užrašo skaitmeniu, todėl `detect_lights` grąžina None, nors „nei viena lemputė“ yra „no“. Prieš kodą surašyti ir testais patikrinti, ką taisyklė turi atmesti (pvz., „tik 1 lemputė dega“, „1 lemputė nedega“).
+3. **Laikino interneto klausimas visada nuskamba** (Andrius pritarė 2026-12-30). 17:51:49 agentas pasakė „galiu laikinai paleisti internetą tiesiai į jūsų kompiuterį“ be klausimo, `bridge_agreed` pažymėtas kaip paklaustas, o „Turiu.“ užskaitytas kaip sutikimas. Vien „Turiu“ (yra kompiuteris) nėra sutikimas; „Taip“, „Galim“ į tikrai užduotą klausimą – yra. Jei tam reikės keisti prompt'ą ar tekstą klientui, pirma pritaria Andrius.
+4. S4 scenarijaus atsakymai; D8e – tik Andriui pritarus.
+5. Du nepažymėti kriterijai: 0 klaidingų veiksmų T43 ėjimuose ir testai kiekvienam klausimui.
+
+### Antras PR: sprendimai eigoje
+Planą ir pasiūlymo tekstą Andrius patvirtino 2026-12-30.
+
+- **Klausimas, kurio atsakyme trūksta, pridedamas variklio** (`speak/postprocess.py`). Luko skambutyje pasiūlymą nukirto ilgio riba, o klausimas liko pažymėtas kaip užduotas. Klausimas nepridedamas, kol klientas prašo palaukti.
+- **Naujas pasiūlymas:** „Routeris greičiausiai sugedęs, gedimą perduosime meistrui. Kol jis atvyks, galiu laikinai paleisti internetą per jūsų kompiuterį. Ar norite?“
+- **„Turiu“, „Turiu nešiojamą“** nėra sutikimas: klausiama „Prijungiame kompiuterį laikinai ar laukiate meistro?“. Sutikimas – „Taip“, „Gerai, pabandom“, „Taip, turiu kompiuterį“. Atsisakymas – „Neturiu“, „Nenoriu“, „Turiu, bet nenoriu“. „Neturiu kito routerio, tik kompiuterį“ perklausiama.
+- **Lemputės:** „nei 1 lemputė“, „nė 1“, „nedagą“ – nedega. Atmetama: „tik 1 lemputė dega“, „1 lemputė dega“, „nei 1 karto nebandžiau“.
+- **Senas skaitymas ištrintas:** bendros funkcijos perkeltos į `perceive/shared.py`; ištrinti `understand()`, `TURN_READING`, 5 promptai, 2 ribos ir seno formato matavimas. Seni įrašai su `current` formatu praleidžiami.
+- **Atsisveikinimas nebekelia laiptelio.** Tikrinant išėjimus prie kiekvieno klausimo rasta, kad „Viso gero“ buvo skaičiuojamas kaip neaiškus atsakymas: dingdavo vienas klausimas, o ③ laiptelyje laiptai pasibaigdavo. Pataisyta; testai `tests/diagnosis/test_clarify_exits.py`.
+- **S4 scenarijus** tęsiamas iki meistro registracijos; patikra griežtesnė (`disposition: ticket` vietoj `any`).
+- **D8e** nekeista.
+
+### Antras PR: eval ir peržiūra
+Eval ant `7e952a5` (gemma, 2026-12-30): **55/56**, 321/323 patikros; krinta S4b. T43 pakartojimas: 0 klaidingų veiksmų. Testai: 5833 praėjo; `test_asr_errors.py::test_a_short_wait_is_waited_and_recorded` krito tik esant apkrovai, atskirai 4/4.
+
+`/code-review high` radiniai (visi pakartoti su netikru modeliu):
+
+| Radinys | Kilmė | Būsena |
+|---|---|---|
+| Klientas pats prijungė kompiuterį, internetas veikia, o agentas vėl siūlo jį laikinai paleisti (S4b) | šis PR | pataisyta: kompiuterį prijungęs pats jau sutiko (`done_means` modulyje `connect_direct`) |
+| „Gerai, lauksiu meistro“, „Galim palaukti meistro“ skaitoma kaip sutikimas prijungti kompiuterį | dalis šio PR | pataisyta: meistro laukimas yra „ne“; „Gerai, palauksiu“ be meistro perklausiama |
+| Po „Visai neatsidaro“ išvada sako „internetas veikia tik tame kompiuteryje“ (S4) | sena | pataisyta: nei išvadoje, nei tikete nesakoma, kad veikia, jei klientas tai paneigė arba atsakė neaiškiai |
+
+Andrius pritarė taisyti visus tris 2026-12-30. Rasta kartu, netaisyta: #191 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md).
+
+### Antras PR: rezultatas
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval (gemma) | **56/56**, 323/323 patikros | `31c1d7c` |
+| T43 pakartojimas | 70 ėjimų, 0 klaidingų veiksmų | `fa547c2` |
+| Testai, ruff | visi praėjo (viena dalis pakartota po Python proceso lūžio), žalia | `fa547c2` |
+| `/code-review high` | 3 radiniai, visi ištaisyti; po taisymų nekartota | `fa547c2` |
+
+- S4b vėl baigiasi meistro tiketu; S4 po „Visai neatsidaro“ sako „Internetas vis tiek neveikia“.
+- Naujas laikino interneto pasiūlymas (`question_first`) šio eval pokalbiuose nenuskambėjo: jį tikrina tik testai.
+- `develop` su atnaujintais scenarijais nematuotas (Andriaus sprendimas).
+- Liko: radiniai #191 ir #192, D8e, T53 suderinimas (jo pusėje).

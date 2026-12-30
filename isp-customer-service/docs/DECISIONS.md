@@ -643,8 +643,8 @@ T48.*
   leads the reply, the rest are applied or noted; a goodbye never hides what was said before it.
 - **Limit for T45:** 0 wrong one-way steps (registered, closed, „solved“) because of a misread turn, in the labelled turns and in
   the new call round. It replaces „0 reversed meanings“ of the model. The share of right steps asked again is reported beside it.
-- **Built in T45.** Reading: `perceive/parts.py` behind the temporary `TURN_READING` (`parts` by default, `status` = the reader
-  before; deleted in T48). Guards: `understanding/guard.py`, for both readings. (b) and (c) read the caller's words, not the
+- **Built in T45.** Reading: `perceive/parts.py` the only reader of a whole turn since T48 (the status reader
+  before it is deleted). Guards: `understanding/guard.py`, for both readings. (b) and (c) read the caller's words, not the
   model's `about`: „veikia“ nobody asked for is taken at once only when it names the internet, the page or the fault, or a change
   („dabar veikia“). A value is asked about once; a second unclear answer registers nothing and solves nothing. Not guarded, because
   no answer of the caller decides them: the outage registration, the limits, silence, a failed tool, the end of a card.
@@ -654,4 +654,4 @@ T48.*
 - **Rejected.** Keep the current format and repair only the engine (40 % and 15–16 invented parts stay); more tuning now (T43 has been
   seen, a fair test needs new calls); guard (c) on every fact (it also held 9–10 of 39–41 right values).
 - **Open.** The prompt is tuned for gemma only; a new model is measured with `run.py --parts` first. Turns with several facts
-  exceed today's `perception_max_tokens: 200` in 3 of 210 calls, so T45 raises it.
+  exceed the 200-token limit of that time in 3 of 210 calls, so T45 raises it.

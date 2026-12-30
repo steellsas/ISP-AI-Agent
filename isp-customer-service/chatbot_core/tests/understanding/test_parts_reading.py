@@ -159,7 +159,6 @@ class TestTheCall:
     def test_its_own_token_limit(self, monkeypatch):
         got, seen = self._call(monkeypatch, {"parts": [_part("answer", "yes", "Taip, veikia")]})
         assert seen["max_tokens"] == limits.get("parts_max_tokens") == 400
-        assert limits.get("perception_max_tokens") == 200
         assert got["facts"] == {"restored": "yes"}
 
     @pytest.mark.parametrize("answer", [RuntimeError("down"), {}, {"parts": None}, []])
@@ -169,26 +168,3 @@ class TestTheCall:
     def test_an_invented_quote_is_reported(self, monkeypatch):
         got, _ = self._call(monkeypatch, {"parts": [_part("answer", "yes", "viskas gerai")]})
         assert not got["facts"] and got["dropped"][0]["quote"] == "viskas gerai"
-
-
-@pytest.mark.parametrize(
-    ("value", "reader"), [(None, "parts"), ("parts", "parts"), ("status", "status")]
-)
-def test_the_switch_picks_the_reader(db_connection, monkeypatch, value, reader):
-    from agent.perceive.perception import read_turn
-
-    from tests.calls import make_agent
-
-    called = []
-    for name, target in (("parts", "parts.read"), ("status", "understand.understand")):
-        monkeypatch.setattr(f"agent.perceive.{target}", lambda *a, n=name, **k: called.append(n))
-    monkeypatch.setenv("CLASSIFIER", "on")
-    monkeypatch.delenv("TURN_READING", raising=False)
-    if value:
-        monkeypatch.setenv("TURN_READING", value)
-    agent = make_agent("+37060012353")
-    agent.state.identity.customer_id = "CUST009"
-    agent.state.intake.problem_type = "internet_down"
-    read_turn(agent.state, agent.runtime, "Čia kažkas labai keistai atrodo šiandien pas mus")
-    assert called == [reader]
-    assert flags()["turn_reading"] == reader

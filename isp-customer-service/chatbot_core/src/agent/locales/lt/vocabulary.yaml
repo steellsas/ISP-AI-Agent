@@ -193,6 +193,7 @@ port_wan: ["wan", "internet", "pirm", "atskir", "mėlyn", "melyn"]
 lights_no:
   - "nedega"
   - "nedaga"
+  - "nedagą"
   - "neusidaga"
   - "neužsidega"
   - "neuzsidega"
@@ -219,6 +220,8 @@ lights_no:
 
 # A negative pronoun („jokia", „nė viena") makes the answer „no" even when ASR lost the „ne".
 lights_none_pronoun: ["joki", "nė vien", "ne viena", "nei viena", "niekas"]
+# The speech recogniser writes „nei viena" with a digit. „Nei 1 karto", „nei 10" are no lamps.
+lights_none_digit: "\\bn(?:ei|ė) 1\\b(?=\\s*(?:[,.!]|$|lemp|lamp|neš|nede|neužs|iš jų))"
 lights_yes:
   - "dega"
   - "šviečia"
@@ -996,6 +999,8 @@ fact_lights_no:
   - "nei viena"
   - "nė viena"
   - "ne viena"
+  - "nei 1 lemp"
+  - "nė 1 lemp"
   - "jokia lemp"
   - "nešvie"
   - "nėra lemp"
@@ -1379,6 +1384,14 @@ stuck_filler:
 
 # --- agent/resolution.py: words inside the readers -----------------------------
 
+# Yes to „Kol jis atvyks, galiu laikinai paleisti internetą… Ar norite?": wanting it or plugging the
+# computer in. „Noriu paklausti", „noriu, kad atvažiuotų" and „negalim" say something else.
+bridge_yes: "\\b(?:noriu|norim|norime|norėčiau|norėtume)\\b(?=\\s*(?:[,.!](?!\\s*kad\\b)|$)|\\s+(?:to\\b(?!\\s+meistr)|laikin|prijung|jung|intern|pabandy))|\\b(?:jungiam|junkim|jungsim|jungiu|prijungsiu|prijungsim)\\b(?!\\s+telefon)|\\bgalim\\b(?=\\s*(?:[,.!](?!\\s*(?:kad|bet)\\b)|$)|\\s+(?:laikin|prijung|jung|pabandy))"
+# „Prijungiame ar laukiate meistro?": waiting for the technician is „no" to the offer, whatever
+# polite word opens it. „Kol lauksiu meistro" and „negaliu laukti" choose nothing.
+bridge_wait: "(?<!kol )(?<!negaliu )(?<!negalim )\\b(?:pa)?lauk(?:iu|siu|iam|iame|sim|sime|ti)\\b[^,.!?]*\\bmeistr|\\b(?:noriu|norim|norime|norėčiau|norėtume|geriau|tik)\\b[^.!?]*\\b(?:meistr|atvažiuo|atvyk)"
+# „Gerai, palauksiu": for the technician, or for us to start it? Asked back.
+bridge_wait_bare: "(?<!kol )\\b(?:pa)?lauk(?:iu|siu|sim|sime)\\b"
 # A standalone "ne" — a denial in almost every reader.
 bare_no: "\\bne\\b"
 # A whole reply that is just "ne".

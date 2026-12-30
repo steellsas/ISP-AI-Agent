@@ -493,9 +493,8 @@ def _run_versions() -> dict:
 
 
 def _ran_on(versions: dict) -> str:
-    """The closing line that says which code and which turn reading the results belong to."""
-    reading = versions.get("flags", {}).get("turn_reading", "unknown")
-    return f"Ran on: code {versions.get('code', 'unknown')} · TURN_READING={reading}"
+    """The closing line that says which code the results belong to."""
+    return f"Ran on: code {versions.get('code', 'unknown')}"
 
 
 def _write_history(

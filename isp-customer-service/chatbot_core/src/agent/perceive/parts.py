@@ -1,10 +1,9 @@
 """The turn-parts reading (D-32): one caller turn as a list of parts.
 
-One small-model JSON call per caller turn, like `understand.py`, but the model names EVERY thing
-the caller said: what kind of thing it is, about what, its value and the caller's own words. The
+One small-model JSON call per caller turn: the model names EVERY thing the caller said: what kind of thing it is, about what, its value and the caller's own words. The
 code checks each part's words, keeps the values the caller did not take back, and gives the
-engine the reading in the shape it already takes (`read` returns what `understand` returns, plus
-the parts themselves).
+engine the reading in the shape it takes (`read`: facts, the turn type, the step's answer), plus
+the parts themselves.
 
 It is a SENSOR: it never touches state, and None on any failure leaves the turn to the engine's
 own word readers.
@@ -13,7 +12,6 @@ own word readers.
 from __future__ import annotations
 
 import logging
-import os
 import re
 import unicodedata
 from typing import Any
@@ -38,11 +36,6 @@ _TAKES_BACK = ("correction", "waiting")
 # („Ar gerai suprantu – …?"); the parts format carries no confidence of the model's own.
 _PROBLEM_TO_CONFIRM = 0.6
 _PROBLEM_DOUBTED = 0.3
-
-
-def enabled() -> bool:
-    """`TURN_READING=parts` (default) or `status`: the reader `understand.py`."""
-    return os.getenv("TURN_READING", "parts").strip().lower() != "status"
 
 
 class Part(BaseModel):
@@ -222,7 +215,7 @@ def _step(
     options: dict[str, str],
     answers: dict[str, str],
 ) -> dict[str, Any] | None:
-    from .understand import step_from_status
+    from .shared import step_from_status
 
     if status == "answered" and not outright:
         # They said something about it that is none of the step's answers: no value comes from
@@ -267,7 +260,7 @@ def _problem(parts: list[Part]) -> dict[str, Any] | None:
 
 
 def _ticket(parts: list[Part]) -> dict[str, Any] | None:
-    """The contact dialogue's answer, as `understand` gives it."""
+    """The contact dialogue's answer: its type and the value said."""
     for kind in ("answer", "question", "refusal"):
         part = next((p for p in parts if p.kind == kind), None)
         if part is not None:
@@ -348,18 +341,18 @@ def messages(
 ) -> list[dict[str, str]]:
     from ..fact_catalog import fact_line
     from ..prompts import load_node_prompt
-    from .understand import _knowledge_map, _may_ask
+    from .shared import knowledge_map, may_ask
 
     step = ""
     if step_options:
         step = "ŽINGSNIS LAUKIA VIENO IŠ ŠIŲ ATSAKYMŲ:\n" + "\n".join(
             f'    - "{k}": {v}' for k, v in step_options.items()
         )
-    knows = _may_ask(utterance)
+    knows = may_ask(utterance)
     rules = ""
     if knows:
         rules = load_node_prompt("sensors/knowledge_route").replace(
-            "<<documents>>", _knowledge_map()[0]
+            "<<documents>>", knowledge_map()[0]
         )
     fill = {
         "anchor": anchor,
@@ -399,11 +392,11 @@ def read(
 ) -> dict[str, Any] | None:
     """Read one caller turn into parts. None on any failure → the engine's word readers."""
     from ..intents import problem_catalog_options
-    from .understand import _knowledge_map, _merged_allowed, perception_model
+    from .shared import knowledge_map, merged_allowed, perception_model
 
     if not utterance or not utterance.strip():
         return None
-    allowed_map = _merged_allowed(allowed_extra)
+    allowed_map = merged_allowed(allowed_extra)
     problems = problem_catalog_options()
     try:
         from src.services.llm.client import llm_json_completion
@@ -436,7 +429,7 @@ def read(
             problem_open=bool(problem_options),
         )
         out["dropped"] = [p.model_dump() for p in said if own_words(utterance, p.quote) is None]
-        sources = _knowledge_map()[1]
+        sources = knowledge_map()[1]
         picked = str(data.get("knowledge") or "")
         if picked.isdigit() and 1 <= int(picked) <= len(sources):
             out["knowledge"] = sources[int(picked) - 1]

@@ -574,10 +574,9 @@ utterance
    │      closed answer set (detectors + vocabulary.yaml)
    │
    ├─ 2. one merged LLM read                                                  LLM, JSON
-   │      TURN_READING=parts (default): perceive/parts.py – every part of the turn {kind, about,
+   │      perceive/parts.py – every part of the turn {kind, about,
    │      value, quote, hedged}; parts without the caller's words dropped, a value taken back later
    │      in the turn left out, the rest projected to the shape below (`Perception.parts` keeps all)
-   │      TURN_READING=status (until T48): perceive/understand.py
    │      facts {key: value, quote}, type (answer/question/deviation/confusion/contradiction),
    │      step answer, knowledge document pick, ticket answer, problem label
    │      → values checked against the allowed sets; facts without a verified quote dropped
@@ -823,6 +822,10 @@ traced (`reply_guard`); when every sentence was dropped for a callback or a time
 `system.no_promise` instead of silence or a second generation (`speak.node.withheld`); a dropped
 registration or finding keeps the empty-reply path.
 
+A Case question the reply left out (the model skipped it, or the length limit cut it) is added in the
+step's own words (`postprocess._question_left_out`, `reply_guard` reason `question_left_out`), so what
+is booked as asked was asked; not while the caller asked to wait.
+
 **Held replies.** When the plan carries written words as `say.fallback` (identify steps, guided
 Case steps), the reply is not streamed: `speak/step_check.lost` replaces it with the written words
 if it is empty, lost the question or a quoted name, or kept under half of the step's words;
@@ -841,7 +844,7 @@ caller model in `eval/fuzz.py`.
 
 | Role | Where | Prompt | When it runs | Model |
 |---|---|---|---|---|
-| `perception` | `perceive/parts.py` (`TURN_READING=status`: `perceive/understand.py`, ≤200 tok) | `prompts/sensors/turn_parts.md` (`status`: `perception*.md`), `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤ `parts_max_tokens` 400 |
+| `perception` | `perceive/parts.py` | `prompts/sensors/turn_parts.md`, `knowledge_route.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤ `parts_max_tokens` 400 |
 | `reader` | `understanding/reader.py` | `sensors/reader.md` + `sensors/reader/<question_id>.md` | a turn at a layer question (§6: ticket contacts, identification) the rule readers did not read for sure; replaces the merged perception call at the ticket contacts | same, ≤ `reader_max_tokens` 200; json_object (`READER_RESPONSE_FORMAT=json_schema` sends the schema) |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |

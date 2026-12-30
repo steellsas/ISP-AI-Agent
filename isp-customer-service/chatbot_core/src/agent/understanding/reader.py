@@ -32,7 +32,7 @@ def _rule_readers() -> dict[str, Any]:
 def llm_enabled() -> bool:
     """The same switches as the perception pass: CLASSIFIER=off (tests) and UNDERSTAND=off
     stop every model reading."""
-    from ..perceive.understand import enabled
+    from ..perceive.shared import enabled
 
     return enabled()
 
@@ -239,7 +239,7 @@ def system_prompt(exp: Expectation) -> str:
 
 def _llm_read(exp: Expectation, text: str, model: str | None) -> Reading | None:
     """One model call; None on any failure (the rules or UNCLEAR stand)."""
-    from ..perceive.understand import perception_model
+    from ..perceive.shared import perception_model
 
     try:
         from src.services.llm.client import llm_json_completion

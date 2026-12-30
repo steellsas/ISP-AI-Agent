@@ -42,87 +42,11 @@ def _canned(facts=None, turn_type="answer", understood="", confusion="", conf=0.
     }
 
 
-@pytest.mark.status_reading
-class TestUnderstandModule:
-    def test_disabled_under_classifier_off(self, monkeypatch):
-        import os
+def test_the_pass_is_off_without_a_model(monkeypatch):
+    from agent.perceive import shared
 
-        from agent.perceive import understand
-
-        monkeypatch.setitem(os.environ, "CLASSIFIER", "off")
-        assert understand.enabled() is False
-
-    def test_validates_facts_against_allowed_values(self, monkeypatch):
-        from agent.perceive import understand
-
-        raw = {
-            "facts": {"lights": "off", "lights_color": "raudona", "has_computer": "gal"},
-            "type": "answer",
-            "understood": "lemputės nedega",
-            "confusion": "",
-            "confidence": 0.9,
-        }
-        with patch("src.services.llm.client.llm_json_completion", return_value=raw):
-            u = understand.understand(
-                "ne daganiai viena", anchor="Ar dega lemputės?", needs="", ledger_summary=""
-            )
-        assert u["facts"] == {"lights": "off"}  # unknown key + value dropped
-
-    def test_any_failure_returns_none(self, monkeypatch):
-        from agent.perceive import understand
-
-        with patch(
-            "src.services.llm.client.llm_json_completion", side_effect=RuntimeError("api down")
-        ):
-            assert (
-                understand.understand("radau", anchor="Radote?", needs="", ledger_summary="")
-                is None
-            )
-
-
-@pytest.mark.status_reading
-class TestHallucinationGuards:
-    """Live 2026-08-10: a question came back with FIVE facts the caller never
-    said — the ledger was poisoned and two phantom clarifies followed."""
-
-    def _raw(self, facts, turn_type="answer", conf=0.9):
-        return {
-            "facts": facts,
-            "type": turn_type,
-            "understood": "x",
-            "confusion": "",
-            "confidence": conf,
-        }
-
-    def test_question_turns_never_carry_facts(self):
-        from agent.perceive import understand
-
-        raw = self._raw(
-            {"device_present": "not_found", "lights": "off", "has_computer": "no"},
-            turn_type="question",
-        )
-        with patch("src.services.llm.client.llm_json_completion", return_value=raw):
-            u = understand.understand(
-                "Galim patikrinti, ką man daryti toliau?", anchor="x", needs="", ledger_summary=""
-            )
-        assert u["facts"] == {}  # a question does not STATE facts
-        assert u["type"] == "question"
-
-    def test_low_confidence_facts_dropped(self):
-        from agent.perceive import understand
-
-        raw = self._raw({"lights": "off"}, conf=0.4)
-        with patch("src.services.llm.client.llm_json_completion", return_value=raw):
-            u = understand.understand("mmm nu gal", anchor="x", needs="", ledger_summary="")
-        assert u["facts"] == {}
-
-    def test_confident_answer_facts_kept(self):
-        from agent.perceive import understand
-
-        raw = self._raw({"lights": "off"}, conf=0.9)
-        with patch("src.services.llm.client.llm_json_completion", return_value=raw):
-            u = understand.understand("nedega nė viena", anchor="x", needs="", ledger_summary="")
-        assert u["facts"] == {"lights": "off"}
+    monkeypatch.setenv("CLASSIFIER", "off")
+    assert shared.enabled() is False
 
 
 class TestRound2Fixes:

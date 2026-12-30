@@ -89,14 +89,6 @@ DICTIONARY: list[tuple[str, dict, str, tuple[str, str]]] = [
     # („jo šiandien nėra" — žr. MODEL_TIER žemiau), ir ne „jokia" viduje.
     ("bridge_consent", {"to": "computer"}, "Jo, gerai.", ("bridge_agreed", "yes")),
     ("bridge_consent", {"to": "computer"}, "Gerai, pabandom.", ("bridge_agreed", "yes")),
-    # Eval S4: „neturiu" sakinyje, kuris iš tikrųjų yra TAIP — kompiuteris ir yra tai, ko tiltui
-    # reikia. Nuogas „netur-" kamienas 7b bangoje buvo tai suplojęs į atsisakymą.
-    (
-        "bridge_consent",
-        {"to": "computer"},
-        "Neturiu kito routerio, tik kompiuterį",
-        ("bridge_agreed", "yes"),
-    ),
     ("bridge_consent", {"to": "computer"}, "Taip, turiu kompiuterį.", ("bridge_agreed", "yes")),
     # Tiltas, pirmas klausimas „Ar turite kompiuterį?" (`offer_bridge`, T39 #144): turėjimas yra
     # tik faktas, ne sutikimas; prašymas registruoti ar „nenoriu" — tilto atsisakymas.

@@ -41,18 +41,17 @@ def at_check(diagnosing):
     return {k: getattr(c.state, k) for k in type(c.state).model_fields}
 
 
-@pytest.mark.parametrize("reading", ["parts", "status"])
 @pytest.mark.parametrize(
     ("said", "steps"),
     [("Taip, dabar veikia", [R.SOLVED]), ("Taip, palauk.", []), ("Veikia televizorius.", [])],
 )
-def test_a_turn_runs_from_the_recorded_state(at_check, said, steps, reading):
-    assert R.replay_turn(at_check, said, None, reading)["steps"] == steps
+def test_a_turn_runs_from_the_recorded_state(at_check, said, steps):
+    assert R.replay_turn(at_check, said, None)["steps"] == steps
 
 
 def test_the_recorded_answer_reaches_the_engine(at_check, monkeypatch):
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: True)
     said = "Nu puslapis atsidaro"
     part = {"kind": "answer", "about": "internetas", "value": "restored=yes", "quote": said}
-    got = R.replay_turn(at_check, said, json.dumps({"parts": [part]}), "parts")
+    got = R.replay_turn(at_check, said, json.dumps({"parts": [part]}))
     assert got["steps"] == [] and got["rule"] == "case.confirm" and got["source"] == "llm"

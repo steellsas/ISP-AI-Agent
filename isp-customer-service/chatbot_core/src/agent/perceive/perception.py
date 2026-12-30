@@ -406,7 +406,7 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     three separate model calls in three different places.
     """
     from . import parts as _parts
-    from . import understand as _und
+    from . import shared
     from .evidence import step_perception_options
 
     state.turn.perception = None
@@ -423,10 +423,9 @@ def _read_turn(state: Any, rt: Any, utterance: str | None) -> Perception | None:
     quick = fast_read(state, utterance, options, active_step)
     if quick is not None:
         return _record(state, rt, quick, active_step, utterance)
-    if not _und.enabled() or not _needs_reading(state):
+    if not shared.enabled() or not _needs_reading(state):
         return None
-    reader = _parts.read if _parts.enabled() else _und.understand
-    data = reader(
+    data = _parts.read(
         utterance,
         anchor=_anchor(state, rt),
         needs=_needs(state),
@@ -607,7 +606,7 @@ def _hold_hedged(
     kept = {k: f for k, f in read.facts.items() if not f.hedged}
     step = read.step
     if options and read.status:
-        from .understand import step_from_status
+        from .shared import step_from_status
 
         step = step_from_status(
             read.status,
