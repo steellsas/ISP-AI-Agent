@@ -159,6 +159,12 @@ class IntakeState(BaseModel):
     # Everything the caller said, verbatim — lets the LLM reconcile an address
     # split by VAD/STT into garbled fragments.
     heard_utterances: list[str] = Field(default_factory=list)
+    # Where the answers about the identified address begin: the lengths of `heard_utterances`
+    # and of the call's notes when the customer was committed ([utterances, notes]).
+    address_from: list[int] | None = None
+    # The places in `heard_utterances` of what was said about an address the caller then left
+    # for another: kept for the turn counts, never read as facts about the new one.
+    other_address_at: list[int] = Field(default_factory=list)
     # The places in `heard_utterances` of the sentences that say nobody came („niekas neatėjo").
     nobody_came_at: list[int] = Field(default_factory=list)
     # Raw tool observations.

@@ -16,7 +16,6 @@ from ...understanding.rules.identify import place_only
 from ...understanding.rules.identify import read_account_code as _read_account_code  # noqa: F401
 from ...understanding.rules.identify import spell_prefix as _spell_prefix  # noqa: F401
 from ...understanding.rules.identify import unserved_city as unserved_city
-from . import clarify
 
 logger = logging.getLogger(__name__)
 
@@ -67,8 +66,18 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     s.identity.phone_candidate = None
     s.identity.held_outage = None  # it belonged to the dropped candidate
     state.identity.suggested_city = None
-    clarify.close(state)
-    state.case.not_clear.clear()
+    # The fault, its solution, the step and every fact belong to the dropped address: a new
+    # Case, so a field added later cannot stay behind either.
+    from ...graph_v2.state import CaseState, ClosingState
+
+    state.case = CaseState()
+    state.turn.ladder_heard = None
+    state.dialog.awaiting = None
+    state.dialog.awaiting_turns = 0
+    from ...intake_story import leave_address
+
+    leave_address(state, user_input)
+    _forget_line_actions(state)
     state.diagnosis.evidence_ask_counts.clear()
     state.diagnosis.pending_evidence_key = None
     state.diagnosis.contradiction = None
@@ -79,7 +88,12 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
     state.ticket.contacts_from = None
-    state.closing.appended_ticket_id = None
+    # A request registered for the dropped account would keep the new line unchecked.
+    state.ticket.request_type = None
+    state.ticket.request_note = None
+    # The news dialogue (a debt dispute, an offer to register, the wrap-up counts) was about the
+    # dropped address; only the end-of-call question about other problems was asked for the call.
+    state.closing = ClosingState(secondary_problems_asked=state.closing.secondary_problems_asked)
     state.resolution.bridge_offered = False
     state.resolution.drive_disabled = False
     state.resolution.drive_repeats = 0
@@ -116,6 +130,18 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     from ...graph_v2.state import IdentifyState
 
     state.identify = IdentifyState(active=True)
+
+
+def _forget_line_actions(state: Any) -> None:
+    """The „once per call" guards protect ONE customer's line: what ran on the dropped one does
+    not use up the new customer's bind or port reset."""
+    from ...contract import tools as manifests
+
+    for name in list(state.tools.calls):
+        spec = manifests.manifest(name)
+        if spec is not None and spec.capability in ("action", "simulate"):
+            state.tools.calls.pop(name)
+            state.tools.last_at.pop(name, None)
 
 
 def _problem_gate_reply(state: Any, rt: Any, s: Any, user_input: str) -> str | None:

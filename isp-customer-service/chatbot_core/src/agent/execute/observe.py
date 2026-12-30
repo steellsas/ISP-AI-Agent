@@ -108,6 +108,11 @@ def update_state_from_observation(state, rt, action: str, observation: str):
                 addresses[0] if addresses else {},
             )
             if profile.get("customer_id"):
+                if not state.identity.customer_id:
+                    state.intake.address_from = [
+                        len(state.intake.heard_utterances),
+                        len(state.notes.items),
+                    ]
                 state.identity.set_customer(
                     customer_id=profile.get("customer_id"),
                     name=profile.get("name"),
