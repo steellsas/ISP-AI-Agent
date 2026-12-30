@@ -7,6 +7,8 @@ turn after it.
 
 import pytest
 
+from tests.diagnosis.test_clarify_ladder import _ticket
+
 FUNCTION = "Žingsnio ciklas: laukia, mato, tikrina"
 PART_OF_AREA = ("solution",)
 
@@ -603,6 +605,59 @@ def test_having_a_computer_is_asked_back_and_then_answered(diagnosing, said, the
     assert _facts(c).get("bridge_agreed") == agreed and c.rule == rule
 
 
+@pytest.mark.parametrize("before", [[], ["Turiu."]])
+@pytest.mark.parametrize(
+    "said", ["Gerai, lauksiu meistro.", "Galim palaukti meistro.", "Tinka, palauksiu meistro."]
+)
+def test_waiting_for_the_technician_plugs_nothing_in(diagnosing, before, said):
+    c, _reply = _offered_with(diagnosing, LONG_REACTION)
+    for text in [*before, said]:
+        c.say(text)
+    assert _facts(c).get("bridge_agreed") == "no" and c.rule == "case.summary"
+
+
+BRIDGE_WORKS = "prijungtas tiesiai prie linijos, veikia"
+
+
+def _plugged_in_unasked(diagnosing):
+    """They plug the computer in while its question is still out; the line sees it."""
+    c, _reply = _offered_with(diagnosing, LONG_REACTION)
+    c.say("Įkišau į kompiuterį")
+    assert c.rule == "case.verify" and _facts(c).get("bridge_agreed") == "yes"
+    return c
+
+
+def test_a_computer_plugged_in_unasked_is_not_offered_again(diagnosing):
+    c = _plugged_in_unasked(diagnosing)
+    c.say("Gerai, ačiū, veikia. Alio, kada dėl routerio paskambinsit?")
+    assert c.rule == "case.summary"
+    assert "laikinai veikia" in c.session._state.case.summary["dabar"]
+    c.say("Sutariam, viskas ačiū.")
+    for text in ["Taip, tinka šis numeris", "Bet kada"]:
+        c.say(text)
+    assert BRIDGE_WORKS in _ticket(c)
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        ["Ryšys yra, bet interneto nėra", "Visai neatsidaro", "Kito neturiu", "Laidu"],
+        ["Nu tai va žinokit"],
+    ],
+    ids=["denied", "unclear"],
+)
+def test_a_bridge_the_caller_did_not_confirm_is_not_said_to_work(diagnosing, answers):
+    c = _plugged_in_unasked(diagnosing)
+    for text in [*answers, "Užregistruokit meistrą"]:
+        c.say(text)
+    told = c.session._state.case.summary
+    assert told["dabar"] == "" and "nematome" not in told["isvada"]
+    for text in ["Ne, tiesiog registruokit", "Taip, tinka šis numeris", "Bet kada"]:
+        c.say(text)
+    assert not c.session._state.resolution.bridge_bound
+    assert c.state.ticket.ticket_id and BRIDGE_WORKS not in _ticket(c)
+
+
 @pytest.mark.parametrize("said", ["Viso gero.", "Registruokit meistrą.", "O kam to reikia?"])
 def test_the_other_answers_to_the_offer_agree_to_nothing(diagnosing, said):
     c, _reply = _offered_with(diagnosing, LONG_REACTION)
@@ -673,6 +728,21 @@ def test_the_possession_reader(said, label):
         ("Negalim", None),
         ("Galim ir nejungti", None),
         ("Ar galim vėliau?", None),
+        ("Galim", "yes"),
+        ("Galim pabandyti", "yes"),
+        ("Galim palaukti meistro", "no"),
+        ("Gerai, lauksiu meistro", "no"),
+        ("Tinka, palauksiu meistro", "no"),
+        ("Taip, geriau meistras", "no"),
+        ("Norime, kad atvažiuotų", "no"),
+        ("Noriu to meistro", "no"),
+        ("Gerai, prijungsiu ir lauksiu meistro", "yes"),
+        ("Gerai, kol lauksiu meistro", "yes"),
+        ("Taip, kol atvyks meistras", "yes"),
+        ("Negaliu laukti meistro", None),
+        ("Palaukit, meistras skambina", None),
+        ("Palaukit", None),
+        ("Gerai, palauksiu", None),
     ],
 )
 def test_the_consent_reader_rejects(said, label):

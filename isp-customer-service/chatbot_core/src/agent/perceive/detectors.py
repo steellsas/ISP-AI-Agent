@@ -1031,6 +1031,10 @@ def detect_bridge_consent(text: str | None) -> str | None:
         return "no"
     if vocab_re("bridge_yes").search(low):
         return "yes"
+    if vocab_re("bridge_wait").search(low):
+        return "no"
+    if vocab_re("bridge_wait_bare").search(low):
+        return None
     return detect_ticket_consent(text)
 
 

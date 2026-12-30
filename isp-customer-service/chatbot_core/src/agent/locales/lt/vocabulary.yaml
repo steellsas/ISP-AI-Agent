@@ -1384,10 +1384,15 @@ stuck_filler:
 
 # --- agent/resolution.py: words inside the readers -----------------------------
 
-# A standalone "ne" — a denial in almost every reader.
 # Yes to „Kol jis atvyks, galiu laikinai paleisti internetą… Ar norite?": wanting it or plugging the
 # computer in. „Noriu paklausti", „noriu, kad atvažiuotų" and „negalim" say something else.
-bridge_yes: "\\b(?:noriu|norim|norime|norėčiau|norėtume)\\b(?=\\s*(?:[,.!]|$)|\\s+(?:to|laikin|prijung|jung|intern|pabandy))|\\b(?:jungiam|junkim|jungsim|jungiu|prijungsiu|prijungsim|galim)\\b(?!\\s+(?:ir\\s+)?ne)"
+bridge_yes: "\\b(?:noriu|norim|norime|norėčiau|norėtume)\\b(?=\\s*(?:[,.!](?!\\s*kad\\b)|$)|\\s+(?:to\\b(?!\\s+meistr)|laikin|prijung|jung|intern|pabandy))|\\b(?:jungiam|junkim|jungsim|jungiu|prijungsiu|prijungsim)\\b(?!\\s+telefon)|\\bgalim\\b(?=\\s*(?:[,.!](?!\\s*(?:kad|bet)\\b)|$)|\\s+(?:laikin|prijung|jung|pabandy))"
+# „Prijungiame ar laukiate meistro?": waiting for the technician is „no" to the offer, whatever
+# polite word opens it. „Kol lauksiu meistro" and „negaliu laukti" choose nothing.
+bridge_wait: "(?<!kol )(?<!negaliu )(?<!negalim )\\b(?:pa)?lauk(?:iu|siu|iam|iame|sim|sime|ti)\\b[^,.!?]*\\bmeistr|\\b(?:noriu|norim|norime|norėčiau|norėtume|geriau|tik)\\b[^.!?]*\\b(?:meistr|atvažiuo|atvyk)"
+# „Gerai, palauksiu": for the technician, or for us to start it? Asked back.
+bridge_wait_bare: "(?<!kol )\\b(?:pa)?lauk(?:iu|siu|sim|sime)\\b"
+# A standalone "ne" — a denial in almost every reader.
 bare_no: "\\bne\\b"
 # A whole reply that is just "ne".
 bare_no_replies: ["ne", "ne."]

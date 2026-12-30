@@ -2552,6 +2552,10 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
         return "moved"
     state.case.step = said
     rt.tracer.emit("case", move="jumped", fault=state.case.fault, to=steps[said].module)
+    done = catalog.module(steps[said].module)
+    if done is not None and done.done_means:
+        fact, _, value = done.done_means.partition("=")
+        ledger.record_client(state, rt, fact, value, confirmed=True)
     return _advance(state, rt, by_words=True)
 
 
@@ -4657,7 +4661,7 @@ def _summary_words(state: Any, card: Any, facts: dict[str, str]) -> dict[str, st
         # Kodėl reikia meistro, pasako `kodel` (kortelės `escalate.need`).
         "isvada": (
             ""
-            if _bridge_live(state, facts)
+            if _bridge_bound(state, facts)
             else (maybe_phrase(card.explain.get("conclusion")) if card else "") or ""
         ),
         "dabar": (phrase_or("summary.bridge_live", "") if _bridge_live(state, facts) else ""),
@@ -4702,7 +4706,27 @@ def _technician_why(state: Any, card: Any) -> str:
 def _bridge_live(state: Any, facts: dict[str, str]) -> bool:
     """Ar laikinas internetas tikrai PALEISTAS (ne pasiūlytas): pririšimas įvyko ir linija mato
     tą patį įrenginį. Gyvai 2026-10-02 klientas apie tai neišgirdo nė žodžio."""
+    return _bridge_bound(state, facts) and not _bridge_doubted(state)
+
+
+def _bridge_bound(state: Any, facts: dict[str, str]) -> bool:
     return "bind" in state.case.did and facts.get("device_registered") == "match"
+
+
+def _bridge_doubted(state: Any) -> bool:
+    """The caller did not confirm it works on the device we bound: their answer to the check was
+    „no" or stayed unclear, or — once another card asks its own check — the binding card did
+    not help."""
+    said = state.case.facts.get("restored")
+    if said in ("yes", "no"):
+        return said == "no"
+    ladder = clarify.open_ladder(state)
+    if "restored" in state.case.not_clear or (ladder and ladder["question"] == "restored"):
+        return True
+    spent = (catalog.card(fault) for fault in state.case.spent)
+    return any(
+        call.module == "bind" for card in spent if card for s in card.solution for call in s.steps
+    )
 
 
 def _phone_work_left(state: Any, fault: str | None) -> str | None:

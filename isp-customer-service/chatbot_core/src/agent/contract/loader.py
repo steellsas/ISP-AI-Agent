@@ -173,6 +173,9 @@ def _check_cards(cards: dict | None = None, modules: dict | None = None) -> None
             for step in solution.steps:
                 if step.fixes:
                     values.setdefault(f"tried_{step.fixes.rsplit('.', 1)[-1]}", set()).add("failed")
+                # What a check asks the caller („ar veikia?") is a fact they state.
+                if step.args.get("ask"):
+                    values.setdefault(str(step.args["ask"]), set()).update({"yes", "no"})
     for spec in modules.values():
         for fact in spec.produces:
             values.setdefault(fact, set())
@@ -204,6 +207,8 @@ def _check_cards(cards: dict | None = None, modules: dict | None = None) -> None
     # `answered_when`: abi pusės yra sąlygos tuo pačiu faktų žodynu, ir abi tikrinamos čia —
     # klaidinga nuoroda modulyje kainuotų tylų praleistą žingsnį pokalbio viduryje.
     for name, spec in modules.items():
+        if spec.done_means and whole_catalogue:
+            check_conditions(f"modules/{name}.yaml: done_means", [spec.done_means])
         for i, rule in enumerate(spec.answered_when):
             where = f"modules/{name}.yaml: answered_when.{i}"
             if whole_catalogue:
