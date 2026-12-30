@@ -1,6 +1,6 @@
 # T53 – Pokalbio tvarka ir tempas
 
-**Būsena:** vykdoma · **Šaka:** `claude/call-order-t53-ef5f00` · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
+**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
 
 ## Tikslas
 Agentas užbaigia vieną temą ir tik tada pradeda kitą, neklausia to, kas jau pasakyta, ir leidžia klientui baigti mintį.
@@ -44,13 +44,13 @@ problema → adresas → vardas → savininkas (jei dar nežinomas)
 Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio keitimas; prieštaravimai ir lėtas internetas (T46); `case_rule.py` skaidymas; prompt'ų derinimas be atskiro pritarimo; trys T51 netaisyti radiniai.
 
 ## Atlikta, kai
-- [ ] abu skambučiai testuose eina iš eilės: rezultatas nepasakomas prieš vardą ir savininką;
-- [ ] tvarka patikrinta žinomam ir nežinomam numeriui, savininkui, šeimos nariui, vardo atsisakymui ir kliento klausimui viduryje;
-- [ ] skolos ir avarijos žinios taip pat laukia identifikacijos pabaigos, bet nepradingsta;
-- [ ] tikras „Ne“ į klausimą apie laidą ir tikras „viso gero“ suprantami kaip anksčiau;
-- [ ] neaiškūs žodžiai nesukelia veiksmo linijoje ir nepatenka į tiketą kaip faktas;
-- [ ] naujos frazės patvirtintos prieš kodą;
-- [ ] pilnas eval ne blogesnis nei `develop` (56/56 ant `c5460f2`); testai, `ruff`, `/code-review high`;
+- [x] abu skambučiai testuose eina iš eilės: rezultatas nepasakomas prieš vardą ir savininką;
+- [x] tvarka patikrinta žinomam ir nežinomam numeriui, savininkui, šeimos nariui, vardo atsisakymui ir kliento klausimui viduryje;
+- [x] skolos ir avarijos žinios taip pat laukia identifikacijos pabaigos, bet nepradingsta;
+- [x] tikras „Ne“ į klausimą apie laidą ir tikras „viso gero“ suprantami kaip anksčiau;
+- [x] neaiškūs žodžiai nesukelia veiksmo linijoje ir nepatenka į tiketą kaip faktas;
+- [x] naujos frazės patvirtintos prieš kodą;
+- [x] pilnas eval ne blogesnis nei `develop` (56/56 ant `c5460f2`); testai, `ruff`, `/code-review high`;
 - [ ] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius.
 
 **Andriaus dalis:** patvirtinti planą, frazes ir pauzę, leisti eval (~0,10 USD už kartą), pakartoti Luko ir Manto skambučius.
@@ -67,3 +67,20 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - **Savininko klausimas** nėra klausimų knygoje, todėl neišgirsto klausimo taisyklė jam negalioja: elgiasi kaip anksčiau.
 
 ## Rezultatas
+Pirmas PR (0–5 punktai). Antras – 6 punktas (tempas), po šio PR sujungimo.
+
+**Commit'ai:** `a845693` testai, `fb1f9c5` eiga, `79e2ea6` atsakymas savo klausimui, `7245aa9` atsisveikinimas, `6827692` abejonė prieš veiksmą, `38b5e39` tiketas, `a4de36d` klausimas prie savininko klausimo, `45252b3` dokumentai, `eb601fc` sujungta su T48, `c4a5101` peržiūros radiniai.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call-order-t53-ef5f00
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval | **56/56**, 323/323 patikros | `c4a5101` |
+| Pilnas eval prieš peržiūros pataisymus | 56/56, 323/323 | `eb601fc` |
+| Testai, ruff | visi praeina (per 6100), žalias | `c4a5101` |
+| `/code-review high` | 8 svarbūs radiniai, visi ištaisyti | `c4a5101` |
+
+**Liko:**
+- Eval agento nenutraukia, todėl neišgirsto klausimo taisyklė (`dialog.unheard`) jame nesuveikė nė karto; ją dengia tik testai.
+- Savininko klausimas nėra klausimų knygoje: nutraukus jį, plikas „taip“ gali jį uždaryti.
+- Agentui paklausus apie kitą rozetę, „Ne, nebandžiau“ skaitoma kaip „neužsidegė“ (`detect_other_socket`); taip buvo ir prieš T53.
+- Pakartoti Luko ir Manto skambučius gyvai (Andrius).
