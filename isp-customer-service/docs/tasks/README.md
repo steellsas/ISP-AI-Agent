@@ -49,8 +49,8 @@
 | T36 | Tvarkymas prieš gyvą ratą | retro | claude/pre-round-cleanup-83a555 | ISP-T36 Tvarkymas prieš gyvą ratą |
 | T42 | Dokumentų lentelių patikra ir pasenusios būsenos | retro | claude/doc-table-checks-fd7b36 | ISP-T42 lentelių patikra |
 | T43 | Natūralus balso ratas (8 skambučiai) | retro | claude/voice-round-t43-ac4fde | ISP-T43 natūralus balso ratas |
-| T44 | Kaip agentas supranta sakinį: matavimas ir skaitymo formatas | peržiūra | claude/turn-reading-t44-5146de | ISP-T44 sakinio skaitymo matavimas |
-| T45 | Agentas girdi visas sakinio dalis ir neveikia iš neaiškaus atsakymo | vykdoma | claude/turn-parts-t45-1d74e7 | ISP-T45 sakinio dalys ir saugikliai |
+| T44 | Kaip agentas supranta sakinį: matavimas ir skaitymo formatas | retro | claude/turn-reading-t44-5146de | ISP-T44 sakinio skaitymo matavimas |
+| T45 | Agentas girdi visas sakinio dalis ir neveikia iš neaiškaus atsakymo | peržiūra | claude/turn-parts-t45-1d74e7 | ISP-T45 sakinio dalys ir saugikliai |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
