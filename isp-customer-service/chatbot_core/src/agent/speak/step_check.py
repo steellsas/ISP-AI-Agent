@@ -71,6 +71,12 @@ def lost(reply: str, step_words: str) -> str | None:
     return None
 
 
+def last_question(text: str | None) -> str | None:
+    """The question a text ends with, without the sentences before it."""
+    ends = re.split(r"(?<=[.!?])\s+", (text or "").strip())
+    return ends[-1] if ends[-1].endswith("?") else None
+
+
 def off_goal(reply: str) -> str | None:
     """Before the caller is identified the reply asks only for the address (D-23): a word about
     the fault, the equipment or the name means the speaker asked something else."""

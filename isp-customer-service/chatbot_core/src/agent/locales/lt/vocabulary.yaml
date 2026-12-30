@@ -422,6 +422,12 @@ not_there_yet: ["dar ne prie", "dar neprie", "dar nesu prie", "dar nepriėjau", 
 # „Dega… ai ne, čia televizorius": what was said before these words is taken back. Matched as
 # whole words, punctuation aside.
 correction_marks: ["ai ne", "oi ne", "apsirikau", "suklydau", "sumaišiau", "sumaisiau", "supainiojau"]
+# „Ne, aš gi sakiau, kad…": the caller objects to how they were understood. Whole words.
+objection_before: ["aš", "as", "tai", "gi", "juk", "bet", "jau", "jums"]
+objection_verbs: ["sakiau", "pasakiau"]
+objection_after: ["kad", "jog", "jums", "tai", "gi", "juk"]
+# „Turiu", „Turiu nešiojamą": what they have is no yes to an offer they did not hear. Word starts.
+bare_have: ["turiu", "turim", "kompiuter", "kompą", "kompa", "nešioj", "nesioj", "nešiuoj", "nesiuoj", "stacionar", "laptop"]
 
 # Something is wrong: a service named together with one of these is a problem, a service only
 # mentioned („Taip, rodo televizorius") is not.
@@ -1078,7 +1084,7 @@ pending_answers:
   power_cable:
     -
       - "unplugged"
-      - ["atjungt", "ištraukt", "istraukt", "nepajungt", "ne,", "ne "]
+      - ["atjungt", "ištraukt", "istraukt", "nepajungt"]
     -
       - "plugged"
       - ["įkišt", "ikist", "pajungt", "prijungt", "gerai", "taip", "tvirtai"]

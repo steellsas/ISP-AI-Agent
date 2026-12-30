@@ -101,10 +101,23 @@ def read_turn(state: Any, rt: Any, utterance: str, *, perceive: bool = False) ->
     if question is None:
         return None
     expectation = question.expectation(state, rt)
-    reading = read(expectation, utterance, model=rt.config.model)
+    reading = _heard(state, read(expectation, utterance, model=rt.config.model), utterance)
     state.turn.reading = reading.model_dump(mode="json")
     _trace(rt, reading)
     return question
+
+
+def _heard(state: Any, reading: Reading, utterance: str) -> Reading:
+    """A bare yes or no to a question the caller never heard answers nothing: asked again."""
+    from ..understanding.contracts import AnswerKind
+    from ..understanding.validate import unclear
+    from .asked import heard_no_question
+
+    if reading.kind in (AnswerKind.YES, AnswerKind.NO) and heard_no_question(
+        state, reading.question_id, utterance
+    ):
+        return unclear(reading, "unheard")
+    return reading
 
 
 def _trace(rt: Any, reading: Reading) -> None:
@@ -134,7 +147,7 @@ def read_now(
     expectation = get(question_id).expectation(state, rt)
     if rules_only:
         expectation = expectation.model_copy(update={"use_llm": False})
-    reading = read(expectation, utterance, model=rt.config.model)
+    reading = _heard(state, read(expectation, utterance, model=rt.config.model), utterance)
     state.turn.reading = reading.model_dump(mode="json")
     _trace(rt, reading)
     return reading

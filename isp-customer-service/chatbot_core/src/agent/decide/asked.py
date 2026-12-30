@@ -68,10 +68,15 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
             rt.tracer.emit("asked", action="closed", id=prev.id, owner=prev.owner)
     else:
         asks = prev.asks + 1 if prev is not None and prev.id == asking.id else 1
-        state.dialog.asked = asking.model_copy(update={"turn": caller_turn(state), "asks": asks})
-        rt.tracer.emit("asked", id=asking.id, owner=asking.owner, asks=asks)
+        unheard = state.turn.question_unsaid
+        state.dialog.asked = asking.model_copy(
+            update={"turn": caller_turn(state), "asks": asks, "unheard": unheard}
+        )
+        said = {"unheard": unheard} if unheard else {}
+        rt.tracer.emit("asked", id=asking.id, owner=asking.owner, asks=asks, **said)
         _check_cap(rt, state.dialog.asked)
     state.turn.asking = None
+    state.turn.question_unsaid = None
     _check_mismatch(state, rt)
 
 
@@ -154,6 +159,28 @@ def start_turn(state: Any) -> None:
     state.turn.case_owns = case_owns_turn(state)
     asked = layer_out(state)
     state.turn.asked_out = asked.id if asked is not None else None
+
+
+def heard_no_question(state: Any, question_id: str | None, text: str | None) -> bool:
+    """The question was out but the caller never heard it, and „Taip", „Turiu" is all they said:
+    an answer to something else. The closing's „Ar dar kuo galiu padėti?" is not asked again."""
+    from ..perceive.detectors import bare_answer
+
+    asked = state.dialog.asked
+    if asked is None or not asked.unheard or asked.owner == "closing" or state.closing.case_closed:
+        return False
+    return (question_id is None or asked.id == question_id) and bare_answer(text)
+
+
+def take_back_unheard(state: Any, rt: Any, text: str | None) -> None:
+    """The Case's question did not fit in the reply and the caller said only „Taip": the step
+    was not asked, so nothing reads these words as its answer and it is asked again."""
+    asked = state.dialog.asked
+    if asked is None or asked.owner != CASE or not heard_no_question(state, asked.id, text):
+        return
+    from ..execute.step import unsay_unheard_step
+
+    unsay_unheard_step(state, rt, "")
 
 
 def foreign_open(state: Any, owner: str) -> bool:

@@ -207,6 +207,10 @@ def _checked(state: Any, rt: Any, messages: list[dict], fallback: str) -> str:
     return fallback
 
 
+def _plan_words(state: Any) -> str:
+    return str(((state.turn.plan or {}).get("say") or {}).get("text") or "")
+
+
 class _Cancelled(Exception):
     """A barge-in closed the stream mid-generation."""
 
@@ -275,6 +279,9 @@ def _stream_tokens(state: Any, rt: Any, messages: list[dict], *, held: bool = Fa
             with suppress(Exception):
                 inner.close()
             rt.tracer.emit("reply_guard", reason=guard.stopped, chars=len(guard.text))
+            if guard.stopped == "length" and not held and "?" not in guard.text:
+                if "?" in _plan_words(state):
+                    state.turn.question_unsaid = "dropped"
             _trace_dropped(rt, guard)
             safe = _instead_of_withheld(guard)
             if safe:
@@ -351,6 +358,8 @@ def on_turn_cancelled(state: Any, rt: Any, spoken_text: str) -> None:
     if key and state.diagnosis.evidence_ask_counts.get(key, 0) > 0:
         state.diagnosis.evidence_ask_counts[key] -= 1
     rt.tracer.emit("turn_cancelled", spoken=spoken[:160])
+    if "?" not in spoken:
+        state.turn.question_unsaid = "cut"
     from ..execute.step import unsay_unheard_step
 
     unsay_unheard_step(state, rt, spoken)

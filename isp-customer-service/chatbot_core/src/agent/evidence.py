@@ -332,6 +332,9 @@ def read_pending_answer(key: str, text: str | None, spec_item: dict | None = Non
     (checked FIRST), so newly added faults get this mechanic by file edit; the
     built-in map covers the piloted keys.
     Matching is diacritics-folded with the negation-prefix guard (_mark_hit)."""
+    from .perceive.detectors import answer_words
+
+    text = answer_words(text)
     if not text:
         return None
     if spec_item and spec_item.get("reader"):

@@ -42,6 +42,9 @@ class AskedQuestion(BaseModel):
     owner: str  # "intake" | "identify" | "ticket" | "closing" | "inform" | "dialog" | "case"
     turn: int = 0  # the caller turns heard when it was spoken
     asks: int = 1  # how many times in a row this same question went out
+    # The caller did not hear it: "cut" — the reply was cut before it, "dropped" — it did not fit
+    # in the reply. A bare „taip" is then no answer to it.
+    unheard: str | None = None
 
 
 class IdentityState(BaseModel):
@@ -591,6 +594,8 @@ class TurnScratch(BaseModel):
     # The question this decide pass puts to the caller (D-31): it becomes `dialog.asked` once
     # the reply is spoken.
     asking: AskedQuestion | None = None
+    # The reply ended before its question („cut" / „dropped", `AskedQuestion.unheard`).
+    question_unsaid: str | None = None
     # The Case owns this turn's answer (D-31): set when the turn is perceived.
     case_owns: bool | None = None
     # The asked layer question that was out when the caller spoke (D-31).

@@ -1872,6 +1872,7 @@ def _model_read(state: Any, rt: Any, call: Any) -> tuple[str, str] | None:
     pats sau prieštarauja.
     """
     from ...contract import limits
+    from ...perceive.detectors import answer_words
 
     read = (state.turn.perception or {}).get("step") or {}
     label = str(read.get("label") or "")
@@ -1885,7 +1886,7 @@ def _model_read(state: Any, rt: Any, call: Any) -> tuple[str, str] | None:
     answer = modules.answer_from_label(call, label, device=_device(state))
     if answer is None:
         return None
-    if label == "no" and not _heard_a_negation(state.dialog.last_heard):
+    if label == "no" and not _heard_a_negation(answer_words(state.dialog.last_heard)):
         # Modelis gali atverti duris, bet ne užverti jų be kliento žodžio. Eval D8: į „Visuose"
         # (atsakymą apie įrenginius) modelis atsakė, kad klientas prie routerio prieiti NEGALI —
         # pasitikėjimas 1,0 — ir skambutis nuėjo į namų darbus. Lietuviškas atsakymas „ne" beveik
@@ -2626,12 +2627,12 @@ def _reported_outcome(state: Any, call: Any) -> bool:
     """Did they report the RESULT instead of the step? "Mirksi, puslapis atsidaro — veikia"
     is not an answer to "can you reach it", it is the outcome — so the step it was on is
     finished and the verification takes over (live probe, S6)."""
-    from ...perceive.detectors import detect_restored, names_the_result
+    from ...perceive.detectors import answer_words, detect_restored, names_the_result
 
     spec_kind = getattr(catalog.module(call.module), "kind", None)
     if spec_kind not in ("instruct", "ask"):
         return False
-    heard = state.dialog.last_heard
+    heard = answer_words(state.dialog.last_heard)
     if detect_restored(heard) is None:
         return False
     step = (

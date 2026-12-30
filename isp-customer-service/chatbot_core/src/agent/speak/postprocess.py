@@ -39,6 +39,8 @@ def trim_to_cap(state: Any, rt: Any, text: str) -> str:
     if not ends:
         return text
     trimmed = text[: ends[-1]].strip()
+    if "?" in text and "?" not in trimmed:
+        state.turn.question_unsaid = "dropped"
     rt.tracer.emit("reply_trimmed", was=len(text), now=len(trimmed))
     return trimmed
 

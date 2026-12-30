@@ -446,7 +446,49 @@ def correction(text: str | None) -> tuple[str, str] | None:
 def standing_words(text: str | None) -> str:
     """The words the caller did not take back: all of them, or those after „ai ne"."""
     found = correction(text)
-    return (text or "") if found is None else found[1]
+    return answer_words(text if found is None else found[1])
+
+
+_SOUND = re.compile(r"[oaeiu]+[jiy]*|h+m+|nu|na")
+
+
+def objects_to_us(text: str | None) -> str | None:
+    """„Ne, aš sakiau televizorius": the caller objects to how we understood them, and that „ne"
+    answers nothing. The words after it („televizorius", or ""), else None. „Ne, neįkištas" and
+    „Ne, nesakiau" are plain answers."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    at = 0
+    while at < len(words) and _SOUND.fullmatch(words[at]):
+        at += 1
+    no = at
+    while at < len(words) and words[at] == "ne":
+        at += 1
+    if at == no:
+        return None
+    while at < len(words) and words[at] in vocab("objection_before"):
+        at += 1
+    if at == len(words) or words[at] not in vocab("objection_verbs"):
+        return None
+    at += 1
+    while at < len(words) and words[at] in vocab("objection_after"):
+        at += 1
+    return text[found[at].start() :].strip() if at < len(words) else ""
+
+
+def answer_words(text: str | None) -> str:
+    """The words that may answer our question: an objection's „ne, aš sakiau" is left out."""
+    said = objects_to_us(text)
+    return (text or "") if said is None else said
+
+
+def bare_answer(text: str | None) -> bool:
+    """„Taip", „Ne", „Gerai", „Turiu kompiuterį": an answer only to a question that was heard —
+    none of its words say what is answered."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    return bool(words) and all(
+        w in vocab("answer_filler") or w.startswith(tuple(vocab("bare_have"))) for w in words
+    )
 
 
 def doing_mark(text: str | None) -> tuple[str, str] | None:
