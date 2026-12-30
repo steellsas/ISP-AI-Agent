@@ -61,6 +61,17 @@ Planą, ①–④ tekstų lentelę ir S1–S6 Andrius patvirtino 2026-12-30.
 - **#177:** kai žingsnis savo kitų žodžių neturi, sakomas esamas bendras telefono tekstas („Atidarykite telefono nustatymus. Ar matote „Wi-Fi“?“). Naujo teksto nėra.
 - **Kaimyniniai skaitymai:** „nesu prie routerio“ buvo skaitoma kaip „galiu prieiti“, o „niekas neveikia“ ir „niekas nepasikeitė“ – kaip „lemputės nedega“. Pataisyta.
 - **Pakeisti seni testai** (tik lūkesčiai, kuriuos keičia užduotis): `test_one_way_guard` (vietoj „meistrą ar kartu?“ po neaiškių – laiptai ir peržiūra), `test_dialogue_layer`, `test_t31_answer_kinds`, `test_reach_live_1124`, `test_agrees_to_act`, `test_confirm_not_guess`, `test_answer_reading`, `test_analyst_observes`, `test_case_rule`, `test_client_side`, `test_rejudge`, `test_case_narration`, `test_unclear_result`, `test_assisting`, `test_call_summary`.
+- **Eval tik šakoje** (Andrius, 2026-12-30): `develop` dabar neleidžiamas. Eval parodytus trūkumus užrašome: T48 dalį taisome šioje sesijoje, kitus įrašome į [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md) ir taisome vėliau.
+
+### Eval prieš taisymus (`3d9753d`, 2026-12-30)
+56/56 scenarijai, 322/322 patikros; `X_dhcp_silent` ×5 – 5/5. Patikros praėjo, bet pokalbiuose matyti:
+
+| Scenarijus | Trūkumas | Kur |
+|---|---|---|
+| S4 | „Neturiu kito routerio, tik kompiuterį“ → „Sakėte, kad ir kitoje rozetėje lemputės nedega“: primenama tai, ko klientas nesakė | T48, laukia pritarimo |
+| S4, S4b, D8b, D8d, A1 | po neaiškaus ar ne į temą atsakymo tas pats klausimas du kartus iš eilės: iki laiptų nenueinama | T48, laukia pritarimo |
+| S4 | scenarijui pritrūksta kliento atsakymų ties ②, pokalbis lieka nebaigtas, bet patikra praeina | T48, scenarijaus atsakymai |
+| S9c, T3, S4f, X_dhcp, S4e, D8d, C1, S1v, I2, T2 | kiti trūkumai | radiniai #182–#187 |
 
 **Rasta, bet čia netaisoma:** pakeitus adresą (`reopen_identification`) senas gedimas lieka: patikrinta, kad kitam adresui pereina `case.fault`, žingsnis ir faktai (`lights=off`, `device_seen=no` ir kt.), nors komentaras kode sako, kad viskas pradedama iš naujo. T48 išvalo tik laiptus ir priminimą.
 
