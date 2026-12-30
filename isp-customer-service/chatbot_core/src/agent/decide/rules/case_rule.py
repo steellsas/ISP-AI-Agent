@@ -52,6 +52,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     how = _how_to_plan(state, rt) if mine else None
     if how is not None:
         return how
+    if mine:
+        _hear_the_confirm(state, rt)
     slow = _hear_the_choice(state, rt) if mine else None
     if slow is not None:
         return slow
@@ -2089,6 +2091,23 @@ def _hand_to_a_colleague(state: Any, rt: Any, call: Any, why: str) -> TurnPlan:
     state.case.summary = told or None
     state.case.facts["_escalate_why"] = why
     return _escalate(state, rt, state.case.fault, why=why)
+
+
+def _hear_the_confirm(state: Any, rt: Any) -> None:
+    """A clear yes to „Ar gerai supratau, kad …?" writes the card's fact. A yes with something
+    else in it („Taip, bet tik laidą") or a doubt said again goes on up the ladder."""
+    ladder = clarify.asks_to_confirm(state)
+    if ladder is None or _asks_us(state) or state.turn.taken_back:
+        return
+    from ...perceive.detectors import bare_yes_no, detect_yes_no
+    from ...resolution import Outcome
+
+    fact, value, heard = ladder["question"], ladder["value"], state.dialog.last_heard
+    if detect_yes_no(heard) is not Outcome.YES or not bare_yes_no(heard):
+        return
+    rt.tracer.emit("case", move="confirmed", fact=fact, value=value)
+    clarify.close(state)
+    ledger.record_client(state, rt, fact, value, confirmed=True)
 
 
 def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:

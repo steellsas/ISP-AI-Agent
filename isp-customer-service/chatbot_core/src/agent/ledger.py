@@ -104,7 +104,7 @@ def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
     """The guard before a one-way step (D-32): the fact is not written, and nothing that shows
     the turn's facts (the speaker's card, the next turn's mirror) keeps it."""
     from .decide.rules.clarify import names_no_value
-    from .understanding.guard import fact_held
+    from .understanding.guard import HEDGED, fact_held
 
     text = state.dialog.last_heard
     why = CHOSE_NOTHING if text and names_no_value(state, fact, value) else None
@@ -116,6 +116,10 @@ def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
     if why is None:
         return False
     state.turn.held_fact = {"fact": fact, "value": value, "why": why}
+    if fact == "changed_device" and why == HEDGED:
+        # The card asks for this fact: its ladder confirms what they seem to have said.
+        turn = state.dialog.turn_count
+        state.case.hedged[fact] = {"value": value, "quote": text, "turn": turn}
     state.diagnosis.evidence.pop(fact, None)
     from .perceive.parts import understood
 

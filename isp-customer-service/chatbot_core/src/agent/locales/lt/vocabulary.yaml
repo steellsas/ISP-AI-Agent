@@ -1790,6 +1790,9 @@ answers_no_mac_observed_recent_events_yes: ["dingo elektra", "dingusi elektra", 
 answers_no_mac_observed_recent_events_no: ["nebuvo", "nieko neįvyko", "nieko nevyko", "viskas kaip", "ne,", "ne "]
 answers_no_mac_observed_lan_active_inactive: ["neaktyv", "nedega", "nerodo", "nėra", "nera", "ne,", "ne "]
 answers_no_mac_observed_lan_active_active: ["aktyv", "veikia", "dega", "rodo", "taip", "yra"]
+# The caller does not know, or names „something": word starts. With the router named it stands.
+unsure_words: ["nežinau", "nezinau", "nežinom", "nezinom", "nepamenu", "neprisimenu", "neatsimenu", "kažk", "kazk"]
+router_names: ["router", "ruter", "rūter", "maršrutiz", "marsrutiz", "modem"]
 answers_foreign_mac_changed_device_yes: ["keičiau", "keiciau", "keciau", "pakeičiau", "pakeiciau", "naują routerį", "nusipirkau", "prijungiau", "pajungiau", "keitėm", "keitem"]
 answers_foreign_mac_changed_device_no: ["nekeičiau", "nekeiciau", "nieko nekeit", "nieko naujo", "neprijungiau", "nepajungiau", "nieko nedariau"]
 answers_foreign_mac_cable_port_wan: ["wan", "internet", "interneto", "mėlyn", "melyn", "atskir"]

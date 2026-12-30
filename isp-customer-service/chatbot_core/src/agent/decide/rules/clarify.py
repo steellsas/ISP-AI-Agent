@@ -72,6 +72,21 @@ def open_ladder(state: Any) -> dict[str, Any] | None:
     return ladder if ladder["key"] == key_of(state, ladder["question"]) else None
 
 
+def asks_to_confirm(state: Any) -> dict[str, Any] | None:
+    """The ladder whose „Ar gerai supratau, kad …?" the caller is answering: a yes to it is the
+    value itself (the other reminders ask what the caller talks about)."""
+    ladder = state.case.clarify
+    if not ladder or ladder["shown"] != REMIND:
+        return None
+    if ladder["key"] != key_of(state, ladder["question"]):
+        return None
+    return ladder if _confirm_words(ladder) else None
+
+
+def _confirm_words(ladder: dict[str, Any]) -> str | None:
+    return phrase_or(f"case.clarify.question.{ladder['question']}.confirm.{ladder['value']}", None)
+
+
 def close(state: Any) -> None:
     """The question is over: neither its rung nor what we reminded them of waits any more."""
     state.case.clarify = state.case.confirming = None
@@ -160,6 +175,9 @@ def words(state: Any, ladder: dict[str, Any]) -> str:
         return phrase("case.clarify.other_done", look=phrase(f"{step}.look"))
     base = f"case.clarify.question.{question}"
     if shown == REMIND:
+        whole = _confirm_words(ladder)
+        if whole:
+            return whole
         return phrase(
             "case.clarify.remind",
             said=_said_words(question, ladder["value"]),

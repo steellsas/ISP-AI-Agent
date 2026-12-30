@@ -1204,6 +1204,7 @@ case:
         what: "kas įvyko prieš dingstant internetui"
       changed_device:
         remind: "Kalbate apie įrenginį prie interneto laido?"
+        confirm: {"yes": "Ar gerai supratau, kad pasikeitėte routerį?"}
         choose: "Neseniai prijungėte naują įrenginį ar nieko nekeitėte?"
         other: "Dar nesuprantu, kas prijungta. Į kokį įrenginį įkištas laidas iš sienos?"
         what: "ar neseniai keitėte įrangą"
