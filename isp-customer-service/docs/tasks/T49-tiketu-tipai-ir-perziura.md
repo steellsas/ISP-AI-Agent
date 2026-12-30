@@ -1,0 +1,57 @@
+# T49 – Tiketų tipai ir peržiūra
+Būsena: vykdoma · Šaka: claude/ticket-review-t49-c5181c · Sprendimai: D-14, D-28 (dalis) · ROADMAP: E8, B9 pradžia
+
+## Tikslas
+Meistras gauna tik tuos gedimus, kur aišku, ką daryti vietoje. Kas liko neaišku, eina kolegai peržiūrėti su tikslia priežastimi. Klientas nelieka be pagalbos.
+
+## Kodėl
+Šiandien „nesusikalbėjome“ ir „mūsų sistemos neatsako“ dažniausiai tampa meistro tiketu, nors neaišku, ką meistrui daryti.
+
+## Daroma
+**1. Kiekviena priežastis turi savo grupę** (meistras, tinklas, peržiūra, skyrius). Jei tipo trūksta, servisas nepasileidžia.
+
+| Priežastis | Dabar | Bus |
+|---|---|---|
+| nesusikalbėjome (`nesusikalbame`) | pagal gedimą, dažniausiai meistras | **peržiūra** |
+| mūsų sistemos neatsako (`sistemos_neatsako`) | dažniausiai meistras | **peržiūra** |
+| klientas negali atlikti žingsnių (`klientas_negali`) | pagal gedimą, dažniausiai meistras | **peržiūra** |
+| po „išspręsta“ vėl neveikia (`vel_neveikia`) | pagal gedimą, dažniausiai meistras | **peržiūra** |
+| linija veikia, klientas sako „ne“ | bendra `nebaigtas` | peržiūra, **sava priežastis** |
+| gedimas neaiškus, rezultatas neaiškus (`neaiskus_rezultatas`, jau yra nuo T45), padėjo ragelį nebaigus | peržiūra | peržiūra |
+| telefonu nepataisoma, viskas išbandyta, klientas prašo meistro | pagal gedimą, dažniausiai meistras | nesikeičia |
+
+Mūsų tinklo gedimas visada lieka tinklo komandai, kad ir kaip baigėsi pokalbis.
+
+**2. Peržiūros įrašas:** kodėl, kurioje pokalbio vietoje, kas aišku, kas neaišku, ko trūko iš kliento, paskutiniai jo žodžiai, ko kolegai paklausti.
+
+**3. Tie patys laukai kiekvieno atpažinto kliento skambučio santraukoje**, taip pat išspręsto: kuo skundėsi, kas rasta, daryta ir kas padėjo. Taip pradeda kauptis istorija (ROADMAP B9).
+
+**4. Vienas peržiūros sąrašas** dashboard'e: tiketai ir neatpažinti skambučiai su numeriu bei išgirstu adresu. Į jį įtraukiami ir neaiškūs gedimai (`fault_unclear`), kurie šiandien nepažymimi `needs_review`.
+
+**5. Klientui** pasakoma, kas perduodama ir kodėl. Peržiūrai tikslinamas tik numeris, laiko klausiama tik dėl meistro ir skyrių.
+
+**Nedaroma:** patikslinimo dialogas (T48); istorijos naudojimas pokalbyje (B9); naujas klausimas „ar tinka, kad atvyktų meistras?“ (atskira užduotis, nes jam reikia visų atsakymų variantų); tiketų keitimas neatpažintiems (D-14 lieka). Naujų tiketo tipų ir duomenų bazės schemos keitimo nereikia; jei pasirodytų, kad reikia, sustok ir paklausk.
+
+## Atlikta, kai
+- [ ] kiekviena priežastis turi testą: grupė, tiketo tekstas ir ką girdi klientas;
+- [ ] tinklo gedimas su „nesusikalbėjome“ lieka tinklo komandai;
+- [ ] padėtas ragelis kiekvienoje pokalbio vietoje palieka pilną įrašą;
+- [ ] atviras tiketas dėl tos pačios problemos papildomas, naujas nekuriamas;
+- [ ] sąraše matomi visi peržiūros atvejai, meistro tiketų jame nėra;
+- [ ] naujos frazės klientui patvirtintos prieš kodą;
+- [ ] pilnas eval ne blogesnis nei `develop` (dabar 53/56, krinta T1, T3, S4f); testai, ruff, `/code-review high`;
+- [ ] D-28 pažymėta, kas įgyvendinta; sutartis (`docs/design/POKALBIO_SUTARTIS.md`) ir `registracija.yaml` atnaujinti.
+
+## Andriaus dalis
+Patvirtinti planą ir frazes, paleisti eval (~0,10 USD), dashboard'e peržiūrėti sąrašą.
+
+## Sprendimai eigoje
+(Andrius patvirtino planą ir frazes, 2026-12-30)
+- **S1.** Klientas ne namie, prašo meistro ir į „Ar vis tiek registruoti meistrą?“ atsako „taip“ → `klientas_praso` (tipas pagal gedimą). `klientas_negali` lieka, kai meistro neprašė.
+- **S2.** Grupė ir tipas gyvena prie priežasties `registracija.yaml`; `by_reason` iš `ticket_types.yaml` išimtas. Kiekvienas tiketo tipas turi savo grupę.
+- **S3.** „Linija veikia, klientas sako ne“ – nauja priežastis `linija_veikia`; `nebaigtas` lieka tik nutrūkusiems pokalbiams.
+- **S4.** D-28 siūlytas tipas `fault_review` nekuriamas: tinka esami `call_unfinished` ir `fault_unclear`.
+- **S5.** `fault_unclear` baigtis lieka `ticket`, tik su `needs_review`; kitų peržiūrų baigtis – `unfinished`.
+- **S6.** `review_reason` yra priežasties raktas, ne bendras `unfinished`.
+- **S7.** Jei skambutyje buvo techninė klaida, bet užregistruotas ne peržiūros tiketas, baigtis lieka `error`, o į peržiūros sąrašą neįtraukiama.
+- **S8.** Dashboard'e skirtukas „Peržiūra“; Archyvo varnelė „tik peržiūrai“ išimta, kad sąrašas būtų vienas.
