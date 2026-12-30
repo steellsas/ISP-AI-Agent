@@ -31,12 +31,12 @@ Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (
 
 ## Atlikta, kai
 - [x] visi ①–④ tekstai patvirtinti lentelėje prieš kodą;
-- [ ] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
+- [x] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
 - [x] laiptų skaitiklis ir priminimui laikomi žodžiai išvalomi kiekviename išėjime, taip pat perėjus prie kito adreso ir atidarius skambutį iš naujo po „išspręsta“; testas kiekvienam;
 - [x] tas pats sakinys nesakomas du kartus iš eilės, nebent klientas paprašo;
 - [x] niekas neregistruojama be tikslios priežasties;
 - [x] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
-- [ ] 0 klaidingų veiksmų T43 ėjimuose;
+- [x] 0 klaidingų veiksmų T43 ėjimuose;
 - [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
 - [ ] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
 
@@ -116,9 +116,21 @@ Mantas – išspręsta telefonu, be tiketo. Lukas – meistro tiketas, laikinai 
 Luko skambutyje (17:51:32–17:52:06) klausimas apie kitą rozetę kartojosi, nes skaitytuvas nesuprato atpažinto teksto; laiptai veikė taip, kaip numatyta.
 
 ### Antras PR: apimtis
-Pradedamas po T53 sujungimo, kai Andrius parašys.
+Daromas prieš T53 (Andrius, 2026-12-30).
 1. 6 punktas: `TURN_READING` ir seno skaitymo trynimas.
 2. **Skaitytuvas supranta „nei 1 lemputė“ ir „nedagą“** (Andrius pritarė 2026-12-30). ASR „nei viena“ užrašo skaitmeniu, todėl `detect_lights` grąžina None, nors „nei viena lemputė“ yra „no“. Prieš kodą surašyti ir testais patikrinti, ką taisyklė turi atmesti (pvz., „tik 1 lemputė dega“, „1 lemputė nedega“).
 3. **Laikino interneto klausimas visada nuskamba** (Andrius pritarė 2026-12-30). 17:51:49 agentas pasakė „galiu laikinai paleisti internetą tiesiai į jūsų kompiuterį“ be klausimo, `bridge_agreed` pažymėtas kaip paklaustas, o „Turiu.“ užskaitytas kaip sutikimas. Vien „Turiu“ (yra kompiuteris) nėra sutikimas; „Taip“, „Galim“ į tikrai užduotą klausimą – yra. Jei tam reikės keisti prompt'ą ar tekstą klientui, pirma pritaria Andrius.
 4. S4 scenarijaus atsakymai; D8e – tik Andriui pritarus.
 5. Du nepažymėti kriterijai: 0 klaidingų veiksmų T43 ėjimuose ir testai kiekvienam klausimui.
+
+### Antras PR: sprendimai eigoje
+Planą ir pasiūlymo tekstą Andrius patvirtino 2026-12-30.
+
+- **Klausimas, kurio atsakyme trūksta, pridedamas variklio** (`speak/postprocess.py`). Luko skambutyje pasiūlymą nukirto ilgio riba, o klausimas liko pažymėtas kaip užduotas. Klausimas nepridedamas, kol klientas prašo palaukti.
+- **Naujas pasiūlymas:** „Routeris greičiausiai sugedęs, gedimą perduosime meistrui. Kol jis atvyks, galiu laikinai paleisti internetą per jūsų kompiuterį. Ar norite?“
+- **„Turiu“, „Turiu nešiojamą“** nėra sutikimas: klausiama „Prijungiame kompiuterį laikinai ar laukiate meistro?“. Sutikimas – „Taip“, „Gerai, pabandom“, „Taip, turiu kompiuterį“. Atsisakymas – „Neturiu“, „Nenoriu“, „Turiu, bet nenoriu“. „Neturiu kito routerio, tik kompiuterį“ perklausiama.
+- **Lemputės:** „nei 1 lemputė“, „nė 1“, „nedagą“ – nedega. Atmetama: „tik 1 lemputė dega“, „1 lemputė dega“, „nei 1 karto nebandžiau“.
+- **Senas skaitymas ištrintas:** bendros funkcijos perkeltos į `perceive/shared.py`; ištrinti `understand()`, `TURN_READING`, 5 promptai, 2 ribos ir seno formato matavimas. Seni įrašai su `current` formatu praleidžiami.
+- **Atsisveikinimas nebekelia laiptelio.** Tikrinant išėjimus prie kiekvieno klausimo rasta, kad „Viso gero“ buvo skaičiuojamas kaip neaiškus atsakymas: dingdavo vienas klausimas, o ③ laiptelyje laiptai pasibaigdavo. Pataisyta; testai `tests/diagnosis/test_clarify_exits.py`.
+- **S4 scenarijus** tęsiamas iki meistro registracijos; patikra griežtesnė (`disposition: ticket` vietoj `any`).
+- **D8e** nekeista.

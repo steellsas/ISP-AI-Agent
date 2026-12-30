@@ -706,3 +706,16 @@ kartoti visą kortelę, nepasitvirtino: po pataisos praeina 3/5, o `develop` su 
 | kortelė, paskutinis bandymas (`_one_more_chance`) | ir neaiškiems atsakymams, ir tylai | tik tylai |
 
 Suvokimo promptas nepakeistas. **Matavimas:** žr. T48 „Rezultatas“.
+
+### T48, antras PR: senas skaitymas ištrintas, laikino interneto sutikimas (2026-12-30)
+
+**Kodėl:** nuo T45 agentas sakinį skaito dalimis, senas skaitymas liko tik palyginimui. Luko skambutyje „Turiu.“ (yra
+kompiuteris) užskaitytas kaip sutikimas laikinam internetui. Andrius patvirtino planą ir klausimo tekstą.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| `prompts/sensors/`: `perception.md`, `perception_step.md`, `problem_in_perception.md`, `ticket_reader_hours.md`, `ticket_reader_phone.md` | seno skaitymo promptai (`TURN_READING=status`) | ištrinti kartu su jungikliu; `turn_parts.md` ir `knowledge_route.md` nepakeisti |
+| `knowledge/limits.yaml` | `perception_max_tokens`, `understand_facts_min_confidence` | ištrintos: jas naudojo tik senas skaitymas |
+| skaitytuvui rodomas `bridge_consent` „taip“ aprašymas (`phrases.yaml`) | „sutinka pabandyti laikiną internetą IR turi kompiuterį, kurį galima pajungti laidu“ | „sutinka pabandyti laikiną internetą (vien „turiu kompiuterį“ dar nėra sutikimas)“ |
+
+**Matavimas:** žr. T48 „Rezultatas“.
