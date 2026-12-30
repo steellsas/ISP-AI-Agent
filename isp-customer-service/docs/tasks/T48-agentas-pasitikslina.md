@@ -108,4 +108,17 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/clar
 - S4 scenarijus baigiasi ties pasirinkimu „greitai, lėtai ar visai neatsidaro?“: trūksta kliento atsakymų (pridėti su antru PR).
 - D8e: po „Gerai, pabandom“ laiptai tęsiasi nuo ③ „Dar nesuprantu, ar esate prie routerio“, nors klientas atsakė į kitą klausimą.
 - Radiniai #188–#190 ir adreso keitimas (atskira užduotis).
-- 2 skambučiai.
+- 2 skambučiai – atlikti 2026-12-30, žr. žemiau.
+
+### Gyvi skambučiai (Mantas ir Lukas, 2026-12-30, kodas `573d972`)
+Mantas – išspręsta telefonu, be tiketo. Lukas – meistro tiketas, laikinai internetas per kompiuterį. Laiptai suveikė, per anksti neregistruota. Kiti šių skambučių radiniai priklauso T53.
+
+Luko skambutyje (17:51:32–17:52:06) klausimas apie kitą rozetę kartojosi, nes skaitytuvas nesuprato atpažinto teksto; laiptai veikė taip, kaip numatyta.
+
+### Antras PR: apimtis
+Pradedamas po T53 sujungimo, kai Andrius parašys.
+1. 6 punktas: `TURN_READING` ir seno skaitymo trynimas.
+2. **Skaitytuvas supranta „nei 1 lemputė“ ir „nedagą“** (Andrius pritarė 2026-12-30). ASR „nei viena“ užrašo skaitmeniu, todėl `detect_lights` grąžina None, nors „nei viena lemputė“ yra „no“. Prieš kodą surašyti ir testais patikrinti, ką taisyklė turi atmesti (pvz., „tik 1 lemputė dega“, „1 lemputė nedega“).
+3. **Laikino interneto klausimas visada nuskamba** (Andrius pritarė 2026-12-30). 17:51:49 agentas pasakė „galiu laikinai paleisti internetą tiesiai į jūsų kompiuterį“ be klausimo, `bridge_agreed` pažymėtas kaip paklaustas, o „Turiu.“ užskaitytas kaip sutikimas. Vien „Turiu“ (yra kompiuteris) nėra sutikimas; „Taip“, „Galim“ į tikrai užduotą klausimą – yra. Jei tam reikės keisti prompt'ą ar tekstą klientui, pirma pritaria Andrius.
+4. S4 scenarijaus atsakymai; D8e – tik Andriui pritarus.
+5. Du nepažymėti kriterijai: 0 klaidingų veiksmų T43 ėjimuose ir testai kiekvienam klausimui.
