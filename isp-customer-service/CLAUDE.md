@@ -67,7 +67,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   another rule takes (a goodbye, a greeting), tested with the answer after it. A value the engine
   holds to say later (a dropped card, a held result) is an open state too: it is cleared on every
   path (said, the same card back, news, escalation), each with a test. The paths include a change of
-  address and a call reopened after "solved".
+  address (also a second one, a return to the same address, and an answer given in the same
+  sentence) and a call reopened after "solved".
 - **A voice state that waits has a closer on every path.** A hold, a join or kept words in the
   transport (`app/pipecat_call.py`) ends on each way out (dropped, no new words, noise, timeout,
   another turn) and each way has a test. Work moved to run alongside a turn first lists what it
