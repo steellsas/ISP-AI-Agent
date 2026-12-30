@@ -86,6 +86,7 @@ The scorer (`_score` in `run_eval.py`) runs these checks:
 - `identified` — `true`/`false`: whether the call ended with a committed customer id.
 - `ticket_phone` — the ticket's contact number when the call ended (`state.ticket.contact_phone`):
   the number the caller confirmed at its read-back, never one they only said.
+- `ticket_any` — the ticket row contains at least ONE of the listed substrings.
 - `reply_any` — at least ONE of the listed substrings appears (synonyms / OR-group).
 - `reply_none` — NO reply contains ANY listed substring (regression guard for a bug).
 - `tool_used` — each listed tool call actually ran (read from the session trace); one

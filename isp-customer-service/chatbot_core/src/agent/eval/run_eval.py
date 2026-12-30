@@ -19,6 +19,7 @@ Checks per scenario (only those present in `expect` are scored, except the alway
                     (ticket = create_ticket ran; inform also accepts open/outage)
   - identified    : true/false — whether the call ended with a committed customer_id
   - customer_id   : the customer the call ended committed to (e.g. CUST109)
+  - ticket_any    : the ticket row contains at least ONE listed substring
   - reply_any     : at least ONE agent reply contains at least ONE listed substring
   - reply_none    : NO agent reply contains ANY listed substring (regression guard)
   - tool_used     : each listed tool_call actually ran (read from the session trace)
@@ -357,6 +358,15 @@ def _score(scn: dict, ev: dict) -> list[tuple[str, bool, str]]:
                 got == want and in_row,
                 f"want={want} got={got or '-'} in_ticket_row={in_row}",
             )
+        )
+
+    # ticket_any = at least ONE of the listed substrings is in the ticket row the technician reads.
+    ticket_list = exp.get("ticket_any", [])
+    if ticket_list:
+        row = (ev.get("ticket_details") or "").casefold()
+        hits = [t for t in ticket_list if t.casefold() in row]
+        checks.append(
+            ("ticket_any", bool(hits), f"found={hits}" if hits else f"NONE of {ticket_list}")
         )
 
     # reply_any = at least ONE of the listed substrings appears (an OR-group / synonyms).

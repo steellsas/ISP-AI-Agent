@@ -1369,7 +1369,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             return "waiting"
         return _advance(state, rt)
     if settled is False:
-        if _model_says_not_an_answer(state) or state.dialog.last_intent == "in_progress":
+        if state.dialog.last_intent == "in_progress" or (
+            _model_says_not_an_answer(state) and not _says_the_failure(state)
+        ):
             # Linija dar nerodo pokyčio, bet klientas dar DARO („ir rodo atsiverti…") — išvadų
             # dabar neskubam (Andrius, 2026-10-05: *„kad agentas neskubėtų su veiksmais ir
             # nenubėgtų į išvadas"*).
@@ -1506,12 +1508,19 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             # Their own answer says it did not work: the card decides what that means.
             return _retry_or_give_up(state, rt)
         return _advance(state, rt, by_words=True)
+    if call.module == "guide" and _walk_brought_nothing(state, call):
+        # „Ne, vis tiek neveikia" to the document's last action: there is no action left to say,
+        # and the check after it decides by the line.
+        rt.tracer.emit("case", move="walk_failed", at=state.case.guide_step)
+        return _advance(state, rt, by_words=True)
     if call.module == "guide" and _answered_the_written_step(state):
         # A written step is walked by TELLING them one action and hearing what happened. Any
         # substantive answer — "radau", "pasirinkau", "atsidarė langas" — finishes that action;
         # waiting for the word "padariau" left the agent re-wording the same line while the
         # caller was already two actions ahead (live 2026-09-30).
         return _advance(state, rt, by_words=True)
+    if call.module == "guide" and _action_not_finished(state):
+        return "waiting"
     if confirming:
         return _answer_was_unclear(state, rt, call)
     if _model_says_not_an_answer(state):
@@ -2336,6 +2345,34 @@ def _step_was_asked(state: Any) -> bool:
     return state.case.step_said == state.case.step
 
 
+def _says_the_failure(state: Any) -> bool:
+    """„Vis tiek neveikia" in so many words, not a bare „ne" or „dar ne"."""
+    from ...perceive.detectors import names_the_result, says_it_fails
+
+    heard = state.dialog.last_heard
+    return says_it_fails(heard) and names_the_result(heard)
+
+
+def _walk_brought_nothing(state: Any, call: Any) -> bool:
+    """The document's last action was said, and the caller says the internet still does not work."""
+    return (
+        state.case.guide_said == state.case.guide_step
+        and not _more_guide_steps(state, call)
+        and state.dialog.last_intent != "in_progress"
+        and _says_the_failure(state)
+    )
+
+
+def _action_not_finished(state: Any) -> bool:
+    """„Dar ne", „Nerandu tokio lango", „Vis tiek neveikia": no word that the action was done."""
+    from ...perceive.detectors import says_done_action, says_it_works
+
+    heard = state.dialog.last_heard
+    return _heard_a_negation(heard) and not (
+        says_done_action(heard) or says_it_works(heard) or _model_reports_done(state)
+    )
+
+
 def _answered_the_written_step(state: Any) -> bool:
     """Did they answer the action we just read out?
 
@@ -2359,6 +2396,8 @@ def _answered_the_written_step(state: Any) -> bool:
         return False
     if state.dialog.last_intent == INTENT_IN_PROGRESS:
         return False  # „einu", „tuoj pažiūrėsiu" — dar ne rezultatas
+    if _action_not_finished(state):
+        return False
     turn_type = str((getattr(state.turn, "understanding", None) or {}).get("type") or "answer")
     return turn_type == "answer"
 
