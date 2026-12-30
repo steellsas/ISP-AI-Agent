@@ -97,6 +97,7 @@ network, in the browser, with cloud LLM and ASR.
 | **Knowledge per customer** | every ISP has its own equipment, faults, words | data-driven cards; needs a clear instructor process and tooling |
 | **Real telemetry differs from demo** | the demo world is clean | design the adapters early with one real system; keep `on_failure` fallbacks |
 | **Architecture still moving** | v3 phases half done; docs go stale | finish v3 before writing the instructor guide; keep ARCHITECTURE.md checked against code |
+| **A change of address mid-call** (T51) | the new address starts a fresh diagnosis, but three cases stay open: a caller who returns to the same address can get a second bind or port reset; after a second change, words about the middle address are read as facts about the last one; an answer given in the same sentence as the change is kept | a follow-up task, the second bind or reset first; see `tasks/T51-adreso-keitimas.md` |
 | **Single developer + AI** | knowledge in one head and in session logs | this documentation; decisions written down (DECISIONS.md, review/) |
 
 ## 7. Code and documentation hygiene
