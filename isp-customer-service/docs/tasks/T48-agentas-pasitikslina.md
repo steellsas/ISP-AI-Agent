@@ -134,3 +134,14 @@ Planą ir pasiūlymo tekstą Andrius patvirtino 2026-12-30.
 - **Atsisveikinimas nebekelia laiptelio.** Tikrinant išėjimus prie kiekvieno klausimo rasta, kad „Viso gero“ buvo skaičiuojamas kaip neaiškus atsakymas: dingdavo vienas klausimas, o ③ laiptelyje laiptai pasibaigdavo. Pataisyta; testai `tests/diagnosis/test_clarify_exits.py`.
 - **S4 scenarijus** tęsiamas iki meistro registracijos; patikra griežtesnė (`disposition: ticket` vietoj `any`).
 - **D8e** nekeista.
+
+### Antras PR: eval ir peržiūra
+Eval ant `7e952a5` (gemma, 2026-12-30): **55/56**, 321/323 patikros; krinta S4b. T43 pakartojimas: 0 klaidingų veiksmų. Testai: 5833 praėjo; `test_asr_errors.py::test_a_short_wait_is_waited_and_recorded` krito tik esant apkrovai, atskirai 4/4.
+
+`/code-review high` radiniai (visi pakartoti su netikru modeliu):
+
+| Radinys | Kilmė | Būsena |
+|---|---|---|
+| Klientas pats prijungė kompiuterį, internetas veikia, o agentas vėl siūlo jį laikinai paleisti (S4b) | šis PR | laukia sprendimo |
+| „Gerai, lauksiu meistro“, „Galim palaukti meistro“ skaitoma kaip sutikimas prijungti kompiuterį | dalis šio PR | laukia sprendimo |
+| Po „Visai neatsidaro“ išvada sako „internetas veikia tik tame kompiuteryje“ (S4) | sena | laukia sprendimo |
