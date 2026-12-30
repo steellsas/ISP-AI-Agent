@@ -1,5 +1,5 @@
 # T45 – Agentas girdi visas sakinio dalis ir neveikia iš neaiškaus atsakymo
-Būsena: peržiūra · Šaka: claude/turn-parts-t45-1d74e7 · ROADMAP: E8 · Sprendimas: D-32 · Sutarties eilutės: 2.1 (nauja „laukia“), 2.3.9, 2.4.4
+Būsena: retro · Šaka: claude/turn-parts-t45-1d74e7 · ROADMAP: E8 · Sprendimas: D-32 · Sutarties eilutės: 2.1 (nauja „laukia“), 2.3.9, 2.4.4
 
 ## Tikslas
 Agentas perskaito kiekvieną kliento sakinio dalį. Jis neregistruoja, nebaigia pokalbio ir nelaiko gedimo išspręstu, jei atsakymas neaiškus. Kai klientas prašo palaukti, agentas laukia.
@@ -44,7 +44,7 @@ Likusios reakcijos iškeltos į naują užduotį T48, kuri eina iškart po T45 (
 - **S4.** Nesaugoma, kas remiasi ne kliento atsakymu: tinklo avarija, `_close_stuck`, tylos ar ASR pabaiga, įrankio klaida, kortelės pabaiga, `_caller_is_lost` riba.
 - **S5.** Saugikliai ir laukimas veikia su abiem skaitymais; `TURN_READING` keičia tik skaitymą.
 
-Atsirado darant (patvirtinti peržiūroje):
+Atsirado darant (E1–E18 Andrius patvirtino per retro, 2026-12-30):
 - **E1.** Problema, kurią išgirdo tik modelis, patvirtinama klausimu („Ar gerai suprantu…“): dalių formatas neduoda pasitikėjimo skaičiaus.
 - **E2.** „O kam to reikia?“ su dalimis skaitoma kaip klausimas, atskiros būsenos „priekaištas“ nebėra.
 - **E3.** Abejojantis „lyg ir veikia“ po „pažiūrėkite“ antrą kartą nebepriimamas kaip išspręsta (susiaurina 2026-11-06 taisyklę, tik vienakrypčiams žingsniams).
@@ -70,6 +70,8 @@ Po kodo peržiūros (Andrius: „Taisyk visus“, 8 radiniai):
 **Commit'ai:** `9bfeabc` užduotis, `73cf3c7` skaitymas dalimis, `88f210d` saugikliai ir laukimas, `f91dd03` įrašų pakartojimas per variklį,
 `cf65f11` kodo peržiūros radiniai, `b37cdba` neaiškus rezultatas ir eval pataisymai.
 Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/turn-parts-t45-1d74e7
+
+Sujungta: PR #239 (`6ce44cb`).
 
 **Matavimai (gemma)**
 
