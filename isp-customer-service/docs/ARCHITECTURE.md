@@ -99,6 +99,9 @@ Modules the sections below do not otherwise name:
 | `agent/understanding/guard.py` | whether the caller's words stand before a one-way step (D-32, §6) |
 | `agent/perceive/in_passing.py` | facts said in passing, only for needs a card marks `heard_anytime` |
 | `agent/perceive/payment_claim.py` | when, how and how much was paid, in a debt dispute |
+| `agent/decide/rules/clarify.py` | the clarifying ladder: rung, reminder and rounds of one open fault question (T48, §5.4) |
+| `agent/decide/rules/case_questions.py` | every fault question with its reaction per `AnswerKind`; checked by `dispatch.check()` at start |
+| `agent/perceive/clarify_answer.py` | the answer to the ladder's choice and third question, in the words they offer |
 | `agent/decide/rules/requests.py` | D-11 `register` / `answer` intents and the debt-dispute dialogue (called from other rules, not a row in §5.2); its three questions read through the layer (T26) |
 
 ---
@@ -496,13 +499,34 @@ The Case is a **pure function of facts over cards**.
 
   The agent speaking first while the caller is silent (K9) is not built: a change on the line is
   seen at the caller's next turn.
+- **The clarifying ladder** (contract 2.1, T48, `rules/clarify.py`): one way to ask again after an
+  unclear answer to any fault question, in the engine's written words (`case.clarify.*`).
+
+  ```
+  answer ─┬ clear ───────────────► the fact, the next step; the ladder closes
+          ├ „palaukit" / a question ► waited for / answered; no rung climbed
+          ├ news ─────────────────► written; the ladder starts over (clarify_rounds_max 3)
+          └ unclear ─► 1 remind ─► 2 choice ─► 3 another way ─► 4 out
+                       (only what they said)                    ├ the card can go on: its assumption,
+                                                                │   the ticket says what is unclear
+                                                                └ neaiskus_rezultatas | nesusikalbame
+  ```
+
+  `case.clarify` is the only counter. Its key is customer + fault + solution + step + guide step +
+  question, so no other question inherits it; `clarify.close` also drops the reminder
+  (`case.confirming`) and runs on every way out (next step, card dropped, another address, a call
+  reopened after „solved"). What stayed unclear is kept in `case.not_clear` for the last words and
+  the ticket. The reason per question and the patient steps (the caller's own device, which keep
+  `_guided_variant` and the `guided_*` limits) are in `knowledge/clarify.yaml`. Silence has its own
+  path (`silence_repeat_max`, `silence_before_last_chance`). `case_questions.problems()` stops the
+  service at start when a fault question lacks a reaction or a text.
 - **Module question with context** (`ask_first`): a module may carry a second question key used
   when the card step before it did not run — the bridge consent carries the conclusion itself
   when „Ar turite kompiuterį?" was not needed.
 - **Failure**: `on_fail` once, then the fault is marked spent and the Case reopens — another card
   may still fit.
 - **Patience**: a fact asked twice without an answer is assumed (`needs.assume`), explained
-  (`critical`) or marked unavailable. Stall and repeat limits are in `knowledge/limits.yaml`.
+  (`critical`) or marked unavailable; an unclear answer goes up the ladder. Limits are in `knowledge/limits.yaml`.
 - **Escalation**: `escalate.only_after` forces phone work first (e.g. reboot before a technician);
   the conclusion is spoken on its own turn, then `execute/ticket.request_ticket(reason)` with a
   reason from the closed list in `knowledge/registracija.yaml`.
@@ -595,7 +619,7 @@ the model, so it holds for both turn readings.
 
 | Step | Where the words are checked | Held → |
 |---|---|---|
-| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again up to `held_result_asks_max`, then `case.technician_offer` (`held_result_offers_max`), then the ticket `neaiskus_rezultatas` with the caller's last words |
+| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | the clarifying ladder (§5.4): asked what they mean, then the ticket `neaiskus_rezultatas` with what stayed unclear; said out of turn: `case.confirm` once per branch (`case.guard_asked`) |
 | paid help, call back later (`fix_wanted`, `later_agreed`) | the same | the question again, up to its cap |
 | register, from an offer in a fix | `guard.read_offer` (`case.phone_work_offer`, the away offer) | asked once more (`case.offer_unclear`), then the step the offer left |
 | register or end, from a layer question | `irreversible` of its `Expectation`, `guard.check` in `reader.read` | the question's UNCLEAR handler and its cap |

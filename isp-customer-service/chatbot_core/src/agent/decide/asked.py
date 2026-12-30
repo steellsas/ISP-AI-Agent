@@ -95,7 +95,7 @@ def _check_cap(rt: Any, asked: AskedQuestion) -> None:
     """A question asked again past `question_asks_max` turns in a row: its own limit and the
     phase exit it leads to are missing (contract 2.4.3; tests fail on this trace). Every
     question's own limit (`limits.yaml`) ends its phase well before this one. The Case's steps
-    share one id and count by their own limits (`step_repeat_max`, `case_fact_asks_max`)."""
+    share one id and count by their own limits (`silence_repeat_max`, `clarify_rounds_max`)."""
     from ..contract import limits
 
     if asked.owner != CASE and asked.asks > limits.get("question_asks_max"):

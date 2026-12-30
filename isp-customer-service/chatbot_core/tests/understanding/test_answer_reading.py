@@ -221,9 +221,9 @@ class TestTheModelIsToldWhatWeAsked:
     def test_a_confident_reading_is_confirmed_before_it_is_taken(self, call):
         """Andrius (2026-10-12): patikslinti visada geriau nei spėti. Žodynas to neskaito, tad
         tai tik modelio skaitymas — agentas pasako, ką suprato, ir klausia, ar teisingai."""
-        state, rt, plan = self._read_by_the_model(call, "Nelabai, nebūtina man to.", 0.9)
+        state, rt, plan = self._read_by_the_model(call, "Nelabai, nebent telefoną", 0.9)
 
-        assert plan.rule == "case.confirm" and "ar teisingai" in plan.say.text
+        assert plan.rule == "case.confirm" and plan.say.text.startswith("Sakėte, kad ")
         assert state.case.facts.get("bridge_agreed") is None
         assert any(e.get("move") == "read_by_model" for e in rt.tracer.of("case"))
 
@@ -236,16 +236,14 @@ class TestTheModelIsToldWhatWeAsked:
         assert state.case.confirming is None
 
     def test_a_denied_reading_is_dropped_and_the_question_asked_simply(self, call):
-        state, rt, _ = self._read_by_the_model(
-            call, "Mano anūkas tuo užsiima, jo šiandien nėra.", 0.6
-        )
+        state, rt, _ = self._read_by_the_model(call, "Nebent telefonas, daugiau nelabai ką", 0.6)
         state.dialog.turn_count += 1
         state.dialog.last_heard = "Ne, ne taip"
         state.turn.perception = None
-        case_rule.plan(state, rt)
+        plan = case_rule.plan(state, rt)
 
         assert state.case.facts.get("bridge_agreed") is None
-        assert state.case.unclear == state.case.step  # perklausiama dviem pasirinkimais
+        assert plan.say.text == "Namuose turite kompiuterį ar tik telefoną?"
 
     def test_a_model_no_needs_the_callers_own_negation(self, call):
         """7e / eval D8: į „Visuose" (atsakymą apie įrenginius) modelis pasakė, kad klientas prie
@@ -384,10 +382,15 @@ class TestA2PlugDoneWords:
         assert plan.rule != "case.confirm"
         assert case_rule._current(state).module == "verify"
 
-    def test_the_confirm_asks_about_the_action_only(self):
-        from agent.contract.locale import phrase
+    def test_the_choice_asks_about_the_action_only(self, plugging):
+        from agent.decide.rules import case_rule
 
-        assert phrase("case.confirm.done_plug_power") == "Ar jau įkišote maitinimo laidą?"
+        state, rt = plugging
+        state.dialog.turn_count += 1
+        state.dialog.last_heard = "Nu tai va žinokit"
+        plan = case_rule.plan(state, rt)
+
+        assert plan.say.text == "Ar jau įkišote maitinimo laidą, ar dar darote?"
 
 
 @pytest.fixture

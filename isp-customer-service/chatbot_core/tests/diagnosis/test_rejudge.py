@@ -68,7 +68,7 @@ class TestTheBranchIsChosenAgain:
         c = walk(diagnosing("healthy_to_router"), RECONNECT_FAILED)
         # „Visur" without an answer about the router: the phone's branch comes back, and the
         # reconnect that already failed is passed over, not asked a second time.
-        walk(c, [EVERYWHERE, "Nežinau", "Nežinau"])
+        walk(c, [EVERYWHERE, "Nežinau", "Nežinau", "Nežinau"])
         done = [e.get("module") for e in moves(c, "done_before")]
         assert "wifi_reconnect" in done
         reconnects = [r for r in c.replies if "Paspauskite „Pamiršti“" in r]

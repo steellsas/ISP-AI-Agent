@@ -249,7 +249,8 @@ class TestEveryStepSaysWhy:
         assert not missing, sorted(missing)
 
     def test_the_step_card_carries_the_reason(self, diagnosing):
-        c = _narrated(diagnosing, "step")
+        c = diagnosing("dhcp_silent")
+        c.say("Gerai")
         assert c.rule == "case.panel_device"
         assert phrase("step_why.panel_device") in _card_line(c, "Why this step")
 
@@ -269,7 +270,7 @@ class TestTheSummaryThroughTheCall:
 NEXT = {
     "finding": {
         "Kodėl?": "dialog.question_passthrough",
-        "Gerai": "case.reach",
+        "Gerai": "case.clarify",  # „gerai" answers neither yes nor no
         "Nenoriu nieko daryti": "dialog.confirm_end",
         "Viso gero": "dialog.confirm_end",
     },
@@ -281,7 +282,7 @@ NEXT = {
     },
     "step": {
         "Kodėl?": "dialog.question_passthrough",
-        "Gerai": "case.panel_device",
+        "Gerai": "case.clarify",
         "Nenoriu nieko daryti": "dialog.confirm_end",
         "Viso gero": "dialog.confirm_end",
     },

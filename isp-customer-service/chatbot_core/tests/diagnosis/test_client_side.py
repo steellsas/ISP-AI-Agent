@@ -232,7 +232,7 @@ class TestAnalysisPace:
         """Prielaida „nepatikslintas įrenginys", paskui „telefone neveikia" — telefono šaka"""
         from agent.contract import cards
 
-        c = walk(diagnosing("healthy_to_router"), ["Gerai", "Nežinau", "Nežinau"])
+        c = walk(diagnosing("healthy_to_router"), ["Gerai", "Nežinau", "Nežinau", "Nežinau"])
         assert c.state.case.facts.get("fail_device") == "other"
         c.say("Aa, čia telefone neveikia")
         assert c.state.case.facts["fail_device"] == "phone"
@@ -373,7 +373,7 @@ class TestHeardFacts:
         c = walk(diagnosing("healthy_to_router"), OTHERS_WORK_PHONE)
         assert c.rule == "case.wifi_state"
         c.say("Lyg ir įjungtas")
-        assert c.rule == "case.hedged" and "wifi_on" not in c.state.case.facts
+        assert c.rule == "case.wifi_state" and "wifi_on" not in c.state.case.facts
         c.say("Taip, įjungtas")
         assert c.state.case.facts["wifi_on"] == "yes"
 

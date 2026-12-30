@@ -161,20 +161,22 @@ def _open_facts(s: Any) -> list[str]:
 
 
 def _unclear(s: Any, open_facts: list[str]) -> list[str]:
+    from ..decide.rules.clarify import still_unclear
     from ..evidence import gloss_label
     from ..executor_flow import _steps_not_reached
     from ..facts import gloss
     from ..ticket_types import cause_of
 
+    unclear = still_unclear(s)
     out = [] if cause_of(s) not in ("", "unclear_fault") else [phrase("ticket.review.no_cause")]
     for fact in open_facts:
-        label = gloss_label(fact)
+        label = unclear.pop(fact, None) or gloss_label(fact)
         assumed = gloss(fact, s.case.assumed[fact]) if fact in s.case.assumed else None
         if assumed:
             out.append(phrase("ticket.details.assumed_item", fact=label, value=assumed))
         elif label != fact:
             out.append(label)
-    return list(dict.fromkeys(out + _steps_not_reached(s)))
+    return list(dict.fromkeys([*out, *unclear.values(), *_steps_not_reached(s)]))
 
 
 def _question(s: Any, fact: str) -> str | None:

@@ -51,19 +51,33 @@ def _hear(state, words, model=None):
     state.turn.perception = {"step": model} if model else None
 
 
+LEAD = "Tas laidas man nelabai matosi"  # about the lead; no word reader takes it
+DONE = {"label": "done", "is_answer": True, "confidence": 1.0}
+
+
 class TestThePowerAnswer:
-    def test_a_guess_is_confirmed(self, call):
+    def test_a_guess_about_something_else_is_not_said_back(self, call):
+        """„Vis tiek nedega" is about the lights: „Sakėte, kad laidas ištrauktas" would be a
+        thing they never said."""
         state, rt = _at(call, "check_power")
         _hear(state, "Vis tiek nedega", {"label": "no", "is_answer": True, "confidence": 1.0})
         plan = case_rule.plan(state, rt)
 
+        assert plan.rule == "case.clarify" and state.case.confirming is None
+        assert plan.say.text == "Maitinimo laidas įkištas tvirtai ar atsilaisvinęs?"
+
+    def test_a_guess_is_confirmed(self, call):
+        state, rt = _at(call, "check_power")
+        _hear(state, LEAD, {"label": "no", "is_answer": True, "confidence": 1.0})
+        plan = case_rule.plan(state, rt)
+
         assert plan.rule == "case.confirm"
-        assert "maitinimo laidas buvo ištrauktas — ar teisingai?" in plan.say.text
+        assert plan.say.text.startswith("Sakėte, kad maitinimo laidas buvo ištrauktas.")
         assert "power_cable" not in (state.case.said or [])
 
     def test_confirmed_the_lead_is_plugged_in(self, call):
         state, rt = _at(call, "check_power")
-        _hear(state, "Vis tiek nedega", {"label": "no", "is_answer": True, "confidence": 1.0})
+        _hear(state, LEAD, {"label": "no", "is_answer": True, "confidence": 1.0})
         case_rule.plan(state, rt)
         _hear(state, "Taip, buvo ištrauktas")
 
@@ -72,13 +86,13 @@ class TestThePowerAnswer:
 
     def test_denied_the_question_is_asked_simply(self, call):
         state, rt = _at(call, "check_power")
-        _hear(state, "Vis tiek nedega", {"label": "no", "is_answer": True, "confidence": 1.0})
+        _hear(state, LEAD, {"label": "no", "is_answer": True, "confidence": 1.0})
         case_rule.plan(state, rt)
         _hear(state, "Ne, ne")
-        case_rule.plan(state, rt)
+        plan = case_rule.plan(state, rt)
 
         assert "power_cable" not in (state.case.said or [])
-        assert state.case.unclear == state.case.step  # „Tai įkištas ar ištrauktas?"
+        assert plan.say.text == "Maitinimo laidas įkištas tvirtai ar atsilaisvinęs?"
 
     def test_the_callers_own_words_need_no_confirmation(self, call):
         state, rt = _at(call, "check_power")
@@ -92,15 +106,19 @@ class TestThePowerAnswer:
 class TestThePlugDone:
     def test_a_done_only_the_model_heard_is_confirmed(self, call):
         state, rt = _at(call, "plug_power")
-        _hear(
-            state,
-            "Neturiu kito routerio, tik kompiuterį",
-            {"label": "done", "is_answer": True, "confidence": 1.0},
-        )
+        _hear(state, "Tas laidas dabar toks", DONE)
         plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.confirm"
-        assert "Ar jau įkišote maitinimo laidą" in plan.say.text
+        assert plan.say.text == "Sakėte, kad įkišote maitinimo laidą. Tai jau padaryta?"
+
+    def test_a_done_about_something_else_is_not_said_back(self, call):
+        state, rt = _at(call, "plug_power")
+        _hear(state, "Neturiu kito routerio, tik kompiuterį", DONE)
+        plan = case_rule.plan(state, rt)
+
+        assert plan.rule == "case.clarify" and state.case.confirming is None
+        assert plan.say.text == "Ar jau įkišote maitinimo laidą, ar dar darote?"
 
     def test_no_it_stays_on_the_instruction(self, call):
         state, rt = _at(call, "plug_power")
@@ -114,7 +132,7 @@ class TestThePlugDone:
 
     def test_yes_goes_on_to_the_line_read(self, call):
         state, rt = _at(call, "plug_power")
-        _hear(state, "Hmm", {"label": "done", "is_answer": True, "confidence": 1.0})
+        _hear(state, "Tas laidas dabar toks", DONE)
         case_rule.plan(state, rt)
         _hear(state, "Taip")
         case_rule.plan(state, rt)
@@ -128,6 +146,26 @@ class TestThePlugDone:
 
         assert plan.rule != "case.confirm"
         assert case_rule._current(state).module == "verify"
+
+
+@pytest.mark.parametrize("facts", [{}, {"fail_scope": "all"}])
+def test_words_the_model_calls_no_answer_climb_the_ladder(call, facts):
+    """„Galėtume kartu patikrinti", „Visuose": the same question is not asked again."""
+    state, rt = _at(call, "check_power")
+    _hear(state, "Galėtume kartu patikrinti", {"label": "unclear", "is_answer": False})
+    state.turn.perception["facts"] = facts
+    state.turn.reply_status = "off_topic"
+
+    assert case_rule.plan(state, rt).rule == "case.clarify"
+
+
+def test_a_caller_still_doing_it_does_not_climb(call):
+    state, rt = _at(call, "check_power")
+    _hear(state, "Žiūriu, kur čia tas", {"label": "unclear", "is_answer": False})
+    state.turn.reply_status = "doing"
+    case_rule.plan(state, rt)
+
+    assert state.case.clarify is None
 
 
 def test_on_the_way_is_not_a_yes(make_state, make_runtime):
@@ -166,8 +204,8 @@ def test_the_answer_after_a_scripted_question_is_read(call):
     caller's next message must still be read as the answer (eval S4, 2026-10-12: the agent
     asked „Ar jūs jau prie routerio?" ten times)."""
     state, rt = _at(call, "check_power")
-    _hear(state, "Vis tiek nedega", {"label": "no", "is_answer": True, "confidence": 1.0})
-    state.messages.append({"role": "user", "content": "Vis tiek nedega"})
+    _hear(state, LEAD, {"label": "no", "is_answer": True, "confidence": 1.0})
+    state.messages.append({"role": "user", "content": LEAD})
     case_rule.plan(state, rt)
     state.dialog.last_heard = "Taip"  # no turn_count += 1: nothing spoke through the LLM
     state.turn.perception = None

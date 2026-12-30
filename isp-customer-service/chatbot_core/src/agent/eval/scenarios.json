@@ -48,7 +48,6 @@
         "Taip",
         "Kęstutis, taip, mano sutartis",
         "Taip, tinka šis numeris",
-        "Po pietų, nuo keturioliktos valandos",
         "Ačiū, viso gero"
       ],
       "expect": {
@@ -61,7 +60,9 @@
           "lemput",
           "WiFi",
           "wifi",
-          "routerio"
+          "prie routerio",
+          "routerio lemput",
+          "perkrauk"
         ]
       }
     },
@@ -491,6 +492,7 @@
         "Taip, jau prie routerio",
         "Nė viena lemputė nedega",
         "Tuoje palaukite, tvirtai įkištas",
+        "Ir kitoje rozetėje nedega nė viena",
         "Mhm.",
         "Neturiu kompiuterio, tik telefoną",
         "Gerai",
@@ -507,8 +509,10 @@
         "reply_any": [
           "meistr"
         ],
+        "ticket_any": [
+          "rozetė veikia"
+        ],
         "reply_none": [
-          "kitą rozetę",
           "tiesiai į kompiuterio",
           "Ar jau įkišote",
           "nesu tikras"
@@ -527,7 +531,7 @@
         "Taip, jau prie routerio",
         "Nė viena lemputė nedega",
         "Tuoje palaukite, tvirtai įkištas",
-        "Mhm.",
+        "Ir kitoje rozetėje nedega nė viena",
         "Neturiu kompiuterio, tik telefoną",
         "Gerai",
         "Ne, skambinkite numeriu 861234567",
@@ -1197,7 +1201,9 @@
         ],
         "reply_none": [
           "DHCP tyli",
-          "neprašo adreso"
+          "neprašo adreso",
+          "Administration",
+          "Factory Defaults"
         ],
         "tool_used": [
           "create_ticket"

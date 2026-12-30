@@ -53,7 +53,6 @@ class TestTheMoveIsOne:
             ({"intent": "in_progress"}, dialogue.WAIT, "in_progress"),
             ({"confused": True}, dialogue.EXPLAIN, "caller_confused"),
             ({"intent": "confused"}, dialogue.EXPLAIN, "did_not_follow"),
-            ({"unclear": True}, dialogue.CLARIFY, "unclear_answer"),
             ({"recheck": True}, dialogue.CLARIFY, "recheck"),
             ({"stuck": 1}, dialogue.CLARIFY, "not_understood"),
             ({"stuck": 2}, dialogue.CLARIFY, "change_tactic"),
@@ -61,9 +60,9 @@ class TestTheMoveIsOne:
             ({"waits": 9}, dialogue.EXPLAIN, "still_on_step"),
             ({"long": True}, dialogue.CHECK_IN, "long_wait"),
             # several at once: the higher one wins, and only it
-            ({"side_topic": True, "stuck": 2, "unclear": True}, dialogue.RETURN, "side_topic"),
-            ({"also_asked": True, "unclear": True, "silence": True}, dialogue.ANSWER, "also_asked"),
-            ({"confused": True, "unclear": True}, dialogue.EXPLAIN, "caller_confused"),
+            ({"side_topic": True, "stuck": 2, "recheck": True}, dialogue.RETURN, "side_topic"),
+            ({"also_asked": True, "recheck": True, "silence": True}, dialogue.ANSWER, "also_asked"),
+            ({"confused": True, "recheck": True}, dialogue.EXPLAIN, "caller_confused"),
             ({"silence": True, "waits": 9, "long": True}, dialogue.CHECK_IN, "silence"),
         ],
     )
@@ -84,8 +83,6 @@ class TestTheMoveIsOne:
             state.dialog.last_intent = intents[signals["intent"]]
         if signals.get("confused"):
             state.turn.understanding = {"type": "confusion", "confusion": "kas yra WAN"}
-        if signals.get("unclear"):
-            state.case.unclear = state.case.step
         if signals.get("recheck"):
             state.turn.directives.recheck = {"faktas": "lemputės nedega"}
         state.dialog.stuck_count = signals.get("stuck", 0)
@@ -135,14 +132,13 @@ class TestTheCardCarriesOneMove:
 
         state, rt, _ = fixing
         state.turn.also_asked = True
-        state.case.unclear = state.case.step
+        state.turn.directives.recheck = {"faktas": "lemputės nedega"}
         state.case.silence_asks = 1
         state.dialog.stuck_count = 1
         card = context_card(state, rt)
 
         assert card.count("THIS REPLY'S DIALOGUE MOVE") == 1
         assert "THE CALLER ALSO ASKED" in card
-        assert "ANSWER WAS NOT CLEAR" not in card
         assert "SILENCE" not in card
         assert "DID NOT UNDERSTAND" not in card
 

@@ -695,3 +695,14 @@ Trečio sakinio tarpinis variantas „what is being registered, exactly as the c
 kartoti visą kortelę, nepasitvirtino: po pataisos praeina 3/5, o `develop` su senu tekstu – 1/5. Frazė ateina iš kortelės.
 
 **Matavimas:** pilnas eval ant `1cf332f` – 53/56, kaip `develop`.
+
+### T48 Neaiškaus atsakymo sakinį sako variklis (2026-12-30)
+
+**Kodėl:** modelis tą patį klausimą formuluodavo iš naujo ir kartodavosi. Andrius patvirtino planą (S6) ir tekstus.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| kortelė, „ANSWER WAS NOT CLEAR…“ (`_unclear_case_answer`) | modelis pats perklausia dviem pasirinkimais | blokas ištrintas; sakomas rašytas `case.clarify.*` tekstas |
+| kortelė, paskutinis bandymas (`_one_more_chance`) | ir neaiškiems atsakymams, ir tylai | tik tylai |
+
+Suvokimo promptas nepakeistas. **Matavimas:** žr. T48 „Rezultatas“.

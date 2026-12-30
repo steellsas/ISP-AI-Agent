@@ -58,16 +58,15 @@ def test_the_new_signals_parse():
 
 
 class TestDeadEnd:
-    def test_the_step_is_treated_as_stuck(self, fixing):
+    def test_the_signal_alone_ends_nothing(self, fixing):
         from agent.analyst.node import _dead_end
         from agent.decide.rules.case_rule import _no_way_forward
 
         state, rt, _ = fixing
-        assert not _no_way_forward(state)
         _dead_end(state, rt, _signal("dead_end", value="neranda routerio"))
-        assert _no_way_forward(state)
+        assert not _no_way_forward(state)
 
-    def test_the_engine_gives_one_more_chance_first(self, fixing):
+    def test_it_is_one_unclear_turn(self, fixing):
         from agent.analyst.node import _dead_end
         from agent.decide.rules import case_rule
 
@@ -77,7 +76,8 @@ class TestDeadEnd:
         state.dialog.last_heard = "Nežinau, nerandu"
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.last_chance"  # the engine's own ladder, not a ticket yet
+        assert plan.rule == "case.clarify"  # the engine's own ladder, not a ticket yet
+        assert state.case.dead_end_step == -1
         assert state.ticket.stage is None
 
     def test_another_step_is_not_stuck(self, fixing):

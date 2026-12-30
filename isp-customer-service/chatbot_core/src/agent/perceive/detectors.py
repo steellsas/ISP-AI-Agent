@@ -198,6 +198,12 @@ def detect_other_socket(text: str | None) -> str | None:
     return "yes"
 
 
+def _nothing_does_something_else(low: str) -> bool:
+    """„Niekas neveikia", „niekas nepasikeitė": „niekas" with another verb is not the lights."""
+    words = [w.strip(".,!?…") for w in low.split()]
+    return "niekas" in words and any(w.startswith("ne") and len(w) > 3 for w in words)
+
+
 def detect_lights(text: str | None) -> str | None:
     """Route "is any light on the router lit?".
 
@@ -216,7 +222,7 @@ def detect_lights(text: str | None) -> str | None:
     # „Jokios … dega" is not Lithuanian: a negative pronoun takes a negated verb, so the
     # „ne" was lost by ASR („Jokios net dega", live 2026-10-07 → read as lit; wave 10, V4).
     if any(m in low for m in vocab("lights_none_pronoun")):
-        return "no"
+        return None if _nothing_does_something_else(low) else "no"
     if any(m in low for m in vocab("lights_yes")):
         return "yes"
     return None
@@ -606,6 +612,25 @@ def detect_cannot_now(text: str | None) -> bool:
     return any(m in low for m in vocab("cannot_now"))
 
 
+def device_not_here(text: str | None, device: str) -> bool:
+    """„Neturiu to telefono dabar prie savęs": the device being fixed is not with the caller.
+    Not „neturiu telefono numerio" or „neturiu kito telefono"."""
+    from ..contract.locale import lang, vocab_map
+
+    if any(_os_named(text, device)):
+        return False  # „Neturiu Samsung telefono, turiu iPhone": which phone it is, not where
+    fold = lang().fold
+    stems = [fold(m) for m in vocab_map("device_away_stems").get(device) or ()]
+    for clause in re.split(r"[,.;!?]|\bbet\b|\bo\b", fold(text or "")):
+        if not any(stem in clause for stem in stems):
+            continue
+        if any(fold(m) in clause for m in vocab("device_away_not")):
+            continue
+        if any(fold(m) in clause for m in vocab("device_away")):
+            return True
+    return False
+
+
 def refuses_to_continue(text: str | None) -> bool:
     """„Nebenoriu", „nutraukite" — the caller does not WANT to go on (U3/U6). Not being able to
     right now („nesu namuose") is not refusing (U9)."""
@@ -774,6 +799,7 @@ def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
     A word counts from the start of a word only („informacija" names no Mac), a short one as
     a whole word („mačiau" spelled „maciau" is not a Mac)."""
     words = re.findall(r"\w+", (text or "").lower())
+    denied = False
     for name, marks in _os_choices(device_type).items():
         for mark in marks:
             stem = mark.strip()
@@ -781,10 +807,11 @@ def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
                 if not (word == stem or (len(stem) > 3 and word.startswith(stem))):
                     continue
                 before = words[max(0, at - 2) : at]
-                if before and (before[-1] == "ne" or before == ["ne", "iš"]):
-                    return None, True
+                if before and (before[-1] in ("ne", "neturiu") or before == ["ne", "iš"]):
+                    denied = True
+                    continue
                 return name, False
-    return None, False
+    return None, denied
 
 
 def detect_device_os(text: str | None, device_type: str) -> str | None:
@@ -839,6 +866,7 @@ def detect_reach(text: str | None) -> str | None:
     if (
         not cannot
         and any(m in low for m in vocab("reach_there"))
+        and not any(m in low for m in vocab("reach_not_there"))
         and not any(m in low for m in vocab("in_progress"))
     ):
         return "yes"

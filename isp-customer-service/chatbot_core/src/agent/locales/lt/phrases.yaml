@@ -841,6 +841,11 @@ modules:
     later: "Tai patikrinkite, kai būsite namuose, ir paskambinkite — patikrinsime kartu ir, jei reikės, užregistruosime meistrą. Gerai?"
     # N1 (Andrius, 2026-10-09): kai klientas negali prieiti — pirma sužinoti, KADA galės.
     when_ask: "Supratau. Kada galėsite prieiti prie routerio — šiandien ar vėliau?"
+    # „Neturiu to telefono": klausiama apie įrenginį, ne apie routerį (#176).
+    when_ask_device:
+      phone: "Supratau. Kada turėsite tą telefoną — šiandien ar vėliau?"
+      computer: "Supratau. Kada turėsite tą kompiuterį — šiandien ar vėliau?"
+      device: "Supratau. Kada turėsite tą įrenginį — šiandien ar vėliau?"
   bind:
     # Gyvai 2026-09-30: pririšamas buvo KOMPIUTERIS, o frazė sakė „tai jūsų routeris" — klientas
     # taisė agentą („ne, čia kompiuteris mano"). Frazė nebevardija įrenginio: pririšamas tas,
@@ -1076,11 +1081,6 @@ case:
     ruled_out_plain: "Tai keičia vaizdą."
   next_technician: "reikės perduoti meistrui, nes telefonu to nesutvarkysime"
   next_colleague: "perduosime kolegai, kuris peržiūrės ir jums paskambins"
-  # Klientas pats abejoja („lyg ir veikia") — ne „ar tikrai?", o paprašom PAŽIŪRĖTI.
-  hedged:
-    look: "Pažiūrėkite, prašau, dar kartą ir pasakykite, ką matote: {question}"
-    restored: "Pabandykite, prašau, atidaryti kokį nors puslapį — ar atsidaro?"
-    wifi_on: "Pažiūrėkite, prašau, į ekrano viršų — ar matote Wi-Fi ženkliuką?"
   say_when_done: "Pasakykite, kai padarysite."
   # Po variklio veiksmo (pririšimo) – ką rodo linija ir patikros klausimas (T39, #152).
   line_flowing: "Srautas jau eina."
@@ -1115,30 +1115,141 @@ case:
     phone: "Pasakysiu tiksliai, kur spausti — koks jūsų telefonas: Samsung ar kitas Android, ar iPhone?"
     computer: "Pasakysiu tiksliai, kur spausti — kompiuteris su Windows ar Mac?"
   how_to_tell: "Pasakykite, ką matote."
-  # Andrius (2026-11-24): neįskaitomas atsakymas į „Ar galite prieiti?" („Lidu.") — perklausti.
-  reach_garble: "Atsiprašau, ar galite dabar prieiti prie routerio?"
-  confirm:
-    fact: "Noriu įsitikinti, kad gerai supratau: {said} — ar teisingai?"
-    power_cable:
-      unplugged: "Noriu įsitikinti, kad gerai supratau: routerio maitinimo laidas buvo ištrauktas — ar teisingai?"
-      plugged: "Noriu įsitikinti, kad gerai supratau: maitinimo laidas įkištas ir į routerį, ir į rozetę — ar teisingai?"
-    reachable:
-      "yes": "Ar jūs jau prie routerio?"
-      "no": "Supratau, kad dabar prie routerio prieiti negalite — ar teisingai?"
-    lights:
-      "off": "Noriu įsitikinti: routerio lemputės visai nedega — ar teisingai?"
-      "on": "Noriu įsitikinti: routerio lemputės dega — ar teisingai?"
-    restored:
-      "yes": "Noriu įsitikinti: internetas dabar veikia — ar teisingai?"
-      "no": "Noriu įsitikinti: internetas vis dar neveikia — ar teisingai?"
-    done: "Ar jau tai padarėte?"
-    # Tik apie VEIKSMĄ — lemputes ir liniją patikrina kitas žingsnis. Dviejų dalykų klausimas
-    # gyvai 2026-10-12 gavo „įkišau, bet nedega" — nei taip, nei ne — ir nuskambėjo du kartus.
-    done_plug_power: "Ar jau įkišote maitinimo laidą?"
-    done_connect_direct: "Ar jau įkišote tą laidą į kompiuterį?"
-    done_reboot: "Ar jau ištraukėte ir vėl įkišote routerio maitinimo laidą?"
-    done_cable: "Ar jau perkišote laidą?"
-    done_device_check: "Ar jau pažiūrėjote?"
+  # The clarifying ladder (contract 2.1 UNCLEAR): 1 remind what they said, 2 a simple choice,
+  # 3 the question another way, 4 say what stayed unclear and hand it to a colleague.
+  # `what` completes „Nepavyko išsiaiškinti, …".
+  clarify:
+    remind: "Sakėte, kad {said}. {question}"
+    slow: "veikia, bet lėtai"
+    said_when: "galėsite {when}"
+    remind_done: "Sakėte, kad {done}. Tai jau padaryta?"
+    choose_done: "Ar jau {done}, ar dar darote?"
+    other_done: "Dar nesuprantu, ar pavyko. {look}"
+    not_clear: "Nepavyko išsiaiškinti, {what}. Perduosiu kolegai, jis jums paskambins."
+    question:
+      restored:
+        remind: {phone: "Kalbate apie internetą telefone?", computer: "Kalbate apie internetą kompiuteryje?", home: "Kalbate apie internetą namuose?"}
+        choose: "Puslapiai atsidaro greitai, lėtai ar visai neatsidaro?"
+        other: "Dar nesuprantu, ar internetas veikia. Atidarykite bet kurį puslapį ir pasakykite, ką matote."
+        what: "ar internetas jums dabar veikia"
+      reachable:
+        remind: {"yes": "Tai dabar galite prie jo prieiti?", "no": "Tai dabar prieiti negalite?"}
+        choose: "Prie routerio galite prieiti dabar ar vėliau?"
+        other: "Dar nesuprantu, ar esate prie routerio. Pasakykite, ar matote dėžutę su lemputėmis."
+        what: "ar galite prieiti prie routerio"
+      lights:
+        remind: "Kalbate apie routerio lemputes?"
+        choose: "Ant routerio dega bent viena lemputė ar nė viena?"
+        other: "Dar nesuprantu, ar routeris įsijungęs. Pažiūrėkite į dėžutės priekį ir pasakykite, ką matote."
+        what: "ar routerio lemputės dega"
+      power_cable:
+        remind: "Kalbate apie routerio maitinimo laidą?"
+        choose: "Maitinimo laidas įkištas tvirtai ar atsilaisvinęs?"
+        other: "Dar nesuprantu, ar routeris gauna srovę. Paspauskite laidą routeryje ir rozetėje ir pasakykite, ar jis pajudėjo."
+        what: "ar routerio maitinimo laidas įkištas"
+      other_socket_lit:
+        remind: "Kalbate apie routerio lemputes kitoje rozetėje?"
+        choose: "Kitoje rozetėje lemputės užsidegė, neužsidegė ar dar nebandėte?"
+        other: "Dar nesuprantu, ar kita rozetė padėjo. Įkiškite routerį į kitą rozetę ir pasakykite, ką matote ant jo."
+        what: "ar routeris įsijungia kitoje rozetėje"
+      outlet_works:
+        remind: "Kalbate apie routerio lemputes kitoje rozetėje?"
+        choose: "Kitoje rozetėje lemputės užsidegė, neužsidegė ar dar nebandėte?"
+        other: "Dar nesuprantu, ar kita rozetė padėjo. Įkiškite routerį į kitą rozetę ir pasakykite, ką matote ant jo."
+        what: "ar routeris įsijungia kitoje rozetėje"
+      has_computer:
+        remind: "Kalbate apie kompiuterį namuose?"
+        choose: "Namuose turite kompiuterį ar tik telefoną?"
+        other: "Dar nesuprantu, ar yra kompiuteris. Kokius įrenginius turite namuose?"
+        what: "ar namuose turite kompiuterį"
+      bridge_agreed:
+        remind: "Kalbate apie laikiną prijungimą prie kompiuterio?"
+        choose: "Prijungiame kompiuterį laikinai ar laukiate meistro?"
+        other: "Dar nesuprantu, ar norite laikino interneto. Jis veiktų tik kompiuteryje, kol atvyks meistras. Ar tinka?"
+        what: "ar norite laikino interneto per kompiuterį"
+      panel_device:
+        remind: "Kalbate apie įrenginį, prijungtą prie šio routerio?"
+        choose: "Prie routerio prijungtas telefonas, kompiuteris ar nė vienas?"
+        other: "Dar nesuprantu, kuo atidarysime nustatymus. Kokį įrenginį dabar turite po ranka?"
+        what: "ar turite prie routerio prijungtą įrenginį"
+      guide_agreed:
+        remind: "Kalbate apie routerio nustatymus?"
+        choose: "Nustatymus tvarkome kartu dabar ar registruojame?"
+        other: "Dar nesuprantu, kaip norite tęsti. Sakysiu po vieną žingsnį, sustoti galėsite bet kada. Ar pradedame?"
+        what: "ar norite tvarkyti nustatymus kartu"
+      fail_device:
+        remind: "Kalbate apie įrenginį, kuriame neveikia?"
+        choose: "Neveikia telefone, kompiuteryje ar kitame įrenginyje?"
+        other: "Dar nesuprantu, kur neveikia. Kokiu įrenginiu bandėte atidaryti puslapį?"
+        what: "kuriame įrenginyje neveikia internetas"
+      connection_type:
+        remind: "Kalbate apie tą patį įrenginį?"
+        choose: "Jungiatės per Wi-Fi ar laidu?"
+        other: "Dar nesuprantu, kaip jungiatės. Ar į įrenginį įkištas interneto laidas?"
+        what: "ar jungiatės per Wi-Fi, ar laidu"
+      fail_scope:
+        remind: "Kalbate apie kitą įrenginį, ne tą, kuriame neveikia?"
+        choose: "Kitame įrenginyje internetas veikia, neveikia ar kito neturite?"
+        other: "Dar nesuprantu, ar neveikia visur. Atidarykite puslapį kitame įrenginyje ir pasakykite, ką matote."
+        what: "ar internetas veikia kituose įrenginiuose"
+      rebooted:
+        remind: "Kalbate apie routerio perkrovimą?"
+        choose: "Routerį jau perkrovėte ar dar ne?"
+        other: "Dar nesuprantu, ar routeris buvo išjungtas. Ar šiandien traukėte jo maitinimo laidą?"
+        what: "ar routeris buvo perkrautas"
+      recent_events:
+        remind: "Tai buvo prieš dingstant internetui?"
+        choose: "Prieš tai buvo dingusi elektra, judinti laidai ar nieko nebuvo?"
+        other: "Dar nesuprantu, nuo ko prasidėjo. Kada paskutinį kartą internetas veikė?"
+        what: "kas įvyko prieš dingstant internetui"
+      changed_device:
+        remind: "Kalbate apie įrenginį prie interneto laido?"
+        choose: "Neseniai prijungėte naują įrenginį ar nieko nekeitėte?"
+        other: "Dar nesuprantu, kas prijungta. Į kokį įrenginį įkištas laidas iš sienos?"
+        what: "ar neseniai keitėte įrangą"
+      cable_port:
+        remind: "Kalbate apie laidą iš sienos?"
+        choose: "Laidas įkištas į atskirą lizdą ar į vieną iš kelių vienodų?"
+        other: "Dar nesuprantu, kur laidas. Kas parašyta prie lizdo, į kurį jis įkištas?"
+        what: "į kurį lizdą įkištas interneto laidas"
+      lan_active:
+        remind: "Kalbate apie laidinį ryšį kompiuteryje?"
+        choose: "Kompiuteris rodo, kad laidu prijungta ar neprijungta?"
+        other: "Dar nesuprantu, ar kompiuteris mato laidą. Ką rodo tinklo ženkliukas prie laikrodžio?"
+        what: "ar kompiuteris mato laidinį ryšį"
+      cable_seated:
+        remind: "Kalbate apie laidą tarp kompiuterio ir routerio?"
+        choose: "Laidas tvirtai įkištas abiejuose galuose ar kuris nors atsilaisvinęs?"
+        other: "Dar nesuprantu, ar laidas laikosi. Paspauskite jį abiejuose galuose ir pasakykite, ar spragtelėjo."
+        what: "ar laidas įkištas tvirtai"
+      _available_when:
+        remind: "Tada būsite prie routerio?"
+        choose: "Prie routerio būsite šiandien ar kitą dieną?"
+        other: "Dar nesuprantu, kada galėsite. Ar šiandien dar būsite namuose?"
+        what: "kada galėsite prieiti prie routerio"
+      _device_when:
+        remind: "Tada turėsite tą įrenginį?"
+        choose: "Tą įrenginį turėsite šiandien ar kitą dieną?"
+        other: "Dar nesuprantu, kada galėsite. Ar šiandien dar turėsite tą įrenginį?"
+        what: "kada turėsite įrenginį, kuriame neveikia internetas"
+      fix_wanted:
+        remind: "Kalbate apie mokamą meistro pagalbą?"
+        choose: "Registruoti mokamą pagalbą ar nereikia?"
+        other: "Pagalba mokama, kainą pasakys meistras. Ar norite, kad jis paskambintų?"
+    # An instruction: what counts as done, and what to look at.
+    step:
+      unplug: {done: "ištraukėte maitinimo laidą", look: "Ar routerio lemputės užgeso?"}
+      reboot: {done: "įkišote maitinimo laidą", look: "Ar routerio lemputės užsidegė?"}
+      plug_power: {done: "įkišote maitinimo laidą", look: "Ar routerio lemputės užsidegė?"}
+      cable: {done: "perkišote laidą", look: "Pasakykite, kur dabar įkištas laidas."}
+      cable_reseat: {done: "perkišote laidą", look: "Pasakykite, kur dabar įkištas laidas."}
+      connect_direct: {done: "įkišote laidą į kompiuterį", look: "Pasakykite, kur dabar įkištas laidas iš sienos."}
+      device_check: {done: "patikrinote įrenginį", look: "Pasakykite, ką matote ekrane."}
+      guide: {done: "atlikote šį žingsnį", look: "Pasakykite, ką matote ekrane."}
+    # A fix on the caller's own device keeps its patient wording; only what stayed unclear is new.
+    patient:
+      wifi: "ar pavyko prisijungti prie jūsų Wi-Fi"
+      nic: "ar kompiuteryje įjungta laidinė jungtis"
 
 verdict:
   # How a verdict is named to the caller (gloss) and why a ticket is needed.

@@ -112,8 +112,18 @@ def review_words(state: Any) -> str:
     """What the caller hears about a review: what stayed unclear, and that a colleague calls."""
     from .contract.locale import phrase
     from .contract.registration import said_as
+    from .decide.rules.clarify import still_unclear
 
-    return phrase(said_as(review_reason(state)) or said_as("linija_veikia"))
+    reason = review_reason(state)
+    unclear = still_unclear(state)
+    what = None
+    if reason == "neaiskus_rezultatas":
+        what = unclear.get("restored")
+    elif reason == "nesusikalbame" and unclear:
+        what = list(unclear.values())[-1]
+    if what:
+        return phrase("case.clarify.not_clear", what=what)
+    return phrase(said_as(reason) or said_as("linija_veikia"))
 
 
 def review_goal(state: Any) -> str:

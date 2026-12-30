@@ -458,10 +458,13 @@ class TestALostCallerIsNotAnIdentificationProblem:
         state.case.step = _step_of("dhcp_silent", "guide")
         state.case.worked = ["guide"]
         state.case.did = ["guide"]
-        state.dialog.stuck_count = 3
-        state.case.stall = 2  # ir tušti ėjimai: klientas nebepriduria nieko (8 banga)
-
-        plan = case_rule.plan(state, rt)
+        state.case.step_said = state.case.step
+        state.dialog.last_heard = ""  # the caller has gone silent
+        for _ in range(8):
+            state.dialog.turn_count += 1
+            plan = case_rule.plan(state, rt)
+            if plan.rule == "case.summary":
+                break
 
         assert plan.rule == "case.summary"
         told = state.turn.directives.summary

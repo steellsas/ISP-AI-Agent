@@ -9,7 +9,8 @@ import pytest
 FUNCTION = "Neaiškus rezultatas – sava priežastis"
 PART_OF_AREA = ("solution",)
 
-INTRO = "Nepavyko tiksliai išsiaiškinti, ar internetas jums dabar veikia normaliai."
+NOT_CLEAR = "Nepavyko išsiaiškinti, ar internetas jums dabar veikia. Perduosiu kolegai"
+SLOW = "Nepavyko tiksliai išsiaiškinti, ar internetas jums dabar veikia normaliai."
 
 
 def _ticket(c):
@@ -43,8 +44,14 @@ def held_out(diagnosing):
     return go
 
 
-@pytest.mark.parametrize("said", ["Lyg ir veikia", "Taip, veikia, bet lėtai"])
-def test_the_reason_the_caller_and_the_ticket_hear(held_out, said):
+@pytest.mark.parametrize(
+    ("said", "intro", "told_us"),
+    [
+        ("Lyg ir veikia", NOT_CLEAR, "Lyg ir veikia"),
+        ("Taip, veikia, bet lėtai", SLOW, "veikia, bet lėtai"),
+    ],
+)
+def test_the_reason_the_caller_and_the_ticket_hear(held_out, said, intro, told_us):
     c = held_out(said)
     told = c.replies[-1]
     for text in ["Gerai", "Taip", "Po pietų"]:
@@ -53,12 +60,12 @@ def test_the_reason_the_caller_and_the_ticket_hear(held_out, said):
         c.say(text)
         told += " " + c.replies[-1]
     assert c.state.ticket.reason == "neaiskus_rezultatas"
-    assert INTRO in told
+    assert told.count(intro) == 1
     assert "jums neveikia" not in told and "meistr" not in told.lower()
     kind, text = _ticket(c)
     assert kind == "call_unfinished"
     assert "nepavyko išsiaiškinti, ar internetas klientui veikia normaliai" in text
-    assert f"ar internetas veikia: „{said}“" in text
+    assert f"ar internetas veikia: „{told_us}“" in text
     assert "nepadėjo" not in text
     assert "srautas iki routerio vaikšto" not in text and "pokalbis nebaigtas" not in text
 
@@ -69,7 +76,7 @@ def test_the_speaker_is_told_the_same(held_out):
     c = held_out("Lyg ir veikia")
     assert is_review(c.state)
     goal = review_goal(c.state)
-    assert INTRO in goal and "do NOT say it does not work" in goal
+    assert NOT_CLEAR in goal and "do NOT say it does not work" in goal
 
 
 def test_a_hang_up_after_the_conclusion_keeps_the_reason(held_out):

@@ -201,10 +201,17 @@ lights_no:
   - "nešviečia"
   - "nesviecia"
   - "nemirksi"
+  - "neužsideg"
+  - "neuzsideg"
+  - "nebedega"
+  - "nebešvie"
+  - "nebesvie"
+  - "nebemirks"
+  - "neblyks"
+  - "nežib"
   - "tamsu"
   - "jokių"
   - "jokia"
-  - "niekas"
   - "vis tiek ne"
   - "negyv"
   - "nėra lemp"
@@ -394,6 +401,8 @@ in_progress:
 
 # „Palauksiu" — the caller waits for US: no „still doing it".
 caller_waits: ["palauksi"]
+# „Dar kraunasi" to „ar veikia?": the page is on its way, nothing is known yet.
+still_loading: ["dar kraun", "dar įsijung", "dar jung"]
 # They ask US to wait before we act on what they said: „Taip, palaukit" registers nothing. Whole
 # words. „Palaukti" is no request („negaliu palaukti"), unless one of `wait_request_words` stands
 # up to three words before it („Ar galit truputį palaukti").
@@ -428,6 +437,9 @@ result_my_place: ["pas mane"]
 # A change said along with it: „dabar veikia", „susitvarkė" is the result even unasked.
 result_change: ["dabar", "jau ", "vėl ", "vel ", "pagaliau", "atsirad", "atsarad", "satsarad", "susitvark", "pasitvark", "pasisitvark", "sutvark", "išsprend", "issprend", "nebėr", "neber", "nebeliko", "sugrįžo", "sugrizo", "atsistat", "įsijungė", "isijunge"]
 # „Veikia, bet lėtai": works, and still complains.
+# „Kartais atsidaro", „atsidaro tik Google", „vieni atsidaro, kiti ne": it works in part. Word
+# starts; a trailing space is a whole word.
+result_partial: ["kartais", "retkarčiais", "tik ", "ne visi", "ne visos", "ne visada", "ne visur", "vieni ", "vienas ", "vienos ", "kai kur", "iš dalies"]
 result_complaint: ["lėt", "letai", "stringa", "strigin", "durniuoj", "trūkin", "trukin", "dingsta", "blogai", "prastai"]
 
 done:
@@ -522,7 +534,7 @@ technician_choice_tech_exact: ["techniką"]
 technician_choice_try: ["pabandom", "pabandykim", "pabandyt", "pabandys", "bandyt", "bandys", "bandom", "bandykim", "kartu", "galiu priei", "galiu ate", "prieisiu", "esu prie", "darom", "darykim"]
 phone_work_try: ["pabandom", "pabandykim", "bandom", "bandykim", "gerai", "galim", "darom", "darykim"]
 # „Ar galite prieiti?" — „galiu" as a phone line's ASR writes it (#75), short answers only.
-reach_can_asr: ["galiu", "galo", "galu", "galiū", "galim", "galime", "galio"]
+reach_can_asr: ["galiu", "galo", "galu", "galiū", "galim", "galime", "galio", "galėčiau", "galeciau", "galėtume", "galetume"]
 # Words after „palaukit / tuoj" that ask us something even without „?" (the first word, after
 # `tail_leading_words`): „Tuoj, o kurią rozetę".
 tail_ask_words: ["kur", "kuri", "kurį", "kuris", "kurią", "kurio", "kurioj", "kurioje", "koks", "kokia", "kokį", "kokią", "kaip", "ką", "kas", "kada", "kiek", "kodėl", "kodel", "kam", "ar"]
@@ -537,6 +549,8 @@ reach_can_words: ["galiu", "galim", "galime"]
 reach_now_words: ["prieit", "prieet", "priėj", "priej", "dabar", "jau"]
 reach_later_words: ["vėliau", "veliau", "rytoj", "vakare", "poryt", "grįš", "gris"]
 reach_there: ["stoviu prie", "esu prie", "prie routerio", "prie routera", "prie rauter", "prie jo", "jau čia", "jau cia", "šalia jo", "salia jo", "šalia routerio", "salia routerio", "priėjau", "priejau", "jau priėj", "jau priej"]
+# „Nesu prie routerio" holds „esu prie", and says the opposite.
+reach_not_there: ["nesu prie", "nestoviu prie"]
 reported_plug_power: ["įkišau", "ikisau", "įjungiau", "ijungiau", "įsijungė", "isijunge", "užsidegė", "uzsidege", "dega lemput", "lemputės dega", "lemputes dega", "jau dega"]
 # The router's lead pulled out — the first half of the restart (S5), said before it is asked.
 reported_unplug:
@@ -2028,6 +2042,19 @@ count_words: ["kartą", "karta", "kartus", "kartų", "karto", "kartai"]
 
 # Kliento įrenginio žingsniai po vieną veiksmą (K12, T40): ką klientas sako, kai padarė.
 # „Ar matote mygtukus?" / „Ar atsidarė sąrašas?"
+# The device being fixed is not with the caller („neturiu to telefono"): its stem in a clause with
+# one of these — and none of the words that make it about something else. The stems are the forms
+# of the thing itself: „telefone neturiu tokio meniu" is about the screen.
+device_away: ["neturiu", "ne prie manęs", "ne su manim"]
+device_away_not: ["numer", "kito", "kitą", "kitokio", "daugiau", "įkrovikl", "nustatym", "mygtuk", "ekran", "wi-fi", "wifi", "tinkl", "laid"]
+device_away_stems:
+  phone: ["telefono", "telefoną", "telefonas"]
+  computer: ["kompiuterio", "kompiuterį", "kompiuteris"]
+  device: ["įrenginio", "įrenginį", "įrenginys", "planšetės", "planšetę", "planšetė "]
+# „Dabar turiu" to „Kada turėsite tą telefoną?".
+device_here: ["turiu", "prie manęs", "pas mane", "jau su manim"]
+# „Nematau problemos", „nematau, kad veiktų" is about the result, not about the screen.
+not_seen_of_result: ["veik", "problem", "bėd", "gedim", "skirtum", "pasikeit", "prasm"]
 sees_it: ["matau", "atsidar", "rodo", "yra", "radau", "turiu"]
 # „Prisijunkite prie savo tinklo…"
 joined_report: ["prisijung", "įvedžiau", "ivedziau", "suvedžiau", "suvedziau"]
@@ -2049,3 +2076,122 @@ agrees_to_act_filler: ["nu", "na", "tai", "tada", "aišku", "aisku", "supratau",
 problem_again_verbs: ["neveikia", "nebeveikia", "dingo", "dingęs", "dinges"]
 problem_again_around: ["nuo", "ryto", "vakaro", "vakar", "šiandien", "siandien", "šįryt", "siryt", "jau", "dar", "dabar", "vis", "tiek", "visai", "visiškai", "visiskai", "man", "mums", "pas", "mane", "mus", "nu", "na", "tai", "taip"]
 problem_again_but: ["bet", "tik", "o", "gal", "lyg", "turbūt", "turbut"]
+
+# --- agent/perceive/clarify_answer.py ---------------------------------------------------------
+
+# Answers to the clarifying ladder's choice („… ar …?") and to its third question, for the options
+# the step's own reader does not know. fact -> [value, words] in reading order: the first value
+# with a matching word wins. A word matches the start of a spoken word („atsilaisvin" —
+# „atsilaisvinęs"), a trailing „=" the whole word, several words the phrase. `_slow`, `_not_yet`:
+# answers that are no value of the fact; `_told`: an answer to the third question („Vakar
+# vakare") that settles nothing.
+clarify_answers:
+  restored:
+    - ["_slow", ["lėtai", "lėtokai", "lėtas", "stringa", "strigin", "vos vos", "ilgai krauna", "ilgai kraun"]]
+    - ["no", ["neatsidar", "visai ne", "neatidar", "nesikrauna", "neužsikrauna", "tuščias", "klaida", "klaidą"]]
+    - ["yes", ["greitai", "atsidar", "normaliai", "užsikrov"]]
+  reachable:
+    - ["no", ["vėliau", "nematau", "nesu prie"]]
+    - ["yes", ["dabar", "matau", "stoviu", "prie jo"]]
+  lights:
+    - ["off", ["nė vien", "ne viena", "jokia", "jokios", "tamsu", "nešvie", "nedega", "niekas nedega"]]
+    - ["on", ["bent vien", "viena", "kelios", "visos", "švie", "dega", "mirks"]]
+  power_cable:
+    - ["unplugged", ["atsilaisvin", "laisvas", "laisvai", "išsitrauk", "iškrit", "pajudėjo", "juda"]]
+    - ["plugged", ["tvirtai", "nepajudėjo", "nejuda", "įkištas", "laikosi"]]
+  other_socket_lit:
+    - ["_not_yet", ["nebandž", "dar ne", "nebandėm", "nemėgin"]]
+    - ["no", ["neužsideg", "nedega", "nieko", "nė vien", "tamsu"]]
+    - ["yes", ["užsideg", "dega", "mirks", "švie"]]
+  outlet_works:
+    - ["_not_yet", ["nebandž", "dar ne", "nebandėm", "nemėgin"]]
+    - ["tried", ["neužsideg", "nedega", "nieko", "nė vien", "tamsu"]]
+    - ["not_working", ["užsideg", "dega", "mirks", "švie"]]
+  has_computer:
+    - ["no", ["tik telefon", "kompiuterio netur", "neturiu kompiuter", "kompiuterio nėra", "nėra kompiuter"]]
+    - ["yes", ["kompiuter", "nešiojam", "laptop"]]
+    - ["no", ["telefon", "planšet"]]
+  bridge_agreed:
+    - ["no", ["laukiu", "lauksiu", "palauksiu", "lauksim", "lauksime", "meistro", "nejung", "neprijung"]]
+    - ["yes", ["prijung", "jungiam", "laikin", "tinka", "galim"]]
+  panel_device:
+    - ["no", ["nė vien", "ne vienas", "niekas", "nieko"]]
+    - ["yes", ["telefon", "kompiuter", "planšet", "nešiojam"]]
+  guide_agreed:
+    - ["no", ["registruo", "užregistruo", "meistr", "netvark"]]
+    - ["yes", ["tvark", "kartu", "dabar", "pradedam", "pradėk", "galim"]]
+  fail_device:
+    - ["phone", ["telefon", "planšet"]]
+    - ["computer", ["kompiuter", "nešiojam"]]
+    - ["other", ["kitam", "televizor", "kitas"]]
+  connection_type:
+    - ["wired", ["laidu", "kabeliu", "laidas įkišt"]]
+    - ["wifi", ["wifi", "wi-fi", "vaifa", "belaid", "bevie"]]
+  fail_scope:
+    - ["_not_yet", ["nebandž", "nebandėm", "nemėgin", "nežiūrėj", "netikrin"]]
+    - ["single", ["neturiu", "kito nėra", "tik vien", "vienintel"]]
+    - ["all", ["neveik", "neatsidar", "irgi ne"]]
+    - ["one", ["veikia", "atsidar"]]
+  rebooted:
+    - ["no", ["dar ne", "neperkr", "netrauk"]]
+    - ["yes", ["perkrov", "perkroviau", "traukiau", "ištraukiau", "jau="]]
+  recent_events:
+    - ["no", ["nieko", "nebuvo"]]
+    - ["yes", ["elektr", "laid", "judin", "audr"]]
+    - ["_told", ["vakar", "užvakar", "šiandien", "ryt", "šįryt", "nakt", "šiąnakt", "vakare", "savait", "dien", "valand", "pirmadien", "antradien", "trečiadien", "ketvirtadien", "penktadien", "šeštadien", "sekmadien"]]
+  changed_device:
+    - ["no", ["nieko", "nekeit", "neprijung", "tą pat", "seną"]]
+    - ["yes", ["prijung", "nauj", "keičiau", "keitėm"]]
+    - ["_told", ["router", "maršrutiz", "dėžut", "kompiuter", "televizor"]]
+  cable_port:
+    - ["wan", ["atskir", "wan", "internet"]]
+    - ["lan", ["vieną iš", "viena is", "vienod", "kelių", "lan"]]
+  lan_active:
+    - ["inactive", ["neprijung", "nerodo", "kryžiuk"]]
+    - ["active", ["prijung", "rodo"]]
+  cable_seated:
+    - ["no", ["atsilaisvin", "laisvas", "laisvai", "išsitrauk", "iškrit"]]
+    - ["yes", ["tvirtai", "spragtel", "abiej", "laikosi"]]
+  _available_when:
+    - ["kitą dieną", ["kitą dien", "rytoj", "poryt", "ne šiandien", "savaitgal"]]
+    - ["šiandien", ["šiandien", "dar būsiu", "vakare", "šįvakar"]]
+  _device_when:
+    - ["kitą dieną", ["kitą dien", "rytoj", "poryt", "ne šiandien", "savaitgal"]]
+    - ["šiandien", ["šiandien", "dar būsiu", "vakare", "šįvakar"]]
+  fix_wanted:
+    - ["no", ["nereik", "neregistr", "nenor"]]
+    - ["yes", ["registruok", "registruoki", "norėč", "noriu"]]
+  # „Ar jau …, ar dar darote?" to an instruction. An instruction with its own list („laidas dar
+  # įkištas" is done for plugging it in and not done for pulling it out) is read by that one.
+  _step_unplug:
+    - ["_not_yet", ["dar darau", "darau", "dar ne", "nespėj", "neištrauk", "įkišta", "dar įkiš"]]
+    - ["yes", ["jau=", "padar", "baig", "ištrauk", "atjung", "užges"]]
+  _step_reboot: &plugged_in
+    - ["yes", ["įkišau", "įkišta", "užsideg", "neužsideg"]]
+    - ["_not_yet", ["dar darau", "darau", "dar ne", "nespėj", "neįkiš", "ištrauk"]]
+    - ["yes", ["jau=", "padar", "baig"]]
+  _step_plug_power: *plugged_in
+  _step:
+    - ["_not_yet", ["dar darau", "darau", "dar ne", "nespėj", "neištrauk", "neįkiš"]]
+    - ["yes", ["jau=", "padar", "baig", "ištrauk", "įkišau", "įkišta", "perkiš", "užges", "užsideg", "patikrin"]]
+# Questions with two answers, where denying one („Ne dabar") names the other.
+clarify_either_or: ["reachable", "power_cable", "has_computer", "connection_type", "fix_wanted"]
+# Offers: whatever refuses („Nelabai, nebūtina") is about the offer.
+clarify_consents: ["bridge_agreed", "guide_agreed", "fix_wanted"]
+# What a bare „taip" / „ne" means to the third question, when it asks one („… ar jis pajudėjo").
+# A fact not listed: a bare yes or no there answers nothing.
+clarify_bare:
+  reachable: {"yes": "yes", "no": "no"}
+  power_cable: {"yes": "unplugged", "no": "plugged"}
+  bridge_agreed: {"yes": "yes", "no": "no"}
+  guide_agreed: {"yes": "yes", "no": "no"}
+  connection_type: {"yes": "wired", "no": "wifi"}
+  rebooted: {"yes": "yes", "no": "no"}
+  cable_seated: {"yes": "yes"}
+  _available_when: {"yes": "šiandien", "no": "kitą dieną"}
+  _device_when: {"yes": "šiandien", "no": "kitą dieną"}
+  fix_wanted: {"yes": "yes", "no": "no"}
+  _step_unplug: {"yes": "yes", "no": "_not_yet"}
+  # „Ar routerio lemputės užsidegė?" — „Ne": the lead is in and nothing lit; the check follows.
+  _step_reboot: {"yes": "yes", "no": "yes"}
+  _step_plug_power: {"yes": "yes", "no": "yes"}
