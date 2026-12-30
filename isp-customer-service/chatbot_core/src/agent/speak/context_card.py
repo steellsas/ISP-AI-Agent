@@ -25,6 +25,7 @@ import re  # noqa: F401
 from typing import Any  # noqa: F401
 
 from ..contract.locale import phrase, phrase_or
+from ..ticket_types import is_review, review_goal
 
 HEADER = "CONTEXT CARD (the engine's truth for this reply — never re-ask what it holds):"
 
@@ -173,7 +174,7 @@ def _why_this_step(state, card) -> str:
 
 
 def _handover_key(state) -> str:
-    return "case.next_colleague" if _callback_only(state) else "case.next_technician"
+    return "case.next_colleague" if is_review(state) else "case.next_technician"
 
 
 # --- the turn is off the fault path ------------------------------------------------------
@@ -1251,42 +1252,18 @@ def _summary_to_tell(state) -> list[str]:
         parts.append(f"WHAT WORKS NOW: {told['dabar']}")
     if told.get("nepavyko"):
         parts.append(f"WHAT WE COULD NOT DO (say it plainly, no blame): {told['nepavyko']}")
-    callback = _callback_only(state)
-    if told.get("kodel") and not callback:
+    review = is_review(state)
+    if told.get("kodel") and not review:
         parts.append(f"WHY A TECHNICIAN: {told['kodel']}")
     body = " · ".join(part for part in parts if part)
-    # Linija rodo, kad veikia, o klientas sako, kad ne: ne meistras — kolega peržiūrės ir
-    # perskambins (Andrius, 2026-10-22).
-    handover = (
-        "that it stayed unclear whether the internet now works normally for them, so you are "
-        "registering it for a colleague who will review it and call back — do NOT say it does "
-        "not work, do NOT promise a technician"
-        if _result_unclear(state)
-        else "that the line shows it working but it does not work for them, so you are registering "
-        "it for a colleague who will review it and call back — do NOT promise a technician"
-        if callback
-        else "that you are registering a technician"
-    )
+    # Liko neaišku, ką daryti vietoje: ne meistras — kolega peržiūrės ir perskambins.
+    handover = review_goal(state) if review else "that you are registering a technician"
     return [
         "SUM UP THE CALL BEFORE REGISTERING — this is what the caller will remember. "
         f"{body}. At most THREE short sentences, in this order: what we did, what it means / "
         f"what works now, and {handover}. No greeting, no new "
         "question, do NOT ask for contact details in this reply — that is the next turn."
     ]
-
-
-def _result_unclear(state) -> bool:
-    """Registered because the caller's answers never said whether the internet works."""
-    why = state.ticket.reason or (state.case.facts or {}).get("_escalate_why")
-    return why == "neaiskus_rezultatas"
-
-
-def _callback_only(state) -> bool:
-    """This registration is a call-back by a colleague, not a technician."""
-    from ..ticket_types import callback_only
-
-    why = state.ticket.reason or (state.case.facts or {}).get("_escalate_why")
-    return callback_only(state.case.fault, why)
 
 
 def _recheck_to_ask(state) -> list[str]:
@@ -1468,8 +1445,8 @@ def _goal_secondary_problems(state, rt) -> list[str]:
     topics = "; ".join(f"„{x['text']}“" for x in others)
     return [
         "PLAN GOAL — SECONDARY PROBLEMS (ask before saying goodbye): the caller mentioned "
-        f"{topics}. Ask whether it is still relevant; say it was passed to the technician "
-        "(already on the registration)."
+        f"{topics}. Ask whether it is still relevant; say it was passed to the "
+        f"{'colleague' if is_review(s) else 'technician'} (already on the registration)."
     ]
 
 
@@ -1580,18 +1557,10 @@ def _goal_ticket(state, rt) -> list[str]:
                 "repeat it. Ask ONE thing only: whether the number they are calling from suits "
                 "for contact"
             )
-        elif _result_unclear(state):
+        elif is_review(state):
             goal = (
-                "say that it stayed unclear whether the internet now works normally for them, and "
-                "that a colleague will review it and call back (do NOT say it does not work, no "
-                "technician); ask ONE thing only: whether the number they are calling from suits "
-                "for contact"
-            )
-        elif _callback_only(state):
-            goal = (
-                "say that the line shows it working but it does not work for them, and that a "
-                "colleague will review it and call back (no technician); ask ONE thing only: "
-                "whether the number they are calling from suits for contact"
+                f"{review_goal(state)}; then ask ONE thing only: whether the number they are "
+                "calling from suits for contact"
             )
         elif state.resolution.bridge_bound:
             goal = (

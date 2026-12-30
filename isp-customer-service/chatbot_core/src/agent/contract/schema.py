@@ -66,7 +66,13 @@ class IntentsCatalog(_Model):
     intents: dict[str, Intent]
 
 
+# Who acts on a registration: a technician on site, the network team, a colleague who reviews the
+# call and phones back, or the department the question belongs to.
+RegistrationGroup = Literal["meistras", "tinklas", "perziura", "skyrius"]
+
+
 class TicketType(_Model):
+    group: RegistrationGroup
     department: str
     priority: Literal["low", "medium", "high", "critical"] = "medium"
     append_only: bool = False
@@ -78,8 +84,24 @@ class TicketTypes(_Model):
     # a dead router is an EQUIPMENT REPLACEMENT, and the technician has to know before
     # loading the van (Andrius, 2026-09-30).
     by_verdict: dict[str, str] = {}
-    # A registration reason that decides the type by itself (an unfinished call).
-    by_reason: dict[str, str] = {}
+
+
+class RegistrationReason(_Model):
+    """One reason of `registracija.yaml`: why the engine registers and who gets it."""
+
+    kada: str
+    sutikimas: Literal["taip", "ne"]
+    tiketui: str
+    grupe: RegistrationGroup
+    tipas: str
+    # Review reasons only: the phrase key the caller hears (null = nobody is there to hear it)
+    # and what the colleague asks when no card question is left unanswered.
+    klientui: str | None = None
+    paklausti: str | None = None
+
+
+class RegistrationReasons(_Model):
+    priezastys: dict[str, RegistrationReason]
 
 
 class ServiceSpec(_Model):
@@ -752,6 +774,7 @@ class Knowledge:
     intents: IntentsCatalog | None = None
     services: Services | None = None
     ticket_types: TicketTypes | None = None
+    registration: RegistrationReasons | None = None
     detectors: Detectors | None = None
     faq: Faq | None = None
     inform: Inform | None = None
@@ -850,6 +873,7 @@ def validate_knowledge(
         "intents": ("intents.yaml", IntentsCatalog),
         "services": ("services.yaml", Services),
         "ticket_types": ("ticket_types.yaml", TicketTypes),
+        "registration": ("registracija.yaml", RegistrationReasons),
         "detectors": ("detectors.yaml", Detectors),
         "faq": ("faq.yaml", Faq),
         "inform": ("inform.yaml", Inform),

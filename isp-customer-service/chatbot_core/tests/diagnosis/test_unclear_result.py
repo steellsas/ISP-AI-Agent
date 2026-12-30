@@ -64,10 +64,12 @@ def test_the_reason_the_caller_and_the_ticket_hear(held_out, said):
 
 
 def test_the_speaker_is_told_the_same(held_out):
-    from agent.speak.context_card import _callback_only, _result_unclear
+    from agent.ticket_types import is_review, review_goal
 
     c = held_out("Lyg ir veikia")
-    assert _result_unclear(c.state) and _callback_only(c.state)
+    assert is_review(c.state)
+    goal = review_goal(c.state)
+    assert INTRO in goal and "do NOT say it does not work" in goal
 
 
 def test_a_hang_up_after_the_conclusion_keeps_the_reason(held_out):
@@ -82,6 +84,6 @@ def test_a_working_line_the_caller_says_is_down_keeps_its_words(diagnosing):
     c = diagnosing("healthy_to_router")
     for text in ["Gerai", "Visuose įrenginiuose", "Taip, perkroviau", "Taip", "Po pietų"]:
         c.say(text)
-    assert c.state.ticket.reason == "nebaigtas"
+    assert c.state.ticket.reason == "linija_veikia"
     text = _ticket(c)[1]
-    assert "srautas iki routerio vaikšto" in text and "ar internetas veikia: „" not in text
+    assert "linija rodo, kad veikia" in text and "ar internetas veikia: „" not in text

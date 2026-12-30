@@ -52,8 +52,8 @@ PATHS = [
     pytest.param(
         "healthy_to_router",
         ["Gerai", "Visuose įrenginiuose", "Taip, perkroviau"],
-        "nebaigtas",
-        id="linija veikia, klientui ne → nebaigtas",
+        "linija_veikia",
+        id="linija veikia, klientui ne → linija veikia",
     ),
     pytest.param(
         "no_mac_observed",
@@ -146,7 +146,7 @@ def test_a_slow_line_without_a_card_is_an_unclear_fault(db_connection):
 
 
 def test_a_hang_up_after_the_decision_registers_anyway(diagnosing):
-    """Padėjo ragelį po sprendimo → tiketas vis tiek registruojamas"""
+    """Padėjo ragelį po sprendimo → tiketas registruojamas su ta pačia priežastimi"""
     c = diagnosing("no_mac_observed")
     for text in [
         "Gerai",
@@ -159,7 +159,7 @@ def test_a_hang_up_after_the_decision_registers_anyway(diagnosing):
     ]:
         c.say(text)
     c.session.end_session()
-    assert c.state.ticket.reason == "padejo_rageli" and c.state.ticket.ticket_id
+    assert c.state.ticket.reason == "telefonu_nepataisoma" and c.state.ticket.ticket_id
     assert c.state.closing.closed_reason == "registered"
 
 
@@ -269,7 +269,7 @@ def test_a_ticket_without_a_reason_is_unfinished_not_lost(make_state, make_runti
     assert notes and notes[0]["where"] == "register_ticket" and notes[0]["level"] == "warn"
     assert state.ticket.reason == "nebaigtas"
     assert created and created[0]["ticket_type"] == "call_unfinished"
-    assert "Registruota, nes: pokalbis nebaigtas" in created[0]["problem_description"]
+    assert "PERŽIŪRA: pokalbis nebaigtas" in created[0]["problem_description"]
     assert derive(state).outcome == "unfinished"
 
 

@@ -145,7 +145,7 @@ def _unfinished(row):
     return (row["outcome"], row["needs_review"], row["review_reason"], kind and kind[0])
 
 
-UNFINISHED = ("unfinished", 1, "unfinished", "call_unfinished")
+UNFINISHED = ("unfinished", 1, "nebaigtas", "call_unfinished")
 
 
 def test_a_hang_up_mid_fix_on_a_down_line_is_unfinished(diagnosing):

@@ -28,7 +28,15 @@ def stuck_backstop(state: Any) -> tuple[str, bool] | None:
         return None
     if n >= 4:
         if state.identity.customer_id:
-            return (phrase("system.stuck_register"), True)
+            from ...closing import stuck_reason
+            from ...ticket_types import cause_of, for_call, group
+
+            kind = state.ticket.request_type or for_call(cause_of(state), stuck_reason(state))
+            review = group(kind) == "perziura"
+            return (
+                phrase("system.stuck_register" if review else "system.stuck_register_decided"),
+                True,
+            )
         return (phrase("system.stuck_unidentified_close"), True)
     if n >= 3:
         return (phrase("system.stuck_offer_code"), False)

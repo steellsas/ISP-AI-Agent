@@ -8,6 +8,15 @@
 #   kada       — sąlyga žmogaus kalba (dokumentacija)
 #   sutikimas  — ar prieš registraciją klientas KLAUSIAMAS (taip) ar tik renkami kontaktai (ne)
 #   tiketui    — kas įrašoma tikete, kad meistras ar kolega žinotų, KODĖL registruota
+#   grupe      — kam atitenka: meistras (aišku, ką daryti vietoje) | tinklas | perziura (liko
+#                neaišku — kolega peržiūri ir perskambina) | skyrius (klausimas ne apie gedimą)
+#   tipas      — tiketo tipas iš `ticket_types.yaml`, arba `pagal_gedima` (sprendžia gedimas,
+#                `by_verdict`), arba `pagal_prasyma` (tipą nurodo pats prašymas)
+#   klientui   — (perziura) frazė, kuria klientui pasakoma, kas perduodama ir kodėl
+#   paklausti  — (perziura) ko kolegai paklausti, kai kortelė neturi savo neatsakyto klausimo
+#
+# Mūsų tinklo gedimas visada lieka tinklo komandai, kad ir kokia priežastis. Grupė, tipas ir
+# frazė tikrinami paleidžiant servisą: ko nors trūkstant jis nepasileidžia.
 #
 # Modelio žodis („užregistruosiu") registracijos NEPRADEDA — tokios priežasties čia nėra.
 priezastys:
@@ -15,67 +24,125 @@ priezastys:
     kada: "variklis padarė viską, ką leidžia kortelė, o gedimas neišspręstas"
     sutikimas: ne
     tiketui: "telefonu atlikti visi galimi žingsniai, gedimas neišspręstas"
+    grupe: meistras
+    tipas: pagal_gedima
   telefonu_nepataisoma:
     kada: "gedimas toks, kad telefonu jo pašalinti negalima (pvz., sugedęs routeris, kortelė baigiasi meistru)"
     sutikimas: ne
     tiketui: "gedimo telefonu pašalinti negalima"
+    grupe: meistras
+    tipas: pagal_gedima
   neaiskus_gedimas:
     kada: "gedimo nustatyti nepavyksta — nėra kortelės, kuri tiktų"
     sutikimas: ne
     tiketui: "gedimo nustatyti telefonu nepavyko"
+    grupe: perziura
+    tipas: fault_unclear
+    klientui: identification.ticket_intro_unclear_fault
+    paklausti: "Kas tiksliai neveikia, nuo kada ir ar visą laiką?"
   musu_tinklo_gedimas:
     kada: "gedimas mūsų tinkle (mazgas, komutatorius) — klientui nieko daryti nereikia"
     sutikimas: ne
     tiketui: "gedimas tiekėjo tinkle"
+    grupe: tinklas
+    tipas: network_fault
   klientas_nenori:
     kada: "klientas nenori šalinti gedimo telefonu (atsisako tęsti, renkasi meistrą)"
     sutikimas: taip
     tiketui: "klientas pasirinko meistrą, telefonu nešalinta"
+    grupe: meistras
+    tipas: pagal_gedima
   klientas_negali:
-    kada: "klientas negali atlikti veiksmų ir nežino, kada galės (nėra namie ir pan.)"
+    kada: "klientas negali atlikti veiksmų ir nežino, kada galės (nėra namie ir pan.), o meistro neprašė"
     sutikimas: ne
     tiketui: "klientas negali atlikti veiksmų telefonu"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_cannot
+    paklausti: "Kada klientas galės prieiti prie įrangos ir ar kas nors gali padėti vietoje?"
   klientas_praso:
     kada: "klientas pats prašo meistro ar registracijos"
     sutikimas: ne
     tiketui: "klientas paprašė registruoti"
+    grupe: meistras
+    tipas: pagal_gedima
   nesusikalbame:
     kada: "negauname reikiamos informacijos, nebegalime tęsti kartu"
     sutikimas: ne
     tiketui: "telefonu nepavyko surinkti reikiamos informacijos"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_no_answers
+    paklausti: "Kas tiksliai neveikia ir ką klientas mato prie įrangos?"
   vel_neveikia:
     kada: "po „išspręsta“ klientas sako, kad neveikia"
     sutikimas: ne
     tiketui: "po sprendimo klientas pranešė, kad vis tiek neveikia"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_still_down
+    paklausti: "Ar dabar veikia? Jei ne, kas pasikeitė po sprendimo?"
   sistemos_neatsako:
     kada: "mūsų sistemos (patikra, CRM) nepasiekiamos"
     sutikimas: ne
     tiketui: "patikros sistemos skambučio metu neveikė"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_systems_down
+    paklausti: "Ar tebeneveikia? Pakartoti patikrą, kurios skambučio metu atlikti nepavyko."
   visi_veiksmai:
     kada: "kliento pusės gedimas: kartu nueitos visos kopėčios (įrenginys, kiti įrenginiai, routeris), o internetas vis tiek neveikia"
     sutikimas: ne
     tiketui: "telefonu kartu atlikti visi galimi veiksmai — meistrui tęsti nuo nepatikrintų dalykų"
+    grupe: meistras
+    tipas: fault_technician
   kliento_pagalba:
     kada: "tiekėjo pusėje viskas veikia (kituose įrenginiuose internetas yra), bėda kliento įrenginyje, ir klientas sutiko su mokama meistro pagalba"
     sutikimas: taip
     tiketui: "klientas prašo mokamos pagalbos — bėda kliento įrenginyje, paslauga teikiama"
+    grupe: meistras
+    tipas: client_side_help
   ne_musu_klausimas:
     kada: "klausimas ne agento srities (sąskaita, sutartis) — atsakingam žmogui"
     sutikimas: taip
     tiketui: "klausimas atsakingam žmogui"
+    grupe: skyrius
+    tipas: pagal_prasyma
   zmogaus_prasymas:
     kada: "po žinios (gedimas tinkle) klientas prašo žmogaus — sujungti negalima, perduodama tik per registraciją"
     sutikimas: taip
     tiketui: "po žinios klientas paprašė, kad su juo susisiektų žmogus"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_request
+    paklausti: "Ko klientas norėjo iš žmogaus?"
   padejo_rageli:
     kada: "klientas padėjo ragelį po to, kai variklis jau nusprendė meistrą"
     sutikimas: ne
     tiketui: "klientas padėjo ragelį registruojant"
+    grupe: meistras
+    tipas: pagal_gedima
   nebaigtas:
-    kada: "skambutis nutrūko ar klientas padėjo ragelį, kol problema dar buvo sprendžiama; arba linija rodo, kad veikia, o klientas sako, kad neveikia, ir telefonu nebeliko ką tikrinti"
+    kada: "skambutis nutrūko ar klientas padėjo ragelį, kol problema dar buvo sprendžiama"
     sutikimas: ne
     tiketui: "pokalbis nebaigtas — reikia peržiūrėti ir perskambinti klientui"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: null  # nesakoma: klientas jau padėjo ragelį
+    paklausti: "Ar tebeneveikia? Tęsti nuo vietos, kur pokalbis nutrūko."
+  linija_veikia:
+    kada: "linija rodo, kad veikia, o klientas sako, kad neveikia, ir telefonu nebeliko ką tikrinti"
+    sutikimas: ne
+    tiketui: "linija rodo, kad veikia, o klientas sako, kad neveikia; telefonu nebeliko ką tikrinti"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_unfinished
+    paklausti: "Kuriuose įrenginiuose neveikia ir ar jie jungiasi per Wi-Fi, ar laidu?"
   neaiskus_rezultatas:
     kada: "po taisymo ir visų patikslinimų iš kliento atsakymų neaišku, ar internetas veikia normaliai"
     sutikimas: ne
     tiketui: "po taisymo nepavyko išsiaiškinti, ar internetas klientui veikia normaliai — reikia peržiūrėti ir perskambinti"
+    grupe: perziura
+    tipas: call_unfinished
+    klientui: identification.ticket_intro_unclear_result
+    paklausti: "Ar internetas dabar veikia normaliai (greitis, nutrūkimai)?"

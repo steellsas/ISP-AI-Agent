@@ -241,7 +241,7 @@ class TestTicketCallback:
         from tests.ticket.test_hidden_number import _answer
 
         agent = _agent()
-        agent.state.case.fault = "unclear_fault"
+        agent.state.case.fault = "router_hung"  # a technician's ticket: a review asks no hours
         request_ticket(agent.state, agent.runtime, "sprendimas_baigtas")
         ticket_stage_reply(agent.state, agent.runtime)
         _answer(agent.state, agent.runtime, "Taip, tiks")

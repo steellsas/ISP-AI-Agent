@@ -58,8 +58,12 @@ def _values(state: Any, rt: Any, reason: str) -> dict[str, str]:
             vals["created"] = created
         if ticket.get("status"):
             from .contract.locale import phrase_or
+            from .contract.registration import REVIEW
+            from .ticket_types import group
 
-            status = phrase_or(f"ticket_status.{ticket['status']}", "")
+            review = group(ticket.get("ticket_type")) == REVIEW
+            key = "ticket_status_review" if review else "ticket_status"
+            status = phrase_or(f"{key}.{ticket['status']}", "")
             if status:
                 vals["status"] = status
     elif kind == "service":

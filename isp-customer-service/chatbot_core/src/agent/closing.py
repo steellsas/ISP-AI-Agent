@@ -65,6 +65,24 @@ def hang_up(state: Any, rt: Any) -> None:
     close_call(state, rt, "keep", complete=True)
 
 
+def stuck_reason(s: Any) -> str:
+    """Why a call the engine ends itself registers: what was already decided stands; else our own
+    systems did not answer, or we could not understand each other."""
+    from .decide.rules.head import case_owes_ticket
+
+    decided = (
+        s.ticket.reason
+        if s.ticket.stage
+        else s.case.facts.get("_escalate_why")
+        if case_owes_ticket(s)
+        else None
+    )
+    if decided:
+        return decided
+    down = (s.turn.tool_trouble or {}).get("fallback") == "end_call"
+    return "sistemos_neatsako" if down else "nesusikalbame"
+
+
 def _close_stuck(state: Any, rt: Any) -> None:
     """The stuck ladder's close: an identified caller gets the fault registered (it was
     promised), an unidentified one is recorded as stuck."""
@@ -78,6 +96,6 @@ def _close_stuck(state: Any, rt: Any) -> None:
         return
     from .contract.registration import mark
 
-    mark(s, "nesusikalbame")
+    mark(s, stuck_reason(s))
     register_ticket_from_state(s, rt)
     s.closing.closed_reason = "registered" if s.ticket.ticket_id else "declined"

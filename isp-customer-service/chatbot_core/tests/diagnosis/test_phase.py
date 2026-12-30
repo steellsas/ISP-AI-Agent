@@ -69,16 +69,16 @@ def test_what_the_phone_cannot_fix_goes_to_a_ticket(diagnosing, card, turns, rea
 HEALTHY = ["Gerai", "Visuose įrenginiuose", "Taip, perkroviau"]
 
 
-def test_a_working_line_the_caller_says_is_down_is_unfinished(diagnosing):
-    """Linija veikia, klientas sako — neveikia: nebaigtas, kolega perskambins (ne meistras)"""
+def test_a_working_line_the_caller_says_is_down_is_reviewed(diagnosing):
+    """Linija veikia, klientas sako — neveikia: kolega perskambins (ne meistras)"""
     c = walk(diagnosing("healthy_to_router"), HEALTHY)
     assert c.rule == "ticket.phone_intro"
     assert "kolega" in c.replies[-1] and "meistr" not in c.replies[-1]
-    assert c.state.ticket.reason == "nebaigtas"
+    assert c.state.ticket.reason == "linija_veikia"
 
 
 def test_the_unfinished_ticket_carries_both_sides(diagnosing):
-    """Nebaigto tiketo aprašyme — ir linijos duomenys, ir kliento žodžiai"""
+    """Peržiūros tiketo aprašyme — ir linijos duomenys, ir kliento žodžiai"""
     import sqlite3
 
     from agent.db_path import database_path
@@ -93,8 +93,8 @@ def test_the_unfinished_ticket_carries_both_sides(diagnosing):
         ).fetchone()
     finally:
         conn.close()
-    assert "srautas iki routerio vaikšto" in text and "klientas sako" in text
-    assert "perskambinti" in text  # the reason, for the person who calls back
+    assert "linija rodo, kad veikia, o klientas sako, kad neveikia" in text
+    assert "Kolegai paklausti: " in text
 
 
 @pytest.mark.parametrize(

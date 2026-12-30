@@ -70,11 +70,11 @@ def _reopen(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
         # A ticket demand at the goodbye („Dar prašau, registruokit gedimą") reopens the case:
         # the registration dialogue starts instead of the farewell.
         reopen_call(state, rt, "ticket_demand")
-        return _escalate(state, rt, "closing.ticket_demand_reopen")
+        return _escalate(state, rt, "closing.ticket_demand_reopen", "klientas_praso")
     if s.closing.closed_reason == "resolved" and reading.has("still_down"):
         # A "still not working" at the goodbye contradicts a resolved close — never wave it off.
         reopen_call(state, rt, "still_down")
-        return _escalate(state, rt, "closing.still_down_reopen")
+        return _escalate(state, rt, "closing.still_down_reopen", "vel_neveikia")
     return None
 
 
@@ -187,7 +187,7 @@ def _was_a_fault(s: Any) -> bool:
     return bool(s.case.fault)
 
 
-def _escalate(state: Any, rt: Any, rule: str) -> TurnPlan:
+def _escalate(state: Any, rt: Any, rule: str, why: str) -> TurnPlan:
     """Reopen into the contact dialogue and ask its first question in this reply.
 
     It used to plan `Action(procedure_step, escalate)`, which nothing executes (execute
@@ -197,7 +197,7 @@ def _escalate(state: Any, rt: Any, rule: str) -> TurnPlan:
     from ...execute.ticket import request_ticket
     from .ticket import ticket_question_turn
 
-    request_ticket(state, rt, "vel_neveikia")
+    request_ticket(state, rt, why)
     _rule, words = ticket_question_turn(state, rt)
     say = (
         Say(kind="phrase", text=words, stage="ticket")

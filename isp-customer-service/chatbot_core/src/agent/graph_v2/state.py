@@ -310,13 +310,18 @@ class TicketState(BaseModel):
     # WHY this call registers — a reason from knowledge/registracija.yaml (Andrius 2026-10-13:
     # only the engine registers, and only for a reason that is written down).
     reason: str | None = None
+    # How many caller turns were heard when the contact questions began: the record tells what
+    # they said about the problem from the answers to those questions.
+    contacts_from: int | None = None
+    # The record the ticket was written from (`call_record/history.py`); the summary keeps it.
+    history: dict[str, Any] | None = None
     # The ticket dialogue was dropped back to solving: say so next reply.
     resume_fix_note: bool = False
     # A request outside the agent's knowledge, registered for the responsible person as
     # this ticket type (billing_request, …) instead of a fault ticket (D-11).
     request_type: str | None = None
     # The type the registered ticket got (knowledge/ticket_types.yaml) — the outcome reads it:
-    # a call_unfinished ticket is an unfinished call, not a technician on the way.
+    # a review ticket is a colleague's call-back, not a technician on the way.
     ticket_type: str | None = None
     # What the caller said the request is about, when it is not the call's opening (a
     # disputed debt) — the ticket carries these words.

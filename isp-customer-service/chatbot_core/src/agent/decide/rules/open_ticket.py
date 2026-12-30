@@ -40,6 +40,36 @@ def note_kind(state: Any) -> str:
     return "just_checking"
 
 
+def add_to_open_ticket(state: Any, rt: Any, text: str) -> bool:
+    """A registration for a problem that already has an open ticket: its text goes onto that
+    ticket. True when it did — then nothing new is registered."""
+    ticket = same_problem_ticket(state)
+    if ticket is None:
+        return False
+    tid = ticket.get("ticket_id")
+    try:
+        result = rt.tools.run(
+            state,
+            rt,
+            "append_ticket_note",
+            {"ticket_id": tid, "note": text, "kind": "new_info"},
+            reason="register_on_open_ticket",
+            apply=False,
+        )
+    except Exception as e:  # pragma: no cover - then it is registered as a new one
+        from ...trace import trace_note
+
+        trace_note(rt.tracer, state, "register_ticket", str(e), level="error")
+        return False
+    if not result.data.get("success"):
+        return False
+    state.closing.appended_ticket_id = tid
+    # The call has its ticket: a later number or goodbye finds it as after a new registration.
+    state.ticket.ticket_id, state.ticket.ticket_type = tid, ticket.get("ticket_type")
+    rt.tracer.emit("decision", intent="register_ticket", action="append", key=tid)
+    return True
+
+
 def repeat_call(state: Any, rt: Any, ticket: dict[str, Any] | None = None) -> None:
     """Note the repeat call on the open ticket and answer with its status."""
     ticket = ticket or same_problem_ticket(state) or {}
