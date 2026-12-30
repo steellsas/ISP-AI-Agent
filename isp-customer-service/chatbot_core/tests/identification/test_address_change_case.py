@@ -185,3 +185,64 @@ def test_the_ticket_tells_only_the_new_address(lights_off):
     text = history.ticket_text(record)
     assert "Nedega nė viena" not in str(record) and "Nedega nė viena" not in text
     assert "lemput" not in text.lower()
+
+
+# --- the news dialogue of the old address ---------------------------------------------------------
+
+
+@pytest.fixture
+def disputing(diagnosing):
+    c = diagnosing("billing_suspended")
+    for text in ["Gerai", "Bet aš sumokėjau", "Vakar"]:
+        c.say(text)
+    assert c.state.closing.debt_offer == "facts" and c.state.closing.debt_claim
+    return c
+
+
+def test_a_debt_dispute_stays_with_the_old_address(disputing):
+    c = disputing
+    _move_to(c, "CUST112")
+    assert c.state.closing == type(c.state.closing)()
+    assert c.state.ticket.request_note is None
+    assert _case(c).fault == "router_hung"
+    c.say("Taip, galiu")
+    assert c.rule == "case.unplug"
+
+
+def test_a_dispute_at_the_new_address_starts_from_the_first_question(disputing):
+    """The way there and back: the second debt news opens its own dispute, with no old details."""
+    c = disputing
+    _move_to(c, "CUST112")
+    _move_to(c, "CUST101")
+    assert c.rule == "inform.template"
+    c.say("Bet aš sumokėjau")
+    assert c.rule == "inform.debt_claim"
+    assert c.state.closing.debt_claim == {} and c.state.closing.debt_part_asked == "when"
+
+
+def test_an_accepted_dispute_does_not_stop_the_new_check(disputing):
+    from agent.decide.rules.identification import reopen_identification
+
+    c = disputing
+
+    def accept_then_leave(state, rt):
+        from agent.execute.ticket import request_ticket
+
+        request_ticket(state, rt, "ne_musu_klausimas", request_type="billing_request")
+        reopen_identification(state, rt, OTHER["CUST112"])
+
+    c.session._write_between_turns(accept_then_leave)
+    assert c.state.ticket.request_type is None
+    c.say(OTHER["CUST112"])
+    c.say("Taip")
+    assert c.identity.customer_id == "CUST112"
+    assert _case(c).fault == "router_hung"
+
+
+def test_what_the_call_already_asked_at_its_end_is_not_asked_again(disputing):
+    c = disputing
+    c.session._write_between_turns(
+        lambda state, rt: setattr(state.closing, "secondary_problems_asked", True)
+    )
+    _move_to(c, "CUST112")
+    assert c.state.closing.secondary_problems_asked

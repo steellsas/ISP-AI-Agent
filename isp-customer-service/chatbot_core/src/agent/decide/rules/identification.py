@@ -68,7 +68,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.identity.suggested_city = None
     # The fault, its solution, the step and every fact belong to the dropped address: a new
     # Case, so a field added later cannot stay behind either.
-    from ...graph_v2.state import CaseState
+    from ...graph_v2.state import CaseState, ClosingState
 
     state.case = CaseState()
     state.turn.ladder_heard = None
@@ -88,7 +88,12 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
     state.ticket.contacts_from = None
-    state.closing.appended_ticket_id = None
+    # A request registered for the dropped account would keep the new line unchecked.
+    state.ticket.request_type = None
+    state.ticket.request_note = None
+    # The news dialogue (a debt dispute, an offer to register, the wrap-up counts) was about the
+    # dropped address; only the end-of-call question about other problems was asked for the call.
+    state.closing = ClosingState(secondary_problems_asked=state.closing.secondary_problems_asked)
     state.resolution.bridge_offered = False
     state.resolution.drive_disabled = False
     state.resolution.drive_repeats = 0

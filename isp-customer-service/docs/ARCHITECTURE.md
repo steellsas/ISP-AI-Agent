@@ -358,7 +358,8 @@ turn.
 
 **A change of address starts the diagnosis over** (`reopen_identification`): the Case is a new
 `CaseState`, and the line's action counts (`update_mac`, `reset_port`, the simulations) start again,
-because the „once per call" guards protect one customer's line. What the caller said between the
+because the „once per call" guards protect one customer's line. The news dialogue (`ClosingState`:
+a debt dispute, an offer to register) and a request's ticket type start over too. What the caller said between the
 identification and the change is about the address they left (`intake.other_address_at`,
 `agent/intake_story.py`): it stays in `heard_utterances`, which the rules count turns by, but gives
 no fact, symptom or ticket word. The problem, the caller's name, the anamnesis and what was said
