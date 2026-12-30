@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import os
 
-from agent.eval import history
+from agent.eval import history, run_eval
 
 FUNCTION = "Eval istorija"
 
@@ -238,3 +238,10 @@ def test_a_run_with_the_understanding_layer_is_another_path(tmp_path, capsys):
     assert history.main(["--file", str(path), "flaky", "--all"]) == 0
     out = capsys.readouterr().out
     assert "skipped 1 runs with other flags" in out and "FLAKY" not in out
+
+
+def test_the_closing_line_names_the_code_and_the_reading():
+    """The last line tells one run from another; a run without its versions still prints it."""
+    versions = {**VERSIONS, "flags": {"turn_reading": "parts"}}
+    assert run_eval._ran_on(versions) == "Ran on: code abc1234 · TURN_READING=parts"
+    assert run_eval._ran_on({}) == "Ran on: code unknown · TURN_READING=unknown"
