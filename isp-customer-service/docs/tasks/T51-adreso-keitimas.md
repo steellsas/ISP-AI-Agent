@@ -1,6 +1,6 @@
 # T51 – Pakeitus adresą nelieka seno adreso gedimo
 
-**Būsena:** peržiūra · **Šaka:** `claude/funny-goldberg-b34a2a` · **Sprendimai:** D-23, D-31
+**Būsena:** retro · **Šaka:** `claude/funny-goldberg-b34a2a` · **Sprendimai:** D-23, D-31
 
 ## Tikslas
 Kai jau atpažintas klientas pasako, kad skambina dėl kito adreso, naujo adreso diagnostika prasideda iš naujo: niekas iš seno adreso gedimo į ją nepatenka.
@@ -35,6 +35,8 @@ Kiti skambučio būsenos laukai (žr. „Liko“); prompt'ai; adreso keitimo atp
 - Prabėgom užrašyti seno adreso faktai (`notes`, `kind="fact"`) ištrinami, ne atmetami: `notes.add` tos pačios vertės antrą kartą neužrašo, todėl atmestas užrašas nutildytų tą patį faktą naujam adresui.
 
 ## Rezultatas
+**Sujungta:** PR #244 (`5e073d5`), 2026-12-30.
+
 **Commit'ai:** `a4dbdb0` pataisa, testai ir ARCHITECTURE.md; `72fb1fd` užduotis; `c5460f2` skolos ginčo likutis (6 punktas).
 
 | Kas | Rezultatas | Kodas |
