@@ -223,6 +223,8 @@ def detect_lights(text: str | None) -> str | None:
     # „ne" was lost by ASR („Jokios net dega", live 2026-10-07 → read as lit; wave 10, V4).
     if any(m in low for m in vocab("lights_none_pronoun")):
         return None if _nothing_does_something_else(low) else "no"
+    if vocab_re("lights_none_digit").search(low):
+        return "no"
     if any(m in low for m in vocab("lights_yes")):
         return "yes"
     return None
@@ -1020,14 +1022,15 @@ def detect_bridge_consent(text: str | None) -> str | None:
         return "no"
     low = text.lower()
     # Nėra KO jungti laidu. Telefonas šiam pasiūlymui netinka (nėra kur kišti kabelio), o
-    # nuogas „netur-" kamienas čia netinka: „Neturiu kito routerio, tik kompiuterį" yra TAIP.
+    # nuogas „netur-" kamienas čia netinka: „Neturiu kito routerio, tik kompiuterį" kompiuterį turi.
     if any(m in low for m in vocab("no_bridge_device")):
         return "no"
-    # Sakinio DALIMIS (`detect_have_device`): tas pats skaitymas, kuris jau mokėjo, kad
-    # paminėtas ir nepaneigtas kompiuteris yra atsakymas „taip" (eval S4).
-    answer = detect_have_device(text)
-    if answer is not None:
-        return answer
+    # Having a computer is not agreeing to plug it in: „Turiu nešiojamą" is asked back, only
+    # „neturiu" settles the offer.
+    if detect_have_device(text) == "no":
+        return "no"
+    if vocab_re("bridge_yes").search(low):
+        return "yes"
     return detect_ticket_consent(text)
 
 

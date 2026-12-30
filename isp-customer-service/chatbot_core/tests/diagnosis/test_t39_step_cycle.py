@@ -535,7 +535,79 @@ def test_a_computer_known_before_gets_the_consent_with_the_conclusion(diagnosing
     assert _facts(c).get("has_computer") == "yes"
     assert c.rule == "case.bridge_consent"
     asked = _question(c)
-    assert asked.startswith("Routeris greičiausiai sugedęs") and asked.endswith("prie linijos?")
+    assert asked.startswith("Routeris greičiausiai sugedęs") and asked.endswith("Ar norite?")
+
+
+# --- the offer is asked, and having a computer is no yes to it (Lukas, 2026-12-30) -------------
+
+OFFER_TAIL = "Ar norite?"
+# What the model said in the call: the reaction pushed the question past `reply_stop_chars`.
+LONG_REACTION = (
+    "Supratau, kitoje rozetėje taip pat nešviečia. Panašu, kad routeris sugedo ir jį reikės "
+    "pakeisti, todėl gedimą būtinai perduosime meistrui. Kol jis atvyks, galiu laikinai paleisti "
+    "internetą tiesiai į jūsų kompiuterį. Ar norite?"
+)
+
+
+def _offered_with(diagnosing, llm):
+    c = _at_check_power(diagnosing)
+    c.say("Taip, tvirtai įkištas, o kompiuterį turiu.")
+    reply = c.say("Ne, ir kitoje rozetėje nedega.", llm=llm)
+    assert c.rule == "case.bridge_consent"
+    return c, reply
+
+
+def test_a_question_cut_off_by_the_length_limit_is_still_asked(diagnosing):
+    c, reply = _offered_with(diagnosing, LONG_REACTION)
+    assert reply.endswith("kompiuterį. " + OFFER_TAIL) and reply.count("?") == 1
+    assert c.session._state.messages[-1]["content"] == reply
+    assert any(e.get("reason") == "question_left_out" for e in c.of("reply_guard"))
+
+
+def test_a_question_the_speaker_left_out_is_asked(diagnosing):
+    _c, reply = _offered_with(diagnosing, "Supratau, ir ten nedega.")
+    assert reply == "Supratau, ir ten nedega. " + OFFER_TAIL
+
+
+@pytest.mark.parametrize(
+    "said", ["Galiu laikinai paleisti internetą per kompiuterį. Ar norėtumėte?", "Ar tinka?"]
+)
+def test_the_speakers_own_question_is_enough(diagnosing, said):
+    _c, reply = _offered_with(diagnosing, said)
+    assert reply == said
+
+
+def test_nothing_is_asked_while_they_do_the_step(diagnosing):
+    """„Palaukit": the step waits, and its question is not said over them."""
+    c = _at_check_power(diagnosing)
+    reply = c.say("Palaukit, tuoj pažiūrėsiu.", llm="Gerai, palauksiu.")
+    assert "?" not in reply
+
+
+@pytest.mark.parametrize(
+    "said", ["Turiu.", "Turiu, nešiojamą.", "Neturiu kito routerio, tik kompiuterį."]
+)
+@pytest.mark.parametrize(
+    ("then", "rule", "agreed"),
+    [
+        ("Taip, jungiam.", "case.connect_direct", "yes"),
+        ("Ne, laukiu meistro.", "case.summary", "no"),
+    ],
+)
+def test_having_a_computer_is_asked_back_and_then_answered(diagnosing, said, then, rule, agreed):
+    c, _reply = _offered_with(diagnosing, LONG_REACTION)
+    reply = c.say(said)
+    assert "bridge_agreed" not in _facts(c)
+    assert reply == "Prijungiame kompiuterį laikinai ar laukiate meistro?"
+    c.say(then)
+    assert _facts(c).get("bridge_agreed") == agreed and c.rule == rule
+
+
+@pytest.mark.parametrize("said", ["Viso gero.", "Registruokit meistrą.", "O kam to reikia?"])
+def test_the_other_answers_to_the_offer_agree_to_nothing(diagnosing, said):
+    c, _reply = _offered_with(diagnosing, LONG_REACTION)
+    c.say(said)
+    assert _facts(c).get("bridge_agreed") != "yes" and c.rule != "case.connect_direct"
 
 
 @pytest.mark.parametrize(
@@ -585,7 +657,23 @@ def test_the_possession_reader(said, label):
 
 @pytest.mark.parametrize(
     ("said", "label"),
-    [("Turiu, bet nenoriu", "no"), ("Kodėl taip?", None), ("Taip, o kada?", "yes")],
+    [
+        ("Turiu, bet nenoriu", "no"),
+        ("Kodėl taip?", None),
+        ("Taip, o kada?", "yes"),
+        ("Turiu, nešiojamą.", None),
+        ("Turiu, bet dabar negaliu", None),
+        ("Neturiu", "no"),
+        ("Noriu", "yes"),
+        ("Norėčiau, jei galima.", "yes"),
+        ("Noriu paklausti", None),
+        ("Noriu, kad atvažiuotų meistras", "no"),
+        ("Nenorėčiau", "no"),
+        ("Turiu, galim jungti", "yes"),
+        ("Negalim", None),
+        ("Galim ir nejungti", None),
+        ("Ar galim vėliau?", None),
+    ],
 )
 def test_the_consent_reader_rejects(said, label):
     from agent.perceive.detectors import detect_bridge_consent

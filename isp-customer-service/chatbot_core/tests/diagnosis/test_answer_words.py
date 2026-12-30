@@ -185,7 +185,46 @@ def test_words_near_it_are_not_about_the_lights(at_reach, said):
 
 
 @pytest.mark.parametrize(
-    "said", ["Neužsidegė", "Niekas neužsidegė", "Niekas nebedega", "Niekas nebešviečia"]
+    ("said", "label"),
+    [
+        ("Tik 1 lemputė dega", "yes"),
+        ("1 lemputė dega", "yes"),
+        ("Nei 1 karto nebandžiau", None),
+        ("Nei 10 minučių nepraėjo", None),
+        ("Gyvenu 1 aukšte", None),
+    ],
+)
+def test_a_number_beside_the_lights_is_not_none_lit(said, label):
+    assert detectors.detect_lights(said) == label
+
+
+@pytest.mark.parametrize(
+    ("said", "facts"),
+    [
+        ("Nei 1 lemputė", {"lights": "off"}),
+        ("Tik 1 lemputė dega", {"lights": "on"}),
+        ("Nei 1 karto nebandžiau", {}),
+    ],
+)
+def test_the_digit_form_said_out_of_turn(said, facts):
+    from agent.evidence import extract_client_facts
+
+    assert {k: v for k, v in extract_client_facts(said).items() if k == "lights"} == facts
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Neužsidegė",
+        "Niekas neužsidegė",
+        "Niekas nebedega",
+        "Niekas nebešviečia",
+        # The recogniser's own spelling of „irgi nedega, nei viena lemputė" (Lukas, 2026-12-30).
+        "Ai, paukėčiau irgi nedagą, nei 1 lemputė.",
+        "Nei 1 lemputė",
+        "Nė 1.",
+        "Nei 1 nešviečia",
+    ],
 )
 def test_not_lit_any_more_is_unlit(at_reach, said):
     assert detectors.detect_lights(said) == "no"
