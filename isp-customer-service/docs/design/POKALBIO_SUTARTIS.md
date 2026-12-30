@@ -121,7 +121,8 @@ Neaiškus „veikia“ tikslinamas laiptais ir niekada nelaikomas išspręstu. S
    kiekvieno klausimo riba `limits.yaml`, o klausimas, perklaustas daugiau nei `question_asks_max`
    kartų iš eilės, testuose yra klaida (`asked_over_cap`, T31).
    Klausimas, kurio klientas neišgirdo (nutrauktas ar iškritęs iš atsakymo), plikų „taip“, „ne“,
-   „turiu“ nepriima ir užduodamas vėl; „ne, aš sakiau …“ taiso ankstesnį atsakymą, o ne atsako (T53).
+   „turiu“ nepriima ir užduodamas vėl, vieną kartą ir savo ribos nenaudodamas; jei tą patį klausimą
+   klientas girdėjo ankstesniame atsakyme, ankstyvas „taip“ galioja; „ne, aš sakiau …“ taiso ankstesnį atsakymą, o ne atsako (T53).
 4. **Faktas, išgirstas atsakant į kitą klausimą, yra „nugirstas“.** Jis gali tik pakeisti klausimų eilę,
    bet negali atmesti kortelės ar pradėti registracijos, kol klientas jo nepatvirtina (#121).
 

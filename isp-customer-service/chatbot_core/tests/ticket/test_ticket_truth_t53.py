@@ -33,6 +33,16 @@ def _walk(diagnosing, words):
         ("Kitoje rozetėje kiti prietaisai veikia", "tried", None),
         ("Kitoje rozetėje užsidegė", None, None),
         ("Rozetė veikia", None, None),
+        ("Bandžiau kitą rozetę, nedega", "tried", "no"),
+        ("Nedega. Kitą rozetę bandžiau", "tried", None),
+        ("Ne, kitos rozetės nebandžiau", None, None),
+        ("Kitos rozetės neturiu, ne", None, None),
+        ("Kitos rozetės nėra", None, None),
+        ("Kitoje rozetėje nėra jokios šviesos, nedega", "tried", "no"),
+        ("Lemputės nedega, kitos rozetės dar nebandžiau", None, None),
+        ("Ne, o gal bandyti kitą rozetę?", None, None),
+        ("Nedega, tai gal bandom kitą rozetę?", None, None),
+        ("Laidas įkištas, nedega nė viena, į kitą rozetę perjungsiu", None, None),
     ],
 )
 def test_what_the_words_about_the_socket_give(words, outlet, lit):
@@ -57,6 +67,17 @@ def test_the_other_socket_that_lit_is_the_socket(diagnosing):
     c = _walk(diagnosing, ["Tvirtai įkištas", "Kitoje rozetėje užsidegė"])
     assert c.state.case.facts["other_socket_lit"] == "yes"
     assert SOCKET not in _ticket(c)[0]
+
+
+@pytest.mark.parametrize(
+    "words", ["Ne, kitos rozetės nebandžiau", "Nedega, tai gal bandom kitą rozetę?"]
+)
+def test_a_socket_not_tried_is_not_on_the_ticket(diagnosing, words):
+    c = diagnosing("no_mac_observed")
+    for text in ["Gerai", "Taip, galiu.", words]:
+        c.say(text)
+    because, checked = _ticket(c)
+    assert not any("rozet" in line for line in [*because, *checked])
 
 
 @pytest.mark.parametrize(

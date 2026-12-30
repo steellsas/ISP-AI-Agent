@@ -45,6 +45,11 @@ class AskedQuestion(BaseModel):
     # The caller did not hear it: "cut" — the reply was cut before it, "dropped" — it did not fit
     # in the reply. A bare „taip" is then no answer to it.
     unheard: str | None = None
+    # The words to say again when it was not heard.
+    again: str | None = None
+    # The whole reply it was asked in, and whether an earlier reply already let the caller hear it.
+    text: str = ""
+    known: bool = False
 
 
 class IdentityState(BaseModel):
@@ -599,6 +604,8 @@ class TurnScratch(BaseModel):
     asking: AskedQuestion | None = None
     # A goodbye only the model heard, in the middle of a fix: our question is said again.
     goodbye_unsure: bool = False
+    # A bare „taip" over a question the caller never heard: it is said again, nothing reads them.
+    unheard_answer: bool = False
     # The reply ended before its question („cut" / „dropped", `AskedQuestion.unheard`).
     question_unsaid: str | None = None
     # The Case owns this turn's answer (D-31): set when the turn is perceived.

@@ -189,14 +189,43 @@ def _computer_in(low: str) -> str | None:
     return None
 
 
+def _other_socket(text: str) -> tuple[bool, str | None]:
+    """Was another socket tried, and did the router light up in it ("yes" / "no" / None)?
+
+    The result comes only from the words about that socket, or those right after a try („bandžiau
+    kitą rozetę, nedega"): „nedega, gal bandom kitą rozetę?" reports the lights, not a try."""
+    from .perceive.detectors import detect_other_socket, starts_a_word
+
+    outlet, tried = vocab("fact_outlet_words"), vocab("fact_outlet_tried")
+
+    def about(low: str) -> bool:
+        return any(w in low for w in outlet) and any(m in low for m in tried)
+
+    def denied(low: str) -> bool:
+        return "?" in low or starts_a_word(low, vocab("fact_outlet_not_tried"))
+
+    clauses = [c for c in re.split(r"(?<=[,.!?;…])\s*", text) if c.strip()]
+    folded = [_fold(c) for c in clauses]
+    named = [i for i, low in enumerate(folded) if about(low)]
+    if not named:  # the try and the socket stand in different clauses
+        whole = " ".join(folded)
+        return about(whole) and not denied(whole), None
+    for i in named:
+        if denied(folded[i]):
+            continue
+        lit = detect_other_socket(clauses[i])
+        if lit is None and starts_a_word(folded[i], vocab("fact_outlet_done")):
+            lit = detect_other_socket(clauses[i + 1]) if i + 1 < len(clauses) else None
+        return True, lit
+    return False, None
+
+
 def extract_client_facts(text: str | None) -> dict[str, str]:
     """Keyword-read canonical facts from one caller utterance. Deliberately
     conservative: no match -> no fact (never guesses). Negations first —
     "nedega" contains "dega". All matching on diacritics-folded text."""
     if not text:
         return {}
-    from .perceive.detectors import detect_other_socket
-
     low = _fold(text)
     facts: dict[str, str] = {}
     # Negation must attach to the COMPUTER itself: "Neturiu KITO ROUTERIO, tik
@@ -229,15 +258,12 @@ def extract_client_facts(text: str | None) -> dict[str, str]:
         elif any(_mark_hit(low, m) for m in vocab("fact_cable_in")):
             facts["power_cable"] = "plugged"
     # "razet" — the STT routinely hears "rozetė" as "razetė" (both live calls).
-    if any(w in low for w in vocab("fact_outlet_words")) and any(
-        m in low for m in vocab("fact_outlet_tried")
-    ):
-        # „Kitoje rozetėje užsidegė" is the good news of the other socket, not one more try.
-        lit = detect_other_socket(text)
-        if lit != "yes":
-            facts["outlet_works"] = "tried"
-        if lit == "no":
-            facts["other_socket_lit"] = "no"
+    tried, lit = _other_socket(text)
+    # „Kitoje rozetėje užsidegė" is the good news of the other socket, not one more try.
+    if tried and lit != "yes":
+        facts["outlet_works"] = "tried"
+    if lit == "no":
+        facts["other_socket_lit"] = "no"
     if any(w in low for w in vocab("fact_router_words")) and any(
         _word_hit(low, _fold(m))
         for m in vocab("fact_device_found")  # not „nesu prie", „neradau"

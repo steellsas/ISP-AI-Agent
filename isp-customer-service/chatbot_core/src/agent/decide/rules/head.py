@@ -415,9 +415,16 @@ def name_welcome_due(state: Any) -> bool:
 
 def take_stated_relation(state: Any, rt: Any) -> None:
     """The name question is over: a relation the caller said on their own goes on the record. The
-    note is used up either way, so a later address never inherits it."""
+    note is used up either way, so a later address never inherits it. The holder's own name wins:
+    „skambinu dėl vaiko" from the holder makes them no family member of theirs."""
+    from ...perceive.caller import holder_name_matches
+
     said = state.identity.stated_relation
     state.identity.stated_relation = None
+    name = state.identity.caller_name
+    named = name not in (None, "nenurodyta") and state.identity.customer_name
+    if named and holder_name_matches(state, rt, name):
+        return
     if said and state.identity.caller_relation in (None, "holder", "unknown"):
         state.identity.caller_relation = said
         rt.tracer.emit("decision", intent="holder_name", action="relation_known", relation=said)

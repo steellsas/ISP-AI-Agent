@@ -22,6 +22,8 @@ Rule = Callable[[Any, Any], TurnPlan | None]
 # (§5 row, family, rule) — highest precedence first.
 RULES: list[tuple[float, str, Rule]] = [
     (1, "dialog.greeting", dialog.greeting),
+    # A bare „taip" over a question the caller never heard answers no family's question.
+    (1.5, "dialog.unheard", dialog.unheard),
     (2, "closing", closing.plan),
     # A system that did not answer is news of its own: it plans the manifest's fallback
     # before the stage families plan around a check that never ran (wave 2c-4).

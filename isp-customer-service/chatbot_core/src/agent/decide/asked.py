@@ -14,6 +14,7 @@ phase's state and reads a turn no asked question owns.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from ..graph_v2.state import AskedQuestion
@@ -70,14 +71,22 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     prev = state.dialog.asked
     _trace_outcome(state, rt, prev, asking)
     if asking is None:
-        state.dialog.asked = layer_out(state)
+        state.dialog.asked = _held(state, layer_out(state))
         if prev is not None and state.dialog.asked is None:
             rt.tracer.emit("asked", action="closed", id=prev.id, owner=prev.owner)
     else:
         asks = prev.asks + 1 if prev is not None and prev.id == asking.id else 1
         unheard = state.turn.question_unsaid
+        text = _said(state, plan)
         state.dialog.asked = asking.model_copy(
-            update={"turn": caller_turn(state), "asks": asks, "unheard": unheard}
+            update={
+                "turn": caller_turn(state),
+                "asks": asks,
+                "unheard": unheard,
+                "again": _last_question(text) if unheard else None,
+                "text": text,
+                "known": state.turn.unheard_answer or _heard_before(prev, asking, text),
+            }
         )
         said = {"unheard": unheard} if unheard else {}
         rt.tracer.emit("asked", id=asking.id, owner=asking.owner, asks=asks, **said)
@@ -85,6 +94,48 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     state.turn.asking = None
     state.turn.question_unsaid = None
     _check_mismatch(state, rt)
+
+
+def _said(state: Any, plan: Any) -> str:
+    """The reply that carries the question: as it was spoken, or — cut or shortened before the
+    question — as it was planned."""
+    from ..contract.locale import phrase
+
+    said = next((m["content"] for m in reversed(state.messages) if m["role"] == "assistant"), "")
+    if "?" in said or plan is None:
+        return said
+    say = plan.say
+    return (say.text or (phrase(say.key, **say.vars) if say.key else "")) or said
+
+
+def _last_question(text: str) -> str | None:
+    """The question the text ends with; „Tilžės g. 60" ends no sentence."""
+    ends = [x for x in re.split(r"(?<=[.!?…])\s+(?=[^\W\d_a-ząčęėįšųūž])", text) if "?" in x]
+    return ends[-1].strip() if ends else None
+
+
+def _names(text: str) -> set[str]:
+    """The numbers and the names in a reply: what a „taip" to its question would confirm."""
+    inside = re.findall(r"(?<![.!?…])\s[„\"]?([A-ZĄČĘĖĮŠŲŪŽ]\w+)", text)
+    return {w.lower() for w in [*inside, *re.findall(r"\d+", text)]}
+
+
+def _heard_before(prev: AskedQuestion | None, asking: AskedQuestion, text: str) -> bool:
+    """The caller heard this same question, about the same thing, in the reply before: they know
+    what they answer, however early they do."""
+    if prev is None or prev.id != asking.id or asking.owner == CASE:
+        return False
+    return (prev.known or prev.unheard is None) and _names(text) <= _names(prev.text)
+
+
+def _held(state: Any, asked: AskedQuestion | None) -> AskedQuestion | None:
+    """A question left out under an answer to the caller's own question: heard before it, or
+    said again in that answer."""
+    if asked is None:
+        return None
+    said = next((m["content"] for m in reversed(state.messages) if m["role"] == "assistant"), "")
+    known = asked.known or asked.unheard is None or "?" in said
+    return asked.model_copy(update={"known": known, "unheard": None if known else asked.unheard})
 
 
 def _trace_outcome(
@@ -168,7 +219,7 @@ def start_turn(state: Any) -> None:
     state.turn.asked_out = asked.id if asked is not None else None
 
 
-def heard_no_question(state: Any, question_id: str | None, text: str | None) -> bool:
+def heard_no_question(state: Any, text: str | None) -> bool:
     """The question was out but the caller never heard it, and „Taip", „Turiu" is all they said:
     an answer to something else. The closing's „Ar dar kuo galiu padėti?" is not asked again."""
     from ..perceive.detectors import bare_answer
@@ -176,14 +227,17 @@ def heard_no_question(state: Any, question_id: str | None, text: str | None) -> 
     asked = state.dialog.asked
     if asked is None or not asked.unheard or asked.owner == "closing" or state.closing.case_closed:
         return False
-    return (question_id is None or asked.id == question_id) and bare_answer(text)
+    return not asked.known and bare_answer(text)
 
 
 def take_back_unheard(state: Any, rt: Any, text: str | None) -> None:
-    """The caller never heard the Case's question and said only „Taip": the step
-    was not asked, so nothing reads these words as its answer and it is asked again."""
-    asked = state.dialog.asked
-    if asked is None or asked.owner != CASE or not heard_no_question(state, asked.id, text):
+    """The caller never heard the question and said only „Taip": nothing reads these words as its
+    answer. The Case's step was not asked, so the Case asks it again; any other question is said
+    again as it was written (`dialog.unheard`), once: after that the caller knows it."""
+    if not heard_no_question(state, text):
+        return
+    if state.dialog.asked.owner != CASE:
+        state.turn.unheard_answer = bool(state.dialog.asked.again) and layer_out(state) is not None
         return
     from ..execute.step import unsay_unheard_step
 

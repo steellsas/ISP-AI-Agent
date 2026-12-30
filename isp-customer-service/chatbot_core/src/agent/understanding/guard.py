@@ -261,7 +261,7 @@ def fact_held(
 
 def _change_doubted(text: str | None) -> str | None:
     """„Nežinau, kažką keičiau": something was changed, not that it was the router. „Kaip
-    keičiau?" asks us. „Nežinau, bet routerį pakeičiau" names it and stands."""
+    keičiau?" asks us. „Nežinau, bet routerį pakeičiau" names it and stands; „routerio nekeičiau" does not."""
     from ..perceive.detectors import is_real_question, starts_a_word
 
     marks = vocab("answers_foreign_mac_changed_device_yes")
@@ -270,9 +270,17 @@ def _change_doubted(text: str | None) -> str | None:
     ]
     if clauses and all(is_real_question(c) for c in clauses) and not _statement(clauses[0]):
         return ASKS
+    named = [c.lower() for c in clauses if starts_a_word(c, vocab("router_names"))]
+    changed = [c for c in named if not _denies(c, marks)]
+    if len(changed) < len(named):
+        return HEDGED  # „Routerio nekeičiau, tik kažką prijungiau"
     if starts_a_word(text or "", vocab("unsure_words")) or _doubted(text or ""):
-        return None if starts_a_word(text or "", vocab("router_names")) else HEDGED
+        return None if changed else HEDGED
     return None
+
+
+def _denies(clause: str, marks: Sequence[str]) -> bool:
+    return any("ne" + m in clause for m in marks)
 
 
 def _statement(clause: str) -> bool:

@@ -11,6 +11,7 @@ PART_OF_AREA = ("solution",)
 
 BYE = "Likiu šau."
 CLEAR = "Viso gero"
+THANKS = "Labai ačiū, likiu šau"
 LOST = phrase("identification.asr_lost", question="").strip()
 GREETINGS = ["Labadienas.", "Labas vakaras.", "Labas."]
 
@@ -22,7 +23,7 @@ def _bye(words):
 @pytest.fixture
 def at_cable(diagnosing, monkeypatch):
     monkeypatch.setenv("CLASSIFIER", "on")
-    with model_heard({w: _bye(w) for w in [BYE, *GREETINGS]}):
+    with model_heard({w: _bye(w) for w in [BYE, THANKS, *GREETINGS]}):
         c = diagnosing("no_mac_observed")
         for text in ["Gerai", "Taip, galiu.", "Nedega nė viena"]:
             c.say(text)
@@ -43,6 +44,16 @@ def unsure(at_cable):
 def test_a_greeting_in_a_fix_is_no_goodbye(at_cable, words):
     at_cable.say(words)
     assert at_cable.rule not in ("dialog.confirm_end", "dialog.not_heard")
+
+
+def test_thanks_are_no_greeting(at_cable):
+    from agent.perceive.detectors import is_greeting
+
+    assert not is_greeting(THANKS) and is_greeting("Laba diena") and is_greeting("Labadienas")
+    at_cable.say(THANKS)
+    assert at_cable.rule == "dialog.not_heard"
+    at_cable.say(THANKS)
+    assert at_cable.rule == "dialog.confirm_end"
 
 
 @pytest.mark.parametrize("words", ["Labadien, viso gero", "Labas, iki", "Ne, ačiū, viso gero"])

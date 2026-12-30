@@ -26,6 +26,10 @@ ASKED = "Ar gerai supratau, kad pasikeitėte routerį?"
         ("Pakeičiau routerį?", None),
         ("Prieš 3 dienas keičiau, naujas routeris", None),
         ("Nežinau, bet routerį pakeičiau", None),
+        ("Nežinau, routerio nekeičiau, tik kažką prijungiau", "hedged"),
+        ("Routerio nekeičiau, tik televizorių prijungiau", "hedged"),
+        ("Nežinau, koks routeris, kažką keičiau", "hedged"),
+        ("Seno routerio neprijungiau, pajungiau naują routerį", "hedged"),
     ],
 )
 def test_which_words_stand(words, why):
@@ -75,15 +79,31 @@ def test_a_question_back_is_no_yes(asked):
     assert set(asked.tools) >= ON_THE_LINE
 
 
-def test_yes_to_the_check_binds(doubted):
-    doubted.say("Taip")
+def test_a_router_not_changed_is_asked_about(asked):
+    asked.say("Nežinau, routerio nekeičiau, tik kažką prijungiau")
+    assert asked.replies[-1] == ASKED and _untouched(asked)
+
+
+@pytest.mark.parametrize("words", ["Taip", "Taip, routerį", "Taip, routerį, teisingai"])
+def test_yes_to_the_check_binds(doubted, words):
+    doubted.say(words)
     assert set(doubted.tools) >= ON_THE_LINE
     assert doubted.state.case.facts["changed_device"] == "yes"
 
 
 @pytest.mark.parametrize(
     "words",
-    ["Ne", "Palaukit", "O kam to reikia?", "Žodžiai", DOUBT, "Viso gero", "Taip, bet tik laidą"],
+    [
+        "Ne",
+        "Palaukit",
+        "O kam to reikia?",
+        "Žodžiai",
+        DOUBT,
+        "Viso gero",
+        "Taip, bet tik laidą",
+        "Taip, ne routerį",
+        "Routerį",
+    ],
 )
 def test_no_other_answer_touches_the_line(doubted, words):
     doubted.say(words)

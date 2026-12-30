@@ -49,7 +49,16 @@ def test_a_relation_is_heard_only_about_the_call(text, relation):
 
 @pytest.mark.parametrize(
     ("text", "mine"),
-    [("Ne, sutartis mano", True), ("Mano vardu sutartis", True), ("Mano vardas Jonas", False)],
+    [
+        ("Ne, sutartis mano", True),
+        ("Mano vardu sutartis", True),
+        ("Mano vardas Jonas", False),
+        ("Taip, sutartis ne mano vardu", False),
+        ("Sutartis mano mamos", False),
+        ("Sutartis mano vyro vardu", False),
+        ("Ne mano sutartis", False),
+        ("Skambinu dėl brolio, bet sutartis mano", True),
+    ],
 )
 def test_the_caller_takes_the_relation_back(text, mine):
     assert contract_is_mine(text) is mine
@@ -105,6 +114,22 @@ def test_the_holders_exact_name_wins(call):
     reply = c.say("Giedrius")
     assert c.identity.caller_relation != "family" and c.identity.stated_relation is None
     assert HOLDER not in c.rules and TOLD in reply
+
+
+@pytest.mark.parametrize("said", [["Lukas", "Ne, Giedrius"], ["Gedrus", "Taip"]])
+def test_the_holders_name_read_back_wins_too(call, said):
+    c = _at_the_name(call, "Skambinu dėl vaiko, jam neveikia internetas")
+    for text in said:
+        c.say(text)
+    assert c.identity.caller_name == "Giedrius" and c.identity.stated_relation is None
+    assert c.identity.caller_relation != "family" and HOLDER not in c.rules
+
+
+def test_not_my_contract_keeps_the_relation(call):
+    c = _at_the_name(call)
+    c.say("Lukas, sutartis ne mano vardu")
+    c.say("Taip")
+    assert HOLDER not in c.rules and c.identity.caller_relation == "family"
 
 
 def test_a_refused_name_keeps_the_relation(call):

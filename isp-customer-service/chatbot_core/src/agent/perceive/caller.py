@@ -3,6 +3,8 @@ the name plausibly matches the contract holder."""
 
 from __future__ import annotations
 
+import re
+
 from ..contract.locale import vocab, vocab_map, vocab_set, vocab_text
 
 
@@ -162,11 +164,21 @@ def stated_relation(text: str | None) -> str | None:
 
 
 def contract_is_mine(text: str | None) -> bool:
-    """„Ne, sutartis mano", „mano vardu sutartis": the caller takes the relation back."""
+    """„Ne, sutartis mano", „mano vardu sutartis": the caller takes the relation back. „Ne mano
+    vardu" and „sutartis mano mamos" say the opposite."""
     from ..evidence import _fold
 
-    low = _fold(text or "")
-    return any(m in low for m in vocab_map("stated_relation")["mine"])
+    words = [_fold(w) for w in re.findall(r"\w+|[^\w\s]", text or "")]
+    marks = vocab_map("stated_relation")
+    others = {*marks["family"], *marks["helper"]}
+    for mine in (m.split() for m in marks["mine"]):
+        n = len(mine)
+        for i in range(len(words) - n + 1):
+            if words[i : i + n] != mine or (i and words[i - 1] == "ne"):
+                continue
+            if not others & set(words[i + n : i + n + 1]):
+                return True
+    return False
 
 
 def reports_the_case(text: str | None) -> bool:

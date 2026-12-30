@@ -63,5 +63,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - **„Kitoje rozetėje užsidegė“** nebeskaitoma kaip „rozetę bandė“, o „kitoje rozetėje nedega“ įrašoma kaip rezultatas, todėl į tiketą patenka teisinga frazė.
 - **Klausimas prie savininko klausimo.** Rado tvarkos matrica, taip buvo ir `develop`: po „O kam to reikia?“ savininko klausimas užsidarydavo, o skolos ar avarijos žinia buvo laikoma pasakyta, nors nepasakyta. Dabar klausimas lieka atviras (`holder_clarify_defer_max` 1), o atsakymas į šalutinį klausimą rezultato nepažymi pasakytu.
 - **Pakeisti seni testai.** Tiketo testų kelyje „Nedega nė viena“ buvo skaitoma kaip „laidas ištrauktas“ ir sukeldavo papildomą ėjimą; kelias sutrumpintas vienu „Taip, galiu.“. S4f eval laukia naujos tiketo frazės.
+- **Po `/code-review high` pataisyta (8 radiniai).** Neišgirstas klausimas pasakomas tais pačiais žodžiais ir vieną kartą (`dialog.unheard`), taip pat „Ar tikrai baigti?“, „Ar užregistruoti?“ ir kito adreso klausimas; jau girdėto klausimo ankstyvas „taip“ galioja. „Routerio nekeičiau, tik kažką prijungiau“ perklausiama. „Taip, routerį“ patvirtina. „Labai ačiū, …“ nėra pasisveikinimas. „Kitos rozetės nebandžiau“ į tiketą nepatenka. „Sutartis ne mano vardu“ ryšio neištrina, o savininko vardas viršesnis už „skambinu dėl vaiko“.
+- **Savininko klausimas** nėra klausimų knygoje, todėl neišgirsto klausimo taisyklė jam negalioja: elgiasi kaip anksčiau.
 
 ## Rezultatas

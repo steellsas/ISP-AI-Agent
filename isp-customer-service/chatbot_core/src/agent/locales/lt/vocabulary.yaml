@@ -830,7 +830,8 @@ no_device:
   - "negaliu prijungti"
   - "negaliu pasijungti"
 
-greeting: ["laba", "labas", "sveiki", "labadien", "alio", "sveikas", "gera dien"]
+# Word starts; „laba " is a whole word, so „Labai ačiū" is no greeting.
+greeting: ["laba ", "labas", "sveiki", "labadien", "alio", "sveikas", "gera dien"]
 
 plugged:
   - "įkišau"
@@ -1688,6 +1689,10 @@ light_colour_white: ["balta", "baltai", "baltas"]
 # "razet" — the STT routinely hears "rozetė" as "razetė".
 fact_outlet_words: ["rozet", "razet"]
 fact_outlet_tried: ["kit", "band", "perjung"]
+# Diacritics folded, word starts. „Kitos rozetės nebandžiau", „gal bandom kitą rozetę": not tried.
+fact_outlet_not_tried: ["neband", "neisband", "neperjung", "netur", "gal ", "bandom ", "bandyt", "bandys", "pabandom ", "pabandyt", "pabandys", "perjungs", "perjungt", "perjungti", "reik", "rozetes nera", "nera kitos"]
+# After these the next words are the result of the try: „bandžiau kitą rozetę, nedega".
+fact_outlet_done: ["bandziau", "bandem", "isbandziau", "isbandem", "perjungiau", "perjungem", "ikisau", "kitoje", "kitoj"]
 fact_router_words: ["router", "dezut"]
 fact_device_found: ["radau", "priėjau", "matau", "esu prie", "suradau"]
 # A bare yes/no for a pending yes/no conflict ("turiu" / "ne, neturiu").

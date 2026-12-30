@@ -484,10 +484,20 @@ def answer_words(text: str | None) -> str:
     return (text or "") if said is None else said
 
 
+def without_words(text: str | None, stems: list[str]) -> str:
+    """The text without the words that start with one of the stems."""
+    return " ".join(w for w in (text or "").split() if not starts_a_word(w, stems))
+
+
 def bare_answer(text: str | None) -> bool:
     """„Taip", „Ne", „Gerai", „Turiu kompiuterį": an answer only to a question that was heard —
     none of its words say what is answered."""
     words = [m.group().lower() for m in _bare_words(text)]
+    low = " ".join(words)
+    if any(m in low for m in vocab("goodbye_markers")) or set(words) & vocab_set(
+        "goodbye_followers"
+    ):
+        return False  # „Viso gero", „Ne, iki": a goodbye needs no question
     return bool(words) and all(
         w in vocab("answer_filler") or w.startswith(tuple(vocab("bare_have"))) for w in words
     )
@@ -762,7 +772,7 @@ def is_greeting(text: str | None) -> bool:
     low = text.lower()
     if len(low.split()) > limits.get("greeting_max_words"):
         return False
-    return any(m in low for m in vocab("greeting"))
+    return starts_a_word(low, vocab("greeting"))
 
 
 def detect_power_cable(text: str | None) -> str | None:

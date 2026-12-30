@@ -2094,15 +2094,17 @@ def _hand_to_a_colleague(state: Any, rt: Any, call: Any, why: str) -> TurnPlan:
 
 
 def _hear_the_confirm(state: Any, rt: Any) -> None:
-    """A clear yes to „Ar gerai supratau, kad …?" writes the card's fact. A yes with something
-    else in it („Taip, bet tik laidą") or a doubt said again goes on up the ladder."""
+    """A clear yes to „Ar gerai supratau, kad …?" writes the card's fact, also one that names the
+    thing again („Taip, routerį"). A yes with something else in it („Taip, bet tik laidą") or a
+    doubt said again goes on up the ladder."""
     ladder = clarify.asks_to_confirm(state)
     if ladder is None or _asks_us(state) or state.turn.taken_back:
         return
-    from ...perceive.detectors import bare_yes_no, detect_yes_no
+    from ...perceive.detectors import bare_yes_no, detect_yes_no, without_words
     from ...resolution import Outcome
 
-    fact, value, heard = ladder["question"], ladder["value"], state.dialog.last_heard
+    fact, value = ladder["question"], ladder["value"]
+    heard = without_words(state.dialog.last_heard, vocab("router_names"))
     if detect_yes_no(heard) is not Outcome.YES or not bare_yes_no(heard):
         return
     rt.tracer.emit("case", move="confirmed", fact=fact, value=value)

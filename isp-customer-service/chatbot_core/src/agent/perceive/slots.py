@@ -85,8 +85,8 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
         else:
             from .caller import contract_is_mine, stated_relation
 
-            said = stated_relation(text)
-            state.turn.stated_relation_reading = said or ("" if contract_is_mine(text) else None)
+            mine = contract_is_mine(text)
+            state.turn.stated_relation_reading = "" if mine else stated_relation(text)
         # Revisable: a clearer later mention overrides an earlier reading.
         s.intake.symptoms.update(extract_symptoms(text))
     except Exception:  # pragma: no cover - best-effort

@@ -49,6 +49,7 @@ def apply_delivery(state: Any, rt: Any, sentences: list[str], delivered: int) ->
         s.dialog.last_question = None
         if s.dialog.asked is not None and "?" not in sentences[delivered]:
             s.dialog.asked.unheard = "cut"  # the agent was still before the question
+            s.dialog.asked.again = tail
         # The PENDING evidence key deliberately STAYS (live 2026-08-27:
         # clearing it looped the call — the caller kept interrupting with
         # the ANSWER, which then had no key to land on, so the fact never
