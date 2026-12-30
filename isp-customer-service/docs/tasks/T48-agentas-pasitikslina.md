@@ -53,4 +53,15 @@ Planą, ①–④ tekstų lentelę ir S1–S6 Andrius patvirtino 2026-12-30.
 - **S5.** Du PR. Pirmas – 0–5 ir 7–9 punktai. Antras – 6 punktas (`TURN_READING`), po Manto ir Luko skambučių.
 - **S6.** Neaiškaus atsakymo sakinį sako variklio tekstas, ne modelis; `_unclear_case_answer` iš kortelės dingsta, `_one_more_chance` lieka tik tylai.
 
+Įgyvendinant:
+
+- **0b priežastis:** modelis „Ne, vis tiek neveikia“ perskaitė kaip prieštaravimą, todėl vedimas neužsidarė. Dabar po paskutinio punkto tai veda į patikrą.
+- **Prieštaravimo klausimas eina pirmas (D-05):** kol jis laukia, laiptelis nekyla.
+- **#176 tekstai:** „Supratau. Kada turėsite tą telefoną — šiandien ar vėliau?“ (dar „tą kompiuterį“, „tą įrenginį“). Tam reikėjo ir savų ①–④ tekstų (`case.clarify.question._device_when`), kurių lentelėje nebuvo: „Tą įrenginį turėsite šiandien ar kitą dieną?“, „Dar nesuprantu, kada galėsite. Ar šiandien dar turėsite tą įrenginį?“. **Laukia Andriaus patvirtinimo.**
+- **#177:** kai žingsnis savo kitų žodžių neturi, sakomas esamas bendras telefono tekstas („Atidarykite telefono nustatymus. Ar matote „Wi-Fi“?“). Naujo teksto nėra.
+- **Kaimyniniai skaitymai:** „nesu prie routerio“ buvo skaitoma kaip „galiu prieiti“, o „niekas neveikia“ ir „niekas nepasikeitė“ – kaip „lemputės nedega“. Pataisyta.
+- **Pakeisti seni testai** (tik lūkesčiai, kuriuos keičia užduotis): `test_one_way_guard` (vietoj „meistrą ar kartu?“ po neaiškių – laiptai ir peržiūra), `test_dialogue_layer`, `test_t31_answer_kinds`, `test_reach_live_1124`, `test_agrees_to_act`, `test_confirm_not_guess`, `test_answer_reading`, `test_analyst_observes`, `test_case_rule`, `test_client_side`, `test_rejudge`, `test_case_narration`, `test_unclear_result`, `test_assisting`, `test_call_summary`.
+
+**Rasta, bet čia netaisoma:** pakeitus adresą (`reopen_identification`) senas gedimas lieka: patikrinta, kad kitam adresui pereina `case.fault`, žingsnis ir faktai (`lights=off`, `device_seen=no` ir kt.), nors komentaras kode sako, kad viskas pradedama iš naujo. T48 išvalo tik laiptus ir priminimą.
+
 ## Rezultatas

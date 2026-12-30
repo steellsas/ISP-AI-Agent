@@ -47,7 +47,7 @@ klientas kalba
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
 | *laukia* (T45) | „palaukit“, „einu“, „dar ne prie jo“, „taip, palauk“ | ▶ „Gerai, palauksiu.“, iš eilės vėl – ▶ „Gerai, neskubėkite.“; klausimas lieka tas pats, niekas neužrašoma. Tai ne „ne“ ir ne „negaliu“. Po laukimo pasakyta reikšmė galioja („palauk… veikia“) | `step_doing_max` 3 iš eilės, tada žingsnio pagalba arba tas pats klausimas |
-| UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
+| UNCLEAR | nesuprasta | gedimo klausimai – **tikslinimosi laiptai** (T48, žemiau); kitos fazės – perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | gedimo klausimai – ④ laiptelis; nauja informacija pradeda iš naujo, `clarify_rounds_max` 3 ratai. Kitos fazės – 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2). Neaišku niekada nėra „ne“ |
 | *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė registruoti → tiketas su **ta pačia priežastimi** (T49), be priežasties → `TIKETAS(padejo_rageli)`; ta pati problema jau turi atvirą tiketą → pastaba jame (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 | *ASR neveikia* | kalbos atpažinimas negrąžino žodžių (klaida, limitas, laikas) | dalis išgirsta → „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“; nieko → „Atsiprašau, neišgirdau.“ + paskutinis agento klausimas (T38) | `asr_wait_max_s` 4 s; `asr_lost_max` 2 iš eilės, trečią kartą sąžininga pabaiga: neišspręstas gedimas → `TIKETAS(nebaigtas)` ir tai pasakoma |
@@ -56,11 +56,26 @@ klientas kalba
 
 **Vienakryptis žingsnis** (registruoti, baigti pokalbį, laikyti išspręstu; D-32, T45) daromas tik iš žodžių, kurie galioja:
 klientas jų pats neatšaukė („Dega… ai ne, čia televizorius“, „Taip, palauk“), jie neabejojantys ir apie tą patį daiktą
-(„Veikia televizorius“ nėra „internetas veikia“). Kitaip perklausiama **vieną kartą**; po antro neaiškaus atsakymo
-neregistruojama ir nelaikoma išspręsta, lieka tas pats žingsnis. Neaiškus atsisveikinimas antrą kartą priimamas.
-Neaiškus „veikia“ kartojamas iki `held_result_asks_max` 2, tada klausiama „meistrą ar pabandome kartu?“; po
-`held_result_offers_max` 1 tokio pasiūlymo – `TIKETAS(neaiskus_rezultatas)`: kolega peržiūri ir perskambina.
-Sutikimas („gerai“) į prašymą ką nors padaryti yra laukimas, ne rezultatas.
+(„Veikia televizorius“ nėra „internetas veikia“). Pasiūlymas ar atsisveikinimas perklausiamas **vieną kartą**; po antro
+neaiškaus atsakymo į pasiūlymą neregistruojama, lieka tas pats žingsnis, o neaiškus atsisveikinimas antrą kartą priimamas.
+Neaiškus „veikia“ tikslinamas laiptais ir niekada nelaikomas išspręstu. Sutikimas („gerai“) į prašymą ką nors padaryti yra laukimas, ne rezultatas.
+
+**Tikslinimosi laiptai** (T48) – viena tvarka visiems gedimo dalies klausimams, neaiškiam atsakymui:
+
+| Laiptelis | Ką agentas sako | Pavyzdys |
+|---|---|---|
+| ① primena | ką klientas pasakė ir ar kalbama apie tą patį; kai nėra ko priminti, pradedama nuo ② | „Sakėte, kad internetas veikia. Kalbate apie internetą telefone?“ |
+| ② duoda pasirinkti | galimus atsakymus | „Puslapiai atsidaro greitai, lėtai ar visai neatsidaro?“ |
+| ③ klausia kitu būdu | ko dar nesupranta ir ką pažiūrėti | „Dar nesuprantu, ar internetas veikia. Atidarykite bet kurį puslapį ir pasakykite, ką matote.“ |
+| ④ išeina | ko nepavyko išsiaiškinti; tas pats įrašoma į tiketą | „Nepavyko išsiaiškinti, ar internetas jums dabar veikia. Perduosiu kolegai, jis jums paskambins.“ |
+
+- Per kliento ėjimą kylama daugiausia vienu laipteliu; tas pats sakinys nesakomas du kartus iš eilės, nebent klientas prašo pakartoti.
+- „Palaukit“ ir kliento klausimas laiptelio nekelia. Naujas faktas ar reikšmė pradeda laiptus iš naujo.
+- Primenama tik tai, kas pasakyta ir neatšaukta. „Taip“ į ① patvirtina reikšmę, „ne“ ją išmeta; plikas „taip“ į ② nieko nepasirenka.
+- ④: jei kortelė gali tęsti be atsakymo, tęsia su prielaida ir įrašo, ko neišsiaiškinta; jei ne – `TIKETAS(neaiskus_rezultatas)`
+  („ar veikia?“) arba `TIKETAS(nesusikalbame)` (kiti). Meistras, vizitas ar laikas nežadami, „meistrą ar pabandome kartu?“ neklausiama.
+- „Lėtai“ yra atsakymas: ne „išspręsta“, o peržiūra su „veikia, bet lėtai“.
+- Žingsniai kliento telefone ar kompiuteryje lieka kantresni: sakomi kitais jų pačių žodžiais, `guided_*` ribos.
 
 ### 2.2 Agentas visada
 1. **Pakartoja tai, ką suprato**, kai tai lemia tolesnę eigą: problemą, adresą, vardą, sumą. Nepaneigta laikoma priimta. Spėta tikslinama atskiru klausimu.
