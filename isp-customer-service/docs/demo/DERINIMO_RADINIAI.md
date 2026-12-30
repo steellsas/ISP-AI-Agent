@@ -253,6 +253,7 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 188 | 12-30 | eval T48 `9bd5559` | I7, I8 | atsisveikinimas nėra atsakymas | „Ar dega bent viena lemputė?“ → „Ne, ačiū, tiek žinot“ → įrašoma `lights=off`, tikete „lemputės nedega“ (kartais ir prieš T48 pataisymus) | Skaitymas | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
 | 189 | 12-30 | eval T48 `9bd5559` | X_dhcp_silent | padarytas veiksmas yra „padaryta“ | „Palaukiau, persikrovė“ → „Gerai, palauksiu.“ (visuose šios dienos eval) | Skaitymas | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
 | 190 | 12-30 | fake LLM, T48 | – | iš dalies veikiantis internetas nėra „išspręsta“ | „Ar internetas jau veikia?“ → „Kartais veikia“ iškart, dar be tikslinimo → skambutis uždaromas kaip išspręstas | Patikra | T46 | [T48](../tasks/T48-agentas-pasitikslina.md) |
+| 191 | 12-30 | fake LLM, T48 | – | prašymas registruoti meistrą išgirstamas visada | kai gedimas dar nenustatytas (po „Tai nepadėjo…“ klausiama „O kitame įrenginyje veikia?“), „Užregistruokit meistrą“ ir „Ne, tiesiog registruokit“ laikomi neaiškiais atsakymais (`case_rule.py`: taisyklei reikia pradėto gedimo) | Pokalbio valdymas | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
 
 Eval 2026-11-06 (balso režimas, demo tekstai iš `scenarios.yaml`): ① skola ✓, ② tinklo gedimas ✓,
 ③ pakibęs routeris ✓, ④ telefone neveikia ✓; auksiniai `S8b` ✓, `D3` ✓, `D8` ✓, `S9` ✗ (#55–#57).

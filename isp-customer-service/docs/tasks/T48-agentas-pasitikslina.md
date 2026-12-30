@@ -142,6 +142,8 @@ Eval ant `7e952a5` (gemma, 2026-12-30): **55/56**, 321/323 patikros; krinta S4b.
 
 | Radinys | Kilmė | Būsena |
 |---|---|---|
-| Klientas pats prijungė kompiuterį, internetas veikia, o agentas vėl siūlo jį laikinai paleisti (S4b) | šis PR | laukia sprendimo |
-| „Gerai, lauksiu meistro“, „Galim palaukti meistro“ skaitoma kaip sutikimas prijungti kompiuterį | dalis šio PR | laukia sprendimo |
-| Po „Visai neatsidaro“ išvada sako „internetas veikia tik tame kompiuteryje“ (S4) | sena | laukia sprendimo |
+| Klientas pats prijungė kompiuterį, internetas veikia, o agentas vėl siūlo jį laikinai paleisti (S4b) | šis PR | pataisyta: kompiuterį prijungęs pats jau sutiko (`done_means` modulyje `connect_direct`) |
+| „Gerai, lauksiu meistro“, „Galim palaukti meistro“ skaitoma kaip sutikimas prijungti kompiuterį | dalis šio PR | pataisyta: meistro laukimas yra „ne“; „Gerai, palauksiu“ be meistro perklausiama |
+| Po „Visai neatsidaro“ išvada sako „internetas veikia tik tame kompiuteryje“ (S4) | sena | pataisyta: nei išvadoje, nei tikete nesakoma, kad veikia, jei klientas tai paneigė arba atsakė neaiškiai |
+
+Andrius pritarė taisyti visus tris 2026-12-30. Rasta kartu, netaisyta: #191 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md).
