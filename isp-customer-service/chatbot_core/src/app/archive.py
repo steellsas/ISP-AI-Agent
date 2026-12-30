@@ -81,9 +81,38 @@ def list_calls(limit: int = 50, needs_review: bool = False) -> list[dict[str, An
                 "cause": summary.get("cause"),
                 "resolved": summary.get("resolved"),
                 "caller_name": summary.get("caller_name"),
+                "review": _review_row(r, summary) if r["needs_review"] else None,
             }
         )
     return calls
+
+
+def _review_row(row: sqlite3.Row, summary: dict[str, Any]) -> dict[str, Any]:
+    """What a colleague needs to pick the call up: why, whom to call, where it stopped, what is
+    missing and what to ask. An unidentified call gives the address as it was heard; records
+    older than these fields leave them empty."""
+    from .monitoring import FLAG_LT
+
+    history = summary.get("istorija") or {}
+    heard = summary.get("identifikacija_nepavyko") or {}
+    identified = bool(row["customer_id"])
+    place = [heard.get("gatve"), heard.get("namas")]
+    address = " ".join(str(p) for p in place if p)
+    if heard.get("butas"):
+        address += f"-{heard['butas']}"
+    if heard.get("miestas"):
+        address = ", ".join(p for p in (address, str(heard["miestas"])) if p)
+    reason = row["review_reason"]
+    return {
+        "kind": "unidentified" if not identified else "ticket" if row["ticket_id"] else "call",
+        "why": FLAG_LT.get(reason, reason),
+        "address": (summary.get("address") if identified else address) or None,
+        "phone": summary.get("contact_phone") or heard.get("telefonas"),
+        "place": history.get("vieta"),
+        "missing": history.get("truko") or [],
+        "words": history.get("zodziai") or (heard.get("girdeta") or [])[-3:],
+        "ask": history.get("paklausti"),
+    }
 
 
 def _load_events(session_id: str) -> list[dict[str, Any]]:
