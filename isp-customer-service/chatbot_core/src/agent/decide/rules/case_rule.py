@@ -2410,6 +2410,8 @@ def _answer_was_unclear(state: Any, rt: Any, call: Any, value: str | None = None
         return "waiting"
     if _asked_to_repeat(state) or _says_in_progress(state):
         return "waiting"
+    if state.dialog.end_confirm_pending:
+        return "waiting"  # a goodbye is no answer: „ar tikrai baigti?" is asked this turn
     if _asks_the_caller(call) and _contradiction_due(state, rt):
         return "waiting"  # the contradiction question goes first (D-05); nothing is climbed
     step = modules.plan_step(call, model=_model_for(state, call))

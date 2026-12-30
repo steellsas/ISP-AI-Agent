@@ -332,6 +332,17 @@ def test_a_goodbye_taken_back_returns_to_the_question(at_lights):
     assert at_lights.rule == "case.check_power"
 
 
+def test_a_goodbye_on_the_last_rung_does_not_end_the_ladder(at_lights):
+    at_lights.say(UNCLEAR)
+    assert at_lights.say(UNCLEAR) == LIGHTS_3
+    at_lights.say("Viso gero")
+    assert at_lights.rule == "dialog.confirm_end" and _case(at_lights).clarify["rung"] == 3
+    at_lights.say("Ne")
+    assert at_lights.rule == "case.clarify" and _open(at_lights)
+    at_lights.say("Nedega nė viena")
+    assert at_lights.rule == "case.check_power"
+
+
 def test_a_hang_up_writes_the_open_question(at_lights):
     at_lights.say(UNCLEAR)
     at_lights.session.end_session("hangup")
