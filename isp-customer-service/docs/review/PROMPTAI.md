@@ -684,10 +684,14 @@ apie meistrą. Andrius patvirtino tekstus.
 | Kur | Prieš | Po |
 |---|---|---|
 | `prompts/skills/sum_up.md`, įvadas | „a technician is being registered“ | „the engine is registering it: for a technician or for a colleague's review — the card says which“ |
-| ten pat, trys sakiniai | „that you are registering a technician“ | „what is being registered, exactly as the card says“ |
+| ten pat, trys sakiniai | „that you are registering a technician“ | „who it is registered for: a technician, or a colleague who will call back“ |
 | kortelė, peržiūros priežastys (`ticket_types.review_goal`) | atskiri angliški tekstai `neaiskus_rezultatas` ir „line shows it working“ | viena forma: patvirtinta priežasties frazė + „a colleague reviews it and calls back; do NOT promise a technician, a visit or a time“ (`neaiskus_rezultatas` dar „do NOT say it does not work“) |
 | kortelė, „WHY A TECHNICIAN“ | nededama tik perskambinimo kortelei | nededama jokiai peržiūros priežasčiai |
 
 Ko kolegai paklausti ir ko trūko, į kortelę nepatenka.
+
+Trečio sakinio tarpinis variantas „what is being registered, exactly as the card says“ pakeistas (Andrius patvirtino): eval ant
+`9bdc1b1` `X_dhcp_silent` išvadoje pakartojo kortelės „neprašo adreso“. Spėjama, kad modelis tai suprato kaip raginimą kartoti
+visą kortelę; ar padėjo, parodys pakartotas eval.
 
 **Matavimas:** pilnas eval – paleidžia Andrius šakos kodui.

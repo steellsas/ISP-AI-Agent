@@ -57,3 +57,16 @@ Patvirtinti planą ir frazes, paleisti eval (~0,10 USD), dashboard'e peržiūrė
 - **S8.** Dashboard'e skirtukas „Peržiūra“; Archyvo varnelė „tik peržiūrai“ išimta, kad sąrašas būtų vienas.
 - **S9.** Užstrigus (`system.stuck_register`) naujoji frazė sakoma tik peržiūrai. Jei meistras ar skyrius jau buvo nuspręstas, lieka ankstesnis tekstas (`system.stuck_register_decided`), nes kolegos peržiūra būtų netiesa.
 - **S10.** Reikia meistro, o ta pati problema turi atvirą peržiūros tiketą → naujas meistro tiketas, o į peržiūros tiketą įrašoma pastaba su jo numeriu. Kitais atvejais atviras tiketas papildomas (Andrius, 2026-12-30).
+
+## Radiniai kitoms sesijoms
+(Andrius, 2026-12-30: čia tik surašoma, taisoma atskirai)
+
+| Radinys | Kur | Kas nutinka | Siūloma |
+|---|---|---|---|
+| **Vedime sugalvotas žingsnis** | `decide/rules/case_rule.py` (`case.guide`), kortelė `dhcp_silent` | Dokumento žingsniai baigėsi, klientas sako „Ne, vis tiek neveikia“, o variklis lieka ties vedimu. Eval ant `9bdc1b1` agentas pasiūlė „Factory Defaults“ – routeris vėl prarastų nustatymus. Eval patikra to nepagauna | Neigiamas rezultatas veda į patikrą arba meistro registraciją; nurodymai tik iš dokumento |
+| **Tiketas nesukurtas, o sakoma „Užregistravau“** | `execute/ticket.py` (`finish_ticket_dialogue`) | `create_ticket` nepavyksta, klientas girdi, kad kolega paskambins, bet tiketo nėra, baigtis `declined`; į peržiūros sąrašą gali nepatekti. Buvo ir prieš T49 | Be `ticket_id` sakyti `tools.unavailable_ticket` ir įtraukti į peržiūros sąrašą |
+| Dingus atpažinimui nepasakoma apie pastabą | `call_record/finalizer.py` (`close_on_lost_hearing`) | Pastaba į atvirą tiketą įrašyta, o klientui sakoma tik „paskambinkite vėliau“. Rasta skaitant, nepakartota | Žiūrėti ir `appended_ticket_id` |
+| Peržiūros sąrašas nutrūksta ties 200 | `app/static/js/review.js` | Senesni skambučiai dingsta be įspėjimo; pažymėti „sutvarkyta“ negalima | Įspėjimas arba puslapiai; būsena „sutvarkyta“ |
+| Datos komentaruose | `case_rule.py` ~3926, `outcome.py` ~55, `execute/ticket.py` ~55, `ticket_types.yaml` ~29 | Prieštarauja `CLAUDE.md` | Palikti priežastį, išimti vardus ir datas |
+| Kortelės frazė „adreso iš mūsų neprašo“ | `phrases.yaml` (`verdict.dhcp_silent`) | Modelis ją persako kaip „neprašo adreso“, o tai `X_dhcp_silent` draudžia; pats variklis klientui sako beveik tą patį | Jei frazė kartosis ir po `sum_up.md` pataisos: suvienodinti frazę ir patikrą |
+| Eval T1, S4f, T3 | `logs/eval` | Krinta ir ant `develop`, ir ant šios šakos | Atskirai kiekvienam |
