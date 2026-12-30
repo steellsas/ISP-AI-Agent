@@ -133,10 +133,10 @@ def test_lukas_is_asked_about_the_cable_again(at_the_power_cable):
 
 def test_lukas_mid_fix_garbled_goodbye_repeats_our_question(at_the_power_cable):
     c = at_the_power_cable
-    question = c.replies[-1]
     c.say(GARBLED_BYE)
-    assert c.rule != "dialog.confirm_end"
-    assert question.split("? ")[-1].rstrip()[-30:] in c.replies[-1]
+    assert c.rule == "dialog.not_heard"
+    assert c.replies[-1].startswith("Atsiprašau, neišgirdau. ")
+    assert "ar routerio laidas tvirtai įkištas" in c.replies[-1]
 
 
 # --- Mantas: a doubt before the line is touched ------------------------------------------------

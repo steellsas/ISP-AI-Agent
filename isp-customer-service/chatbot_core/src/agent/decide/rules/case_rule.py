@@ -2197,7 +2197,7 @@ def _unclear_need(state: Any, rt: Any, move: Any) -> str | None:
         return None
     if _still_on_it(state) or _looking_now(state, move) or _asks_us(state):
         return None
-    if _asked_to_repeat(state):
+    if _asked_to_repeat(state) or state.turn.goodbye_unsure:
         return None
     if len(asked) == 1 and clarify_answer.not_yet(fact, state.dialog.last_heard):
         return None  # asked to look first, in the card's own words
@@ -2400,7 +2400,7 @@ def _answer_was_unclear(state: Any, rt: Any, call: Any, value: str | None = None
     they seem to have said. A step on the caller's own device keeps its patient wording."""
     if not state.dialog.last_heard or not _step_was_asked(state) or _asks_us(state):
         return "waiting"
-    if _asked_to_repeat(state) or _says_in_progress(state):
+    if _asked_to_repeat(state) or _says_in_progress(state) or state.turn.goodbye_unsure:
         return "waiting"
     if _asks_the_caller(call) and _contradiction_due(state, rt):
         return "waiting"  # the contradiction question goes first (D-05); nothing is climbed

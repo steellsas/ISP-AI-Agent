@@ -370,6 +370,9 @@ class DialogState(BaseModel):
     asked: AskedQuestion | None = None
     # A farewell mid-process: the confirm question is out.
     end_confirm_pending: bool = False
+    # The caller turn whose goodbye only the model heard, in the middle of a fix: our question was
+    # said again. The next such turn in a row opens the confirm question.
+    goodbye_unsure_at: int | None = None
     # F-27: the end is confirmed and the second question — register the fault? — is out.
     end_ticket_offer: bool = False
     end_ticket_offer_repeated: bool = False
@@ -594,6 +597,8 @@ class TurnScratch(BaseModel):
     # The question this decide pass puts to the caller (D-31): it becomes `dialog.asked` once
     # the reply is spoken.
     asking: AskedQuestion | None = None
+    # A goodbye only the model heard, in the middle of a fix: our question is said again.
+    goodbye_unsure: bool = False
     # The reply ended before its question („cut" / „dropped", `AskedQuestion.unheard`).
     question_unsaid: str | None = None
     # The Case owns this turn's answer (D-31): set when the turn is perceived.

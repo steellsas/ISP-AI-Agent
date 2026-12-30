@@ -315,9 +315,29 @@ def _wants_to_end(state: Any, rt: Any, reading: Reading) -> bool:
         # and it goes first. The Case escalates this turn.
         rt.tracer.emit("decision", intent="farewell_mid_process", action="ticket_first")
         return True
+    if _goodbye_unsure(state, reading):
+        from ..asked import caller_turn
+
+        state.dialog.goodbye_unsure_at = caller_turn(state)
+        state.turn.goodbye_unsure = True
+        rt.tracer.emit("decision", intent="farewell_mid_process", action="not_heard")
+        return True
     state.dialog.end_confirm_pending = True
     rt.tracer.emit("decision", intent="farewell_mid_process", action="confirm_end")
     return True
+
+
+def _goodbye_unsure(state: Any, reading: Reading) -> bool:
+    """„Likiu šau." in the middle of a fix: only the model hears a goodbye in it. Once, our
+    question is said again; the same on the very next turn asks whether they want to end."""
+    from ..asked import caller_turn
+
+    return (
+        reading.kind == _K.FAREWELL
+        and reading.source == "llm"
+        and state.case.in_progress
+        and state.dialog.goodbye_unsure_at != caller_turn(state) - 1
+    )
 
 
 def _passes(state: Any, rt: Any, reading: Reading) -> bool:

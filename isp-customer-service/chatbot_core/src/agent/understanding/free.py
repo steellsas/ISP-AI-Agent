@@ -20,13 +20,17 @@ _ASKED_TYPES = ("question",)
 _ASKED_STATUS = ("asks_back",)
 
 
-def _goodbye_only_heard(exp: Expectation, perception: dict[str, Any]) -> bool:
+def _goodbye_only_heard(exp: Expectation, utterance: str, perception: dict[str, Any]) -> bool:
     """The last thing the model heard is a goodbye, on a question where that is safe."""
+    from ..perceive.detectors import is_greeting
+
     parts = perception.get("parts") or []
     if exp.question_id not in ("free_turn", "end_confirm") or not parts:
         return False
     if exp.question_id == "free_turn" and AnswerKind.FAREWELL in exp.irreversible:
         return False
+    if is_greeting(utterance):
+        return False  # „Labadienas": the word readers heard no goodbye in it
     return parts[-1].get("kind") == "goodbye"
 
 
@@ -39,9 +43,10 @@ def from_perception(
         return reading  # an engine or fast-path read is the rules again
     if (perception.get("utterance") or "").strip() != reading.utterance.strip():
         return reading
-    if _goodbye_only_heard(exp, perception):
+    if _goodbye_only_heard(exp, reading.utterance, perception):
         # „Sagaru": the model hears a goodbye the word readers do not. It ends nothing by itself:
-        # on a free turn it opens „Ar tikrai norite baigti?", and there it is the second one.
+        # in a fix our question is said again first; then, as on any free turn, it opens „Ar tikrai
+        # norite baigti?", and there it is the second one.
         return reading.model_copy(
             update={
                 "kind": AnswerKind.FAREWELL,

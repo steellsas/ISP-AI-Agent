@@ -43,6 +43,13 @@ def ask_now(state: Any, question_id: str) -> None:
     state.turn.asked_out = question_id
 
 
+def keep_asking(state: Any) -> None:
+    """This reply says the question that is out once more."""
+    asked = out(state)
+    if asked is not None:
+        state.turn.asking = AskedQuestion(id=asked.id, owner=asked.owner)
+
+
 def caller_turn(state: Any) -> int:
     """The caller's turns so far: the question was asked after this one."""
     return len(state.intake.heard_utterances or [])
