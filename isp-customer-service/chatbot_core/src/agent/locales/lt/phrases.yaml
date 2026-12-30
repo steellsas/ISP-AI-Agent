@@ -1385,6 +1385,8 @@ ticket:
     bridge_router: " Laikinas tiltas per kompiuterį veikia; routeris sugedęs, reikia keisti."
     because: " Kodėl taip manome: {items}."
     checked: " Patikrinta su klientu: {facts}."
+    # Pastaba atvirame peržiūros tikete, kai tai pačiai problemai užregistruotas meistras.
+    technician_ticket: "Šiai problemai užregistruotas meistro tiketas {ticket}."
     result_unclear: " Paskutinis kliento atsakymas, ar internetas veikia: „{said}“."
     # Ką agentas su klientu PADARĖ (ne tik patikrino) — meistras turi matyti, kas jau atlikta,
     # kad nekartotų to paties (Andrius, 2026-10-02).

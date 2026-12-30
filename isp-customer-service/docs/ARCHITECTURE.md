@@ -930,7 +930,8 @@ plan.action = tool ──► ToolGateway (tooling/gateway.py)
   the reason names (`registracija.yaml` `tipas`), then the fault (`by_verdict`). Each type has a
   `group`; `perziura` (`call_unfinished`, `fault_unclear`) is reviewed by a colleague, asks only for
   the number and sets `needs_review` with the reason's key. A registration for a problem that
-  already has an open ticket becomes a note on it (`open_ticket.add_to_open_ticket`).
+  already has an open ticket becomes a note on it (`open_ticket.add_to_open_ticket`); a
+  technician's registration never goes onto a review: it is a new ticket, and the review gets its number.
 
 **Address resolver** (`crm_service/src/crm_mcp/tools/address_resolver.py`) answers per part, and
 the identify phase acts on these statuses:

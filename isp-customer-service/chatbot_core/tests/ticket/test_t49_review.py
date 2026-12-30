@@ -402,3 +402,73 @@ def test_a_repeat_call_about_a_review_waits_for_a_colleague(registering):
     _with_open(state)
     text = inform_text(state, rt, "open_ticket_exists")
     assert "laukia kolegos peržiūros" in text and "meistr" not in text
+
+
+def test_a_technician_is_not_sunk_into_an_open_review(registering):
+    """Reikia meistro, o atviras tik peržiūros tiketas → naujas meistro tiketas, peržiūroje jo numeris"""
+    from agent.call_record.outcome import derive
+    from agent.executor_flow import register_ticket_from_state
+
+    state, rt, created = registering("klientas_praso")
+    _with_open(state)
+    register_ticket_from_state(state, rt)
+    (new, args), (noted, note) = created
+    assert new == "create_ticket" and args["ticket_type"] == "fault_technician"
+    assert noted == "append_ticket_note" and note["ticket_id"] == "TKT1"
+    assert state.ticket.ticket_id in note["note"]
+    assert state.closing.appended_ticket_id is None
+    assert derive(state).outcome == "ticket"
+
+
+def test_a_technician_goes_onto_the_open_technicians_ticket(registering):
+    """Atviri abu → papildomas meistro tiketas, trečio nekuriama"""
+    from agent.executor_flow import register_ticket_from_state
+
+    state, rt, created = registering("klientas_praso")
+    _with_open(state)
+    review = state.identity.open_tickets[0]
+    state.identity.open_tickets.append(
+        {**review, "ticket_id": "TKT2", "ticket_type": "fault_technician"}
+    )
+    register_ticket_from_state(state, rt)
+    assert [(name, args["ticket_id"]) for name, args in created] == [("append_ticket_note", "TKT2")]
+
+
+def test_a_ticket_that_was_not_made_is_not_noted(registering):
+    """Meistro tiketas nesukurtas → peržiūros tikete apie jį nerašoma"""
+    from agent.executor_flow import register_ticket_from_state
+
+    from tests.calls import make_runtime
+
+    state, _rt, _ = registering("klientas_praso")
+    _with_open(state)
+    called = []
+
+    def down(name, args):
+        called.append(name)
+        return {"success": False, "error": "down"}
+
+    register_ticket_from_state(state, make_runtime(fake_tools=down))
+    assert not state.ticket.ticket_id and "append_ticket_note" not in called
+
+
+# --- a second address in the same call -----------------------------------------------------------
+
+
+def test_another_address_starts_with_no_ticket_state(registering):
+    """Pastaba dėl pirmo adreso, tada kitas adresas → „Užregistravau“ su laiku, ne „Papildžiau“"""
+    from agent.decide.rules.identification import reopen_identification
+    from agent.execute.ticket import finish_ticket_dialogue, request_ticket
+
+    state, rt, created = registering("nesusikalbame", contacts_from=1)
+    state.closing.appended_ticket_id = "TKT1"
+    reopen_identification(state, rt, "Skambinu dėl kito adreso")
+    assert state.ticket.reason is None and state.ticket.contacts_from is None
+
+    state.identity.customer_id = "CUST010"
+    state.case.fault = "router_hung"
+    request_ticket(state, rt, "klientas_praso")
+    state.ticket.contact_phone, state.ticket.contact_hours = "+37060012353", "po 17 val."
+    words = finish_ticket_dialogue(state, rt)
+    assert [name for name, _ in created] == ["create_ticket"]
+    assert words.startswith("Užregistravau.") and "po 17 val" in words

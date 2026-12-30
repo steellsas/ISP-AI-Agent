@@ -192,9 +192,9 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     said = (s.case.facts or {}).get("_result_said")
     if s.ticket.reason == "neaiskus_rezultatas" and said:
         details += phrase("ticket.details.result_unclear", said=said)
-    from .decide.rules.open_ticket import add_to_open_ticket
+    from .decide.rules.open_ticket import add_to_open_ticket, tell_open_review
 
-    if add_to_open_ticket(state, rt, details):
+    if add_to_open_ticket(state, rt, details, ticket_type):
         return
     actions = tools_called_this_session(rt.tracer)
     args = {
@@ -211,6 +211,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
         trace_note(rt.tracer, state, "register_ticket", str(e), level="error")
     if s.ticket.ticket_id:
         s.ticket.ticket_type = ticket_type
+        tell_open_review(state, rt)
 
 
 # What arranged the call, not what was found: the technician does not need „gali prieiti" or
@@ -516,7 +517,7 @@ def _register_request(state: Any, rt: Any) -> None:
         details += "."
     from .decide.rules.open_ticket import add_to_open_ticket
 
-    if review and add_to_open_ticket(state, rt, details):
+    if review and add_to_open_ticket(state, rt, details, s.ticket.request_type):
         return
     args = {
         "customer_id": s.identity.customer_id,

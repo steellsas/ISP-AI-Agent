@@ -228,9 +228,16 @@ def _missing(s: Any, open_facts: list[str]) -> list[str]:
 
 def last_words(s: Any) -> list[str]:
     """The caller's last sentences: what they said about the problem, and what they added to the
-    contact questions beyond a bare answer („Taip, tinka, bet po penkių")."""
+    contact questions beyond a bare answer („Taip, tinka, bet po penkių", „Vakare")."""
+    from ..understanding.rules.ticket import said_hours
+
+    def more(text: str) -> bool:
+        if len(text.split()) > 2:
+            return True
+        return bool(said_hours(text)) and not re.sub(r"\W", "", text).isdigit()
+
     heard = list(s.intake.heard_utterances or [])
     start = len(heard) if s.ticket.contacts_from is None else s.ticket.contacts_from
-    added = [u for u in heard[start:] if len(u.split()) > 2]
+    added = [u for u in heard[start:] if more(u)]
     words = heard[:start][-_WORDS_BEFORE:] + added[-_WORDS_IN_CONTACTS:]
     return [w.strip()[:_WORDS_MAX_CHARS] for w in words if w.strip()]

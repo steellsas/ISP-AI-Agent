@@ -56,3 +56,4 @@ Patvirtinti planą ir frazes, paleisti eval (~0,10 USD), dashboard'e peržiūrė
 - **S7.** Jei skambutyje buvo techninė klaida, bet užregistruotas ne peržiūros tiketas, baigtis lieka `error`, o į peržiūros sąrašą neįtraukiama.
 - **S8.** Dashboard'e skirtukas „Peržiūra“; Archyvo varnelė „tik peržiūrai“ išimta, kad sąrašas būtų vienas.
 - **S9.** Užstrigus (`system.stuck_register`) naujoji frazė sakoma tik peržiūrai. Jei meistras ar skyrius jau buvo nuspręstas, lieka ankstesnis tekstas (`system.stuck_register_decided`), nes kolegos peržiūra būtų netiesa.
+- **S10.** Reikia meistro, o ta pati problema turi atvirą peržiūros tiketą → naujas meistro tiketas, o į peržiūros tiketą įrašoma pastaba su jo numeriu. Kitais atvejais atviras tiketas papildomas (Andrius, 2026-12-30).

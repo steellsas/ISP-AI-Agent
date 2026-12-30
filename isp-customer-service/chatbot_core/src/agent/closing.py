@@ -45,6 +45,7 @@ def reopen_call(state: Any, rt: Any, why: str) -> None:
     s = state
     s.closing.case_closed = False
     s.closing.is_complete = False
+    s.closing.closed_reason = None
     rt.tracer.emit("decision", intent=why, action="reopen_at_closing")
 
 

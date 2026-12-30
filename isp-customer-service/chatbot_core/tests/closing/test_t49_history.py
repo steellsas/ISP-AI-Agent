@@ -153,3 +153,43 @@ def test_only_the_question_reaches_the_colleague():
     said = "Gali būti, kad dingo maitinimas. Pažiūrėkite į routerį. Ar dega bent viena lemputė?"
     assert _only_question(said) == "Ar dega bent viena lemputė?"
     assert _only_question("Patikrinkite laidą.") == "Patikrinkite laidą."
+
+
+@pytest.mark.parametrize("answer", ["Taip, tinka", None], ids=["užregistruota", "padėjo ragelį"])
+def test_still_down_after_solved_is_not_a_solved_record(diagnosing, answer):
+    """„Išspręsta“ → „vis tiek neveikia“ → įraše priežastis ir klausimas, o ne „padėjo“"""
+    c = diagnosing("router_hung")
+    for text in FIXED:
+        c.say(text)
+    assert c.state.closing.closed_reason == "resolved"
+    c.say("Palaukit, vis tiek neveikia")
+    assert c.rule == "closing.still_down_reopen"
+    row, summary = _ended(c, [answer] if answer else [])
+    rec = summary["istorija"]
+    assert row["review_reason"] == rec["priezastis"] == "vel_neveikia" and row["ticket_id"]
+    assert rec["kodel"] and rec["paklausti"] and rec["padejo"] is None
+    assert rec["padaryta"]
+
+
+@pytest.mark.parametrize(
+    ("said", "kept"),
+    [
+        ("Po penkių", True),
+        ("Vakare", True),
+        ("Po 17", True),
+        ("Taip, tinka, bet po penkių", True),
+        ("Taip", False),
+        ("Tiks šis", False),
+        ("Gerai, tinka", False),
+        ("Nežinau", False),
+        ("861234567", False),
+    ],
+)
+def test_a_short_time_in_the_contacts_is_kept(make_state, said, kept):
+    """Trumpai pasakytas laikas lieka tarp žodžių, plikas atsakymas ar numeris – ne"""
+    from agent.call_record.history import last_words
+
+    s = make_state("+37060012353")
+    s.intake.heard_utterances = ["Neveikia internetas", said]
+    s.ticket.contacts_from = 1
+    assert (said in last_words(s)) is kept
