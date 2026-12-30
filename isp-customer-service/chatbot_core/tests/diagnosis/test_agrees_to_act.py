@@ -146,9 +146,9 @@ def test_a_question_after_the_wait_takes_no_value(left_open):
     assert "other_socket_lit" not in _case(left_open).facts
 
 
-def test_without_a_wait_the_confirmation_is_asked_once_more(at_socket, monkeypatch):
+def test_without_a_wait_the_question_is_asked_as_a_choice(at_socket, monkeypatch):
     _model(monkeypatch, {"kind": "answer", "about": "", "value": "yes", "quote": "Ten kažkas"})
     at_socket.say("Ten kažkas matosi")
     monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
     at_socket.say("Mano vardas Jonas")
-    assert at_socket.rule == "case.confirm"
+    assert at_socket.rule == "case.clarify" and _case(at_socket).confirming is None

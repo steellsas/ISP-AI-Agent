@@ -1,0 +1,22 @@
+# The clarifying ladder of the fault questions: what each question does besides its words
+# (`case.clarify.*` in phrases.yaml, the answers in vocabulary.yaml `clarify_answers`).
+
+# The registration when the ladder ends without an answer (`registracija.yaml`): by fact, else
+# `default`. `conclude`: nothing is registered without a clear yes, the call is concluded.
+why:
+  default: nesusikalbame
+  restored: neaiskus_rezultatas
+  fix_wanted: conclude
+
+# Steps on the caller's own device: they are said again in other words for as long as the caller
+# works (`guided_*` in limits.yaml), not climbed. The group names what stayed unclear
+# (`case.clarify.patient.<group>`); a step in both groups follows how the device is connected.
+patient:
+  wifi: [wifi_ready, wifi_open, wifi_state, wifi_enable, wifi_list, wifi_network, wifi_join_own,
+         wifi_join_same, wifi_forget, wifi_password, wifi_reconnect, wifi_compare, phone_os,
+         computer_os, power_on, restart_menu, device_restart]
+  nic: [cable_ready, nic_open, nic_enabled, nic_enable, computer_os, power_on, restart_menu,
+        device_restart]
+
+# Questions with their own second ask and end, outside the ladder.
+own_way: [homework]

@@ -332,8 +332,9 @@ class TestWhenTheCallerCannotDoItNow:
 class TestWhenTheCallerDoesNotAnswerTheQuestion:
     """Wave 4a (eval X): the agent asked "visuose ar tik viename?" on four turns running
     while the caller kept telling it other things. The question lives on the client-side card
-    now — the line carries traffic and the caller still has nothing — and the rules are: ask
-    twice, the second time in other words, then carry on with what the card says to assume."""
+    now — the line carries traffic and the caller still has nothing — and the rules are: a silent
+    caller is asked three times, in other words after the first, then the call carries on with
+    what the card says to assume."""
 
     @pytest.fixture
     def client_side(self, call):
@@ -341,17 +342,14 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         record_telemetry(state, rt, {**BASE, "traffic": "flowing"})
         return state, rt
 
-    def test_the_same_question_is_not_asked_a_third_time(self, client_side):
+    def test_a_silent_caller_is_not_asked_a_fourth_time(self, client_side):
         state, rt = client_side
+        asked = []
+        for _ in range(4):
+            asked.append(case_rule.plan(state, rt).awaiting)
+            state.dialog.turn_count += 1
 
-        first = case_rule.plan(state, rt)
-        state.dialog.turn_count += 1
-        second = case_rule.plan(state, rt)
-        state.dialog.turn_count += 1
-        third = case_rule.plan(state, rt)
-
-        assert first.awaiting == second.awaiting == "fail_device"
-        assert third.awaiting != "fail_device"
+        assert asked[:3] == ["fail_device"] * 3 and asked[3] != "fail_device"
         assert "fail_device" in state.case.unavailable
 
     def test_the_second_ask_is_worded_differently(self, client_side):
@@ -369,7 +367,7 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         """No answer about the device: the generic Wi-Fi ladder (Andrius, 2026-11-05). The
         assumption is said out loud, not taken as an answer."""
         state, rt = client_side
-        state.case.asks["fail_device"] = [1, 2]
+        state.case.asks["fail_device"] = [1, 2, 3]
 
         plan = case_rule.plan(state, rt)
 
@@ -381,7 +379,7 @@ class TestWhenTheCallerDoesNotAnswerTheQuestion:
         """Live 2026-11-05: the caller never named the device and the call went to a ticket
         with nothing checked. The Wi-Fi ladder fits any device — the card assumes `other`."""
         state, rt = client_side
-        state.case.asks["fail_device"] = [1, 2]
+        state.case.asks["fail_device"] = [1, 2, 3]
 
         plan = case_rule.plan(state, rt)
 
@@ -797,7 +795,7 @@ class TestThePowerQuestionIsAlwaysAsked:
         state, _, status = self._at_the_fix_check(
             call, {"device_seen": True, "traffic": "flowing"}, heard="Hmm"
         )
-        assert status == "waiting" and state.case.cause is None
+        assert status == "clarify" and state.case.cause is None
 
     def test_the_caller_says_it_still_does_not_work(self, call):
         from agent.decide.rules.case_rule import _current
@@ -851,9 +849,9 @@ class TestAnUnclearAnswerIsNotAnAnswer:
 
         plan = case_rule.plan(state, rt)
 
-        assert plan.rule == "case.check_lights", "the lights question still stands"
+        assert plan.awaiting == "lights", "the lights question still stands"
         assert state.case.facts.get("lights") is None, "nothing was invented from a yes"
-        assert state.case.unclear == state.case.step, "so the reply asks it plainly"
+        assert plan.say.text == "Ant routerio dega bent viena lemputė ar nė viena?"
 
     def test_the_caller_s_own_words_do_settle_it(self, call):
         state, rt = self._at_the_lights_question(call)
@@ -863,7 +861,7 @@ class TestAnUnclearAnswerIsNotAnAnswer:
         plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.check_power"
-        assert state.case.unclear == -1, "the mark is lifted once we were told"
+        assert state.case.clarify is None, "the ladder ends once we were told"
 
 
 class TestTheBridgeIsNotPushedOnSomebodyWithoutAComputer:

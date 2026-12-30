@@ -16,6 +16,7 @@ from ...understanding.rules.identify import place_only
 from ...understanding.rules.identify import read_account_code as _read_account_code  # noqa: F401
 from ...understanding.rules.identify import spell_prefix as _spell_prefix  # noqa: F401
 from ...understanding.rules.identify import unserved_city as unserved_city
+from . import clarify
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,8 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     s.identity.phone_candidate = None
     s.identity.held_outage = None  # it belonged to the dropped candidate
     state.identity.suggested_city = None
+    clarify.close(state)
+    state.case.not_clear.clear()
     state.diagnosis.evidence_ask_counts.clear()
     state.diagnosis.pending_evidence_key = None
     state.diagnosis.contradiction = None

@@ -71,13 +71,13 @@ def test_a_garble_is_not_read_as_cannot(call):
 
 
 def test_a_garble_the_model_reads_is_asked_again(call, monkeypatch):
-    """„Lidu." read by the model as „yes" — not „Ar jūs jau prie routerio?", the question again."""
+    """„Lidu." read by the model as „yes" — nothing to remind them of, so the simple choice."""
     from agent.decide.rules import case_rule
 
     c = _at_the_reach_question(call)
     monkeypatch.setattr(case_rule, "_model_read", lambda *a: ("reachable", "yes"))
     said = c.say("Lidu.")
-    assert said == "Atsiprašau, ar galite dabar prieiti prie routerio?"
+    assert said == "Prie routerio galite prieiti dabar ar vėliau?"
     assert "reachable" not in c.state.case.facts
     monkeypatch.undo()
     c.say("Taip, galiu.")

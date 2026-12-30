@@ -808,7 +808,6 @@ _MOVE_WORDS = {
     "did_not_follow": lambda state, rt: [_AWAITING["did_not_follow"]],
     "long_wait": lambda state, rt: [_AWAITING["long_wait"]],
     "caller_confused": lambda state, rt: _caller_confused(state),
-    "unclear_answer": lambda state, rt: _unclear_case_answer(state),
     "recheck": lambda state, rt: _recheck_to_ask(state),
     "change_tactic": lambda state, rt: _stuck(state, rt),
     "not_understood": lambda state, rt: _stuck(state, rt),
@@ -1319,25 +1318,6 @@ def _reading_to_confirm(state) -> list[str]:
         "certainty — open the reply by naming it in your own words („Supratau — {said}.“) so "
         "they can correct you, then go on with what this reply is for. If they correct it, the "
         "correction wins.".replace("{said}", said)
-    ]
-
-
-def _unclear_case_answer(state) -> list[str]:
-    """Hipotezę patvirtinantis klausimas negavo atsakymo — perklausiama paprastai.
-
-    Gyvai 2026-10-01: į „ar interneto lemputė dega?" klientas atsakė ne apie lemputę, o
-    agentas tai užskaitė ir nuėjo prie maitinimo laido — gedimas tuomet konstatuotas be to,
-    ką hipotezė turėjo patvirtinti. Dabar žingsnis stovi, o atsakymas perklausiamas dviem
-    pasirinkimais, kad klientui būtų lengva atsakyti.
-    """
-    if state.case.unclear != state.case.step or state.closing.case_closed:
-        return []
-    return [
-        "ANSWER WAS NOT CLEAR (and this question is the one the diagnosis stands on): the "
-        "caller said something, but NOT what you asked. Do NOT move on, do NOT conclude "
-        "anything from it, do NOT repeat the same sentence. Say what you heard, then ask the "
-        "SAME thing as a simple choice of two („Tai lemputė dega ar nedega?“) so it is easy "
-        "to answer. If they are asking something instead — answer that first, then ask again."
     ]
 
 

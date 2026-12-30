@@ -58,7 +58,7 @@ class TestThePowerAnswer:
         plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.confirm"
-        assert "maitinimo laidas buvo ištrauktas — ar teisingai?" in plan.say.text
+        assert plan.say.text.startswith("Sakėte, kad maitinimo laidas buvo ištrauktas.")
         assert "power_cable" not in (state.case.said or [])
 
     def test_confirmed_the_lead_is_plugged_in(self, call):
@@ -75,10 +75,10 @@ class TestThePowerAnswer:
         _hear(state, "Vis tiek nedega", {"label": "no", "is_answer": True, "confidence": 1.0})
         case_rule.plan(state, rt)
         _hear(state, "Ne, ne")
-        case_rule.plan(state, rt)
+        plan = case_rule.plan(state, rt)
 
         assert "power_cable" not in (state.case.said or [])
-        assert state.case.unclear == state.case.step  # „Tai įkištas ar ištrauktas?"
+        assert plan.say.text == "Maitinimo laidas įkištas tvirtai ar atsilaisvinęs?"
 
     def test_the_callers_own_words_need_no_confirmation(self, call):
         state, rt = _at(call, "check_power")
@@ -100,7 +100,7 @@ class TestThePlugDone:
         plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.confirm"
-        assert "Ar jau įkišote maitinimo laidą" in plan.say.text
+        assert plan.say.text == "Sakėte, kad įkišote maitinimo laidą. Tai jau padaryta?"
 
     def test_no_it_stays_on_the_instruction(self, call):
         state, rt = _at(call, "plug_power")

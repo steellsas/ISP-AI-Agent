@@ -96,13 +96,19 @@ def _result_asked(state: Any) -> bool:
     return 0 <= case.step < len(steps) and steps[case.step].module == "verify"
 
 
+# Why a value is held: „Taip" to „greitai, lėtai ar visai neatsidaro?" names none of them.
+CHOSE_NOTHING = "chose_nothing"
+
+
 def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
     """The guard before a one-way step (D-32): the fact is not written, and nothing that shows
     the turn's facts (the speaker's card, the next turn's mirror) keeps it."""
+    from .decide.rules.clarify import names_no_value
     from .understanding.guard import fact_held
 
     text = state.dialog.last_heard
-    why = (
+    why = CHOSE_NOTHING if text and names_no_value(state, fact, value) else None
+    why = why or (
         fact_held(fact, value, text, asked=_result_asked(state), fixing=fixing_words(state))
         if text
         else None

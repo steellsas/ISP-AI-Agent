@@ -713,12 +713,6 @@ class CaseState(BaseModel):
     # What the last step mark replaced ({turn, step, guide, words, asked}): a reply cut before
     # the caller heard it gives the marks back (`execute/step.unsay_unheard_step`).
     said_mark: dict[str, Any] | None = None
-    # Kuris žingsnis gavo NEAIŠKŲ atsakymą. Hipotezę patvirtinantis klausimas („ar lemputė
-    # dega?") užskaitomas tik tada, kai klientas iš tikrųjų pasako, ką mato: „taip, padariau"
-    # ar bendras „gerai" nėra atsakymas, o 2026-10-01 gyvai kaip tik taip buvo peršokta prie
-    # maitinimo klausimo. Čia pažymėta, kad atsakymas būtų perklaustas paprastai — „dega ar
-    # nedega?" — o ne užskaitytas (wave 6).
-    unclear: int = -1
 
     @property
     def in_progress(self) -> bool:
@@ -786,21 +780,22 @@ class CaseState(BaseModel):
     # Why the fault happened, when a fix check found it (a phrase key; v3 stage 4).
     cause: str | None = None
     # A reading only the MODEL made (no word of the caller's backs it), parked until the caller
-    # confirms it: {step, fact, value, turn, asks}; fact None = „did you do it?" (Andrius,
+    # confirms it: {step, fact, value, turn}; fact None = „did you do it?" (Andrius,
     # 2026-10-12: patikslinti visada geriau nei spėti).
     confirming: dict[str, Any] | None = None
-    # The branch („fault.solution") whose held „veikia" was already asked about: a second unclear
-    # one closes nothing. A new check clears it.
+    # The branch („fault.solution") whose „veikia" said before the check was already asked about.
     guard_asked: str = ""
-    # Held answers to this check after that question, and the offers made because of them.
-    held_checks: int = 0
-    held_mark: Any = None  # the utterance counted last: a turn decided twice counts once
-    held_offers: int = 0
+    # The clarifying ladder of the question that is out (`decide/rules/clarify.py`): {key,
+    # question, rung, shown, value, reminded, seen, rounds, turn}.
+    clarify: dict[str, Any] | None = None
+    # What the ladder ended without, question -> „ar internetas jums dabar veikia": said to the
+    # caller, written on the ticket.
+    not_clear: dict[str, str] = Field(default_factory=dict)
     # The registration offer in the middle of a fix: unclear answers and questions to it so far.
     offer_unclear: int = 0
     offer_explained: int = 0
-    # The analyst saw the fix going round in circles on this step (v3 D): the engine's ladder
-    # (one more chance, then the conclusion and a registration) treats the step as stuck.
+    # The analyst saw the fix going round in circles on this step (v3 D): one unclear turn for
+    # the clarifying ladder.
     dead_end_step: int = -1
     # The analyst heard the caller would rather have a technician: None | "due" | "asked" —
     # the engine asks before it registers.
@@ -822,8 +817,9 @@ class CaseState(BaseModel):
     # {fact: {value, quote, turn}}. Remembered, never written as a fact — it may not skip a check
     # or close the call; when its step comes, the caller is asked to LOOK (Andrius, 2026-11-06).
     hedged: dict[str, dict[str, Any]] = Field(default_factory=dict)
-    # How often the „pažiūrėkite, prašau" for a hedged answer went out on this step.
-    hedge_asks: int = 0
+    # The step on the caller's own device asked again because of their doubt (the ladder's `key`):
+    # what they say next is taken.
+    doubt_asked: str | None = None
 
 
 class ToolsState(BaseModel):

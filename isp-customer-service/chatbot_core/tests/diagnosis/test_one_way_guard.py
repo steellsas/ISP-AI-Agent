@@ -8,7 +8,8 @@ import pytest
 FUNCTION = "Saugiklis prieš vienakryptį žingsnį"
 PART_OF_AREA = ("solution",)
 
-CONFIRM = "Noriu įsitikinti: internetas dabar veikia — ar teisingai?"
+CONFIRM = "Sakėte, kad internetas veikia. Kalbate apie internetą telefone?"
+CHOICE = "Puslapiai atsidaro greitai, lėtai ar visai neatsidaro?"
 WAIT = "Gerai, palauksiu."
 STILL = "Gerai, neskubėkite."
 
@@ -71,10 +72,15 @@ def test_a_clear_yes_is_solved_at_once(at_check, said):
 
 
 @pytest.mark.parametrize(
-    "said", ["Veikia televizorius.", "Veikia pas mane.", "Taip, veikia, bet lėtai"]
+    ("said", "asked"),
+    [
+        ("Veikia televizorius.", CHOICE),  # no word about the internet to remind them of
+        ("Veikia pas mane.", CONFIRM),
+        ("Taip, veikia, bet lėtai", CONFIRM),
+    ],
 )
-def test_an_unclear_works_is_asked_once(at_check, said):
-    assert at_check.say(said) == CONFIRM
+def test_an_unclear_works_is_asked_once(at_check, said, asked):
+    assert at_check.say(said) == asked
     assert _open(at_check)
     assert "restored" not in _case(at_check).facts
 
@@ -89,14 +95,14 @@ def test_what_is_held_is_not_shown_to_the_model(at_check):
 
 @pytest.mark.parametrize("said", ["Taip", "Taip, teisingai", "Dabar veikia internetas"])
 def test_the_confirmed_result_is_solved(at_check, said):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     at_check.say(said)
     assert at_check.rule == "case.resolved"
 
 
 @pytest.mark.parametrize("said", ["Ne", "Ne, neveikia", "Neveikia"])
 def test_the_denied_result_is_the_checks_no(at_check, said):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     at_check.say(said)
     assert at_check.rule != "case.confirm" and at_check.session._state.closing.closed_reason is None
     assert _case(at_check).confirming is None
@@ -114,23 +120,23 @@ def test_the_denied_result_is_the_checks_no(at_check, said):
     ],
 )
 def test_a_second_unclear_answer_solves_nothing(at_check, said):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     for _ in range(3):
         at_check.say(said)
-        assert at_check.session._state.closing.closed_reason is None, at_check.rules
+        assert "case.resolved" not in at_check.rules
     assert "restored" not in _case(at_check).facts
     assert at_check.rules.count("case.confirm") <= 2
 
 
 def test_a_wait_keeps_the_confirmation_open(at_check):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     assert at_check.say("Taip, palauk.") == WAIT and _open(at_check)
     at_check.say("Taip")
     assert at_check.rule == "case.resolved"
 
 
 def test_a_question_to_the_confirmation_is_answered_and_it_stays(at_check):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     at_check.say("O kaip patikrinti?")
     assert _open(at_check) and _case(at_check).confirming
     at_check.say("Taip, dabar veikia")
@@ -138,7 +144,7 @@ def test_a_question_to_the_confirmation_is_answered_and_it_stays(at_check):
 
 
 def test_a_goodbye_to_the_confirmation_is_asked_about(at_check):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     at_check.say("Viso gero")
     assert at_check.rule == "dialog.confirm_end"
     at_check.say("Ne, dar tęskim")
@@ -147,7 +153,7 @@ def test_a_goodbye_to_the_confirmation_is_asked_about(at_check):
 
 
 def test_silence_to_the_confirmation_solves_nothing(at_check):
-    at_check.say("Veikia televizorius.")
+    at_check.say("Veikia pas mane.")
     at_check.say("")
     assert _open(at_check)
 
@@ -166,7 +172,7 @@ def test_a_result_only_the_model_heard_is_asked_about(at_check, monkeypatch):
 
 def test_a_doubted_result_twice_stays_open(at_check):
     at_check.say("Lyg ir veikia")
-    assert at_check.rule == "case.hedged"
+    assert at_check.rule == "case.confirm"
     at_check.say("Lyg ir veikia")
     assert at_check.session._state.closing.closed_reason is None
     at_check.say("Taip, dabar veikia")
@@ -471,55 +477,18 @@ def test_the_fixed_phone_works_is_the_result(at_check, said):
     assert at_check.rule == "case.resolved"
 
 
-def _until_the_offer(c, said):
-    for _ in range(6):
-        c.say(said)
-        if c.rule == "case.technician_offer":
-            return
-    raise AssertionError(c.rules)
-
-
 HELD = ["Lyg ir veikia", "Taip, veikia, bet lėtai", "Veikia pas mane"]
 
 
 @pytest.mark.parametrize("said", HELD)
-def test_held_results_bring_the_offer_then_a_registration(at_check, said):
-    _until_the_offer(at_check, said)
-    assert _open(at_check)
-    for _ in range(4):  # the clarification, the check again, the limit
+def test_held_results_never_solve_and_a_colleague_reviews(at_check, said):
+    for _ in range(6):
         at_check.say(said)
-    assert at_check.rules.count("case.technician_offer") == 2
-    assert "case.summary" in at_check.rules
-
-
-@pytest.mark.parametrize(
-    ("said", "rule"),
-    [
-        ("Dabar jau veikia internetas", "case.resolved"),
-        ("Registruokit meistrą", "case.summary"),
-        ("Pabandykim kartu", "case.verify"),
-        ("Taip", "case.technician_offer"),
-        ("Viso gero", "dialog.confirm_end"),
-    ],
-)
-def test_each_answer_to_the_offer_after_held_results(at_check, said, rule):
-    _until_the_offer(at_check, "Lyg ir veikia")
-    at_check.say(said)
-    assert at_check.rule == rule
-
-
-def test_a_bare_yes_to_the_offer_is_never_the_result(at_check):
-    _until_the_offer(at_check, "Lyg ir veikia")
-    at_check.say("Taip")
-    at_check.say("Taip")
-    assert _open(at_check)
-
-
-def test_after_the_offer_the_fix_ends_as_usual(at_check):
-    _until_the_offer(at_check, "Lyg ir veikia")
-    at_check.say("Pabandykim kartu")
-    at_check.say("Taip, veikia")
-    assert at_check.rule == "case.resolved"
+        if not _open(at_check):
+            break
+    assert at_check.session._state.ticket.reason == "neaiskus_rezultatas"
+    assert "case.resolved" not in at_check.rules
+    assert "case.technician_offer" not in at_check.rules  # that choice is for a refusal
 
 
 def test_each_end_offer_round_asks_once_more(at_wifi):

@@ -121,7 +121,7 @@ class TestOneMoreChanceBeforeTheTechnician:
     def test_the_last_chance_comes_first(self, call):
         state, rt = _at_the_lights(call)
         for _ in range(2):
-            _heard(state, "Nežinau")
+            _heard(state, "")
             plan = case_rule.plan(state, rt)
 
         assert plan.rule == "case.last_chance"
@@ -132,11 +132,20 @@ class TestOneMoreChanceBeforeTheTechnician:
         state, rt = _at_the_lights(call)
         rules = []
         for _ in range(4):
-            _heard(state, "Nežinau")
+            _heard(state, "")
             plan = case_rule.plan(state, rt)
             rules.append(plan.rule if plan else None)
 
         assert rules.count("case.last_chance") == 1, rules
+
+    def test_words_that_do_not_answer_climb_the_ladder_instead(self, call):
+        state, rt = _at_the_lights(call)
+        rules = []
+        for _ in range(3):
+            _heard(state, "Nežinau")
+            rules.append(case_rule.plan(state, rt).rule)
+
+        assert "case.last_chance" not in rules and rules[0] == "case.clarify", rules
 
     def test_a_contribution_after_it_puts_the_work_back_on(self, call):
         state, rt = _at_the_lights(call)

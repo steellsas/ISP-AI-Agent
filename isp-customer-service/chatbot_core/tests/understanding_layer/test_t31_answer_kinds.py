@@ -135,7 +135,7 @@ def test_a_can_only_the_model_heard_is_asked_back(diagnosing, monkeypatch):
     c = _asked_when(diagnosing)
     _model_heard(monkeypatch, "reachable", "yes", "dabar tai jau")
     reply = c.say("Negaliu dabar. Nu ai, dabar tai jau.")
-    assert c.rule == "case.confirm" and reply == "Ar jūs jau prie routerio?"
+    assert c.rule == "case.confirm" and reply.endswith("Tai dabar galite prie jo prieiti?")
     assert c.state.case.facts.get("reachable") == "no"
     _model_off(monkeypatch)
     c.say("Taip")

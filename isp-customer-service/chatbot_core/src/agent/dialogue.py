@@ -93,8 +93,6 @@ def _move(state: Any) -> tuple[str, str]:
         return EXPLAIN, "caller_confused"
     if waiting and dialog.last_intent == INTENT_CONFUSED:
         return EXPLAIN, "did_not_follow"
-    if case.unclear == case.step:
-        return CLARIFY, "unclear_answer"
     if (turn.directives.recheck or {}).get("faktas"):
         return CLARIFY, "recheck"
     stuck = _stuck_now(state)

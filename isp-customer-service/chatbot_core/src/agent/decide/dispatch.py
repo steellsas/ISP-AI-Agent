@@ -43,8 +43,11 @@ def questions() -> list[Question]:
 
 
 def check() -> list[str]:
-    """The startup check: a handler for every answer kind and the mixed turn of every question."""
-    return missing_handlers(questions())
+    """The startup check: a handler for every answer kind and the mixed turn of every question
+    of the layer, and a reaction and the clarifying texts of every fault question."""
+    from .rules import case_questions
+
+    return missing_handlers(questions()) + case_questions.problems()
 
 
 def get(question_id: str) -> Question:
