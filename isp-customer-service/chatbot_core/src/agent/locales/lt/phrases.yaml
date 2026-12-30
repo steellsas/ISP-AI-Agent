@@ -841,6 +841,11 @@ modules:
     later: "Tai patikrinkite, kai būsite namuose, ir paskambinkite — patikrinsime kartu ir, jei reikės, užregistruosime meistrą. Gerai?"
     # N1 (Andrius, 2026-10-09): kai klientas negali prieiti — pirma sužinoti, KADA galės.
     when_ask: "Supratau. Kada galėsite prieiti prie routerio — šiandien ar vėliau?"
+    # „Neturiu to telefono": klausiama apie įrenginį, ne apie routerį (#176).
+    when_ask_device:
+      phone: "Supratau. Kada turėsite tą telefoną — šiandien ar vėliau?"
+      computer: "Supratau. Kada turėsite tą kompiuterį — šiandien ar vėliau?"
+      device: "Supratau. Kada turėsite tą įrenginį — šiandien ar vėliau?"
   bind:
     # Gyvai 2026-09-30: pririšamas buvo KOMPIUTERIS, o frazė sakė „tai jūsų routeris" — klientas
     # taisė agentą („ne, čia kompiuteris mano"). Frazė nebevardija įrenginio: pririšamas tas,
@@ -1222,6 +1227,11 @@ case:
         choose: "Prie routerio būsite šiandien ar kitą dieną?"
         other: "Dar nesuprantu, kada galėsite. Ar šiandien dar būsite namuose?"
         what: "kada galėsite prieiti prie routerio"
+      _device_when:
+        remind: "Tada turėsite tą įrenginį?"
+        choose: "Tą įrenginį turėsite šiandien ar kitą dieną?"
+        other: "Dar nesuprantu, kada galėsite. Ar šiandien dar turėsite tą įrenginį?"
+        what: "kada turėsite įrenginį, kuriame neveikia internetas"
       fix_wanted:
         remind: "Kalbate apie mokamą meistro pagalbą?"
         choose: "Registruoti mokamą pagalbą ar nereikia?"

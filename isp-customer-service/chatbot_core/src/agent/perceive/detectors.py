@@ -198,6 +198,12 @@ def detect_other_socket(text: str | None) -> str | None:
     return "yes"
 
 
+def _nothing_does_something_else(low: str) -> bool:
+    """„Niekas neveikia", „niekas nepasikeitė": „niekas" with another verb is not the lights."""
+    words = [w.strip(".,!?…") for w in low.split()]
+    return "niekas" in words and any(w.startswith("ne") and len(w) > 3 for w in words)
+
+
 def detect_lights(text: str | None) -> str | None:
     """Route "is any light on the router lit?".
 
@@ -216,7 +222,7 @@ def detect_lights(text: str | None) -> str | None:
     # „Jokios … dega" is not Lithuanian: a negative pronoun takes a negated verb, so the
     # „ne" was lost by ASR („Jokios net dega", live 2026-10-07 → read as lit; wave 10, V4).
     if any(m in low for m in vocab("lights_none_pronoun")):
-        return "no"
+        return None if _nothing_does_something_else(low) else "no"
     if any(m in low for m in vocab("lights_yes")):
         return "yes"
     return None
@@ -604,6 +610,23 @@ def detect_cannot_now(text: str | None) -> bool:
         return False
     low = text.lower()
     return any(m in low for m in vocab("cannot_now"))
+
+
+def device_not_here(text: str | None, device: str) -> bool:
+    """„Neturiu to telefono dabar prie savęs": the device being fixed is not with the caller.
+    Not „neturiu telefono numerio" or „neturiu kito telefono"."""
+    from ..contract.locale import lang, vocab_map
+
+    fold = lang().fold
+    stems = [fold(m) for m in vocab_map("device_away_stems").get(device) or ()]
+    for clause in re.split(r"[,.;!?]|\bbet\b|\bo\b", fold(text or "")):
+        if not any(stem in clause for stem in stems):
+            continue
+        if any(fold(m) in clause for m in vocab("device_away_not")):
+            continue
+        if any(fold(m) in clause for m in vocab("device_away")):
+            return True
+    return False
 
 
 def refuses_to_continue(text: str | None) -> bool:

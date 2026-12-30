@@ -157,7 +157,7 @@ def words(state: Any, ladder: dict[str, Any]) -> str:
 def _said_words(question: str, value: str | None) -> str:
     from ...fact_catalog import said_back
 
-    if question == "_available_when":
+    if question in ("_available_when", "_device_when"):
         return phrase("case.clarify.said_when", when=value)
     return said_back(question, value or "") or ""
 

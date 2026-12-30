@@ -281,13 +281,20 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
     # not a refusal (U9): a technician is the honest way on.
     heard = state.dialog.last_heard or ""
     if state.case.facts.get("_when_asked") and state.case.awaiting != "later_agreed":
-        if state.turn.can_now:
+        if state.turn.can_now or _has_the_device_now(state):
             # „Kada galėsite?" — „Šiandien galiu dabar…" (live 2026-11-24 got the homework for
             # later), „Negaliu dabar. Ai, galiu." (#126): they can NOW, and the instruction
             # follows at once.
             ledger.record_client(state, rt, "reachable", "yes")
-            state.case.facts.pop("_available_when", None)
+            device = state.case.facts.get("_device_away")
+            for mark in ("_available_when", "_device_away"):
+                state.case.facts.pop(mark, None)
             rt.tracer.emit("case", move="can_now_after_all", fault=state.case.fault)
+            if device:
+                # „Jau turiu" is about the device: the step itself is said, not answered.
+                clarify.close(state)
+                state.case.step_said = -1
+                return _step_plan(state, rt, _current(state), ledger.facts_of(state))
             return None
         reach = _current(state)
         model = (state.turn.perception or {}).get("step") or {}
@@ -316,7 +323,7 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
         return TurnPlan(
             owner="procedure",
             rule="case.ask_when",
-            say=Say(kind="phrase", text=phrase("modules.homework.when_ask"), stage="diagnosis"),
+            say=Say(kind="phrase", text=phrase(_when_ask_key(state)), stage="diagnosis"),
         )
     if state.case.homework_asks >= _homework_asks_max(state):
         # They have been told twice and the answer is not readable. Asking again is pressure;
@@ -353,13 +360,18 @@ def _not_now_plan(state: Any, rt: Any, facts: dict[str, str]) -> TurnPlan | None
     )
 
 
+def _when_ask_key(state: Any) -> str:
+    away = state.case.facts.get("_device_away")
+    return f"modules.homework.when_ask_device.{away}" if away else "modules.homework.when_ask"
+
+
 def _clarify_when(state: Any, rt: Any) -> TurnPlan | None:
     """„Kada galėsite prieiti?" got no time: the ladder. None when it told the time, or ended
     without one — the call back is agreed all the same, and the ticket says what is not known."""
-    question = "_available_when"
+    question = "_device_when" if state.case.facts.get("_device_away") else "_available_when"
     said = clarify.read(state)
     if said:
-        state.case.facts[question] = said
+        state.case.facts["_available_when"] = said
         clarify.close(state)
         return None
     if not state.dialog.last_heard or state.turn.step_doing or _asks_us(state):
@@ -415,9 +427,10 @@ def _hear_cannot_now(state: Any, rt: Any) -> bool:
     heard = state.dialog.last_heard or ""
     if state.case.fault is None or state.ticket.stage or _not_mine(state):
         return False
-    if not detect_cannot_now(heard) and state.turn.reply_status != "not_now":
+    missing = _device_not_with_them(state)
+    if not detect_cannot_now(heard) and not missing and state.turn.reply_status != "not_now":
         return False
-    if not detect_cannot_now(heard) and _a_garble(heard):
+    if not detect_cannot_now(heard) and not missing and _a_garble(heard):
         # Live 2026-11-24: „Lidu." (galiu) — the model's „not now" on a word nobody can read
         # became „Kada galėsite prieiti?". Patikslinti, ne spėti: the step asks again.
         rt.tracer.emit("case", move="garble_not_cannot", heard=heard)
@@ -425,10 +438,38 @@ def _hear_cannot_now(state: Any, rt: Any) -> bool:
     when = _when_from(heard)
     if when:
         state.case.facts["_available_when"] = when
+    if missing:
+        state.case.facts["_device_away"] = missing
+    else:
+        state.case.facts.pop("_device_away", None)
     changed = ledger.record_client(state, rt, "reachable", "no")
     if changed:
         rt.tracer.emit("case", move="cannot_now", fault=state.case.fault, when=when)
     return changed
+
+
+def _device_not_with_them(state: Any) -> str | None:
+    """„Neturiu to telefono" while a step on that device is out: which device it is."""
+    from ...perceive.detectors import device_not_here
+
+    call = _current(state)
+    if call is None or not clarify.patient(call.module) or not _step_was_asked(state):
+        return None
+    device = str((call.args or {}).get("device") or "")
+    return device if device_not_here(state.dialog.last_heard, device) else None
+
+
+def _has_the_device_now(state: Any) -> bool:
+    """„Dabar jau turiu" to „Kada turėsite tą telefoną?"."""
+    from ...perceive.detectors import starts_a_word
+
+    heard = state.dialog.last_heard or ""
+    return (
+        bool(state.case.facts.get("_device_away"))
+        and starts_a_word(heard, vocab("device_here"))
+        and _when_from(heard) is None
+        and _device_not_with_them(state) is None
+    )
 
 
 def _a_garble(heard: str | None) -> bool:
@@ -1550,6 +1591,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         if not (_reported_done(state) or _reported_outcome(state, call)):
             from ...perceive.detectors import says_done_action
 
+            if _does_not_see_it(state, call):
+                return "waiting"  # „Mygtukų nematau" is a no: said another way, not „padarėte?"
             if says_done_action(state.dialog.last_heard):
                 pass  # their own words say it is done („Patikrinau…", eval S9)
             elif _bare_acknowledgement(state) or state.dialog.last_intent == "in_progress":
@@ -2057,7 +2100,7 @@ def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:
     if question.startswith("_step_"):
         state.turn.done_report_key = question
         return None
-    if question == "_available_when":
+    if question in ("_available_when", "_device_when"):
         return None  # read where the time is asked
     call = _current(state)
     own = modules.read_answer(call, heard, device=_device(state)) if call is not None else None
@@ -2759,6 +2802,19 @@ def _heard_done(heard: str | None, markers: list[str]) -> bool:
     return False
 
 
+def _does_not_see_it(state: Any, call: Any) -> bool:
+    """„Mygtukų nematau", „neatsidarė": the step's own done-word, denied. Not „nematau
+    problemos" or „nematau, kad veiktų", which are about the result."""
+    from ...evidence import _fold
+
+    spec = catalog.module(call.module)
+    key = getattr(spec, "done_words", None) if spec else None
+    low = _fold((state.dialog.last_heard or "").lower())
+    if not key or any(_fold(m) in low for m in vocab("not_seen_of_result")):
+        return False
+    return any(f"ne{_fold(m.lower())}" in low for m in vocab(key))
+
+
 def _reported_done(state: Any) -> bool:
     """Did the caller just say they did it?
 
@@ -3400,7 +3456,10 @@ def _guided_variant(state: Any, call: Any, model: str | None) -> str | None:
     )
     how = modules.how_words(call, model=model)
     how = _with_how_to_tell(how) if how else None
-    words = [w for w in (again, how, modules.question_of(call, model=model)) if w]
+    said = modules.question_of(call, model=model)
+    # „Mygtukų nematau" (#177): a step with no other words of its own is said the general way.
+    plain = modules.question_of(call) if model and not again and not how else None
+    words = [w for w in (again, how, plain if plain != said else None, said) if w]
     if not words:
         return None
     return words[(max(state.case.waits, 1) - 1) % len(words)]
