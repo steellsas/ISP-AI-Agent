@@ -1,0 +1,56 @@
+# T48 – Agentas pasitikslina, o ne spėja
+
+**Būsena:** vykdoma · **Šaka:** `claude/clarify-dialogue-t48-2ae6a9` · **Sprendimai:** D-30, D-31, D-32
+
+## Tikslas
+Kai atsakymas neaiškus, agentas primena, ką klientas sakė, ir tikslinasi kitaip nei prieš tai. Pokalbis lieka dialogas ir grįžta prie to, ką reikia išsiaiškinti.
+
+## Kodėl
+Agentas dažnai kartoja tą patį klausimą arba pasiduoda; klientas nesupranta, ko iš jo norima, o agentas nepasako, ko nesuprato. T49 eval T3 pokalbyje jis tris kartus iš eilės pasakė „Noriu įsitikinti, kad gerai supratau: kitoje rozetėje lemputės užsidegė — ar teisingai?“, nors klientas kalbėjo apie skambinimo laiką ir numerį. Agentas neturi registruoti vien dėl to, kad nesuprato: jis turi žinoti, kodėl registruoja ir ko nepavyko išsiaiškinti.
+
+## Daroma
+0. **Pirmi žingsniai:**
+   a) Eval scenarijai `T1`, `T3`, `S4f` atnaujinami: jų surašyti atsakymai nebesutampa su agento klausimais, nes nuo T45 agentas palaukia. Patikros nesilpninamos.
+   b) **Vedimas (`case.guide`):** kai dokumento žingsniai baigėsi, o klientas sako „Ne, vis tiek neveikia“, variklis lieka ties vedimu ir modelis sugalvoja žingsnį („Factory Defaults“, klientas prarastų routerio nustatymus). Neigiamas atsakymas po paskutinio žingsnio veda į patikrą arba registraciją; nurodymai tik iš dokumento. Testas ir eval patikra (dabartinė to nepagauna). Aprašyta T49 faile, „Radiniai kitoms sesijoms“.
+1. **Tikslinimosi laiptai** visiems gedimo dalies klausimams (pavyzdžiai, galutinius tekstus tvirtina Andrius):
+   - ① primena ir tikrina, ar kalbama apie tą patį: „Sakėte, kad veikia. Kalbate apie internetą telefone?“
+   - ② duoda pasirinkti: „Puslapiai atsidaro greitai, lėtai ar visai neatsidaro?“
+   - ③ pasako, ko nesupranta, ir tikrina kitu būdu: „Dar nesuprantu, ar perkrovimas padėjo. Atidarykite bet kurį puslapį ir pasakykite, ką matote.“
+   - ④ pasako priežastį ir perduoda kolegai: „Nepavyko išsiaiškinti, ar… Perduosiu kolegai, jis jums paskambins.“
+2. Nauja informacija pradeda skaičiuoti iš naujo; riba galioja tik sukantis ratu. „Palaukit“ ir klausimas nėra neaiškūs atsakymai.
+3. Primenama tik tai, ką klientas tikrai pasakė; po pataisymo – naujausia reikšmė.
+4. Kiekvienas gedimo klausimas turi visas reakcijas, registruotas `dispatch`; jei kurios trūksta, servisas nepasileidžia (N3 dalis).
+5. Radiniai (`docs/demo/DERINIMO_RADINIAI.md`): #160 „galėčiau“ = taip; #164 po pataisymo nelieka senos reikšmės; #166 „niekas nedega“ yra atsakymas; #176 „neturiu to telefono“ yra apie telefoną, ne routerį; #177 „mygtukų nematau“ paaiškinama kitaip.
+6. Ištrinti seną skaitymą ir vėliavą `TURN_READING`.
+7. **Viena riba vietoj kelių:** neaiškius atsakymus dabar skaičiuoja `step_repeat_max`, `stuck_fix_gives_up`, `held_result_*`, `stall_before_last_chance`; neaiškiems atsakymams juos pakeičia laiptai. Vedimas kliento telefone (`guided_*`) lieka kantresnis, kaip dabar. Jei kuri riba saugo ir ką nors kita, plane parodyk, kas su tuo bus.
+8. **④ remiasi T49:** naudojamos priežastys `neaiskus_rezultatas` ir `nesusikalbame` (`knowledge/registracija.yaml`), naujų nekuriama. Vietoj bendro „nepavyko išsiaiškinti visko“ pasakoma, ko konkrečiai nepavyko, ir tai įrašoma į peržiūros tiketą. Meistras, vizitas ar laikas nežadami.
+9. **Dėl neaiškumo meistras nesiūlomas:** po neaiškių atsakymų nebeklausiama „meistrą ar pabandome kartu?“; šis klausimas lieka tik tam, kas nenori ar negali tęsti.
+
+## Nedaroma
+Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (T50); prieštaravimai, grįžimas atgal ir lėtas internetas (T46); identifikacijos ir tiketo kontaktų klausimai; „Užregistravau“ nesukūrus tiketo (atskira užduotis); `case_rule.py` skaidymas; prompt'ų derinimas; kiti T49 radiniai.
+
+## Atlikta, kai
+- [ ] visi ①–④ tekstai patvirtinti lentelėje prieš kodą;
+- [ ] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
+- [ ] laiptų skaitiklis ir priminimui laikomi žodžiai išvalomi kiekviename išėjime, taip pat perėjus prie kito adreso ir atidarius skambutį iš naujo po „išspręsta“; testas kiekvienam;
+- [ ] tas pats sakinys nesakomas du kartus iš eilės, nebent klientas paprašo;
+- [ ] niekas neregistruojama be tikslios priežasties;
+- [ ] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
+- [ ] 0 klaidingų veiksmų T43 ėjimuose;
+- [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
+- [ ] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
+
+## Andriaus dalis
+Patvirtinti planą ir tekstų lentelę, leisti eval (~0,10 USD už pilną), 2 skambučiai.
+
+## Sprendimai eigoje
+Planą, ①–④ tekstų lentelę ir S1–S6 Andrius patvirtino 2026-12-30.
+
+- **S1.** T1 ir S4f krinta ir dėl patikrų: T1 draudžia „routerio“, nors jį sako patvirtinta išvada; S4f draudžia „kitą rozetę“, nors tai dabar kortelės žingsnis. T1 vietoj žodžio draudžia žingsnius; S4f reikalauja rozetės rezultato tikete.
+- **S2.** Kai nėra ko priminti, laiptai prasideda nuo ②.
+- **S3.** Diagnostikos klausimo ④: jei kortelė gali tęsti be atsakymo, tęsiama su prielaida ir įrašoma, ko neišsiaiškinta; registruojama tik tada, kai tęsti nebegalima.
+- **S4.** „Lėtai“ į ② yra atsakymas: ne „išspręsta“, o peržiūra `neaiskus_rezultatas` su „veikia, bet lėtai“. T46 šį išėjimą pakeis.
+- **S5.** Du PR. Pirmas – 0–5 ir 7–9 punktai. Antras – 6 punktas (`TURN_READING`), po Manto ir Luko skambučių.
+- **S6.** Neaiškaus atsakymo sakinį sako variklio tekstas, ne modelis; `_unclear_case_answer` iš kortelės dingsta, `_one_more_chance` lieka tik tylai.
+
+## Rezultatas
