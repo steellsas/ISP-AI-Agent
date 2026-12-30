@@ -22,7 +22,8 @@ with fault cards, guides fixes, registers tickets. Simulated CRM and network; Pi
 - Voice bot: `.venv/Scripts/python.exe chatbot_core/src/app/pipecat_bot.py -t webrtc` (port 7860)
 - Tests: `uv run pytest` · lint: `uv run ruff check . && uv run ruff format --check .`
 - Eval (real LLM, costs ~0.10 USD per run): `uv run python chatbot_core/src/agent/eval/run_eval.py [--only ID] [--runs N] [--voice]`
-  Ask before running the full eval.
+  Ask before running the full eval. A scenario that newly fails is first run on `develop` with
+  `--only ID --runs 5` in the same session, before any fix.
 - How to check and fix: `docs/testing/KAIP_TIKRINTI_IR_TAISYTI.md`
 
 ## Tests in a git worktree
@@ -63,7 +64,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
   retry) for a new round needs a round limit in `limits.yaml`; the closer also covers the turn
   another rule takes (a goodbye, a greeting), tested with the answer after it. A value the engine
   holds to say later (a dropped card, a held result) is an open state too: it is cleared on every
-  path (said, the same card back, news, escalation), each with a test.
+  path (said, the same card back, news, escalation), each with a test. The paths include a change of
+  address and a call reopened after "solved".
 - **A voice state that waits has a closer on every path.** A hold, a join or kept words in the
   transport (`app/pipecat_call.py`) ends on each way out (dropped, no new words, noise, timeout,
   another turn) and each way has a test. Work moved to run alongside a turn first lists what it

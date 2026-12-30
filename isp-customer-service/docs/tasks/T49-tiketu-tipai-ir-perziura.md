@@ -1,5 +1,5 @@
 # T49 – Tiketų tipai ir peržiūra
-Būsena: peržiūra · Šaka: claude/ticket-review-t49-c5181c · Sprendimai: D-14, D-28 (dalis) · ROADMAP: E8, B9 pradžia
+Būsena: retro · Šaka: claude/ticket-review-t49-c5181c · Sprendimai: D-14, D-28 (dalis) · ROADMAP: E8, B9 pradžia
 
 ## Tikslas
 Meistras gauna tik tuos gedimus, kur aišku, ką daryti vietoje. Kas liko neaišku, eina kolegai peržiūrėti su tikslia priežastimi. Klientas nelieka be pagalbos.
@@ -75,6 +75,8 @@ Patvirtinti planą ir frazes, paleisti eval (~0,10 USD), dashboard'e peržiūrė
 **Commit'ai:** `8e5fc86` užduotis, `386aaa6` priežastys, tipai ir įrašas, `b31ffa5` sąrašas, `41278d5` dokumentai,
 `9bdc1b1` kodo peržiūros radiniai, `1cf332f` išvados promptas.
 Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/ticket-review-t49-c5181c
+
+Sujungta: PR #241 (`af7742f`).
 
 **Matavimai (gemma)**
 
