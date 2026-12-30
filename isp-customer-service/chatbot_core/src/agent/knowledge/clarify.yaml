@@ -8,6 +8,13 @@ why:
   restored: neaiskus_rezultatas
   fix_wanted: conclude
 
+# Offers the card goes on without: no answer is no agreement. question -> the offer that is then
+# not taken up; what stayed unclear is said in the conclusion and written on the ticket.
+optional:
+  has_computer: bridge_agreed
+  bridge_agreed: bridge_agreed
+  guide_agreed: guide_agreed
+
 # Steps on the caller's own device: they are said again in other words for as long as the caller
 # works (`guided_*` in limits.yaml), not climbed. The group names what stayed unclear
 # (`case.clarify.patient.<group>`); a step in both groups follows how the device is connected.

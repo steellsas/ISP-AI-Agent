@@ -140,7 +140,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     if _poses_a_question(state, move) and _held_for_contradiction(state, rt):
         return None
     unclear = _unclear_need(state, rt, move)
-    if unclear is not None and unclear != "clarify_out":
+    if unclear in ("confirm", "clarify"):
         return _confirm_plan(state, rt) if unclear == "confirm" else _clarify_plan(state)
     # A question the ladder ended without, or one the caller stays silent to, is not asked
     # again. What happens instead is the CARD's to say: `assume` carries the call forward with
@@ -148,8 +148,9 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     # a ticket without it would be help we never gave (Andrius, 2026-09-23). Only a fact with no
     # assumption is a dead end.
     while move.kind == "learn" and (unclear is not None or _asked_enough(state, move)):
-        if unclear is not None:
+        if unclear == "clarify_out":
             clarify.note_unclear(state, move.fact, clarify.what(state, move.fact))
+        if unclear is not None:
             clarify.close(state)
         assumed = _assume(state, rt, move)
         ledger.record_unavailable(state, rt, move.fact)
@@ -157,7 +158,7 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             "case",
             move="assume" if assumed else "give_up",
             fact=move.fact,
-            why="unclear" if unclear is not None else "asked, no answer",
+            why={None: "asked, no answer", "told": "told, no value"}.get(unclear, "unclear"),
         )
         facts = ledger.facts_of(state)
         move = next_move(facts, unavailable=ledger.unavailable(state))
@@ -1532,7 +1533,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             if model is not None:
                 # Only the model read it — no word of theirs says so. Ask, do not guess
                 # (Andrius, 2026-10-12; eval S4: „Vis tiek nedega" became „the lead was out").
-                return _park(state, rt, call, model[0], model[1])
+                return _park_a_guess(state, rt, call, model[0], model[1])
             else:
                 _note_reader_silent(state, rt, call)
         system = _system_not_told(state, rt, call)
@@ -1578,6 +1579,9 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         # Kontekstą turintis skaitymas pasakė, kad klientas dar daro arba klausia atgal. Tada
         # bekontekstės euristikos („veikia" sakinyje = rezultatas) nebeturi teisės pajudinti
         # žingsnio: „Einu pasižiūrėti, ar tas kompiuteris veikia" nėra sutikimas su tiltu.
+        # The model says the same of words about something else: those are the ladder's turn.
+        if state.turn.reply_status != "doing" and _said_nothing_we_read(state, call):
+            return _answer_was_unclear(state, rt, call)
         return "waiting"
     if (
         _step_was_asked(state)
@@ -1602,7 +1606,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             else:
                 # The model's word alone (eval S4: „Neturiu kito routerio, tik kompiuterį" read
                 # as „done" — and the demo powered the router on for it). Ask first.
-                return _park(state, rt, call, None, None)
+                return _park_a_guess(state, rt, call, None, None)
         if awaited:
             ledger.record_client(state, rt, awaited, _done_value(awaited))
             if (state.turn.held_fact or {}).get("fact") == awaited:
@@ -1934,6 +1938,15 @@ def _park(state: Any, rt: Any, call: Any, fact: str | None, value: str | None) -
     return status
 
 
+def _park_a_guess(state: Any, rt: Any, call: Any, fact: str | None, value: str | None) -> str:
+    """A reading only the model made is said back when the caller's words are about it. „Neturiu
+    kito routerio" is not „kitoje rozetėje nedega": the choice is asked instead."""
+    if clarify.is_about(state, clarify.question_id(fact, call.module), value):
+        return _park(state, rt, call, fact, value)
+    rt.tracer.emit("case", move="guess_dropped", fact=fact, value=value)
+    return _answer_was_unclear(state, rt, call)
+
+
 def _confirmation_passed(state: Any, rt: Any) -> bool:
     """„… — ar teisingai?" was followed by „palaukit" and now by something else than a bare yes or
     no: the caller went on doing, so their words are read afresh, not as the old question's
@@ -2058,6 +2071,15 @@ def _clarify_out(state: Any, rt: Any) -> TurnPlan:
         _advance(state, rt, ran=False)
         return _step_plan(state, rt, _current(state), ledger.facts_of(state))
     clarify.note_unclear(state, question, clarify.what(state, question))
+    offer = (clarify.config().get("optional") or {}).get(question)
+    if offer:
+        # Nobody agreed to the offer, so its steps are left out and the card ends its own way.
+        state.case.facts[offer] = "no"
+        state.case.derived.append(offer)
+        _advance(state, rt, ran=False)
+        while (step := _current(state)) and modules.plan_step(step).awaits == offer:
+            _advance(state, rt, ran=False)  # not offered: we do not know they could take it
+        return plan(state, rt)
     if question == "restored":
         state.case.facts["_result_said"] = state.dialog.last_heard or ""
     return _hand_to_a_colleague(state, rt, call, why)
@@ -2087,7 +2109,7 @@ def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:
         return None  # „Dega… ai ne, čia televizorius": the readers of a correction decide
     question, heard = ladder["question"], state.dialog.last_heard
     said = clarify.read(state)
-    if said is None or _asks_us(state):
+    if said in (None, clarify.TOLD) or _asks_us(state):
         return None
     if said == clarify.SLOW:
         rt.tracer.emit("case", move="works_slowly", heard=heard)
@@ -2104,7 +2126,7 @@ def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:
         return None  # read where the time is asked
     call = _current(state)
     own = modules.read_answer(call, heard, device=_device(state)) if call is not None else None
-    if own is not None and own[0] == question:
+    if own is not None and own[0] == question and own != ("reachable", "no"):
         return None  # the step's own reader knows these words
     if question == "restored" and said == "yes" and not _stands_as_working(state):
         return None
@@ -2117,15 +2139,16 @@ def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:
 
 def _stands_as_working(state: Any) -> bool:
     """„Greitai" to „greitai, lėtai ar visai neatsidaro?" ends the fix only without a doubt, a
-    correction or a „bet" (D-32)."""
+    correction, a „bet" or a „kartais" (D-32)."""
     from ...fact_catalog import hedged
-    from ...perceive.detectors import correction
+    from ...perceive.detectors import correction, starts_a_word
 
     heard = (state.dialog.last_heard or "").lower()
     return not (
         hedged(heard)
         or correction(heard) is not None
         or any(m in heard for m in vocab("result_complaint"))
+        or starts_a_word(heard, vocab("result_partial"))
     )
 
 
@@ -2161,8 +2184,6 @@ def _said_nothing_we_read(state: Any, call: Any) -> bool:
         return False
     if state.turn.step_doing or _says_in_progress(state):
         return False
-    if (state.turn.perception or {}).get("facts") and clarify.open_ladder(state) is None:
-        return False
     if state.case.dead_end_step == state.case.step:
         return True  # the analyst saw no way on: one unclear turn
     if _model_says_still_working(state):
@@ -2190,6 +2211,8 @@ def _unclear_need(state: Any, rt: Any, move: Any) -> str | None:
         return None  # asked to look first, in the card's own words
     if len(asked) > 1 and detect_step_refusal(state.dialog.last_heard):
         return "clarify_out"  # they will not or cannot look: the card goes on without it
+    if clarify.read(state) == clarify.TOLD:
+        return "told"  # „Vakar vakare" to „kada paskutinį kartą veikė?": answered, no value
     doubt = state.case.hedged.get(fact) or {}
     value = doubt.get("value") if doubt.get("turn") == state.dialog.turn_count else None
     return clarify.climb(state, rt, fact, value)

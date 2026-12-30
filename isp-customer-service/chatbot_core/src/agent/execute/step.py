@@ -65,6 +65,7 @@ def _remember_the_mark(state) -> None:
         "step": state.case.step_said,
         "guide": state.case.guide_said,
         "words": say.get("text") or "",
+        "ladder": state.turn.ladder_heard,
         # The fact this turn asked (`_learn` counts it before the reply bumps the turn).
         "asked": [
             f for f, turns in state.case.asks.items() if turns and turns[-1] in (turn - 1, turn)
@@ -95,6 +96,10 @@ def unsay_unheard_step(state, rt, heard: str) -> None:
         state.case.step_said = mark.get("step", -1)
     if state.case.guide_said == state.case.guide_step:
         state.case.guide_said = mark.get("guide", -1)
+    if mark.get("ladder"):
+        # The choice was not heard: what they say next answers what they heard before it.
+        state.case.clarify = mark["ladder"]["clarify"]
+        state.case.confirming = mark["ladder"]["confirming"]
     for fact in mark.get("asked") or []:
         turns = state.case.asks.get(fact) or []
         if turns:

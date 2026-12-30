@@ -68,10 +68,21 @@ Planą, ①–④ tekstų lentelę ir S1–S6 Andrius patvirtino 2026-12-30.
 
 | Scenarijus | Trūkumas | Kur |
 |---|---|---|
-| S4 | „Neturiu kito routerio, tik kompiuterį“ → „Sakėte, kad ir kitoje rozetėje lemputės nedega“: primenama tai, ko klientas nesakė | T48, laukia pritarimo |
-| S4, S4b, D8b, D8d, A1 | po neaiškaus ar ne į temą atsakymo tas pats klausimas du kartus iš eilės: iki laiptų nenueinama | T48, laukia pritarimo |
+| S4 | „Neturiu kito routerio, tik kompiuterį“ → „Sakėte, kad ir kitoje rozetėje lemputės nedega“: primenama tai, ko klientas nesakė | T48, pataisyta |
+| S4, S4b, D8b, D8d, A1 | po neaiškaus ar ne į temą atsakymo tas pats klausimas du kartus iš eilės: iki laiptų nenueinama | T48, pataisyta |
 | S4 | scenarijui pritrūksta kliento atsakymų ties ②, pokalbis lieka nebaigtas, bet patikra praeina | T48, scenarijaus atsakymai |
 | S9c, T3, S4f, X_dhcp, S4e, D8d, C1, S1v, I2, T2 | kiti trūkumai | radiniai #182–#187 |
+
+### Pataisyta po peržiūros
+12 `/code-review high` radinių, Andrius pritarė 2026-12-30. Kas pasikeitė elgesyje:
+
+- **„Sakėte, kad…“** sakoma tik tada, kai kliento žodžiai apie tai; kitaip iškart klausiama ②. Todėl keitėsi `test_confirm_not_guess`, `test_answer_reading`, `test_agrees_to_act` ir laiptų testų sakiniai: seni tikrino priminimą to, ko klientas nesakė.
+- **Neaiškus atsakymas į pasiūlymą** (kompiuteris, laikinas internetas, nustatymai kartu) nebeveda į peržiūrą: pasiūlymas praleidžiamas, kortelė baigiasi savo priežastimi, o kas neišsiaiškinta, lieka tikete.
+- **Paneigtas pasirinkimas** („Ne dabar“, „Ne telefone, o kompiuteryje“) nebelaikomas pasirinktu; „kartais“, „tik Google“ nebėra „veikia“.
+- **Ne į temą** pasakyti žodžiai ir pašalinė naujiena kelia laiptelį, tas pats klausimas nebekartojamas.
+- **„Dar nesu prie routerio“** – laukiama; „Nesu prie routerio“ – klausiama „dabar ar vėliau?“.
+- **Pertraukus** laiptelio sakinį, kurio klientas negirdėjo, laiptai grįžta į ankstesnę būseną.
+- **„Vakar vakare“, „Į routerį“** į ③ yra atsakymas: klausimas baigiamas nesakant „nepavyko išsiaiškinti“.
 
 **Rasta, bet čia netaisoma:** pakeitus adresą (`reopen_identification`) senas gedimas lieka: patikrinta, kad kitam adresui pereina `case.fault`, žingsnis ir faktai (`lights=off`, `device_seen=no` ir kt.), nors komentaras kode sako, kad viskas pradedama iš naujo. T48 išvalo tik laiptus ir priminimą.
 

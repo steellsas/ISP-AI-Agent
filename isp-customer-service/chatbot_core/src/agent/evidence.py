@@ -232,7 +232,8 @@ def extract_client_facts(text: str | None) -> dict[str, str]:
     ):
         facts["outlet_works"] = "tried"
     if any(w in low for w in vocab("fact_router_words")) and any(
-        _fold(m) in low for m in vocab("fact_device_found")
+        _word_hit(low, _fold(m))
+        for m in vocab("fact_device_found")  # not „nesu prie", „neradau"
     ):
         facts["device_present"] = "found"
     # Domain inference: answering about the LIGHTS or the POWER CABLE means the

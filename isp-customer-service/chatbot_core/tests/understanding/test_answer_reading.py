@@ -221,7 +221,7 @@ class TestTheModelIsToldWhatWeAsked:
     def test_a_confident_reading_is_confirmed_before_it_is_taken(self, call):
         """Andrius (2026-10-12): patikslinti visada geriau nei spėti. Žodynas to neskaito, tad
         tai tik modelio skaitymas — agentas pasako, ką suprato, ir klausia, ar teisingai."""
-        state, rt, plan = self._read_by_the_model(call, "Nelabai, nebūtina man to.", 0.9)
+        state, rt, plan = self._read_by_the_model(call, "Nelabai, nebent telefoną", 0.9)
 
         assert plan.rule == "case.confirm" and plan.say.text.startswith("Sakėte, kad ")
         assert state.case.facts.get("bridge_agreed") is None
@@ -236,9 +236,7 @@ class TestTheModelIsToldWhatWeAsked:
         assert state.case.confirming is None
 
     def test_a_denied_reading_is_dropped_and_the_question_asked_simply(self, call):
-        state, rt, _ = self._read_by_the_model(
-            call, "Mano anūkas tuo užsiima, jo šiandien nėra.", 0.6
-        )
+        state, rt, _ = self._read_by_the_model(call, "Nebent telefonas, daugiau nelabai ką", 0.6)
         state.dialog.turn_count += 1
         state.dialog.last_heard = "Ne, ne taip"
         state.turn.perception = None

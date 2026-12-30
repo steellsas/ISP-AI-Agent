@@ -12,12 +12,17 @@ starts over only on something new, `clarify_rounds_max` times.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 from ...contract import limits
-from ...contract.locale import phrase, phrase_or
+from ...contract.locale import phrase, phrase_or, vocab
 from ...perceive import clarify_answer
-from ...perceive.clarify_answer import NOT_YET, SLOW  # noqa: F401 - the readings the Case handles
+from ...perceive.clarify_answer import (  # noqa: F401 - the readings the Case handles
+    NOT_YET,
+    SLOW,
+    TOLD,
+)
 
 REMIND, CHOOSE, OTHER, OUT = 1, 2, 3, 4
 # What `climb` tells the Case to do (`case_rule._absorb` statuses).
@@ -88,8 +93,17 @@ def _said_now(state: Any, question: str) -> set[str]:
     }
 
 
+def _keep_as_heard(state: Any) -> None:
+    """The ladder as the caller last heard it: a sentence cut before they heard it gives it back
+    (`execute/step.unsay_unheard_step`)."""
+    if state.turn.ladder_heard is None:
+        case = state.case
+        state.turn.ladder_heard = deepcopy({"clarify": case.clarify, "confirming": case.confirming})
+
+
 def climb(state: Any, rt: Any, question: str, value: str | None = None) -> str:
     """The next rung after an unclear answer; `value`: what they seem to have said."""
+    _keep_as_heard(state)
     ladder = current(state, question)
     now = mark(state)
     if ladder is None:
@@ -154,6 +168,17 @@ def words(state: Any, ladder: dict[str, Any]) -> str:
     return phrase(f"{base}.{'choose' if shown == CHOOSE else 'other'}")
 
 
+def is_about(state: Any, question: str, value: str | None) -> bool:
+    """Do this turn's words name what the reminder would say they said?"""
+    if question.startswith("_step_"):
+        about = phrase_or(f"case.clarify.step.{question[6:]}.done", None)
+        return clarify_answer.is_about(question, None, about or "", state.dialog.last_heard)
+    if question in vocab("clarify_consents"):
+        return True  # any „ne" to an offer is about the offer
+    about = _said_words(question, value)
+    return clarify_answer.is_about(question, value, about, state.dialog.last_heard)
+
+
 def _said_words(question: str, value: str | None) -> str:
     from ...fact_catalog import said_back
 
@@ -176,6 +201,7 @@ def _remind_question(state: Any, base: str, value: str | None) -> str:
 def again(state: Any, ladder: dict[str, Any]) -> str:
     """Back to the same question after something else (their question, a „palaukit"): the other
     rung's sentence, and no rung is climbed."""
+    _keep_as_heard(state)
     if ladder["shown"] in (CHOOSE, OTHER):
         ladder["shown"] = _other(ladder["shown"])
     else:
@@ -257,4 +283,4 @@ def names_no_value(state: Any, fact: str, value: str) -> bool:
     return bare_answer(state) or read(state) == NOT_YET
 
 
-__all__ = ["CHOOSE", "NOT_YET", "OTHER", "OUT", "REMIND", "SLOW", "climb", "read", "words"]
+__all__ = ["CHOOSE", "NOT_YET", "OTHER", "OUT", "REMIND", "SLOW", "TOLD", "climb", "read", "words"]

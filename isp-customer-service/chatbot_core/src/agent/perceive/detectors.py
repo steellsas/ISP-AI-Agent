@@ -617,6 +617,8 @@ def device_not_here(text: str | None, device: str) -> bool:
     Not „neturiu telefono numerio" or „neturiu kito telefono"."""
     from ..contract.locale import lang, vocab_map
 
+    if any(_os_named(text, device)):
+        return False  # „Neturiu Samsung telefono, turiu iPhone": which phone it is, not where
     fold = lang().fold
     stems = [fold(m) for m in vocab_map("device_away_stems").get(device) or ()]
     for clause in re.split(r"[,.;!?]|\bbet\b|\bo\b", fold(text or "")):
@@ -797,6 +799,7 @@ def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
     A word counts from the start of a word only („informacija" names no Mac), a short one as
     a whole word („mačiau" spelled „maciau" is not a Mac)."""
     words = re.findall(r"\w+", (text or "").lower())
+    denied = False
     for name, marks in _os_choices(device_type).items():
         for mark in marks:
             stem = mark.strip()
@@ -804,10 +807,11 @@ def _os_named(text: str | None, device_type: str) -> tuple[str | None, bool]:
                 if not (word == stem or (len(stem) > 3 and word.startswith(stem))):
                     continue
                 before = words[max(0, at - 2) : at]
-                if before and (before[-1] == "ne" or before == ["ne", "iš"]):
-                    return None, True
+                if before and (before[-1] in ("ne", "neturiu") or before == ["ne", "iš"]):
+                    denied = True
+                    continue
                 return name, False
-    return None, False
+    return None, denied
 
 
 def detect_device_os(text: str | None, device_type: str) -> str | None:
@@ -862,6 +866,7 @@ def detect_reach(text: str | None) -> str | None:
     if (
         not cannot
         and any(m in low for m in vocab("reach_there"))
+        and not any(m in low for m in vocab("reach_not_there"))
         and not any(m in low for m in vocab("in_progress"))
     ):
         return "yes"

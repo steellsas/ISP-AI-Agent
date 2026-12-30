@@ -182,3 +182,38 @@ def test_words_near_it_are_not_about_the_lights(at_reach, said):
     _at_lights(at_reach)
     at_reach.say(said)
     assert "lights" not in _case(at_reach).facts
+
+
+@pytest.mark.parametrize(
+    "said", ["Neužsidegė", "Niekas neužsidegė", "Niekas nebedega", "Niekas nebešviečia"]
+)
+def test_not_lit_any_more_is_unlit(at_reach, said):
+    assert detectors.detect_lights(said) == "no"
+    _at_lights(at_reach)
+    for text in ["Nedega nė viena", "Tvirtai įkištas"]:
+        at_reach.say(text)
+    assert _case(at_reach).awaiting == "other_socket_lit"
+    at_reach.say(said)
+    assert _case(at_reach).facts.get("other_socket_lit") == "no"
+
+
+@pytest.mark.parametrize(
+    ("said", "system"),
+    [("Neturiu Samsung telefono, turiu iPhone", "iphone"), ("Ne Samsung, o iPhone", "iphone")],
+)
+def test_the_system_that_is_denied_is_not_theirs(diagnosing, said, system):
+    assert not detectors.device_not_here(said, "phone")
+    c = diagnosing("healthy_to_router")
+    for text in ["Tik telefone", "Kitur veikia", said]:
+        c.say(text)
+    assert _case(c).facts.get("device_os") == system
+
+
+def test_on_the_way_to_the_router_is_waited_for(at_reach):
+    assert at_reach.say("Dar nesu prie routerio, tuoj prieisiu") == "Gerai, palauksiu."
+    assert "reachable" not in (_case(at_reach).said or [])
+
+
+def test_not_at_the_router_is_asked_about(at_reach):
+    at_reach.say("Nesu prie routerio")
+    assert at_reach.rule == "case.clarify"

@@ -3,12 +3,14 @@ way, then what stayed unclear is said and written down. Every fault question, ev
 the ladder and the turn after it, through whole turns."""
 
 import sqlite3
+from types import SimpleNamespace
 
 import pytest
 from agent.contract import cards as catalog
 from agent.contract.locale import phrase
 from agent.decide.rules import case_questions, case_rule, clarify
 from agent.evidence import CLIENT, set_fact
+from agent.perceive import clarify_answer
 from agent.understanding.contracts import AnswerKind
 
 FUNCTION = "Tikslinimo laiptai"
@@ -414,7 +416,7 @@ def test_the_same_sentence_is_never_said_twice_in_a_row(diagnosing):
 def test_a_no_to_what_is_reminded_is_not_the_steps_no(at_lights, monkeypatch):
     """„Ne" to „Sakėte, kad lemputės dega. Kalbate apie routerio lemputes?" is not „nedega"."""
     monkeypatch.setattr(case_rule, "_model_read", lambda *a: ("lights", "on"))
-    assert at_lights.say("Ten kažkas matosi").startswith("Sakėte, kad")
+    assert at_lights.say("Ant lempučių kažkas matosi").startswith("Sakėte, kad")
     monkeypatch.undo()
     assert at_lights.say("Ne") == LIGHTS
     assert "lights" not in _case(at_lights).facts
@@ -422,7 +424,7 @@ def test_a_no_to_what_is_reminded_is_not_the_steps_no(at_lights, monkeypatch):
 
 def test_a_yes_to_what_is_reminded_takes_that_value(at_lights, monkeypatch):
     monkeypatch.setattr(case_rule, "_model_read", lambda *a: ("lights", "off"))
-    at_lights.say("Ten kažkas matosi")
+    at_lights.say("Ant lempučių kažkas matosi")
     monkeypatch.undo()
     at_lights.say("Taip")
     assert _case(at_lights).facts.get("lights") == "off"
@@ -448,3 +450,176 @@ def test_an_instruction_climbs_too(diagnosing):
     assert c.say(UNCLEAR) == "Dar nesuprantu, ar pavyko. Ar routerio lemputės užgeso?"
     c.say("Taip, užgeso")
     assert c.rule != "case.clarify" and _open(c)
+
+
+# --- the words of the choice that must not be taken for the other thing --------------------------
+
+
+@pytest.mark.parametrize(
+    "said", ["Kartais atsidaro", "Atsidaro tik Google", "Vieni atsidaro, kiti ne", "Ne greitai"]
+)
+def test_working_in_part_does_not_solve(at_check, said):
+    at_check.say(UNCLEAR)
+    at_check.say(said)
+    assert _open(at_check) and _case(at_check).facts.get("restored") != "yes"
+
+
+@pytest.mark.parametrize("said", ["Greitai", "Tikrai greitai atsidaro"])
+def test_working_well_still_solves(at_check, said):
+    at_check.say(UNCLEAR)
+    at_check.say(said)
+    assert at_check.rule == "case.resolved"
+
+
+@pytest.mark.parametrize(
+    ("question", "said", "value"),
+    [
+        ("reachable", "Ne dabar", "no"),
+        ("reachable", "Dabar ne, vėliau", "no"),
+        ("reachable", "Dabar, ne vėliau", "yes"),
+        ("reachable", "Ne, dabar", "yes"),
+        ("fail_device", "Ne telefone, o kompiuteryje", "computer"),
+        ("fail_device", "Ne telefone", None),  # two others are left
+        ("power_cable", "Ne tvirtai", "unplugged"),
+        ("connection_type", "Ne per Wi-Fi", "wired"),
+        ("connection_type", "Ne laidu", "wifi"),
+        ("guide_agreed", "Ne dabar", None),  # later, or not at all
+        ("_step_unplug", "Laidas dar įkištas", clarify.NOT_YET),
+        ("_step_unplug", "Ištraukiau", "yes"),
+        ("_step_reboot", "Ištraukiau ir įkišau", "yes"),
+        ("_step_reboot", "Dar neįkišau", clarify.NOT_YET),
+        ("_step_reboot", "Tik ištraukiau", clarify.NOT_YET),
+        ("_step_cable", "Perkišau", "yes"),
+    ],
+)
+def test_which_option_the_words_name(question, said, value):
+    assert clarify_answer.read(question, said, clarify.CHOOSE) == value
+
+
+def test_not_now_to_the_choice_asks_when(diagnosing):
+    c = diagnosing("no_mac_observed")
+    for text in ["Gerai", UNCLEAR, "Ne dabar"]:
+        c.say(text)
+    assert c.rule == "case.ask_when" and _case(c).facts["reachable"] == "no"
+
+
+def test_the_lead_still_in_does_not_finish_the_unplugging(diagnosing):
+    c = diagnosing("router_hung")
+    for text in ["Gerai", "Taip, galiu", UNCLEAR]:
+        c.say(text)
+    step = _case(c).step
+    assert c.say("Laidas dar įkištas") == WAIT and _case(c).step == step
+    c.say("Ištraukiau")
+    assert c.rule == "case.reboot"
+
+
+def test_no_light_after_the_lead_went_in_goes_to_the_check(diagnosing):
+    c = diagnosing("router_hung")
+    for text in ["Gerai", "Taip, galiu", "Ištraukiau", UNCLEAR, UNCLEAR]:
+        c.say(text)
+    c.say("Ne")
+    assert c.rule == "case.verify"
+
+
+# --- an offer the card can do without --------------------------------------------------------------
+
+
+@pytest.mark.parametrize("answers", [[], ["Turiu kompiuterį"]])
+def test_an_unclear_offer_leaves_the_card_its_own_end(diagnosing, answers):
+    c = diagnosing("no_mac_observed")
+    for text in [
+        "Gerai",
+        "Taip, galiu",
+        "Nedega nė viena",
+        "Tvirtai įkištas",
+        "Niekas neužsidegė",
+        *answers,
+        UNCLEAR,
+        UNCLEAR,
+        UNCLEAR,
+    ]:
+        c.say(text)
+    assert c.rule == "case.summary" and _case(c).not_clear
+    for text in ["Gerai", "Taip, tiks", "Bet kada"]:
+        c.say(text)
+    assert c.state.ticket.reason == "telefonu_nepataisoma"
+    assert "kompiuter" in _ticket(c)
+
+
+def test_an_unclear_settings_offer_too(diagnosing):
+    c = diagnosing("dhcp_silent")
+    for text in ["Gerai", "Taip, telefoną", UNCLEAR, UNCLEAR, UNCLEAR]:
+        c.say(text)
+    assert c.rule == "case.summary"
+    c.say("Gerai")
+    assert c.state.ticket.reason != "nesusikalbame"
+
+
+# --- a sentence of the ladder the caller did not hear ----------------------------------------------
+
+
+def _cut(c, heard):
+    from agent.execute.step import unsay_unheard_step
+
+    c.session._write_between_turns(lambda state, rt: unsay_unheard_step(state, rt, heard))
+
+
+def test_an_unheard_choice_was_not_asked(at_lights):
+    at_lights.say(UNCLEAR)
+    _cut(at_lights, "")
+    assert _case(at_lights).clarify is None
+    at_lights.say("Taip")
+    assert _case(at_lights).facts.get("lights") == "on"
+
+
+def test_an_unheard_third_question_leaves_the_choice(at_lights):
+    at_lights.say(UNCLEAR)
+    at_lights.say(UNCLEAR)
+    _cut(at_lights, "")
+    assert _case(at_lights).clarify["rung"] == clarify.CHOOSE
+    assert at_lights.say(UNCLEAR) == LIGHTS_3
+
+
+def test_an_unheard_reminder_waits_for_no_answer(at_check):
+    at_check.say("Lyg ir veikia")
+    assert _case(at_check).confirming
+    _cut(at_check, "")
+    assert _case(at_check).confirming is None and _case(at_check).clarify is None
+
+
+def test_a_choice_that_was_heard_stays(at_lights):
+    heard = at_lights.say(UNCLEAR)
+    _cut(at_lights, heard)
+    assert _case(at_lights).clarify["rung"] == clarify.CHOOSE
+
+
+# --- the third question of the card's questions --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("fact", "said"),
+    [
+        ("recent_events", "Vakar vakare"),
+        ("recent_events", "Prieš dvi valandas"),
+        ("changed_device", "Į routerį"),
+    ],
+)
+def test_an_answer_to_the_third_question_is_not_unclear(fact, said):
+    assert clarify_answer.read(fact, said, clarify.OTHER) == clarify.TOLD
+    assert clarify_answer.read(fact, said, clarify.CHOOSE) is None
+
+
+def test_what_they_told_ends_the_question_without_a_failure(make_state, make_runtime, monkeypatch):
+    state, rt = make_state("+37060020112"), make_runtime()
+    state.identity.customer_id = "CUST112"
+    move = SimpleNamespace(
+        kind="learn", fact="recent_events", source=SimpleNamespace(kind="ask"), fault=None, why=""
+    )
+    state.case.asks["recent_events"], state.case.awaiting = [1], "recent_events"
+    monkeypatch.setattr(case_rule, "_looking_now", lambda *a: False)
+    for turn in (2, 3):
+        state.dialog.turn_count, state.dialog.last_heard = turn, UNCLEAR
+        assert case_rule._unclear_need(state, rt, move) == "clarify"
+    state.dialog.turn_count, state.dialog.last_heard = 4, "Vakar vakare"
+    assert case_rule._unclear_need(state, rt, move) == "told"
+    assert state.case.not_clear == {}
