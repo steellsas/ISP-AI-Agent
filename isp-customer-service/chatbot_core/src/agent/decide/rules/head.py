@@ -17,7 +17,9 @@ from typing import Any
 from ...closing import close_call
 from ...contract import limits
 from ...execute.ticket import request_ticket
+from ...ledger import fixing_words
 from ...perceive.detectors import refuses_to_continue as refuses_to_continue
+from ...understanding import guard
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import BY_KIND, Question
 from .identification import reopen_identification
@@ -125,6 +127,9 @@ def _end_confirmed(state: Any, rt: Any, reading: Reading) -> bool:
         # The end is confirmed; registering is its own question (F-27).
         state.dialog.end_confirm_pending = True
         state.dialog.end_ticket_offer = True
+        state.dialog.end_ticket_offers += 1
+        if state.dialog.end_ticket_offers <= limits.get("end_offer_rounds_max"):
+            state.dialog.end_ticket_offer_repeated = False  # a new round asks once more again
         rt.tracer.emit("decision", intent="end_confirmed", action="offer_ticket")
         return True
     _end_declined(state, rt)
@@ -169,7 +174,11 @@ def _offer_refused(state: Any, rt: Any, reading: Reading) -> bool:
 
 
 def _offer_unclear(state: Any, rt: Any, reading: Reading) -> bool:
-    """An unclear answer is not a no: asked once more before the call ends."""
+    """An unclear answer is not a no: asked once more before the call ends. „Palaukit" ends
+    nothing: past the second time the call goes on."""
+    if state.dialog.end_ticket_offer_repeated and guard.WAITING in reading.notes:
+        state.dialog.end_ticket_offer = False
+        return _end_resumed(state, rt, reading)
     if state.dialog.end_ticket_offer_repeated:
         return _offer_declined(state, rt, reading)
     state.dialog.end_ticket_offer_repeated = True
@@ -275,12 +284,14 @@ def farewell_mid_process(state: Any, rt: Any, user_input: str) -> bool:
         rt.tracer.emit("decision", intent="farewell_mid_process", action="result_first")
         return False
     away = s.case.facts.get("_away_offer")
-    if away not in (None, "callback", "register"):
+    if away not in (None, "callback", "register", "unanswered"):
         # #86: „Ar vis tiek registruoti meistrą?" — „Gerai, paskambinsiu, viso gero" answers it
         # (the call back); the Case reads it.
         return False
+    from .case_rule import _OFFER_SETTLED
+
     offered = s.case.facts.get("_phone_work_offer")
-    if offered not in (None, "accepted", "declined") and reading.kind != _K.FAREWELL:
+    if offered not in (None, *_OFFER_SETTLED) and reading.kind != _K.FAREWELL:
         # „Nenoriu nieko spręsti" answering the phone-work offer is the
         # answer to THAT offer (the Case registers), not a wish to end the call.
         return False
@@ -530,16 +541,29 @@ def _anchor(state: Any) -> str:
 def _expectation(question_id: str, expects: str, refusals: list[str]):
     def build(state: Any, rt: Any) -> Expectation:
         context = _free_context(state, rt) if question_id in ("free_turn", "caller_name") else {}
+        context["fixing"] = fixing_words(state)
         return Expectation(
             question_id=question_id,
             expects=expects,
             anchor=_anchor(state),
             refusals=refusals,
             use_llm=False,
+            irreversible=_one_way(state, question_id),
             context=context,
         )
 
     return build
+
+
+def _one_way(state: Any, question_id: str) -> list[AnswerKind]:
+    """The answers that end the call or register: taken only on words that stand."""
+    if question_id == "end_confirm":
+        return [_K.YES, _K.FAREWELL, _K.REFUSAL]
+    if question_id == "end_ticket_offer":
+        return [_K.YES, _K.NO, _K.FAREWELL, _K.REFUSAL]
+    if question_id == "free_turn" and not _mid_process(state):
+        return [_K.FAREWELL]  # it closes an inform call; mid-process it is asked about first
+    return []
 
 
 QUESTIONS = [

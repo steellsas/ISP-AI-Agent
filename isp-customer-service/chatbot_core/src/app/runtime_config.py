@@ -273,6 +273,14 @@ SCHEMA: list[dict[str, Any]] = [
         "kind": "env",
     },
     {
+        # D-32: kliento sakinys skaitomas dalimis (parts) arba viena būsena (status).
+        "key": "TURN_READING",
+        "label": "Sakinio skaitymas: parts / status",
+        "options": ["parts", "status"],
+        "scope": "immediate",
+        "kind": "env",
+    },
+    {
         # ROADMAP 3.1: what the trace keeps of every LLM call — full (kūrimas: promptas ir
         # atsakymas), card (tik konteksto kortelė), off (tik skaičiai; produkcijai).
         "key": "DEBUG_LLM",

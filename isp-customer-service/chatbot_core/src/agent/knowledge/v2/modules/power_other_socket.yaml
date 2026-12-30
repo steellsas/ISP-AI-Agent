@@ -9,6 +9,7 @@
 # reiškia „užsidegė", o `outlet_works` žodynas „taip" skaito kaip „rozetę išbandžiau".
 module: power_other_socket
 kind: ask
+acts_first: true
 params:
   device: {required: true}
 ask: modules.power_other_socket.question

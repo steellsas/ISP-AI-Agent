@@ -70,9 +70,11 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
     # the call's problem IS (the primary never flips; later mentions become secondary)
     # is a policy, decided in decide/rules/intake.py (wave 1c).
     try:
+        from .detectors import names_a_fault
         from .nlu import classify_problem, extract_symptoms
 
         state.turn.problem_reading = classify_problem(text)
+        state.turn.fault_named = names_a_fault(text)
         # №4 (reference dialogue 2026-09-03): the answer to the holder clarification
         # tells WHO is calling („žmonos vardu sudaryta" → family) — read here, committed
         # by decide (which also closes the clarification).

@@ -198,6 +198,24 @@ def db_connection():
 
 
 @pytest.fixture(autouse=True)
+def no_live_llm_calls(monkeypatch):
+    """No test reaches a model provider, even where an API key is configured: the call fails at
+    once and the code under test takes its no-model path. A test that wants an answer fakes it;
+    a request with its own fake client passes."""
+    import litellm
+
+    real = litellm.completion
+
+    def _refuse(*args, **kwargs):
+        if kwargs.get("client") is not None:
+            return real(*args, **kwargs)
+        # `json_validate_failed` is the client's fail-fast mark: no retries, no waiting.
+        raise RuntimeError("json_validate_failed: live LLM calls are off in tests")
+
+    monkeypatch.setattr(litellm, "completion", _refuse)
+
+
+@pytest.fixture(autouse=True)
 def every_open_question_was_asked(request):
     """D-31: a reply that leaves a question open must have asked it (`asked_mismatch`), and no
     question is asked again past `question_asks_max` (`asked_over_cap`)."""

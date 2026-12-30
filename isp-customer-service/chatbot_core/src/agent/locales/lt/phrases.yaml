@@ -87,6 +87,8 @@ identification:
   ticket_intro: "Telefonu šio gedimo neišspręsime — {reason}. Registruoju meistrą."
   # Linija rodo, kad veikia, o klientui neveikia (Andrius, 2026-10-22): ne meistras.
   ticket_intro_unfinished: "Linija rodo, kad internetas iki routerio veikia, o jums neveikia — telefonu nebeturiu, ką dar patikrinti. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  # Po patikslinimų neaišku, ar internetas veikia: klientas nesakė nei „veikia", nei „neveikia".
+  ticket_intro_unclear_result: "Nepavyko tiksliai išsiaiškinti, ar internetas jums dabar veikia normaliai. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
   # A question outside the agent's knowledge, registered for the responsible person.
   # Mokama pagalba kliento įrenginiui (2026-11-04): kainą praneša meistras, ne agentas.
   # Kliento pusės kopėčios nueitos iki galo (Andrius, 2026-11-05).
@@ -1069,6 +1071,8 @@ case:
     default: "Ar internetas jau veikia?"
   # Klientas dar daro žingsnį („palaukit, tikrinu"): agentas laukia ir nieko nekartoja (T39, 6.4).
   wait_doing: "Gerai, palauksiu."
+  # The second and third „palaukit" in a row.
+  wait_still: "Gerai, neskubėkite."
   # Vedamas sprendimas (`pace: guided`): klientas daro savo įrenginyje, agentas neskuba.
   say_when_done_guided: "Neskubėkite — pasakykite, kai padarysite, ar ką matote."
   # Pagalba, ne meistras: meistrą klientas gali paprašyti pats (Andrius, 2026-11-05).
@@ -1353,6 +1357,7 @@ ticket:
     checked: " Patikrinta su klientu: {facts}."
     # Linija rodo, kad veikia, o klientas sako, kad ne (Andrius, 2026-10-22): abu šaltiniai.
     line_vs_client: " Linijos duomenys rodo, kad srautas iki routerio vaikšto, o klientas sako, kad internetas neveikia — telefonu nebeliko, ką patikrinti."
+    result_unclear: " Paskutinis kliento atsakymas, ar internetas veikia: „{said}“."
     # Ką agentas su klientu PADARĖ (ne tik patikrino) — meistras turi matyti, kas jau atlikta,
     # kad nekartotų to paties (Andrius, 2026-10-02).
     done: " Padaryta telefonu: {works}."

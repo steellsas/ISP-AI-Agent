@@ -12,6 +12,8 @@ SECTION_5 = [
     # Not in §5: born in wave 2c-4. A system that did not answer plans its manifest's
     # fallback before any family plans around a check that never ran.
     (2.5, "tools.unavailable"),
+    # Not in §5: „palaukit" to a contact or identification question keeps the question (D-32).
+    (2.8, "dialog.wait"),
     (3, "ticket"),
     # Row 5 moved ahead of the identify phase (T19): a yes to „another address?" reopens
     # identification and the phase asks its first step in that very turn.
@@ -50,4 +52,5 @@ def test_rules_follow_section_5_order():
     # Every row of the head (1-10) is ported, in order, with 2c's family in its place.
     # Row 6 (the cannot-now shield) went with v1's `resolution.procedure`, which gated it;
     # row 9 (the old address ladder) went with T19 — the identify phase owns those turns.
-    assert [row for row, _f in ported if row <= 10] == [1, 2, 2.5, 3, 3.4, 3.5, 4, 7, 7.5, 8, 10]
+    head = [row for row, _f in ported if row <= 10]
+    assert head == [1, 2, 2.5, 2.8, 3, 3.4, 3.5, 4, 7, 7.5, 8, 10]

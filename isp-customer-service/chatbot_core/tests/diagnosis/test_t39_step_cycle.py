@@ -34,7 +34,7 @@ def _model_reads(monkeypatch, *, status, facts=None, quotes=None, label="unclear
         "hedged": [],
     }
     monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
-    monkeypatch.setattr("agent.perceive.understand.understand", lambda *a, **k: data)
+    monkeypatch.setattr("agent.perceive.parts.read", lambda *a, **k: data)
 
 
 def _model_off(monkeypatch):
@@ -137,8 +137,9 @@ def test_the_wait_is_capped_then_the_step_gets_its_help(diagnosing):
     from agent.contract import limits
 
     c = _at_check_power(diagnosing)
-    for _ in range(limits.get("step_doing_max")):
-        assert c.say("Palaukit, tikrinu") == WAIT
+    assert c.say("Palaukit, tikrinu") == WAIT
+    for _ in range(limits.get("step_doing_max") - 1):
+        assert c.say("Palaukit, tikrinu") == "Gerai, neskubėkite."
     c.say("Palaukit, tikrinu")
     assert c.rule != "case.wait_doing"
     assert any(e.get("move") == "doing_cap" for e in c.of("case"))

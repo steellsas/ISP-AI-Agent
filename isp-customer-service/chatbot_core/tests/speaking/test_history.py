@@ -148,11 +148,19 @@ class TestReviewGaps:
         assert agent.state.dialog.side_topic_streak == 0
         assert agent.state.identity.customer_id is None  # identity dropped as before
 
-    def test_scripted_turn_lands_user_message_on_history(self, db_connection):
+    def test_scripted_turn_lands_user_message_on_history(self, db_connection, monkeypatch):
         # The LLM narrator used to see holes: scripted turns never appended the
         # caller's utterance, so later turns re-asked answered questions.
         from agent.session import AgentSession
 
+        def _stream(**kwargs):
+            def _gen():
+                yield "Atsakau."
+                return _fake_message(content="Atsakau.")
+
+            return _gen()
+
+        monkeypatch.setattr("agent.speak.node.stream_tool_completion", _stream)
         s = AgentSession(caller_phone="+37060012353")
         s.greeting()
         reply = s.handle_turn("neveikia internetas")  # scripted address move, no LLM

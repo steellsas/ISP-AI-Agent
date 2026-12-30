@@ -75,3 +75,7 @@ priezastys:
     kada: "skambutis nutrūko ar klientas padėjo ragelį, kol problema dar buvo sprendžiama; arba linija rodo, kad veikia, o klientas sako, kad neveikia, ir telefonu nebeliko ką tikrinti"
     sutikimas: ne
     tiketui: "pokalbis nebaigtas — reikia peržiūrėti ir perskambinti klientui"
+  neaiskus_rezultatas:
+    kada: "po taisymo ir visų patikslinimų iš kliento atsakymų neaišku, ar internetas veikia normaliai"
+    sutikimas: ne
+    tiketui: "po taisymo nepavyko išsiaiškinti, ar internetas klientui veikia normaliai — reikia peržiūrėti ir perskambinti"

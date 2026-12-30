@@ -355,6 +355,11 @@ def _said_unnegated(low: str, marks) -> bool:
     return any(" " in m and m in low for m in marks)
 
 
+def names_a_fault(text: str | None) -> bool:
+    """Something is wrong in these words: „televizorius nerodo", not „rodo televizorius"."""
+    return starts_a_word(text, vocab("fault_words"))
+
+
 def doing_tail(text: str | None) -> str | None:
     """The words after the caller's last „still doing it" mark („palaukit", „tikrinu"), or None
     when no such mark was said (unnegated). „Palaukit… taip, įkišta" gives „taip, įkišta": what
@@ -399,8 +404,48 @@ def tail_asks(tail: str | None) -> bool:
     )
 
 
+def not_there_yet(text: str | None) -> str | None:
+    """„Aš dar ne prie jo, prie routerio": the caller is on the way to the device. The sentences
+    after the one that says it (they may hold the answer), or None when it was not said."""
+    low = (text or "").lower()
+    at = max((low.rfind(m) for m in vocab("not_there_yet")), default=-1)
+    if at < 0:
+        return None
+    end = re.search(r"[.!?]+", text[at:])
+    return text[at + end.end() :].strip() if end else ""
+
+
+def _bare_words(text: str | None) -> list[re.Match]:
+    return list(re.finditer(r"\w+", text or ""))
+
+
+def correction(text: str | None) -> tuple[str, str] | None:
+    """(the words before the caller's last „ai ne", „apsirikau", the words after it), or None. A
+    turn that opens with it („Ai ne") takes nothing back: it is a plain „no"."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    last = None
+    for mark in vocab("correction_marks"):
+        parts = mark.split()
+        for i in range(1, len(words) - len(parts) + 1):
+            if words[i : i + len(parts)] == parts and (last is None or i > last[0]):
+                last = (i, i + len(parts))
+    if last is None:
+        return None
+    start = found[last[0]].start()
+    end = found[last[1] - 1].end()
+    return text[:start].strip(" .,!?…"), text[end:].strip(" .,!…")
+
+
+def standing_words(text: str | None) -> str:
+    """The words the caller did not take back: all of them, or those after „ai ne"."""
+    found = correction(text)
+    return (text or "") if found is None else found[1]
+
+
 def doing_mark(text: str | None) -> tuple[str, str] | None:
-    """(the last unnegated „still doing it" word, the words after it), or None."""
+    """(the last unnegated „still doing it" word, the words after it), or None. „Galiu palaukti"
+    is the caller waiting for us, not such a word."""
     if not text:
         return None
     marks = vocab("in_progress")
@@ -412,10 +457,65 @@ def doing_mark(text: str | None) -> tuple[str, str] | None:
         hit = next((m for m in marks if m in word), None)
         if hit is None or (word.startswith(negation) and not hit.startswith(negation)):
             continue
+        if _waits_for_us(tokens, index):
+            continue
         last = index
     if last is None:
         return None
     return tokens[last].lower().strip(".,!?…"), " ".join(tokens[last + 1 :]).strip(" .,!…")
+
+
+def _waits_for_us(tokens: list[str], index: int) -> bool:
+    """„Galiu palaukti", „negaliu palaukti", „palauksiu"."""
+    word = tokens[index].lower()
+    if word.startswith(tuple(vocab("caller_waits"))):
+        return True
+    said = [t.lower().strip(".,!?…") for t in tokens[:index]]
+    return word.startswith(tuple(vocab("wait_verb"))) and not _asks_us(said)
+
+
+def _asks_us(before: list[str]) -> bool:
+    """„Ar galit truputį" before „palaukti"."""
+    return any(word in vocab("wait_request_words") for word in before[-3:])
+
+
+def asks_us_to_wait(text: str | None) -> str | None:
+    """„Taip, palaukit": the words after the caller's last request to wait, which may hold the
+    answer; None when they did not ask („negaliu palaukti", „tuoj išeinu", „užtruks minutėlę")."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    end = None
+    for i, word in enumerate(words):
+        clause_starts = i == 0 or bool(
+            re.search(r"[.,!?…;:–-]", text[found[i - 1].end() : found[i].start()])
+        )
+        moment = clause_starts or words[i - 1] in vocab("wait_moment_before")
+        if (
+            word in vocab("asks_to_wait")
+            or (word.startswith(tuple(vocab("wait_verb"))) and _asks_us(words[:i]))
+            or (word in vocab("wait_moment_words") and moment)
+            or (word in vocab("wait_soon_words") and moment and i == len(words) - 1)
+        ):
+            end = found[i].end()
+    if end is None:
+        return None
+    rest = text[end:].strip(" .,!…")
+    return rest if _bare_words(rest) else ""  # „Ar galit palaukti?"
+
+
+def only_agrees(text: str | None) -> bool:
+    """„Gerai", „Nu gerai, pabandysiu": an agreement and nothing else said."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    agrees = vocab("agrees_to_act")
+    return any(w in agrees for w in words) and all(
+        w in agrees or w in vocab("agrees_to_act_filler") for w in words
+    )
+
+
+def bare_yes_no(text: str | None) -> bool:
+    """„Taip", „Ne, ačiū", „Taip, teisingai": a yes or a no with nothing else said."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    return detect_yes_no(text) is not None and all(w in vocab("answer_filler") for w in words)
 
 
 def detect_turn_intent(text: str | None) -> str:
@@ -432,7 +532,7 @@ def detect_turn_intent(text: str | None) -> str:
         return INTENT_CONFUSED
     if "?" in low or _has_question_mark(low):
         return INTENT_QUESTION
-    if _said_unnegated(low, vocab("in_progress")):
+    if doing_mark(low) is not None or not_there_yet(low) is not None:
         return INTENT_IN_PROGRESS
     if any(m in low for m in vocab("done")):
         return INTENT_DONE

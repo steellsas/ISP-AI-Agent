@@ -2,7 +2,8 @@
 
 ① the text as heard (numbers spoken as words are read by the value parsers); ② the rule readers
 for closed short answers — a STRONG rule reading is final and costs no model call; ③ one LLM call
-with the expectation's kinds as a closed set; ④ the validator. When the model cannot read the
+with the expectation's kinds as a closed set; ④ the validator; ⑤ the guard before a one-way step
+(`guard.py`). When the model cannot read the
 turn (off, failed, unclear), a weak rule reading stands, else UNCLEAR.
 """
 
@@ -15,6 +16,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from ..contract import limits
+from . import guard
 from .contracts import AnswerKind, Expectation, Part, Reading, SideFact
 from .validate import unclear, validate
 
@@ -78,6 +80,12 @@ def read(exp: Expectation, text: str | None, *, model: str | None = None) -> Rea
             question_id=exp.question_id, kind=AnswerKind.UNCLEAR, quote="", utterance=text
         )
     final = rules.adjust(exp, text, final)
+
+    def reread(words: str) -> Reading | None:
+        again = reader(exp, words) if reader else None
+        return again[0] if again else None
+
+    final = guard.check(exp, text, final, reread)
     return final.model_copy(
         update={
             "side_facts": _merge(facts, final.side_facts),

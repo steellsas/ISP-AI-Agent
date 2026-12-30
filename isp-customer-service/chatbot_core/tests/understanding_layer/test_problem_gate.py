@@ -96,6 +96,19 @@ def test_no_rule_reading_leaves_it_to_the_model():
         ("O kiek tai kainuos?", "question", None),
         ("Viso gero", "farewell", None),
         ("Nebenoriu", "refusal", "stop"),
+        ("Nuo ryto neveikia, niekas nenutiko", "yes", None),  # the fault said again
+        ("Neveikia", "yes", None),
+        ("Vis dar neveikia pas mane", "yes", None),
+        ("Televizorius neveikia", "value", "tv"),
+        ("Dėžutė neveikia", "unclear", None),
+        ("Telefonas neveikia", "unclear", None),
+        ("Neveikia pas kaimyną", "unclear", None),
+        ("Gal neveikia", "unclear", None),
+        ("Neveikia, bet tik televizorius", "value", "tv"),
+        ("Neveikia, bet lemputė dega", "unclear", None),
+        ("Viskas veikia", "unclear", None),
+        ("Ne, neveikia", "no", None),
+        ("Neveikia?", "unclear", None),
     ],
 )
 def test_the_confirm_rules(said, kind, value):
@@ -258,6 +271,19 @@ def test_yes_takes_the_guess_and_the_phase_asks(call, monkeypatch):
     c.say("Taip")
     assert c.state.intake.problem_type == "internet_down"
     assert c.state.intake.problem_guess is None and c.rule.startswith("identify.")
+
+
+def test_the_fault_said_again_takes_the_guess(call, monkeypatch):
+    c = _guessed(call, monkeypatch)
+    reply = c.say("Nuo ryto neveikia, niekas nenutiko")
+    assert c.state.intake.problem_type == "internet_down" and CONFIRM_Q not in reply
+    c.say("Taip")
+    assert c.state.intake.problem_type == "internet_down"
+
+
+def test_the_fault_said_again_is_no_yes_to_another_guess():
+    reading, _ = _rules("problem_confirm", "Neveikia", guess="internet_slow")
+    assert reading.kind == AnswerKind.UNCLEAR
 
 
 def test_no_lets_the_guess_go_and_it_is_not_asked_again(call, monkeypatch):

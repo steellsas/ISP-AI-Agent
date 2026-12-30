@@ -52,8 +52,9 @@ class Expectation(BaseModel):
     anchor: str = ""
     # The refusals this question tells apart (REFUSAL.value): "no_ticket", "keep_solving", …
     refusals: list[str] = Field(default_factory=list)
-    # The kinds that, read by the LLM alone, would open a one-way door here: the validator turns
-    # them into UNCLEAR (a clarifying question).
+    # The kinds that take a one-way step here (register, end the call). Read by the LLM alone
+    # (`validate`), or taken back or put off in the same turn (`guard`), they become UNCLEAR:
+    # a clarifying question.
     irreversible: list[AnswerKind] = Field(default_factory=list)
     # Whether the LLM may read what the rules could not (False: rules only, no model cost).
     use_llm: bool = True

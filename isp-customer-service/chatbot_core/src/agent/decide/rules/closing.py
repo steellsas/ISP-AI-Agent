@@ -16,6 +16,7 @@ from typing import Any
 from ...closing import close_call, hang_up, reopen_call
 from ...contract import limits
 from ...faults import verdict_flag
+from ...understanding import guard
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import Question
 from ..plan import Action, Say, TurnPlan
@@ -87,9 +88,24 @@ def _on_question(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     return _trailing(state, True)
 
 
+def _on_unclear(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Viso gero… palaukit": they are not done; the closing turns still count to the cap."""
+    if guard.held(reading):
+        return _on_more(state, rt, reading)
+    return _on_other(state, rt, reading)
+
+
 def _on_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     _finish(state, rt, False)
     return _trailing(state, False)
+
+
+def _on_no(state: Any, rt: Any, reading: Reading) -> TurnPlan:
+    """„Ne, ačiū" to „anything else?" is the goodbye; „Ne" to „ar televizija dabar veikia?" is
+    about the service and ends nothing (D-32)."""
+    if reading.has("still_down") and not state.ticket.ticket_id:
+        return _on_more(state, rt, reading)
+    return _on_other(state, rt, reading)
 
 
 def _on_more(state: Any, rt: Any, reading: Reading) -> TurnPlan:
@@ -282,6 +298,7 @@ def _expectation(state: Any, rt: Any) -> Expectation:
         expects="open",
         # „Ar dar kuo galiu padėti?" — the readers tell a „ne" to it from a broken line.
         anchor=state.dialog.last_question or "",
+        irreversible=[_K.FAREWELL],
         use_llm=False,
     )
 
@@ -296,13 +313,13 @@ QUESTIONS = [
         expectation=_expectation,
         handlers={
             _K.YES: _on_other,
-            _K.NO: _on_other,  # „Ne, ačiū" to „anything else?": the short goodbye follows
+            _K.NO: _on_no,
             _K.VALUE: _on_other,
             _K.QUESTION: _on_question,
             _K.REFUSAL: _on_other,
             _K.FAREWELL: _on_goodbye,
             _K.OTHER_ANSWER: _on_unread,
-            _K.UNCLEAR: _on_other,
+            _K.UNCLEAR: _on_unclear,
         },
         replaces_perception=False,
         lazy=True,

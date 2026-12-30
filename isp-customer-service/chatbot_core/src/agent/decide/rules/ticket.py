@@ -793,6 +793,8 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         elif state.ticket.reason == "kliento_pagalba":
             # The caller agreed to PAID help with their own device: no „neišspręsime", no fault.
             parts.append(phrase("identification.ticket_intro_paid_help"))
+        elif state.ticket.reason == "neaiskus_rezultatas":
+            parts.append(phrase("identification.ticket_intro_unclear_result"))
         elif state.resolution.bridge_bound:
             parts.append(phrase("identification.ticket_intro_bridge"))
         elif _callback_only(state):

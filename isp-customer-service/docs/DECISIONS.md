@@ -588,7 +588,8 @@ call round (built in T39–T41).*
 
 ### D-32 · A turn is read as a list of parts, and the engine guards every one-way step
 
-*Agreed 2026-12-29 (Andrius), recorded in task T44; built in T45.*
+*Agreed 2026-12-29 (Andrius), recorded in task T44; the reading, the guards and waiting are built in T45, the other reactions in
+T48.*
 
 - **Context.** The T43 calls (#160–#181): the reader returns one `status` and a closed set of facts, so a turn that says two
   things loses one. T44 labelled 123 turns (T37 for tuning, T43 for the final test) and measured gemma, 3 runs. On T43 the parts
@@ -613,7 +614,7 @@ call round (built in T39–T41).*
   4–5 wrong one-way steps are stopped; 4 of 39–41 right values are held, among them 3 of the 6 right steps asked again, mostly a
   garbled goodbye. T37: no wrong step; 4 of 10 right steps asked again. Not stopped: „lietas internetas“ (slow) read as down;
   `device_ready=yes` from „Mhm, matau“, which takes no one-way step but can move a guide step too early.
-- **Reactions (sketch for T45).**
+- **Reactions (sketch; waiting is built in T45, the rest in T48).**
 
 | Kind | Reaction | Contract 2.1 |
 |---|---|---|
@@ -632,9 +633,14 @@ call round (built in T39–T41).*
   leads the reply, the rest are applied or noted; a goodbye never hides what was said before it.
 - **Limit for T45:** 0 wrong one-way steps (registered, closed, „solved“) because of a misread turn, in the labelled turns and in
   the new call round. It replaces „0 reversed meanings“ of the model. The share of right steps asked again is reported beside it.
+- **Built in T45.** Reading: `perceive/parts.py` behind the temporary `TURN_READING` (`parts` by default, `status` = the reader
+  before; deleted in T48). Guards: `understanding/guard.py`, for both readings. (b) and (c) read the caller's words, not the
+  model's `about`: „veikia“ nobody asked for is taken at once only when it names the internet, the page or the fault, or a change
+  („dabar veikia“). A value is asked about once; a second unclear answer registers nothing and solves nothing. Not guarded, because
+  no answer of the caller decides them: the outage registration, the limits, silence, a failed tool, the end of a card.
 - **D-29, D-30, D-31.** D-32 complements D-29: the engine still reads a Reading and rules still go first; the turn reader's output
   becomes parts, and the kinds D-29 left out (waiting, done, request, correction, problem) are added because T43 lost them.
-  Contract 2.1 (D-30) gets the rows waiting and request in the T45 change itself. D-31 stays: one question, one owner.
+  Contract 2.1 (D-30) gets the row waiting in the T45 change and the row request in the T48 change. D-31 stays: one question, one owner.
 - **Rejected.** Keep the current format and repair only the engine (40 % and 15–16 invented parts stay); more tuning now (T43 has been
   seen, a fair test needs new calls); guard (c) on every fact (it also held 9–10 of 39–41 right values).
 - **Open.** The prompt is tuned for gemma only; a new model is measured with `run.py --parts` first. Turns with several facts

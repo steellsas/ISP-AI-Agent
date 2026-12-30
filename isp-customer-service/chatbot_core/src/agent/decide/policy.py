@@ -26,6 +26,8 @@ RULES: list[tuple[float, str, Rule]] = [
     # A system that did not answer is news of its own: it plans the manifest's fallback
     # before the stage families plan around a check that never ran (wave 2c-4).
     (2.5, "tools.unavailable", tools.plan),
+    # „Palaukit" to a contact or identification question answers nothing: we wait, it stays out.
+    (2.8, "dialog.wait", dialog.wait),
     (3, "ticket", ticket.plan),
     # A yes to „another address?" reopens identification and leaves the turn to the phase
     # below, which asks its first step at once; any other answer owns the turn head.

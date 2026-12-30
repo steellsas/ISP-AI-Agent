@@ -95,6 +95,8 @@ Modules the sections below do not otherwise name:
 | `agent/knowledge_need.py` | builds the knowledge-base search need, or refuses it |
 | `agent/dialog_utils.py` | pure helpers: the last question, question comparison for the repeat guard, anchor text |
 | `agent/db_path.py` | the one source of the SQLite path (`DATABASE_PATH`) |
+| `agent/perceive/parts.py` | the turn reading: every part the caller said (D-32), projected to the shape the engine reads |
+| `agent/understanding/guard.py` | whether the caller's words stand before a one-way step (D-32, §6) |
 | `agent/perceive/in_passing.py` | facts said in passing, only for needs a card marks `heard_anytime` |
 | `agent/perceive/payment_claim.py` | when, how and how much was paid, in a debt dispute |
 | `agent/decide/rules/requests.py` | D-11 `register` / `answer` intents and the debt-dispute dialogue (called from other rules, not a row in §5.2); its three questions read through the layer (T26) |
@@ -374,6 +376,7 @@ Then the first rule that returns a plan wins:
 | 1 | `dialog.greeting` | the first turn: greeting, AI disclosure, `preflight_phone` |
 | 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
 | 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
+| 2.8 | `dialog.wait` | „palaukit“ and no answer to a contact or identification question: the question stays out (`step_doing_max`) |
 | 3 | `ticket` | the contact dialogue (phone, hours) is open |
 | 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
 | 3.5 | `identify` | the phase holds the call (§4.2) |
@@ -527,7 +530,11 @@ utterance
    │      identification answers, thanks/goodbye, backchannels (“mhm”), a module step's own
    │      closed answer set (detectors + vocabulary.yaml)
    │
-   ├─ 2. one merged LLM read (perceive/understand.py)                          LLM, JSON
+   ├─ 2. one merged LLM read                                                  LLM, JSON
+   │      TURN_READING=parts (default): perceive/parts.py – every part of the turn {kind, about,
+   │      value, quote, hedged}; parts without the caller's words dropped, a value taken back later
+   │      in the turn left out, the rest projected to the shape below (`Perception.parts` keeps all)
+   │      TURN_READING=status (until T48): perceive/understand.py
    │      facts {key: value, quote}, type (answer/question/deviation/confusion/contradiction),
    │      step answer, knowledge document pick, ticket answer, problem label
    │      → values checked against the allowed sets; facts without a verified quote dropped
@@ -566,10 +573,34 @@ perceive: dispatch.open_question(state) ──► understanding.read(expectation
             ③ validator (understanding/validate.py)   quote in the text, value from the
                caller's words, choices; an LLM-only kind in `irreversible` or a low
                confidence → UNCLEAR (the engine asks instead of acting)
+            ④ guard (understanding/guard.py)          a kind in `irreversible` on words that do
+               not stand → UNCLEAR with the reason in `notes`
           state.turn.reading  (trace `understanding_reading`)
 decide:   reading_for(state, question) ──► dispatch(question, reading) ──► handler[kind]
                                                                          (mixed → question.mixed)
 ```
+
+**The guard before a one-way step (D-32, `understanding/guard.py`).** Registering, ending the call and
+„it is fixed" are taken only on words that stand: not taken back later in the turn (a correction, a
+„palaukit"), not doubted, heard by the word readers, about the same thing. It reads the words, never
+the model, so it holds for both turn readings.
+
+| Step | Where the words are checked | Held → |
+|---|---|---|
+| solved (`restored=yes`) | `ledger._held`: the fact is not written, nor shown on the speaker's card; `turn.held_fact`, trace `facts held=…` | `case.confirm` once per branch (`case.guard_asked`), then the step again up to `held_result_asks_max`, then `case.technician_offer` (`held_result_offers_max`), then the ticket `neaiskus_rezultatas` with the caller's last words |
+| paid help, call back later (`fix_wanted`, `later_agreed`) | the same | the question again, up to its cap |
+| register, from an offer in a fix | `guard.read_offer` (`case.phone_work_offer`, the away offer) | asked once more (`case.offer_unclear`), then the step the offer left |
+| register or end, from a layer question | `irreversible` of its `Expectation`, `guard.check` in `reader.read` | the question's UNCLEAR handler and its cap |
+
+`tests/contract/test_one_way_calls.py` lists every call that registers or ends a call and fails on a
+new one: it is guarded, or no answer of the caller decides it.
+
+**Waiting.** „Palaukit", „einu", „dar ne prie jo" (`detectors.doing_mark`, `asks_us_to_wait`, a `waiting`
+part) holds the open question: `turn.step_held`, no fact, no step moved, no `stuck_count`; said once
+(`case.wait_doing`), then `case.wait_still`, up to `step_doing_max`. A contact or identification question
+waits in its own row, `dialog.wait` (§5.2). An agreement alone („gerai") to an instruction, or to a
+question that asks for an action first (`acts_first` in its module), is a wait too. A `case.confirm` the
+caller left with a wait is answered only by a bare yes or no; other words are read afresh.
 
 A yes or a no with more in the same turn („Ne, Tomas", „Taip, turiu dar klausimą") carries the
 signal `mixed` (`reader._mixed`, `detectors.carries_more`). Every question declares its mixed-turn
@@ -767,7 +798,7 @@ caller model in `eval/fuzz.py`.
 
 | Role | Where | Prompt | When it runs | Model |
 |---|---|---|---|---|
-| `perception` | `perceive/understand.py` | `prompts/sensors/perception*.md`, `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤200 tok |
+| `perception` | `perceive/parts.py` (`TURN_READING=status`: `perceive/understand.py`, ≤200 tok) | `prompts/sensors/turn_parts.md` (`status`: `perception*.md`), `knowledge_route.md`, `ticket_reader_*.md`, `problem_in_perception.md` | turns the engine readers could not read | `PERCEPTION_MODEL` → `LLM_MODEL`, t=0, ≤ `parts_max_tokens` 400 |
 | `reader` | `understanding/reader.py` | `sensors/reader.md` + `sensors/reader/<question_id>.md` | a turn at a layer question (§6: ticket contacts, identification) the rule readers did not read for sure; replaces the merged perception call at the ticket contacts | same, ≤ `reader_max_tokens` 200; json_object (`READER_RESPONSE_FORMAT=json_schema` sends the schema) |
 | `problem_classifier` | `perceive/nlu.py` → `classifier.py` | `sensors/classifier.md` + `problem_classifier.md` | problem still unknown and keywords failed | same, ≥0.8 commit, ≥0.5 confirm |
 | `analyst` | `analyst/node.py` | `sensors/analyst.md` | when due (§6) | same, t=0.2, ≤700 tok |
@@ -1094,5 +1125,5 @@ State of `4db2729`.
 | `agent/detectors.py` vs `perceive/detectors.py` — same name, different jobs | |
 | Stale docstrings (“ReAct”, “LLM solver”, consent in the gate, a phase “nothing reads”, check-ins “not yet”, fault packs) | `tools.py`, `decide/rules/stage.py`, `decide/gate.py`, `phase.py`, `app/pipecat_call.py`, `detectors.py` |
 | Holes in what the engine checks on LLM output | §8 |
-| `decide/` still reads caller text: 67 places (`scripts/understanding_inventory.py`; 304 before T20, 214 before T33), 62 of them in `case_rule.py` (N3). The legacy path and the `UNDERSTANDING` flag are deleted (T33, N4a): the ticket contacts, identification, the free turns, the problem gate, the debt dialogue and the reply layer read only through `understanding/`. Left outside `case_rule.py`: the spelled prefix matched against registry names in `identification.py` (2, mechanics); `stage.py` 2 (rule names, not text); `identify_mech.py` 1 (a street name folded for the registry, mechanics); `stage.carries_a_fix_answer` reads the fix's answer by detectors the inventory does not count (N3); the merged perception's `ticket` section (`perceive/perception._ticket_read`, `ticket_reader_*.md`) stays in code, though on a contact turn the layer's reading replaces the perception call; whether it is still reached is for N4b | `decide/rules/`, `perceive/perception.py` |
+| `decide/` still reads caller text: 74 places (`scripts/understanding_inventory.py`; 304 before T20, 214 before T33, 80 before T45), 64 of them in `case_rule.py` (N3). The legacy path and the `UNDERSTANDING` flag are deleted (T33, N4a): the ticket contacts, identification, the free turns, the problem gate, the debt dialogue and the reply layer read only through `understanding/`. Left outside `case_rule.py`: the spelled prefix matched against registry names in `identification.py` (2, mechanics); `stage.py` 2 (rule names, not text); `identify_mech.py` 1 (a street name folded for the registry, mechanics); `stage.carries_a_fix_answer` reads the fix's answer by detectors the inventory does not count (N3); the merged perception's `ticket` section (`perceive/perception._ticket_read`, `ticket_reader_*.md`) stays in code, though on a contact turn the layer's reading replaces the perception call; whether it is still reached is for N4b | `decide/rules/`, `perceive/perception.py` |
 | Rule readers inherit vocabulary gaps: „Nebereikia registruoti" at the read-back reads as a yes, „Nebereikia keisti" after the registration as a goodbye (`cases_reading.json` `known_gap`) | `locales/lt/vocabulary.yaml` (`ticket_cancel`, `consent_*`), `perceive/detectors.py` |

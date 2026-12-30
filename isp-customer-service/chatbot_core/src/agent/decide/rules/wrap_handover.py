@@ -253,6 +253,7 @@ def _expectation(state: Any, rt: Any) -> Expectation:
         anchor=state.dialog.last_question or "",
         refusals=["stop"],
         use_llm=False,
+        irreversible=[AnswerKind.YES, AnswerKind.FAREWELL],
     )
 
 

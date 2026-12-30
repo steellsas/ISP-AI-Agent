@@ -540,6 +540,9 @@ class ModuleSpec(_Model):
     # carries the context the step before would have given (T39: the bridge consent with the
     # conclusion when „Ar turite kompiuterį?" was not asked — the computer was known).
     ask_first: str | None = None
+    # The question asks for an action first („Pabandykite … Ar užsidega?"): „gerai" agrees to do
+    # it and says nothing about the result.
+    acts_first: bool = False
     announce: str | None = None  # phrase key for what the agent SAYS while the engine acts
     detector: str | None = None  # a reader in perceive/detectors.py
     answers: dict[str, str] = {}  # the detector's label -> "fact=value"

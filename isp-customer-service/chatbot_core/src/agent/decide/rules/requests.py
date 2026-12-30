@@ -437,6 +437,7 @@ def _expectation(question_id: str, expects: str):
             anchor=state.dialog.last_question or "",
             refusals=["stop"],
             use_llm=False,
+            irreversible=[_K.YES] if question_id == "debt_offer" else [],
             context=context,
         )
 

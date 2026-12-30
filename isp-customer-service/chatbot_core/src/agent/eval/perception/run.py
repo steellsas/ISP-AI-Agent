@@ -19,7 +19,7 @@ against one engine question, the expected `AnswerKind` and value. `--reading` re
 through the layer and reports the result per kind.
 
 `--parts t37|t43` measures whole-turn reading (T44): the current format against the parts format
-(`parts.py`, `parts_run.py`, `parts_prompt.md`; README, "Turn parts").
+(`parts.py`, `parts_run.py`; README, "Turn parts").
 
 Usage (needs LLM keys in .env):
     cd chatbot_core
@@ -116,10 +116,16 @@ def main() -> int:
     ap.add_argument("--model", default="gemma", help="--parts: gemma, luna, all or a model id")
     ap.add_argument("--runs", type=int, default=1, help="--parts: how many times each turn")
     ap.add_argument("--details", action="store_true", help="--parts t43: print each wrong turn")
-    ap.add_argument("--guards", nargs="+", metavar="JSON", help="recorded --parts reports: guards")
+    ap.add_argument("--replay", nargs="+", metavar="JSON", help="recorded --parts reports: engine")
+    ap.add_argument("--checkpoints", default="logs/graph_checkpoints.sqlite", help="--replay")
     args = ap.parse_args()
     with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")
+    if args.replay:  # no model and no keys: before the environment file is read
+        from agent.eval.perception.replay import isolate, replay_main
+
+        isolate()
+        return replay_main(args.replay, args.checkpoints)
 
     from agent.eval.run_eval import _bump_rate_limits, _load_env
 
@@ -129,10 +135,6 @@ def main() -> int:
     loader.startup()
     if args.reading:
         return reading_main(args.limit, args.json)
-    if args.guards:
-        from agent.eval.perception.parts_guards import guards_main
-
-        return guards_main(args.guards)
     if args.parts:
         from agent.eval.perception.parts_run import parts_main
 

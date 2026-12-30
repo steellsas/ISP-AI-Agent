@@ -118,6 +118,11 @@ def _apply_problem(state: Any, rt: Any) -> None:
         rt.tracer.emit("decision", intent="problem", action="corrected", value=problem)
 
 
+def _model_heard(state: Any, problem: str) -> bool:
+    parts = (state.turn.perception or {}).get("parts") or []
+    return any(p.get("value") == f"problem={problem}" for p in parts)
+
+
 def _is_secondary(state: Any, problem: str, policy: str | None) -> bool:
     """Another FAULT mentioned while one is being solved. A request (billing…) is not a
     secondary tech problem — it gets its own ticket later (F-28); a garble
@@ -132,5 +137,7 @@ def _is_secondary(state: Any, problem: str, policy: str | None) -> bool:
         and not s.closing.case_closed
         and not s.ticket.stage
         and len((s.dialog.last_heard or "").split()) >= 3
+        # „Taip, rodo televizorius" names a service, not a problem (#171).
+        and (s.turn.fault_named or _model_heard(state, problem))
         and not any(x.get("type") == problem for x in s.intake.secondary_problems)
     )

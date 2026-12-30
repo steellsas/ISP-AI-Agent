@@ -196,7 +196,29 @@ def read_problem_confirm(exp: Expectation, text: str) -> tuple[Reading, bool] | 
         return _reading(exp, text, _K.NO), True
     if is_real_question(text):
         return _reading(exp, text, _K.QUESTION), True
+    if _says_the_guess_again(text, guess):
+        return _reading(exp, text, _K.YES), True
     return _reading(exp, text, _K.UNCLEAR), True
+
+
+def _says_the_guess_again(text: str, guess: str | None) -> bool:
+    """„Nuo ryto neveikia" to „dingo internetas?": the fault itself said, of nothing else. Only
+    for the guess that a service is down; a clause with any other word names another thing
+    („Televizorius neveikia", „Neveikia pas kaimyną") or a doubt, and is asked again."""
+    from ...intents import service_problem, services, services_named
+    from ...perceive.detectors import says_it_works
+
+    if guess not in {service_problem(s) for s in services()} or "?" in text:
+        return False
+    if services_named(text) or says_it_works(text):
+        return False
+    verbs, around = vocab("problem_again_verbs"), vocab("problem_again_around")
+    clauses = [re.findall(r"\w+", c.lower()) for c in re.split(r"[.,!;…]", text)]
+    if any(w in vocab("problem_again_but") for c in clauses for w in c):
+        return False
+    return any(
+        any(w in verbs for w in c) and all(w in verbs or w in around for w in c) for c in clauses
+    )
 
 
 READERS = {

@@ -125,7 +125,8 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
         if not decided:
             mark(s, "nebaigtas")
         elif not s.ticket.reason:
-            mark(s, "padejo_rageli")
+            unclear = s.case.facts.get("_escalate_why") == "neaiskus_rezultatas"
+            mark(s, "neaiskus_rezultatas" if unclear else "padejo_rageli")
         register_ticket_from_state(state, rt)
         if s.ticket.ticket_id:
             close_call(state, rt, "registered")

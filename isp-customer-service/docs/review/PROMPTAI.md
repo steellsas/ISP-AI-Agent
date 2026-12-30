@@ -650,3 +650,28 @@ po rezultato paklausė „Ar teisingai supratau jūsų atsakymą?“. Sprendimas
 Išvada be variklio žodžių (prielaida, kurią reikia pasakyti garsiai; kortelė be `told`) – kaip anksčiau, per modelį.
 
 **Matavimas:** eval Wi-Fi (`S9*`), miręs routeris (`S4*`), K10 (`S9d`) – paleidžia Andrius šakos kodui.
+
+### T45 Suvokimas skaito sakinio dalis (D-32)
+
+**Kodėl:** T44 išmatavo, kad vieno būsenos žodžio formatas pameta dalį sakinio (40 % ėjimų perskaityta viskas, dalių
+formatu 64 %). Andrius pritarė T45 planui.
+
+**Kas pakeista:**
+
+| | Prieš | Po |
+|---|---|---|
+| Suvokimo promptas | tekstas `perceive/understand.py` (tipas, faktai, žingsnio būsena) | `prompts/sensors/turn_parts.md` – sakinio dalys; tekstas perkeltas iš T44 matavimo **be pakeitimų** |
+| Atsakymo riba | `perception_max_tokens: 200` | `parts_max_tokens: 400` (tiek matuota T44: penkios dalys netelpa į 200) |
+| Senas skaitymas | – | lieka su `TURN_READING=status`, nepakeistas; ištrina T48 |
+
+**Matavimas:** abu skaitymai toje pačioje sesijoje (70 T43 ėjimų × 3) ir eval ×2 – paleidžia Andrius šakos kodui.
+
+**Neaiškus rezultatas** (`neaiskus_rezultatas`; Andrius patvirtino tekstus). Kodėl: klientas sakė „lyg ir veikia“, o
+modeliui buvo liepiama pasakyti „it does not work for them“.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| išvada prieš registraciją (`speak/context_card.py`) | „that the line shows it working but it does not work for them, so you are registering it for a colleague …“ | „that it stayed unclear whether the internet now works normally for them, so you are registering it for a colleague who will review it and call back — do NOT say it does not work, do NOT promise a technician“ |
+| kontaktų įvadas, `case.escalate` tikslas | tas pats „does not work for them“ | ta pati nauja mintis |
+
+Kitoms priežastims tekstai nepakeisti. Suvokimo promptas nepakeistas.
