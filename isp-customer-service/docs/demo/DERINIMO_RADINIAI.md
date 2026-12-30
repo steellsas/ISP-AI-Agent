@@ -250,6 +250,9 @@ pabaigoje vieną kartą patvirtina pilną adresą.
 | 185 | 12-30 | eval T48 `3d9753d` | S4e, D8d | kitas sakinys arba perklausimas | „Ar tiks numeris, iš kurio skambinate?“ → „Bet kada“ → agentas sako, kad tikslaus laiko pasakyti negali, ir klausia to paties dar kartą | Tiketas (6.7) | T50 | [T48](../tasks/T48-agentas-pasitikslina.md) |
 | 186 | 12-30 | eval T48 `3d9753d` | C1 | po naujienos nurodymas nekartojamas žodis žodin | po „Lemputės dega“ vėl „Ištraukite routerio maitinimo laidą.“ | Žingsnio ciklas (6.4) | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
 | 187 | 12-30 | eval T48 `3d9753d` | S1v, I2, T2 | tas pats sakinys nekartojamas | du kartus iš eilės: sutarties turėtojo klausimas (S1v), „koks jūsų vardas?“ (I2), „Aš padedu dėl interneto ir televizijos gedimų…“ (T2) | Identifikacija | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
+| 188 | 12-30 | eval T48 `9bd5559` | I7, I8 | atsisveikinimas nėra atsakymas | „Ar dega bent viena lemputė?“ → „Ne, ačiū, tiek žinot“ → įrašoma `lights=off`, tikete „lemputės nedega“ (kartais ir prieš T48 pataisymus) | Skaitymas | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
+| 189 | 12-30 | eval T48 `9bd5559` | X_dhcp_silent | padarytas veiksmas yra „padaryta“ | „Palaukiau, persikrovė“ → „Gerai, palauksiu.“ (visuose šios dienos eval) | Skaitymas | naujas | [T48](../tasks/T48-agentas-pasitikslina.md) |
+| 190 | 12-30 | fake LLM, T48 | – | iš dalies veikiantis internetas nėra „išspręsta“ | „Ar internetas jau veikia?“ → „Kartais veikia“ iškart, dar be tikslinimo → skambutis uždaromas kaip išspręstas | Patikra | T46 | [T48](../tasks/T48-agentas-pasitikslina.md) |
 
 Eval 2026-11-06 (balso režimas, demo tekstai iš `scenarios.yaml`): ① skola ✓, ② tinklo gedimas ✓,
 ③ pakibęs routeris ✓, ④ telefone neveikia ✓; auksiniai `S8b` ✓, `D3` ✓, `D8` ✓, `S9` ✗ (#55–#57).

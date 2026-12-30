@@ -1,6 +1,6 @@
 # T48 – Agentas pasitikslina, o ne spėja
 
-**Būsena:** vykdoma · **Šaka:** `claude/clarify-dialogue-t48-2ae6a9` · **Sprendimai:** D-30, D-31, D-32
+**Būsena:** peržiūra · **Šaka:** `claude/clarify-dialogue-t48-2ae6a9` · **Sprendimai:** D-30, D-31, D-32
 
 ## Tikslas
 Kai atsakymas neaiškus, agentas primena, ką klientas sakė, ir tikslinasi kitaip nei prieš tai. Pokalbis lieka dialogas ir grįžta prie to, ką reikia išsiaiškinti.
@@ -30,12 +30,12 @@ Agentas dažnai kartoja tą patį klausimą arba pasiduoda; klientas nesupranta,
 Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (T50); prieštaravimai, grįžimas atgal ir lėtas internetas (T46); identifikacijos ir tiketo kontaktų klausimai; „Užregistravau“ nesukūrus tiketo (atskira užduotis); `case_rule.py` skaidymas; prompt'ų derinimas; kiti T49 radiniai.
 
 ## Atlikta, kai
-- [ ] visi ①–④ tekstai patvirtinti lentelėje prieš kodą;
+- [x] visi ①–④ tekstai patvirtinti lentelėje prieš kodą;
 - [ ] kiekvienas klausimas turi testus: ①→④, nauja informacija viduryje, „palaukit“, klausimas, atsisveikinimas, padėtas ragelis ir ėjimas po kiekvieno;
-- [ ] laiptų skaitiklis ir priminimui laikomi žodžiai išvalomi kiekviename išėjime, taip pat perėjus prie kito adreso ir atidarius skambutį iš naujo po „išspręsta“; testas kiekvienam;
-- [ ] tas pats sakinys nesakomas du kartus iš eilės, nebent klientas paprašo;
-- [ ] niekas neregistruojama be tikslios priežasties;
-- [ ] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
+- [x] laiptų skaitiklis ir priminimui laikomi žodžiai išvalomi kiekviename išėjime, taip pat perėjus prie kito adreso ir atidarius skambutį iš naujo po „išspręsta“; testas kiekvienam;
+- [x] tas pats sakinys nesakomas du kartus iš eilės, nebent klientas paprašo;
+- [x] niekas neregistruojama be tikslios priežasties;
+- [x] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
 - [ ] 0 klaidingų veiksmų T43 ėjimuose;
 - [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
 - [ ] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
@@ -87,3 +87,25 @@ Planą, ①–④ tekstų lentelę ir S1–S6 Andrius patvirtino 2026-12-30.
 **Rasta, bet čia netaisoma:** pakeitus adresą (`reopen_identification`) senas gedimas lieka: patikrinta, kad kitam adresui pereina `case.fault`, žingsnis ir faktai (`lights=off`, `device_seen=no` ir kt.), nors komentaras kode sako, kad viskas pradedama iš naujo. T48 išvalo tik laiptus ir priminimą.
 
 ## Rezultatas
+Pirmas PR (0–5 ir 7–9 punktai). Antras – 6 punktas (`TURN_READING` ir seno skaitymo trynimas) po Manto ir Luko skambučių.
+
+**Commit'ai:** `66273c2` užduotis, `5cb429c` vedimo pabaiga ir eval atsakymai, `47e8ef3` laiptai, `f0b219a` skaitymo taisyklės, `57857a1` ir `3d9753d` dokumentai, `095e3ef` pirmo eval rezultatas, `9bd5559` peržiūros radiniai.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/clarify-dialogue-t48-2ae6a9
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval (gemma) | **56/56**, 322/322 patikros | `9bd5559` |
+| Pilnas eval prieš peržiūros pataisymus | 56/56, 322/322 | `3d9753d` |
+| `X_dhcp_silent` × 5 | 5/5 (po pataisymų nekartota, tik kartą pilname eval) | `3d9753d` |
+| Testai, ruff | 5783 passed, žalias | `9bd5559` |
+| `/code-review high` | 12 svarbių radinių, visi ištaisyti | `9bd5559` |
+
+`develop` su atnaujintais scenarijais nematuotas (Andriaus sprendimas); paskutinis matavimas su senais – 53/56.
+
+**Pokalbiuose po pataisymų:** S4, S4b, S4c, S4d, S6, D8, D8b–D8e, R3 ir A1 vietoj pakartoto „Ar galite prieiti?“ klausiama „dabar ar vėliau?“; S4 nebesakoma „Sakėte, kad…“ apie tai, ko klientas nesakė. Gedimo dalyje tas pats sakinys du kartus iš eilės nepasikartojo; A1 po priekaišto klausimas grįžta tais pačiais žodžiais su atsiprašymu.
+
+**Liko:**
+- S4 scenarijus baigiasi ties pasirinkimu „greitai, lėtai ar visai neatsidaro?“: trūksta kliento atsakymų (pridėti su antru PR).
+- D8e: po „Gerai, pabandom“ laiptai tęsiasi nuo ③ „Dar nesuprantu, ar esate prie routerio“, nors klientas atsakė į kitą klausimą.
+- Radiniai #188–#190 ir adreso keitimas (atskira užduotis).
+- 2 skambučiai.
