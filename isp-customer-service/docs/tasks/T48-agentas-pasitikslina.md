@@ -38,7 +38,7 @@ Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (
 - [x] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
 - [x] 0 klaidingų veiksmų T43 ėjimuose;
 - [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
-- [ ] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
+- [x] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
 
 ## Andriaus dalis
 Patvirtinti planą ir tekstų lentelę, leisti eval (~0,10 USD už pilną), 2 skambučiai.
@@ -147,3 +147,16 @@ Eval ant `7e952a5` (gemma, 2026-12-30): **55/56**, 321/323 patikros; krinta S4b.
 | Po „Visai neatsidaro“ išvada sako „internetas veikia tik tame kompiuteryje“ (S4) | sena | pataisyta: nei išvadoje, nei tikete nesakoma, kad veikia, jei klientas tai paneigė arba atsakė neaiškiai |
 
 Andrius pritarė taisyti visus tris 2026-12-30. Rasta kartu, netaisyta: #191 [DERINIMO_RADINIAI.md](../demo/DERINIMO_RADINIAI.md).
+
+### Antras PR: rezultatas
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval (gemma) | **56/56**, 323/323 patikros | `31c1d7c` |
+| T43 pakartojimas | 70 ėjimų, 0 klaidingų veiksmų | `fa547c2` |
+| Testai, ruff | visi praėjo (viena dalis pakartota po Python proceso lūžio), žalia | `fa547c2` |
+| `/code-review high` | 3 radiniai, visi ištaisyti; po taisymų nekartota | `fa547c2` |
+
+- S4b vėl baigiasi meistro tiketu; S4 po „Visai neatsidaro“ sako „Internetas vis tiek neveikia“.
+- Naujas laikino interneto pasiūlymas (`question_first`) šio eval pokalbiuose nenuskambėjo: jį tikrina tik testai.
+- `develop` su atnaujintais scenarijais nematuotas (Andriaus sprendimas).
+- Liko: radiniai #191 ir #192, D8e, T53 suderinimas (jo pusėje).
