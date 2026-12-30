@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[3]
             "node_fault_unregistered", "musu_tinklo_gedimas", "network_fault", id="tinklo mazgas"
         ),
         pytest.param(
-            "healthy_to_router", "nebaigtas", "call_unfinished", id="linija veikia, klientui ne"
+            "healthy_to_router", "linija_veikia", "call_unfinished", id="linija veikia, klientui ne"
         ),
         pytest.param("router_hung", "nebaigtas", "call_unfinished", id="nutrūko vidury taisymo"),
         pytest.param("unclear_fault", "neaiskus_gedimas", "fault_unclear", id="neaiškus"),

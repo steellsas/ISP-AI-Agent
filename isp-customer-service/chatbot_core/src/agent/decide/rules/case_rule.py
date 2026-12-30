@@ -485,7 +485,8 @@ def _register_away(state: Any, rt: Any, module: str) -> TurnPlan:
     # Said as „nepatikrinta: routerio lemputės (negalėjote)" — not „nenorėjote".
     s.case.declined.append({"module": module, "how": "cant"})
     rt.tracer.emit("case", move="away_register", fault=s.case.fault, module=module)
-    return _escalate(state, rt, s.case.fault, why="klientas_negali")
+    # They asked for a technician and confirmed it: their request, not „cannot do the steps".
+    return _escalate(state, rt, s.case.fault, why="klientas_praso")
 
 
 def _when_from(text: str) -> str | None:
@@ -3908,6 +3909,7 @@ def _escalate(
     wasted (Andrius, 2026-09-23). When that work is still possible, it happens instead.
     """
     from ...execute.ticket import request_ticket
+    from ...ticket_types import is_review, review_goal
 
     state.case.dropped = None  # nothing new to try: the summary says what was tried
     if why == "sprendimas_baigtas" and state.case.facts.get("_escalate_why"):
@@ -3919,11 +3921,10 @@ def _escalate(
     if why in ("sprendimas_baigtas", "telefonu_nepataisoma") and walked:
         # The whole ladder was walked together: a technician, not a call-back (2026-11-05).
         why = "visi_veiksmai"
-    if why in ("sprendimas_baigtas", "telefonu_nepataisoma") and _callback_card(fault):
-        # The line says it works, the caller says it does not, and the phone has nothing left
-        # to check (Andrius, 2026-10-22): not a technician — the call is unfinished, and a
-        # person reviews both sides and phones back.
-        why = "nebaigtas"
+    if why in ("sprendimas_baigtas", "telefonu_nepataisoma"):
+        # Nothing says what a technician would do there: the line works and the caller says it
+        # does not, or no card explains the fault (Andrius, 2026-10-22). A colleague reviews it.
+        why = _review_by_fault(fault) or why
     pending = _phone_work_left(state, fault)
     if pending is not None and why in ("klientas_praso", "klientas_nenori"):
         # The CALLER asked for a technician while phone work is left (Andrius, 2026-10-14):
@@ -3957,9 +3958,8 @@ def _escalate(
         return offered
     card = catalog.card(fault) if fault else None
     if card is not None and card.escalate and not state.case.facts.get("_phone_work_declined"):
-        # (the card's note assumes its phone work ran — not when the caller declined it — and
-        # says it did not help, which an unclear result does not)
-        note = note or (card.escalate.note if why != "neaiskus_rezultatas" else None)
+        # (the card's note assumes its phone work ran — not when the caller declined it)
+        note = note or card.escalate.note
     state.case.fault = state.case.fault or fault
     # IŠVADA prieš registraciją — savo ėjimu. Andrius (2026-10-02): *„pasakyti, ką padarėme ir
     # kodėl registruojame tiketą… klientas atsimins galutinį pokalbį."* Atskiras ėjimas, nes
@@ -4006,18 +4006,8 @@ def _escalate(
             "say you are registering the paid help they agreed to: a technician will call them "
             "and tell the price and the options — promise nothing else"
         )
-    elif why == "neaiskus_rezultatas":
-        goal = (
-            "say plainly that it stayed unclear whether the internet now works normally for them, "
-            "and that you are registering it so a colleague reviews it and calls them back — do "
-            "NOT say it does not work, no technician is promised"
-        )
-    elif _callback_card(fault) or why == "nebaigtas":
-        goal = (
-            "say plainly that the line shows it working but it does not work for them, and that "
-            "you are registering it so a colleague reviews it and calls them back — no "
-            "technician is promised"
-        )
+    elif is_review(state):
+        goal = review_goal(state)
     unchecked = _unchecked_words(state)
     if unchecked:
         # "Jūs nežinote, ar neveikia visuose įrenginiuose" — the caller must hear what stayed
@@ -4424,9 +4414,15 @@ def _summary_words(state: Any, card: Any, facts: dict[str, str]) -> dict[str, st
 
 def _callback_card(fault: str | None) -> bool:
     """The card's ticket is a call-back, not a technician (`ticket_types.yaml` by_verdict)."""
+    return _review_by_fault(fault) == "linija_veikia"
+
+
+def _review_by_fault(fault: str | None) -> str | None:
+    """The review reason this fault itself is, or None when a technician can act on it."""
     from ...ticket_types import fault_type
 
-    return bool(fault) and fault_type(fault) == "call_unfinished"
+    kinds = {"call_unfinished": "linija_veikia", "fault_unclear": "neaiskus_gedimas"}
+    return kinds.get(fault_type(fault)) if fault else None
 
 
 def _technician_why(state: Any, card: Any) -> str:
@@ -4499,7 +4495,8 @@ _NO_OFFER_BEFORE = (
     "klientas_negali",
     "nesusikalbame",
     "kliento_pagalba",
-    "nebaigtas",
+    "linija_veikia",
+    "neaiskus_gedimas",
     "neaiskus_rezultatas",
 )
 
@@ -4514,8 +4511,8 @@ def _offer_before(state: Any, rt: Any, fault: str | None, why: str) -> TurnPlan 
     """
     if state.case.summarised or why in _NO_OFFER_BEFORE or _callback_card(fault):
         return None
-    if state.case.facts.get("_offered_before"):
-        return None
+    if state.case.facts.get("_offered_before") or state.case.facts.get("_away_offer"):
+        return None  # offered once already, or they are away: nobody is there to plug it in
     from ...contract.schema import Condition
 
     card = catalog.card(fault) if fault else None

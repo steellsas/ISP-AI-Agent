@@ -150,7 +150,10 @@ def _offer_register(state: Any, rt: Any, reading: Reading) -> bool:
     """F-27: only a yes registers."""
     state.dialog.end_ticket_offer = False
     if _case_can_escalate(state):
-        request_ticket(state, rt, "klientas_nenori")
+        # A conclusion already said keeps its own reason: agreeing to it is not choosing a
+        # technician.
+        concluded = state.case.facts.get("_escalate_why") if case_owes_ticket(state) else None
+        request_ticket(state, rt, concluded or "klientas_nenori")
         rt.tracer.emit("decision", intent="end_ticket_offer", action="register")
     else:
         _end_declined(state, rt)

@@ -130,7 +130,13 @@ Modules the sections below do not otherwise name:
 - **`call_record/finalizer.py`** — runs exactly once however the call ends. It registers a promised
   but missing ticket, closes a hang-up on a homework step as a callback, derives the outcome
   deterministically (`call_record/outcome.py`), writes one row to `conversations`, and for an
-  unidentified call stores the reason, `needs_review` and an audio retention date.
+  unidentified call stores the reason, `needs_review` and an audio retention date. A hang-up keeps
+  the reason the engine had already said (`_escalate_why`).
+- **`call_record/history.py`** — what an identified call leaves behind: the complaint, what was
+  found and done, what helped, where it stopped, what is clear and unclear, what the caller did not
+  give, their last words and what the colleague asks. One record from state feeds the review
+  ticket's text, the summary (`istorija`) and the review list; the caller and the context card never
+  get it.
 
 How the outcome of a call **without a committed customer** is derived (first match wins):
 
@@ -411,6 +417,8 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   `contract/registration.check` refuses a reason not in `knowledge/registracija.yaml`. Paths without
   the contact dialogue use `registration.mark`. A registration that reaches `register_ticket_from_state`
   without a reason is traced as a warning, marked `nebaigtas`, and the ticket still goes out.
+  Each reason names its `grupe` and `tipas`, a review reason also its phrase (`klientui`) and
+  question (`paklausti`); `loader.validate` checks them at start.
   The `sutikimas` field of that file is not read at runtime: consent is obtained in the
   dialogue (offer modules and `*_consent` detectors, D-16).
 - **One open question per call** (`decide/question.py`), owned by safety > ident > ticket > walker;
@@ -866,7 +874,7 @@ knowledge/
 ├─ intents.yaml     why people call                   solve / register / answer / chat / not ours
 ├─ services.yaml    internet, tv, phone + dependencies (IPTV and VoIP depend on internet)
 ├─ ticket_types.yaml  11 types → department, priority
-├─ registracija.yaml  closed list of reasons (15) a ticket may be registered
+├─ registracija.yaml  closed list of reasons (18), each with its group and type, a ticket may be registered
 ├─ inform.yaml      how to tell news (outage, debt)
 ├─ faq.yaml         side questions and their answers
 ├─ identification.yaml  identification knobs
@@ -918,7 +926,12 @@ plan.action = tool ──► ToolGateway (tooling/gateway.py)
 - **Tickets**: 10 types that create a ticket (`fault_technician`, `equipment_replacement`,
   `network_fault`, `call_unfinished`, `fault_unclear`, `client_side_help`, `billing_request`,
   `disconnection_request`, `service_transfer`, `customer_wish`) + `repeat_contact` (a note on an
-  open ticket). `by_verdict` and `by_reason` in `ticket_types.yaml` pick the type.
+  open ticket). `ticket_types.for_call` picks the type: our network's fault first, then the type
+  the reason names (`registracija.yaml` `tipas`), then the fault (`by_verdict`). Each type has a
+  `group`; `perziura` (`call_unfinished`, `fault_unclear`) is reviewed by a colleague, asks only for
+  the number and sets `needs_review` with the reason's key. A registration for a problem that
+  already has an open ticket becomes a note on it (`open_ticket.add_to_open_ticket`); a
+  technician's registration never goes onto a review: it is a new ticket, and the review gets its number.
 
 **Address resolver** (`crm_service/src/crm_mcp/tools/address_resolver.py`) answers per part, and
 the identify phase acts on these statuses:

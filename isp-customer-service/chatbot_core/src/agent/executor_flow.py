@@ -44,13 +44,13 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     # Wave 4a: the fault the CASE settled on IS the cause. This read two fields the wave-3
     # deletions emptied, so a Case-driven ticket said "Gedimas: internet_down — nenustatyta"
     # while the engine knew exactly what the line showed (live 2026-09-23).
-    cause = (
-        s.case.fault
-        or (s.diagnosis.verdicts.get("network") or {}).get("reason")
-        or (s.diagnosis.hypothesis or {}).get("cause")
-        or ""
-    )
+    from .call_record import history
     from .contract.locale import phrase
+    from .ticket_types import cause_of, for_call, is_review
+
+    cause = cause_of(s)
+    review = is_review(s)
+    s.ticket.history = history.record(s)
 
     gloss = phrase_or(f"verdict.{cause}.gloss", cause or phrase("ticket.details.unknown_cause"))
     # The card's own reading of the checks: the cause they support and why (2026-11-24).
@@ -82,8 +82,12 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     # WHY it was registered (knowledge/registracija.yaml) — the technician reads it first.
     from .contract.registration import for_the_ticket
 
+    if review:
+        # A colleague's review starts from what stayed unclear, not from what to repair: the
+        # record replaces the cause, the suspicion and the technician's checks.
+        details = history.ticket_text(s.ticket.history)
     why = for_the_ticket(s.ticket.reason)
-    if why:
+    if why and _fold(why) not in _fold(details):
         details += f" Registruota, nes: {why}."
     # Bridge attempt outcome (2026-08-12): the technician reads WHAT was
     # already tried — "pajungti PC nepavyko (LAN aktyvus)" changes what
@@ -132,7 +136,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
         )
     # Ledger: what the CALLER established (client-side evidence) — the human
     # taking over sees the checked physical facts, not just telemetry.
-    client_bits = _checked_with_client(s, covered)
+    client_bits = [] if review else _checked_with_client(s, covered)
     if client_bits:
         details += phrase("ticket.details.checked", facts="; ".join(client_bits))
     # Ta pati išvada, kurią išgirdo klientas, keliauja ir meistrui: kas PADARYTA, kas veikia
@@ -166,10 +170,11 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     if extra:
         details += phrase("ticket.details.extra", items="; ".join(extra))
     # What the caller could NOT tell us, and what the call ran on instead.
-    details += _unanswered_and_assumed(s)
+    if not review:
+        details += _unanswered_and_assumed(s)
     # The card's own words for why a technician is needed, as the Case recorded them.
     note = (s.case.facts or {}).get("_ticket_note")
-    if note and not found:  # the cause line already says it, and better
+    if note and not found and not review:  # the cause line already says it, and better
         details += f" {note[0].upper()}{note[1:]}."
     when = (s.case.facts or {}).get("_available_when")
     if when:
@@ -177,25 +182,20 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     hung_up = (s.case.facts or {}).get("_hangup_note")
     if hung_up:
         details += f" {hung_up}"
-    from .ticket_types import for_call
-
-    not_reached = _steps_not_reached(s)
+    not_reached = [] if review else _steps_not_reached(s)
     if not_reached:
         details += phrase("ticket.details.not_reached", items=", ".join(not_reached))
-    checks = _technician_checks(s)
+    checks = [] if review else _technician_checks(s)
     if checks:
         details += phrase("ticket.details.technician", items="; ".join(checks))
     ticket_type = for_call(cause, s.ticket.reason)
     said = (s.case.facts or {}).get("_result_said")
-    if s.ticket.reason == "neaiskus_rezultatas":
-        # The caller never said it fails: their own words go on the ticket, not the two sides.
-        if said:
-            details += phrase("ticket.details.result_unclear", said=said)
-    elif (
-        ticket_type == "call_unfinished" and cause and _line_said_healthy(cause) and not not_reached
-    ):
-        # Two sources disagree (Andrius, 2026-10-22): the person calling back reads both.
-        details += phrase("ticket.details.line_vs_client")
+    if s.ticket.reason == "neaiskus_rezultatas" and said:
+        details += phrase("ticket.details.result_unclear", said=said)
+    from .decide.rules.open_ticket import add_to_open_ticket, tell_open_review
+
+    if add_to_open_ticket(state, rt, details, ticket_type):
+        return
     actions = tools_called_this_session(rt.tracer)
     args = {
         "customer_id": s.identity.customer_id,
@@ -211,6 +211,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
         trace_note(rt.tracer, state, "register_ticket", str(e), level="error")
     if s.ticket.ticket_id:
         s.ticket.ticket_type = ticket_type
+        tell_open_review(state, rt)
 
 
 # What arranged the call, not what was found: the technician does not need „gali prieiti" or
@@ -386,12 +387,6 @@ def _technician_checks(s: Any) -> list[str]:
     return [w for w in (maybe_phrase(k) for k in card.escalate.checks) if w]
 
 
-def _line_said_healthy(cause: str) -> bool:
-    from .faults import verdict_flag
-
-    return bool(verdict_flag(cause, "healthy_up_to_router"))
-
-
 def _fold(text: str) -> str:
     """Lowercased, for the "is this the same sentence again" check."""
     return " ".join((text or "").lower().split()).strip(" .")
@@ -495,11 +490,19 @@ def _register_request(state: Any, rt: Any) -> None:
     heard = s.intake.heard_utterances
     about = [u for u in heard if classify_problem(u) == s.intake.problem_type] or heard[:1]
     said = s.ticket.request_note or " / ".join(about[:3]) or s.intake.problem_type or ""
-    details = _debt_dispute_details(state, rt, said) or phrase(
-        "ticket.details.request",
-        type=phrase_or(f"request_label.{s.ticket.request_type}", s.ticket.request_type),
-        text=said,
-    )
+    from .call_record import history
+    from .ticket_types import is_review
+
+    s.ticket.history = history.record(s)
+    review = is_review(s)
+    if review:  # a person asked for after the news: a colleague calls back about the same fault
+        details = history.ticket_text(s.ticket.history)
+    else:
+        details = _debt_dispute_details(state, rt, said) or phrase(
+            "ticket.details.request",
+            type=phrase_or(f"request_label.{s.ticket.request_type}", s.ticket.request_type),
+            text=said,
+        )
     if s.ticket.contact_phone or s.identity.caller_name:
         details += phrase(
             "ticket.details.contact",
@@ -512,6 +515,10 @@ def _register_request(state: Any, rt: Any) -> None:
                 "ticket.details.contact_hours", hours=s.ticket.contact_hours.rstrip(".")
             )
         details += "."
+    from .decide.rules.open_ticket import add_to_open_ticket
+
+    if review and add_to_open_ticket(state, rt, details, s.ticket.request_type):
+        return
     args = {
         "customer_id": s.identity.customer_id,
         "ticket_type": s.ticket.request_type,

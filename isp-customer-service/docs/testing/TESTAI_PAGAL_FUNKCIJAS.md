@@ -206,7 +206,7 @@ atsisveikinimas.
   taisymo.**~~ **Ištaisyta 2026-10-23** (`feature/fix-hangup-net`): linija pati
   „išspręsta“ nebenusprendžia — tik kliento patvirtinimas. Padėjus ragelį vidury taisymo →
   `call_unfinished` tiketas (priežastis `nebaigtas`), įrašas „unfinished“ su peržiūros žyma;
-  jau nuspręstas meistras — kaip anksčiau (`padejo_rageli`). Abu xfail testai — tikri testai.
+  jau nuspręsta registracija išlaiko savo priežastį (T49). Abu xfail testai — tikri testai.
 
 - Po sutvarkymo „Taip, turiu dar klausimą“ į „Ar dar kuo galiu padėti?“ — agentas atsisveikina
   ir baigia (pažeidžia pabaigos taisyklę).

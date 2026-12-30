@@ -73,6 +73,10 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.dialog.side_topic_streak = 0
     state.ticket.stage = None
     state.ticket.context = None
+    # Why the dropped address was being registered, and the note on its open ticket.
+    state.ticket.reason = None
+    state.ticket.contacts_from = None
+    state.closing.appended_ticket_id = None
     state.resolution.bridge_offered = False
     state.resolution.drive_disabled = False
     state.resolution.drive_repeats = 0

@@ -94,6 +94,13 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
     ):
         close_call(state, rt, "callback")
         rt.tracer.emit("decision", intent="hangup_net", action="callback_close")
+    if _cut_before_the_open_ticket(s):
+        # Cut before the line was looked at: the open ticket was never spoken of, but the call
+        # is about it — the note keeps it from being lost (D-12).
+        from ..decide.rules.open_ticket import repeat_call
+
+        repeat_call(state, rt)
+        rt.tracer.emit("decision", intent="hangup_net", action="append")
     if (
         s.identity.customer_id
         and not s.ticket.ticket_id
@@ -107,7 +114,7 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
         # so — a resolved call is closed by the Case before it gets here. The line alone never
         # decides: until 2026-10-22 a recheck here read a field telemetry no longer has, and
         # every hang-up mid-fix was recorded as „resolved" with no ticket.
-        # * a technician already decided → that ticket, as before (`padejo_rageli`);
+        # * a registration already decided → that ticket, with its own reason;
         # * still being solved → `nebaigtas`: a person reviews the call and phones back.
         decided = _registration_decided(s)
         rt.tracer.emit(
@@ -118,19 +125,36 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
         _record_hang_up(state, rt, why)
         if not s.ticket.contact_phone:
             s.ticket.contact_phone = _pending_or_default(state)
-        if not s.ticket.contact_hours:
-            s.ticket.contact_hours = phrase("ticket.default_hours")
         from ..contract.registration import mark
+        from ..ticket_types import asks_hours
 
         if not decided:
             mark(s, "nebaigtas")
         elif not s.ticket.reason:
-            unclear = s.case.facts.get("_escalate_why") == "neaiskus_rezultatas"
-            mark(s, "neaiskus_rezultatas" if unclear else "padejo_rageli")
+            # The reason said with the conclusion stands: hanging up does not make a review a
+            # technician's visit.
+            mark(s, s.case.facts.get("_escalate_why") or "padejo_rageli")
+        if asks_hours(s) and not s.ticket.contact_hours:
+            s.ticket.contact_hours = phrase("ticket.default_hours")
         register_ticket_from_state(state, rt)
         if s.ticket.ticket_id:
             close_call(state, rt, "registered")
             rt.tracer.emit("decision", intent="hangup_net", action="register")
+
+
+def _cut_before_the_open_ticket(s) -> bool:
+    from ..decide.rules.open_ticket import same_problem_ticket
+
+    return bool(
+        s.identity.customer_id
+        and not s.closing.case_closed
+        and not s.closing.appended_ticket_id
+        and not s.ticket.ticket_id
+        and not s.ticket.stage
+        and not s.case.fault
+        and not s.diagnosis.verdicts.get("network")
+        and same_problem_ticket(s)
+    )
 
 
 def _technical_error(tracer) -> bool:
@@ -205,6 +229,7 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
     (later) the ticket. No LLM, no new reasoning: it only reports what the engine knows.
     `actions` come from the tool_calls in this session's trace."""
     from ..execute.ticket import caller_id
+    from . import history
 
     s = state
     net = s.diagnosis.verdicts.get("network") or {}
@@ -231,6 +256,10 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
         "resolved": s.closing.closed_reason == "resolved",
         "ticket_id": s.ticket.ticket_id,
         "actions": tools_called_this_session(rt.tracer),
+        # What they complained of, what was found and done, what helped, what stayed open
+        # (`history.py`): the ticket's own record, when there is one.
+        "contact_phone": s.ticket.contact_phone or caller_id(s),
+        "istorija": (s.ticket.history or history.record(s)) if s.identity.customer_id else None,
         # F4 (Andrius 2026-08-20): a call that ended WITHOUT identification
         # records everything that was heard — the address may have changed
         # its name, the caller may not be the holder; a person reading the

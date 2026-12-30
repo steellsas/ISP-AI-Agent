@@ -137,12 +137,19 @@ def _take_phone(state: Any, rt: Any, ctx: Any, number: str) -> None:
     if own and same_phone(number, own):
         ctx.phone_pending = None
         state.ticket.contact_phone = own
-        state.ticket.stage = "hours"
+        _after_phone(state)
         rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_captured")
         return
     ctx.phone_pending = number
     ctx.ask_phone_confirm = True
     rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_confirm")
+
+
+def _after_phone(state: Any) -> None:
+    """The number is known: when to call is asked next, or — a review — it is registered."""
+    from ...ticket_types import asks_hours
+
+    state.ticket.stage = "hours" if asks_hours(state) else "done"
 
 
 def _refuse_registration(state: Any, rt: Any, ctx: Any, *, by_model: bool = False) -> None:
@@ -358,7 +365,7 @@ def _farewell(state: Any, rt: Any, reading: Reading) -> None:
 
 def _captured(state: Any, rt: Any, phone: str) -> None:
     state.ticket.contact_phone = phone
-    state.ticket.stage = "hours"
+    _after_phone(state)
     rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_captured")
 
 
@@ -448,7 +455,7 @@ def _hours_unclear(state: Any, rt: Any, reading: Reading) -> None:
 
 def _readback_yes(state: Any, rt: Any, reading: Reading) -> None:
     _take_pending(state, rt, _ctx(state), "phone_confirmed")
-    state.ticket.stage = "hours"
+    _after_phone(state)
 
 
 def _readback_value(state: Any, rt: Any, reading: Reading) -> None:
@@ -714,6 +721,9 @@ def abort_ticket_to_solving(state: Any, rt: Any) -> None:
     instruction (directive consumed in the facts block)."""
     state.ticket.stage = None
     state.ticket.context = None
+    state.ticket.contacts_from = None
+    if not state.ticket.request_type:
+        state.ticket.reason = None  # the fix goes on: a later registration has its own reason
     state.ticket.resume_fix_note = True
     state.dialog.resync_note = True  # C: re-anchor from the ledger, no improvising
     from ...decide.question import clear_owner as _q_clear_owner
@@ -731,6 +741,7 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
     from ...contract.locale import phrase
     from ...decide.question import register as _q_register
     from ...graph_v2.state import TicketContext
+    from ...ticket_types import is_review, review_words
 
     ctx = state.ticket.context or TicketContext()
     if ctx.ask_cancel_confirm:
@@ -740,6 +751,8 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         _q_register(state, rt, "ticket", "ticket_cancel")
         if state.ticket.request_type:
             return phrase("identification.ticket_cancel_confirm_request")
+        if is_review(state):
+            return phrase("identification.ticket_cancel_confirm_review")
         return phrase("identification.ticket_cancel_confirm")
     if ctx.ask_phone_confirm:
         from ...execute.ticket import fmt_phone
@@ -784,6 +797,8 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         # states the success and registers the ROUTER replacement.
         if state.ticket.request_type:
             parts.append(phrase("identification.ticket_intro_request"))
+        elif is_review(state):
+            parts.append(review_words(state))
         elif state.ticket.reason == "visi_veiksmai":
             parts.append(phrase("identification.ticket_intro_all_done"))
         elif state.ticket.reason == "klientas_praso":
@@ -793,12 +808,8 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         elif state.ticket.reason == "kliento_pagalba":
             # The caller agreed to PAID help with their own device: no „neišspręsime", no fault.
             parts.append(phrase("identification.ticket_intro_paid_help"))
-        elif state.ticket.reason == "neaiskus_rezultatas":
-            parts.append(phrase("identification.ticket_intro_unclear_result"))
         elif state.resolution.bridge_bound:
             parts.append(phrase("identification.ticket_intro_bridge"))
-        elif _callback_only(state):
-            parts.append(phrase("identification.ticket_intro_unfinished"))
         else:
             parts.append(phrase("identification.ticket_intro", reason=ticket_need(state, rt)))
     else:
@@ -813,12 +824,6 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         else phrase("identification.ticket_phone_hidden")
     )
     return " ".join(parts)
-
-
-def _callback_only(state: Any) -> bool:
-    from ...ticket_types import callback_only
-
-    return callback_only(state.case.fault, state.ticket.reason)
 
 
 def ticket_question_turn(state: Any, rt: Any) -> tuple[str, str | None]:

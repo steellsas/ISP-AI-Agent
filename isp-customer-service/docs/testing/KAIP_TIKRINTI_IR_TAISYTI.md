@@ -180,7 +180,9 @@ escalate: {note: "…"}             # ką parašyti tikete, kai telefonu neišsp
 ```
 
 Sakiniai, kuriuos girdi klientas, — `locales/lt/phrases.yaml` (raktai `pack.<gedimas>.…`).
-Kaip kortelė tampa tiketu — `knowledge/ticket_types.yaml` (`by_verdict`).
+Kaip kortelė tampa tiketu — `knowledge/ticket_types.yaml` (`by_verdict`). Kam atitenka priežastis (meistras,
+kolegos peržiūra, tinklas, skyrius), ką girdi klientas ir ko kolegai paklausti — `knowledge/registracija.yaml`;
+servisas nepasileidžia, jei priežasčiai trūksta grupės, tipo ar frazės.
 
 **Pakeitei kortelę — tikrink taip:**
 

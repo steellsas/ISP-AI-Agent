@@ -49,6 +49,7 @@ def validate() -> Knowledge:
     _check_adapters(knowledge)
     _check_cards()
     _check_equipment()
+    _check_registration()
     _check_knowledge_base()
     try:
         check_prompts()
@@ -66,6 +67,23 @@ def _check_questions() -> None:
     errors = check()
     if errors:
         raise KnowledgeError([f"understanding: {e}" for e in errors])
+
+
+def _check_registration() -> None:
+    """Every registration reason says who gets it, with a ticket type of the same group: a gap
+    stops the service at start, not a caller's registration."""
+    from . import registration
+    from .locale import active_language, load_locale
+
+    catalogue = read_yaml(KNOWLEDGE_DIR / "ticket_types.yaml") or {}
+    errors = registration.problems(
+        registration.reasons(),
+        catalogue.get("ticket_types") or {},
+        catalogue.get("by_verdict") or {},
+        load_locale(active_language()),
+    )
+    if errors:
+        raise KnowledgeError(errors)
 
 
 def _check_knowledge_base() -> None:

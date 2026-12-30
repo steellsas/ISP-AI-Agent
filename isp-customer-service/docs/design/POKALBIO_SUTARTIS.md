@@ -48,7 +48,7 @@ klientas kalba
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
 | *laukia* (T45) | „palaukit“, „einu“, „dar ne prie jo“, „taip, palauk“ | ▶ „Gerai, palauksiu.“, iš eilės vėl – ▶ „Gerai, neskubėkite.“; klausimas lieka tas pats, niekas neužrašoma. Tai ne „ne“ ir ne „negaliu“. Po laukimo pasakyta reikšmė galioja („palauk… veikia“) | `step_doing_max` 3 iš eilės, tada žingsnio pagalba arba tas pats klausimas |
 | UNCLEAR | nesuprasta | perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2); neaišku niekada nėra „ne“ |
-| *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė meistrą → `TIKETAS(padejo_rageli)` (`call_record/finalizer.py`) | – |
+| *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė registruoti → tiketas su **ta pačia priežastimi** (T49), be priežasties → `TIKETAS(padejo_rageli)`; ta pati problema jau turi atvirą tiketą → pastaba jame (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 | *ASR neveikia* | kalbos atpažinimas negrąžino žodžių (klaida, limitas, laikas) | dalis išgirsta → „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“; nieko → „Atsiprašau, neišgirdau.“ + paskutinis agento klausimas (T38) | `asr_wait_max_s` 4 s; `asr_lost_max` 2 iš eilės, trečią kartą sąžininga pabaiga: neišspręstas gedimas → `TIKETAS(nebaigtas)` ir tai pasakoma |
 
@@ -185,7 +185,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 | **Tikslas** | Klientas turi vieną iš trijų: **veikia** (patikrinta), **užregistruota** (tiketas su kontaktais) arba **žino** (skola, avarija: kas ir kas toliau) |
 | **Keliai** | 1) vedamas pataisymas („perkraukite maršrutizatorių“) → patikra telemetrija; 2) tiketas: tinklo gedimas automatiškai, vizitas tik su sutikimu (D-28); 3) pranešimas: skola (ginčas → faktai → pasiūlymas, T26), avarija (ETA iš faktų) |
 | **Baigta, kai** | patikra rodo, kad veikia, tiketas užregistruotas ir perskaitytas atgal, arba žinia pasakyta ir suprasta |
-| **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`, kurį variklis keičia: kartu nueitos visos kopėčios → `visi_veiksmai`, linija rodo „veikia“, o klientas sako „ne“ (perskambinimo kortelė) → `nebaigtas` (`case_rule._escalate`); klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` |
+| **Išėjimas** | pataisymas nepadėjo (`verify`, verdikto vėliava `unresolved_after_fix`) → `on_fail` arba kita kortelė; nebeliko → `TIKETAS(sprendimas_baigtas / telefonu_nepataisoma)`, kurį variklis keičia: kartu nueitos visos kopėčios → `visi_veiksmai`, linija rodo „veikia“, o klientas sako „ne“ → `linija_veikia`, gedimo nustatyti nepavyko → `neaiskus_gedimas` (abu – kolegos peržiūra, T49; `case_rule._escalate`); klientas negali dabar → modulis `homework` arba atgalinis skambutis, nežino kada → `TIKETAS(klientas_negali)` (kolegos peržiūra); ne namie, bet prašo meistro ir patvirtina → `TIKETAS(klientas_praso)` (T49) |
 | **Specifinė reakcija** | prašo žmogaus → „Perduoti galiu tik per registraciją — užregistruoti?“ (#116); klausimas į pasiūlymą → atsakyti ir paklausti dar kartą, bet ne kaip sutikimas (B) |
 | **Užduotis** | T26 ✓ (skola), T29 ✓ (#116, pažadų sargas); T31 ✓ (#123 atsisakymas registracijai, #126 „galiu dabar“, B) |
 
@@ -388,14 +388,14 @@ flowchart TD
   B -->|"taip"| C{"Jau yra atviras tiketas<br/>šiai problemai?"}
   C -->|"taip"| C1["▶ Pakartotinis skambutis įrašomas į tiketą,<br/>pasakoma būsena → uždarymas"]
   C -->|"ne"| D["▶ Telemetrijos patikra<br/>(diagnose_connection)"]
-  D -->|"sistema neatsako"| D1["TIKETAS(sistemos_neatsako)"]
+  D -->|"sistema neatsako"| D1["TIKETAS(sistemos_neatsako)<br/>kolegos peržiūra"]
   D --> E{"Naujiena?<br/>(pigiausi faktai pirmi)"}
   E -->|"skola"| E1["▶ Paslauga sustabdyta: suma, mėnesiai<br/>→ ginčas / mokėjimo klausimai ↺ debt_*_max"]
   E -->|"registruota avarija"| E2["▶ Vieta ir laikas iš inform.yaml<br/>(be išgalvotų laikų)"]
   E -->|"mazgo / komutatoriaus gedimas"| E3["TIKETAS(musu_tinklo_gedimas) automatiškai<br/>▶ „Meistrai užregistruoti“"]
   E -->|"ne"| F{"Kortelių teismas:<br/>kiek tinka?"}
   F -->|"kelios galimos"| F1["▶ Klausiama faktas, kuris<br/>geriausiai jas atskiria (needs)<br/>↺ case_fact_asks_max 2 → assume"] --> F
-  F -->|"nė viena"| U["unclear_fault kortelė → TIKETAS(sprendimas_baigtas)<br/>▶ pasakoma, kas patikrinta"]
+  F -->|"nė viena"| U["unclear_fault kortelė → TIKETAS(neaiskus_gedimas)<br/>kolegos peržiūra<br/>▶ pasakoma, kas patikrinta"]
   F -->|"linija nukritusi / CRC klaidos"| L["▶ Kabelio kopėčios:<br/>patikrinti, perkišti kabelį"]
   F -->|"įrenginio linijoje nematyti"| M["▶ Lemputės, maitinimas,<br/>įjungti routerį"]
   F -->|"routeris matomas, srauto nėra"| H["▶ Prieiti prie routerio →<br/>perkrauti iš maitinimo"]
@@ -409,7 +409,7 @@ flowchart TD
   V -->|"neveikia"| OF{"on_fail dar nebandytas?"}
   OF -->|"taip (pvz. perkrovimo flap nematytas)"| H2["▶ Patikslinama ir kartojama 1 kartą"] --> V
   OF -->|"ne"| RE["Kortelė išnaudota → teismas iš naujo"] --> F
-  RE -.->|"nieko neliko"| T2["TIKETAS(sprendimas_baigtas /<br/>telefonu_nepataisoma)<br/>kopėčios nueitos → visi_veiksmai<br/>linija veikia, klientas sako ne → nebaigtas"]
+  RE -.->|"nieko neliko"| T2["TIKETAS(sprendimas_baigtas /<br/>telefonu_nepataisoma)<br/>kopėčios nueitos → visi_veiksmai<br/>linija veikia, klientas sako ne → linija_veikia"]
 ```
 
 Kiekvienas sprendimo žingsnis yra tas pats mažas ciklas:
@@ -426,7 +426,7 @@ Kiekvienas sprendimo žingsnis yra tas pats mažas ciklas:
         │                  ▶ „Matau linijoje jūsų kompiuterį — pririšau…“ (tik jei įrankis pavyko)
         ├─ (tyli, bet linija pasikeitė) ► ▶ agentas prabyla pats (K9) [trūksta] – atskira užduotis
         ├─ klausimas ────► ▶ atsakymas iš žinių bazės + tas pats žingsnis
-        ├─ negaliu dabar ► ▶ namų darbai arba perskambinimas; nežino kada → TIKETAS(klientas_negali)
+        ├─ negaliu dabar ► ▶ namų darbai arba perskambinimas; nežino kada → TIKETAS(klientas_negali), kolegos peržiūra
         ├─ nenori ───────► ▶ „Registruoti meistrą?“ → TIKETAS(klientas_nenori) su sutikimu
         └─ prašo meistro ► TIKETAS(klientas_praso)  (escalate.only_after: perkrovimas pirmiau, jei įmanomas)
   ↺ tas pats žingsnis ne daugiau kaip step_repeat_max 3
@@ -462,7 +462,8 @@ izoliacija: {kituose įrenginiuose veikia?}
 ```
 identifikuota → tie patys patikrinimai: paslauga sutartyje? → atviras tiketas? → telemetrija → naujiena?
   ├─ interneto kortelė laikosi (TV važiuoja internetu) ─► pirma sprendžiamas internetas (6.4)
-  └─ linija tvarkinga ─► TV kortelės nėra ─► TIKETAS(neaiskus_gedimas), pasakoma, kas patikrinta
+  └─ linija tvarkinga ─► TV kortelės nėra ─► TIKETAS(neaiskus_gedimas), kolegos peržiūra: ▶ „Gedimo priežasties
+                                               telefonu nustatyti nepavyko…“ (T49), klausiama tik numerio
 [trūksta] TV kortelės (dėžutė, kanalai, signalas) ir TV problemos perėmimas pokalbio viduryje (#112) → N3
 ```
 
@@ -479,6 +480,17 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 
 ### 6.8 Uždarymas
 
+**Kam atitenka tiketas (T49).** Priežastis `knowledge/registracija.yaml` turi grupę; mūsų tinklo gedimas visada lieka tinklui.
+
+| Grupė | Kada | Ko klausiama | Ką girdi klientas |
+|---|---|---|---|
+| meistras | aišku, ką daryti vietoje, arba klientas pats prašo meistro | numeris ir laikas | „Registruoju meistrą…“ |
+| peržiūra | liko neaišku: `nesusikalbame`, `sistemos_neatsako`, `klientas_negali`, `vel_neveikia`, `linija_veikia`, `neaiskus_*`, `zmogaus_prasymas`, `nebaigtas` | tik numeris | kodėl perduodama ir kad **kolega** peržiūrės ir paskambins; meistras, atvykimas ir laikas nežadami |
+| tinklas | gedimas mūsų tinkle | nieko | žinia, kad gedimas mūsų pusėje |
+| skyrius | klausimas ne apie gedimą | numeris ir laikas | „paskambins atsakingas žmogus“ |
+
+Ko kolegai paklausti ir ko trūko, rašoma tik į tiketą ir skambučio įrašą: nei klientui, nei modelio kortelei to nerodoma.
+
 ```
 ▶ santrauka: kas padaryta / kas užregistruota (tik tai, kas tikrai įvyko – be pažadų be tiketo, #116)
 ▶ „Ar dar kuo galiu padėti?“
@@ -489,6 +501,7 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
   │                po žinios wrap_turns_max 3 → vienas registracijos pasiūlymas (T29)
   ├─ prašo žmogaus ─► sprendžiant TIKETAS(klientas_praso); po žinios TIKETAS(zmogaus_prasymas) su sutikimu (T29)
   ├─ ne / ačiū ─► ▶ atsisveikinimas (K6: vardu) → ragelis
+  ├─ „vis tiek neveikia“ po „išspręsta“ ─► TIKETAS(vel_neveikia), kolegos peržiūra; „registruokite“ ─► TIKETAS(klientas_praso) (T49)
   └─ tyla closing_silence_s 5 s ─► atsisveikinimas → ragelis
 ```
 

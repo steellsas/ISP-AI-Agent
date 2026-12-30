@@ -12,6 +12,7 @@
   <nav id="tabs">
     <button class="tab active" data-tab="test">Testavimas</button>
     <button class="tab" data-tab="scen">Scenarijai</button>
+    <button class="tab" data-tab="review">Peržiūra</button>
     <button class="tab" data-tab="arch">Archyvas</button>
     <button class="tab" data-tab="mon">Stebėsena</button>
   </nav>
@@ -86,12 +87,26 @@
   </div>
 </main>
 
+<main id="pane-review" class="pane">
+  <div class="page">
+    <div class="page-h">
+      <h2>Peržiūra</h2>
+      <button id="reviewRefresh" class="ghost">atnaujinti</button>
+      <span class="muted">skambučiai, kuriuos turi peržiūrėti kolega</span>
+    </div>
+    <table class="grid">
+      <thead><tr><th>Laikas</th><th>Kas</th><th>Kodėl</th><th>Klientas ir adresas</th>
+        <th>Numeris</th><th>Vieta</th><th>Ko trūko</th><th>Ko paklausti</th></tr></thead>
+      <tbody id="reviewRows"></tbody>
+    </table>
+  </div>
+</main>
+
 <main id="pane-arch" class="pane">
   <div class="page">
     <div class="page-h">
       <h2>Praėję skambučiai</h2>
       <button id="archRefresh" class="ghost">atnaujinti</button>
-      <label class="check"><input type="checkbox" id="archReview"> tik peržiūrai</label>
     </div>
     <div id="archList">
       <table class="grid">
@@ -173,7 +188,7 @@
     </div>
   </div>
 </div>
-<!-- layout.js skirtukai ir skydeliai · flow.js eiga žingsniais · why.js ėjimo išklotinė · brain.js agento vidus · scenarios.js · archive.js · monitoring.js stebėsena · app.js skambutis ir balsas -->
+<!-- layout.js skirtukai ir skydeliai · flow.js eiga žingsniais · why.js ėjimo išklotinė · brain.js agento vidus · scenarios.js · archive.js · review.js peržiūros sąrašas · monitoring.js stebėsena · app.js skambutis ir balsas -->
 <script src="/static/js/layout.js?v={{v}}"></script>
 <script src="/static/js/voiceviz.js?v={{v}}"></script>
 <script src="/static/js/why.js?v={{v}}"></script>
@@ -181,6 +196,7 @@
 <script src="/static/js/brain.js?v={{v}}"></script>
 <script src="/static/js/scenarios.js?v={{v}}"></script>
 <script src="/static/js/archive.js?v={{v}}"></script>
+<script src="/static/js/review.js?v={{v}}"></script>
 <script src="/static/js/monitoring.js?v={{v}}"></script>
 <script src="/static/js/app.js?v={{v}}"></script>
 </body>

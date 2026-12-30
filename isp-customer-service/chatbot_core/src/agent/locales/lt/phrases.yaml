@@ -89,6 +89,13 @@ identification:
   ticket_intro_unfinished: "Linija rodo, kad internetas iki routerio veikia, o jums neveikia — telefonu nebeturiu, ką dar patikrinti. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
   # Po patikslinimų neaišku, ar internetas veikia: klientas nesakė nei „veikia", nei „neveikia".
   ticket_intro_unclear_result: "Nepavyko tiksliai išsiaiškinti, ar internetas jums dabar veikia normaliai. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  # Kiti peržiūros įvadai: kas perduodama ir kodėl; meistras nežadamas.
+  # Kuri priežastis kurį sako — `knowledge/registracija.yaml` (`klientui`).
+  ticket_intro_no_answers: "Telefonu nepavyko išsiaiškinti visko, ko reikia. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  ticket_intro_systems_down: "Mūsų sistema šiuo metu neatsako, todėl patikros užbaigti negaliu. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  ticket_intro_cannot: "Šių veiksmų dabar atlikti negalite, todėl patikros nebaigėme. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  ticket_intro_still_down: "Supratau — vis tiek neveikia. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+  ticket_intro_unclear_fault: "Gedimo priežasties telefonu nustatyti nepavyko. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
   # A question outside the agent's knowledge, registered for the responsible person.
   # Mokama pagalba kliento įrenginiui (2026-11-04): kainą praneša meistras, ne agentas.
   # Kliento pusės kopėčios nueitos iki galo (Andrius, 2026-11-05).
@@ -110,6 +117,9 @@ identification:
   ticket_hours_explain: "Paskambinsime jums patogiu metu. Kada geriausia — bet kada ar, pavyzdžiui, po 17 valandos?"
   ticket_hours_retry: "Nesupratau. Pavyzdžiui — „bet kada“ arba „po 17 valandos“?"
   ticket_done: "Užregistravau. Skambinsime {phone}, {hours}. Ar dar kuo padėti?"
+  ticket_done_review: "Užregistravau. Kolega peržiūrės ir paskambins numeriu {phone}. Ar dar kuo padėti?"
+  ticket_appended: "Papildžiau jau užregistruotą gedimą. Kolega paskambins numeriu {phone}. Ar dar kuo padėti?"
+  ticket_appended_no_number: "Papildžiau jau užregistruotą gedimą. Kadangi numerio neturime, paskambinti negalėsime — paskambinkite mums patys. Ar dar kuo padėti?"
   evidence_conflict: "Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?"
   back_to_issue: "Grįžkime prie jūsų gedimo. {anchor}"
   solve_or_ticket: "Grįžkime prie gedimo — ar bandome išspręsti kartu dabar, ar registruoju meistrą?"
@@ -189,6 +199,7 @@ identification:
   repeat_ack: "Atsiprašau, kad kartojuosi — noriu būti visiškai tikras. "
   escalate_clarify: "Norėjau patikslinti — ar bandome išspręsti kartu dabar, ar registruoju meistrą?"
   ticket_cancel_confirm: "Tik patikslinsiu — telefonu šio gedimo išspręsti nepavyks, todėl siūliau registruoti meistrą. Registruoti, ar tikrai nereikia?"
+  ticket_cancel_confirm_review: "Tik patikslinsiu — siūliau užregistruoti, kad kolega peržiūrėtų ir jums paskambintų. Registruoti, ar tikrai nereikia?"
   ticket_cancel_confirm_request: "Tik patikslinsiu — ar užregistruoti jūsų klausimą atsakingam žmogui, ar tikrai nereikia?"
   ticket_intro_bridge: "Internetas kol kas veikia per kompiuterį — o kad veiktų visi namai, registruoju meistrą dėl naujo routerio."
   # C (2026-08-21): tilto būsenos paskelbimas — klientas girdi, kad patikrinom,
@@ -671,6 +682,11 @@ ticket_status:
   open: "laukia meistro"
   in_progress: "meistras jau tvarko"
 
+# Peržiūros tiketo būsena: meistras nelaukiamas.
+ticket_status_review:
+  open: "laukia kolegos peržiūros"
+  in_progress: "kolega jau peržiūri"
+
 # The request types, as the ticket names them.
 request_label:
   billing_request: "dėl sąskaitos"
@@ -723,7 +739,9 @@ system:
   timeout: "Atsiprašau, negaliu apdoroti užklausos. Ar galite pakartoti?"
   max_turns: "Atsiprašau, pokalbis užtruko per ilgai. Registruoju jūsų problemą."
   stuck_offer_code: "Atsiprašau, vis nepavyksta išgirsti. Gal turite abonento kodą nuo sąskaitos?"
-  stuck_register: "Atsiprašau, telefonu susikalbėti nepavyksta — todėl užregistruosiu jūsų problemą, ir mūsų specialistas su jumis susisieks. Geros dienos!"
+  stuck_register: "Atsiprašau, telefonu susikalbėti nepavyksta — užregistruosiu jūsų problemą, kad kolega peržiūrėtų ir jums paskambintų. Geros dienos!"
+  # Užstrigta, kai jau buvo nuspręsta registruoti meistrą ar kitą skyrių.
+  stuck_register_decided: "Atsiprašau, telefonu susikalbėti nepavyksta — todėl užregistruosiu jūsų problemą, ir mūsų specialistas su jumis susisieks. Geros dienos!"
   stuck_unidentified_close: "Atsiprašau, nepavyksta jūsų išgirsti ir rasti jūsų sutarties. Paskambinkite dar kartą, kai bus patogu — mielai padėsime. Geros dienos!"
   default_anchor: "Ar tęsiame gedimo sprendimą?"
   # Every sentence of the speaker's reply promised a call, a time or a registration nothing
@@ -735,7 +753,7 @@ system:
 # on_failure.say_key). Never a technical excuse — what it means for them and what happens now.
 tools:
   unavailable_probe: "Kol kas nematau linijos duomenų — pasitikslinsiu su jumis."
-  unavailable_action: "Nuotoliniu būdu dabar to padaryti nepavyksta — registruoju meistrą."
+  unavailable_action: "Nuotoliniu būdu dabar to padaryti nepavyksta."
   unavailable_crm: "Kol kas nepavyksta pasiekti sutarčių duomenų. Labai atsiprašau — paskambinkite kiek vėliau, mielai padėsime."
   unavailable_ticket: "Registracijos sistema kol kas neatsako, bet jūsų kontaktus turiu — kolegos susisieks."
 
@@ -1324,6 +1342,18 @@ ticket:
     caller_still_down: "Linija atsistatė, bet klientas sako, kad internetas vis tiek neveikia."
     still_down_at_closing: "Klientas atsisveikinant pasakė, kad internetas vis tiek neveikia."
     stuck: "Pokalbis užstrigo — agentas kelis kartus nesuprato kliento."
+  # Peržiūros tiketo pradžia (`call_record/history.py`); tuščia dalis praleidžiama.
+  review:
+    head: "PERŽIŪRA: {why}."
+    skundas: " Skundas: {value}."
+    vieta: " Vieta: {value}."
+    aisku: " Aišku: {value}."
+    neaisku: " Neaišku: {value}."
+    truko: " Trūko iš kliento: {value}."
+    zodziai: " Paskutiniai kliento žodžiai: {value}."
+    paklausti: " Kolegai paklausti: {value}"
+    no_cause: "gedimo priežastis"
+    no_number: "telefono numeris"
   details:
     request: "Kliento klausimas ({type}): {text}."
     # A number given after the registration: confirmed after its read-back, or left unconfirmed
@@ -1355,8 +1385,8 @@ ticket:
     bridge_router: " Laikinas tiltas per kompiuterį veikia; routeris sugedęs, reikia keisti."
     because: " Kodėl taip manome: {items}."
     checked: " Patikrinta su klientu: {facts}."
-    # Linija rodo, kad veikia, o klientas sako, kad ne (Andrius, 2026-10-22): abu šaltiniai.
-    line_vs_client: " Linijos duomenys rodo, kad srautas iki routerio vaikšto, o klientas sako, kad internetas neveikia — telefonu nebeliko, ką patikrinti."
+    # Pastaba atvirame peržiūros tikete, kai tai pačiai problemai užregistruotas meistras.
+    technician_ticket: "Šiai problemai užregistruotas meistro tiketas {ticket}."
     result_unclear: " Paskutinis kliento atsakymas, ar internetas veikia: „{said}“."
     # Ką agentas su klientu PADARĖ (ne tik patikrino) — meistras turi matyti, kas jau atlikta,
     # kad nekartotų to paties (Andrius, 2026-10-02).

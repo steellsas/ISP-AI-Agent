@@ -36,11 +36,22 @@ HANDED_ON = {"ticket", "ticket_appended", "unfinished"}
 SLOW_MS = 3000  # a p90 above this puts the call in the review queue
 
 FLAG_LT = {
+    # The review reasons of `knowledge/registracija.yaml`.
+    "nesusikalbame": "nesusikalbėjome",
+    "sistemos_neatsako": "mūsų sistemos neatsakė",
+    "klientas_negali": "klientas negalėjo atlikti žingsnių",
+    "vel_neveikia": "po sprendimo vėl neveikia",
+    "linija_veikia": "linija veikia, klientas sako ne",
+    "neaiskus_rezultatas": "neaišku, ar veikia",
+    "neaiskus_gedimas": "neaiškus gedimas",
+    "nebaigtas": "pokalbis nutrūko",
+    "zmogaus_prasymas": "prašė žmogaus",
     "technical_error": "techninė klaida",
     "hung_up_before_close": "padėjo ragelį prieš pabaigą",
     "hung_up": "padėjo ragelį",
     "unfinished": "nebaigtas — perskambinti",
     "stuck": "užstrigo",
+    "callback_requested": "adreso nerado — perskambinti",
     "not_a_customer": "ne klientas",
     "address_not_found": "adreso nerado",
     "unidentified": "neidentifikuotas",

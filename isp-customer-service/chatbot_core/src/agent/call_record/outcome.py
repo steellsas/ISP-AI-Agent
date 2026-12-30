@@ -29,33 +29,37 @@ def derive(state: Any, *, technical_error: bool = False) -> Outcome:
     from ..faults import verdict_flag
 
     s = state
+    review = _review_reason(s)
     if technical_error:
+        # A technician's or a department's ticket is in their hands: the error stays the outcome
+        # (Monitoring shows it), the review list does not repeat the ticket.
+        handled = bool(s.ticket.ticket_id and s.identity.customer_id and not review)
         return Outcome(
             "error",
             None if s.identity.customer_id else "technical_error",
-            True,
-            "technical_error",
+            not handled,
+            None if handled else "technical_error",
         )
     if not s.identity.customer_id:
         return _unidentified(s)
     reason = (s.diagnosis.verdicts.get("network") or {}).get("reason")
     inform = verdict_flag(reason, "inform") if reason else None
     if s.diagnosis.outage_reported or inform == "outage":
-        return Outcome("informed_outage")
+        # A person asked for after the news: the call was informed, and someone calls back.
+        return Outcome("informed_outage", None, bool(review), review)
     # A registered ticket outranks the news it followed (a disputed debt becomes a
     # request someone must answer) — the plan's table put the debt first.
     if s.closing.appended_ticket_id:
-        return Outcome("ticket_appended")
+        return Outcome("ticket_appended", None, bool(review), review)
     if s.ticket.ticket_id:
-        # Andrius (2026-10-22): a ticket is a technician only when it is clear why to go. An
-        # unfinished call (hung up mid-fix; the line works but the caller says it does not) is
-        # reviewed by a person who phones back; our own network fault needs no visit — the
-        # caller was informed.
+        # Andrius (2026-10-22): a ticket is a technician only when it is clear why to go. What
+        # stayed unclear is reviewed by a person who phones back; our own network fault needs no
+        # visit — the caller was informed.
         if s.ticket.ticket_type == "call_unfinished":
-            return Outcome("unfinished", None, True, "unfinished")
+            return Outcome("unfinished", None, True, review)
         if s.ticket.ticket_type == "network_fault":
             return Outcome("informed")
-        return Outcome("ticket")
+        return Outcome("ticket", None, bool(review), review)
     if inform == "debt" and s.diagnosis.news_delivered:
         return Outcome("informed_debt")
     if s.closing.closed_reason == "resolved":
@@ -67,6 +71,15 @@ def derive(state: Any, *, technical_error: bool = False) -> Outcome:
     if s.closing.closed_reason in ("callback", "declined"):
         return Outcome(s.closing.closed_reason)
     return Outcome("informed" if s.diagnosis.news_delivered else "closed")
+
+
+def _review_reason(s: Any) -> str | None:
+    """Why a person reviews this call's registration; None when it is not a review."""
+    from ..ticket_types import is_review, review_reason
+
+    if not (s.ticket.ticket_id and s.ticket.reason):
+        return None  # a repeat call only noted on an open ticket registered nothing
+    return review_reason(s) if is_review(s) else None
 
 
 def _unidentified(s: Any) -> Outcome:

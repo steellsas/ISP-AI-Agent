@@ -23,6 +23,7 @@ def _begin_ticket_dialogue(state: Any, rt: Any) -> None:
 
     state.ticket.context = TicketContext()
     state.ticket.stage = "phone"
+    state.ticket.contacts_from = len(state.intake.heard_utterances or [])
     rt.tracer.emit("decision", intent="ticket_dialogue", action="start")
 
 
@@ -47,12 +48,12 @@ def request_ticket(state: Any, rt: Any, why: str, *, request_type: str | None = 
         from ..contract import cards
 
         card = cards.card(state.case.fault)
-        untrue = state.case.facts.get("_phone_work_declined") or why == "neaiskus_rezultatas"
+        untrue = state.case.facts.get("_phone_work_declined")
         if card is not None and card.escalate and card.escalate.note and not untrue:
             # The card's note describes the state AFTER its phone work (a rebooted router); when
             # the caller declined that work, it would tell the technician something untrue
-            # (eval D8d, 2026-10-14: „Perkrauta, neatsistatė" for a router nobody rebooted). Nor
-            # does „nepadėjo" hold when it stayed unclear whether the work helped.
+            # (eval D8d, 2026-10-14: „Perkrauta, neatsistatė" for a router nobody rebooted). A
+            # review ticket never carries it (`register_ticket_from_state`).
             state.case.facts.setdefault("_ticket_note", card.escalate.note)
     rt.tracer.emit(
         "decision",
@@ -116,12 +117,14 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
     asking (observed live: the caller asked twice and got a goodbye)."""
     from ..contract.locale import phrase
     from ..executor_flow import register_ticket_from_state
+    from ..ticket_types import asks_hours
 
     s = state
     if not s.ticket.contact_phone:
         # default: the number they call from — and when it is hidden, said so (#80)
         s.ticket.contact_phone = caller_id(state) or NO_NUMBER
-    if not s.ticket.contact_hours:
+    hours_matter = asks_hours(state)
+    if hours_matter and not s.ticket.contact_hours:
         s.ticket.contact_hours = phrase("ticket.default_hours")
     ctx = state.ticket.context
     note = (ctx.note if ctx else None) or ""
@@ -134,13 +137,22 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
     from ..closing import close_call
 
     close_call(state, rt, "registered" if s.ticket.ticket_id else "declined")
-    val = s.ticket.contact_hours.rstrip(".")  # the template ends the sentence itself
+    no_number = s.ticket.contact_phone == NO_NUMBER
+    if s.closing.appended_ticket_id:
+        key = "ticket_appended_no_number" if no_number else "ticket_appended"
+        return phrase(f"identification.{key}", phone=fmt_phone(s.ticket.contact_phone)) + note
+    if not hours_matter and not no_number:
+        return (
+            phrase("identification.ticket_done_review", phone=fmt_phone(s.ticket.contact_phone))
+            + note
+        )
+    val = (s.ticket.contact_hours or "").rstrip(".")  # the template ends the sentence itself
     val = val[:1].lower() + val[1:]  # mid-sentence: "skambinti galima bet kada"
     if ctx is not None and ctx.hours_as_said:
         val = phrase("ticket.hours_as_said")  # the ticket keeps the words, unread
     done = (
         "identification.ticket_done_no_number"
-        if s.ticket.contact_phone == NO_NUMBER
+        if no_number
         else "identification.ticket_done_request"
         if s.ticket.request_type
         else "identification.ticket_done"

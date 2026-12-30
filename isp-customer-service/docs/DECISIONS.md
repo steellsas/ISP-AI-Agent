@@ -197,7 +197,7 @@ considered) → **Consequences** (what it forces in code).
   Mass outage → contact record linked to the outage (complaint counter), **no ticket**.
   Unidentified calls → **no tickets**, only contact records for review.
   (D-28 c1 spells out the mass-fault case.)
-  Review UI: an archive filter now; a dedicated queue later.
+  Review UI: the dashboard's „Peržiūra“ tab (T49).
 - **Consequences.** Audio retention for unidentified calls must be configurable (privacy).
 
 ---
@@ -466,7 +466,17 @@ planning.*
   settles the disagreement between that sentence and `sutikimas: ne` in `registracija.yaml`
   (architecture review, item S7).
 - **Unchanged.** D-14: unidentified calls get no ticket, only a contact record with review.
-- **Not built.** `registracija.yaml`, `ticket_types.yaml` and the code still follow the old rules.
+- **Built in T49** (Andrius, 2026-12-30). Every reason in `registracija.yaml` names who gets it
+  (`grupe`: technician, network, review, department) and the ticket type (`tipas`); a gap stops the
+  start. What stayed unclear — we could not understand each other, our systems did not answer, the
+  caller cannot do the steps, it fails again after the fix, the line works and the caller says no —
+  is a review by a colleague, not a technician. A review asks only for the number; the caller hears
+  what is handed over and why (b1). Our own network's fault stays with the network team whatever
+  the reason (c1).
+- **Changed in T49.** (a1) No `fault_review` type: `call_unfinished` and `fault_unclear` are the
+  review types.
+- **Not built.** Consent deciding the type („ar tinka, kad atvyktų meistras?“, `pasiūlyti_meistrą`,
+  `tipas_jei_ne`): `sutikimas` is still not read at runtime.
 
 ### D-29 · The understanding layer: the engine reads a typed Reading, not text
 

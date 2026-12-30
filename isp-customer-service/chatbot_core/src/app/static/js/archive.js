@@ -8,8 +8,7 @@ const Archive = (() => {
   let turn = 0;
 
   async function load() {
-    const review = $("archReview").checked ? "?needs_review=1" : "";
-    const r = await fetch("/calls" + review).catch(() => null);
+    const r = await fetch("/calls").catch(() => null);
     if (!r || !r.ok) return;
     const rows = (await r.json()).calls.map(c => {
       const t = (c.timestamp || "").replace("T", " ").slice(0, 16);
@@ -88,7 +87,6 @@ const Archive = (() => {
 
   document.addEventListener("DOMContentLoaded", () => {
     $("archRefresh").onclick = load;
-    $("archReview").onchange = load;
     $("detClose").onclick = close;
     $("turnPrev").onclick = () => show(turn - 1);
     $("turnNext").onclick = () => show(turn + 1);
