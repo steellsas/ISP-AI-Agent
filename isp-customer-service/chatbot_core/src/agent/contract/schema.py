@@ -585,6 +585,9 @@ class ModuleSpec(_Model):
     # have already done (live 2026-09-29/30). Names a vocabulary list, so the words are a
     # technician's business, not the engine's.
     reported: str | None = None
+    # The question a caller answers by doing this step before it was asked („fact=value"): the
+    # computer they plugged into the line on their own is the consent to plug it in.
+    done_means: str | None = None
     # A question asked only where the equipment catalogue words it for this device (the
     # system question is the phone's and the computer's; the readiness question is the
     # generic device's): elsewhere the step is skipped, not asked in generic words.

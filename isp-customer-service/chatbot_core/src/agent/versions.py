@@ -75,7 +75,7 @@ def content_hashes() -> dict[str, str]:
 
 
 def models(config: Any) -> dict[str, str]:
-    from .perceive.understand import perception_model
+    from .perceive.shared import perception_model
 
     speak = config.model
     return {
@@ -101,10 +101,9 @@ def call_versions(config: Any) -> dict[str, Any]:
 def flags() -> dict[str, str]:
     """The behaviour flags a call runs with — the path, not a version, but a run on another
     path is not comparable either. Callers' answers are read only through the understanding
-    layer (D-29); the value stays so runs remain comparable with earlier history."""
-    from .perceive import parts
-
+    layer (D-29) and a whole turn only as parts (D-32); the values stay so runs remain
+    comparable with earlier history."""
     return {
         "understanding": "layer",
-        "turn_reading": "parts" if parts.enabled() else "status",
+        "turn_reading": "parts",
     }

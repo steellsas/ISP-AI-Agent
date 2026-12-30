@@ -18,7 +18,7 @@ A third file, `cases_reading.json`, scores the understanding layer (D-29): one u
 against one engine question, the expected `AnswerKind` and value. `--reading` reads every case
 through the layer and reports the result per kind.
 
-`--parts t37|t43` measures whole-turn reading (T44): the current format against the parts format
+`--parts t37|t43` measures whole-turn reading (T44): did it catch every part of the turn
 (`parts.py`, `parts_run.py`; README, "Turn parts").
 
 Usage (needs LLM keys in .env):
@@ -111,8 +111,7 @@ def main() -> int:
     ap.add_argument(
         "--reading", action="store_true", help="cases_reading.json: the understanding layer"
     )
-    ap.add_argument("--parts", choices=("t37", "t43"), help="turn parts: both reading formats")
-    ap.add_argument("--format", choices=("current", "new", "both"), default="both")
+    ap.add_argument("--parts", choices=("t37", "t43"), help="turn parts: whole-turn reading")
     ap.add_argument("--model", default="gemma", help="--parts: gemma, luna, all or a model id")
     ap.add_argument("--runs", type=int, default=1, help="--parts: how many times each turn")
     ap.add_argument("--details", action="store_true", help="--parts t43: print each wrong turn")

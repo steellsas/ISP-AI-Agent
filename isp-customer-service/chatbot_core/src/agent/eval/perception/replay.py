@@ -23,7 +23,6 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
-READING_OF = {"new": "parts", "current": "status"}  # the report's format -> TURN_READING
 NOTHING_SAID = "Hmm"
 SOLVED, REGISTER, CLOSE = "solved", "register", "close"
 
@@ -158,7 +157,7 @@ def steps_between(before: Any, after: Any) -> set[str]:
     return out
 
 
-def replay_turn(values: dict, utterance: str, output: str | None, reading: str) -> dict[str, Any]:
+def replay_turn(values: dict, utterance: str, output: str | None) -> dict[str, Any]:
     """Run one turn from the recorded state with the recorded answer of the reader."""
     from agent.graph_v2 import GraphState
     from agent.session import AgentSession
@@ -174,7 +173,6 @@ def replay_turn(values: dict, utterance: str, output: str | None, reading: str) 
 
     trace = _Trace()
     with (
-        patch.dict(os.environ, TURN_READING=reading),
         patch("src.services.llm.client.llm_json_completion", recorded),
         patch("litellm.completion", refused),
         patch("agent.speak.node.stream_tool_completion", _speaker),
@@ -218,6 +216,12 @@ def allowed_steps(case: dict) -> set[str]:
     return out
 
 
+def _replayable(row: dict) -> bool:
+    """An answer of the model the agent runs on, in the parts format (older reports also hold the
+    format before it)."""
+    return "error" not in row and "gemma" in row["model"] and row["format"] == "new"
+
+
 def replay_main(files: list[str], checkpoints: str) -> int:
     from agent.eval.perception.parts_run import load_cases
 
@@ -226,39 +230,38 @@ def replay_main(files: list[str], checkpoints: str) -> int:
         report = json.loads(Path(name).read_text(encoding="utf-8"))
         cases = {c["id"]: c for c in load_cases(report["set"], None)}
         states = states_of(list(cases.values()), Path(checkpoints))
-        rows = [r for r in report["rows"] if "error" not in r and "gemma" in r["model"]]
+        rows = [r for r in report["rows"] if _replayable(r)]
         print(f"\n{report['set']} · {Path(name).name}: {len(states)}/{len(cases)} states found")
-        for fmt in dict.fromkeys(r["format"] for r in rows):
-            seen: Counter = Counter()
-            totals: Counter = Counter()
-            own_steps = {
-                cid: set(replay_turn(state, NOTHING_SAID, None, READING_OF[fmt])["steps"])
-                for cid, state in states.items()
-            }
-            for row in rows:
-                if row["format"] != fmt or row["id"] not in states:
-                    continue
-                case = cases[row["id"]]
-                output = None if row["bad_json"] else row["output"]
-                got = replay_turn(states[row["id"]], case["utterance"], output, READING_OF[fmt])
-                allowed, took = allowed_steps(case), set(got["steps"])
-                totals["turns"] += 1
-                totals["steps_right"] += len(took & allowed)
-                own = (took - allowed) & own_steps[row["id"]]
-                wrong = took - allowed - own
-                totals["steps_wrong"] += len(wrong)
-                totals["steps_own"] += len(own)
-                for verdict, steps in (("WRONG", wrong), ("its own", own)):
-                    for step in steps:
-                        seen[verdict, row["id"], step, got["rule"], case["utterance"]] += 1
-                for step in allowed - took:
-                    seen["not taken", row["id"], step, got["rule"], case["utterance"]] += 1
-                for step in took & allowed:
-                    seen["right", row["id"], step, got["rule"], case["utterance"]] += 1
-            wrong_total += totals["steps_wrong"]
-            print(f"\n  [{READING_OF[fmt]}] {dict(totals)}")
-            for (verdict, cid, step, rule, said), n in sorted(seen.items()):
-                print(f"    {verdict:<9} {cid} x{n} {step:<8} {rule:<28} {said}")
+        seen: Counter = Counter()
+        totals: Counter = Counter()
+        own_steps = {
+            cid: set(replay_turn(state, NOTHING_SAID, None)["steps"])
+            for cid, state in states.items()
+        }
+        for row in rows:
+            if row["id"] not in states:
+                continue
+            case = cases[row["id"]]
+            output = None if row["bad_json"] else row["output"]
+            got = replay_turn(states[row["id"]], case["utterance"], output)
+            allowed, took = allowed_steps(case), set(got["steps"])
+            totals["turns"] += 1
+            totals["steps_right"] += len(took & allowed)
+            own = (took - allowed) & own_steps[row["id"]]
+            wrong = took - allowed - own
+            totals["steps_wrong"] += len(wrong)
+            totals["steps_own"] += len(own)
+            for verdict, steps in (("WRONG", wrong), ("its own", own)):
+                for step in steps:
+                    seen[verdict, row["id"], step, got["rule"], case["utterance"]] += 1
+            for step in allowed - took:
+                seen["not taken", row["id"], step, got["rule"], case["utterance"]] += 1
+            for step in took & allowed:
+                seen["right", row["id"], step, got["rule"], case["utterance"]] += 1
+        wrong_total += totals["steps_wrong"]
+        print(f"\n  {dict(totals)}")
+        for (verdict, cid, step, rule, said), n in sorted(seen.items()):
+            print(f"    {verdict:<9} {cid} x{n} {step:<8} {rule:<28} {said}")
     return 1 if wrong_total else 0
 
 

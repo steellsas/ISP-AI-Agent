@@ -35,12 +35,12 @@ def _parts(monkeypatch, *parts):
             problem_open=bool(kw.get("problem_options")),
         )
 
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: True)
     monkeypatch.setattr("agent.perceive.parts.read", fake)
 
 
 def _model_off(monkeypatch):
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: False)
 
 
 @pytest.fixture

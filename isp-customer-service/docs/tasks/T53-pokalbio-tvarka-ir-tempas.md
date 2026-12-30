@@ -57,7 +57,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 
 ## Sprendimai eigoje
 - **Ryšys nekeliauja su adresu (T51).** Pakeitus adresą, kai vardas žinomas, rezultatas sakomas iškart ir savininko neklausiama; senas ryšys naujai sutarčiai neperkeliamas. Ryšys, pasakytas kartu su nauju adresu, įsimenamas. Pritarė Andrius (planas).
-- **Neišgirstas klausimas** kartojamas vienas, be ankstesnio sakinio, kad vėl neiškristų dėl ilgio ribos.
+- **Neišgirstas klausimas ir T48.** Dėl ilgio iškritusį gedimo klausimą prie atsakymo prideda T48 taisyklė (`_question_left_out`), todėl jis laikomas išgirstu ir plikas „taip“ į jį galioja. T53 žyma `unheard` lieka nutrauktiems atsakymams ir kitų fazių (tiketo, adreso) klausimams; atskiras klausimo kartojimas (`_only_the_unheard_question`) išimtas, nes nebereikalingas.
 - **Neaiškus atsisveikinimas** nekelia tikslinimosi laiptelio; jei mūsų paskutiniame atsakyme klausimo nebuvo, sakoma tik esama frazė be klausimo.
 - **Abejonė dėl routerio** eina esamais tikslinimosi laiptais. „Kaip keičiau?“ yra klausimas, ne „taip“. Plikas „taip“ galioja tik į mūsų patikslinimą.
 - **„Kitoje rozetėje užsidegė“** nebeskaitoma kaip „rozetę bandė“, o „kitoje rozetėje nedega“ įrašoma kaip rezultatas, todėl į tiketą patenka teisinga frazė.

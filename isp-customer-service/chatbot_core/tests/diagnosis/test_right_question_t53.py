@@ -8,13 +8,11 @@ from tests.replay import reopened_at
 FUNCTION = "Atsakymas teisingam klausimui (T53)"
 PART_OF_AREA = ("solution",)
 
-LONG = (
-    "Supratau, kitoje rozetėje taip pat nešviečia, taigi viską patikrinome iki galo. "
-    "Panašu, kad routeris sugedo ir jį reikės pakeisti, todėl gedimą būtinai perduosime meistrui. "
-    "Kol jis atvyks, galiu laikinai paleisti internetą tiesiai į jūsų kompiuterį. "
-    "Ar sutinkate jį prijungti tiesiai prie linijos?"
+OFFER = (
+    "Supratau, ir kitoje rozetėje nedega.",
+    "Kol meistras atvyks, galiu laikinai paleisti internetą per jūsų kompiuterį.",
+    "Ar norite?",
 )
-CONSENT = "Ar sutinkate jį prijungti tiesiai prie linijos?"
 
 
 @pytest.fixture
@@ -103,50 +101,76 @@ def test_a_goodbye_after_the_objection(objected):
     assert "power_cable" not in objected.state.case.facts
 
 
-# --- the question that did not fit in the reply ----------------------------------------------
+# --- the question the caller talked over before it was said ----------------------------------
 
 
 @pytest.fixture
-def offer_dropped(at_cable):
+def offer_cut(at_cable):
     """The computer is known, so the consent question opens the topic with the finding and the
-    offer; the speaker's reply is long and the question is left out of it."""
+    offer; the caller speaks over the first sentence."""
     c = at_cable
     c.say("Maitinimo laidas įkištas tvirtai.")
     c.say("Turiu kompiuterį.")
-    c.say("Ne, ir kitoje rozetėje nedega.", llm=LONG)
+    c.say("Ne, ir kitoje rozetėje nedega.", llm=" ".join(OFFER))
     assert c.rule == "case.bridge_consent", c.rules
-    assert "?" not in c.replies[-1]
-    assert c.state.dialog.asked.unheard == "dropped"
+    assert c.state.dialog.asked.unheard is None
+    c.session.apply_delivery(list(OFFER), 0)
+    assert c.state.dialog.asked.unheard == "cut"
     return c
 
 
 @pytest.mark.parametrize("words", ["Turiu.", "Turiu, nešiuojam.", "Taip.", "Gerai.", "Ne."])
-def test_a_bare_answer_to_an_unheard_question_is_none(offer_dropped, words):
-    c = offer_dropped
-    c.say(words)
+def test_a_bare_answer_to_an_unheard_question_is_none(offer_cut, words):
+    c = offer_cut
+    c.say(words, llm=" ".join(OFFER))
     assert "bridge_agreed" not in c.state.case.facts
     assert c.rule == "case.bridge_consent"
-    assert c.replies[-1] == CONSENT
+    assert c.replies[-1].endswith("Ar norite?")
     assert c.state.dialog.asked.unheard is None
     c.say("Taip")
     assert c.state.case.facts["bridge_agreed"] == "yes"
 
 
-def test_a_real_answer_to_an_unheard_question_counts(offer_dropped):
-    offer_dropped.say("Gerai, sutinku, junkim")
-    assert offer_dropped.state.case.facts["bridge_agreed"] == "yes"
-
-
-def test_a_question_before_the_unheard_one_is_answered(offer_dropped):
-    c = offer_dropped
-    c.say("O kiek tai kainuos?", llm=f"Tai nieko nekainuos. {CONSENT}")
-    assert "bridge_agreed" not in c.state.case.facts
+def test_a_question_added_to_a_long_reply_was_heard(at_cable):
+    """The reply ended at its length before the question and the engine added it: „Taip" to it
+    is an answer, not one more round of the same question."""
+    c = at_cable
+    c.say("Maitinimo laidas įkištas tvirtai.")
+    c.say("Turiu kompiuterį.")
+    long = (
+        "Supratau, kitoje rozetėje taip pat nešviečia, taigi viską patikrinome iki galo. "
+        "Panašu, kad routeris sugedo ir jį reikės pakeisti, todėl gedimą perduosime meistrui. "
+        "Kol jis atvyks, galiu laikinai paleisti internetą į jūsų kompiuterį. Ar norite?"
+    )
+    c.say("Ne, ir kitoje rozetėje nedega.", llm=long)
+    assert any(e.get("reason") == "question_left_out" for e in c.of("reply_guard"))
+    assert c.replies[-1].count("Ar norite?") == 1
+    assert c.state.dialog.asked.unheard is None
     c.say("Taip")
     assert c.state.case.facts["bridge_agreed"] == "yes"
 
 
-def test_a_goodbye_over_the_unheard_question(offer_dropped):
-    c = offer_dropped
+def test_consent_needs_the_offer_to_be_heard(offer_cut):
+    """„Sutinku, junkim" over an offer nobody heard: it is asked once more, then counts."""
+    c = offer_cut
+    c.say("Gerai, sutinku, junkim", llm=" ".join(OFFER))
+    assert c.rule == "case.bridge_consent" and "bridge_agreed" not in c.state.case.facts
+    c.say("Gerai, sutinku, junkim")
+    assert c.state.case.facts["bridge_agreed"] == "yes"
+
+
+def test_a_question_before_the_unheard_one_is_answered(offer_cut):
+    c = offer_cut
+    c.say("O kiek tai kainuos?", llm="Tai nieko nekainuos.")
+    assert "bridge_agreed" not in c.state.case.facts
+    c.say("Gerai", llm=" ".join(OFFER))
+    assert c.rule == "case.bridge_consent" and "bridge_agreed" not in c.state.case.facts
+    c.say("Taip")
+    assert c.state.case.facts["bridge_agreed"] == "yes"
+
+
+def test_a_goodbye_over_the_unheard_question(offer_cut):
+    c = offer_cut
     c.say("Viso gero")
     assert c.rule == "dialog.confirm_end"
     c.say("Ne")
@@ -189,8 +213,8 @@ def test_an_answer_over_the_last_word_of_the_question_counts(diagnosing):
 OTHER = "Ne, skambinu dėl Dainų gatvės 9"
 
 
-def test_an_address_change_leaves_no_unheard_question(offer_dropped):
-    c = reopened_at(offer_dropped, OTHER)
+def test_an_address_change_leaves_no_unheard_question(offer_cut):
+    c = reopened_at(offer_cut, OTHER)
     assert "bridge_agreed" not in c.state.case.facts
     assert c.state.dialog.asked is None or c.state.dialog.asked.unheard is None
 

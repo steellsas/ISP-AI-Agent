@@ -168,7 +168,7 @@ escalate:
       say: pack.no_mac_observed.ticket.because_power
     - when: [other_socket_lit=no]
       say: pack.no_mac_observed.ticket.because_outlet
-    - when: [bridge_agreed=yes, device_seen=yes, traffic=flowing]
+    - when: [bridge_agreed=yes, device_seen=yes, traffic=flowing, restored=yes]
       say: pack.no_mac_observed.ticket.because_bridge
 
 knowledge: troubleshooting/internet_mires_routeris_tiltas

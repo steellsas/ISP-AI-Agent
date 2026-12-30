@@ -180,7 +180,7 @@ def heard_no_question(state: Any, question_id: str | None, text: str | None) -> 
 
 
 def take_back_unheard(state: Any, rt: Any, text: str | None) -> None:
-    """The Case's question did not fit in the reply and the caller said only „Taip": the step
+    """The caller never heard the Case's question and said only „Taip": the step
     was not asked, so nothing reads these words as its answer and it is asked again."""
     asked = state.dialog.asked
     if asked is None or asked.owner != CASE or not heard_no_question(state, asked.id, text):

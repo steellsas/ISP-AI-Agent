@@ -32,7 +32,7 @@ Taisant eini iš kairės į dešinę: pirma testai (greitai), tada eval, tada gy
 |---|---|---|---|---|
 | Identifikacija | `decide/rules/identification.py`, `perceive/nlu.py` | `knowledge/identification.yaml` | `identification/` | `identification` |
 | Problema | `perceive/nlu.py`, `perceive/classifier.py`, `decide/rules/intake.py` | `knowledge/intents.yaml` | `problem/` | `problem` |
-| Supratimas (kliento atsakymų skaitymas) | `perceive/detectors.py`, `perceive/understand.py` | `locales/lt/vocabulary.yaml`, `knowledge/detectors.yaml` | `understanding/` | `understanding` |
+| Supratimas (kliento atsakymų skaitymas) | `perceive/detectors.py`, `perceive/parts.py` | `locales/lt/vocabulary.yaml`, `knowledge/detectors.yaml` | `understanding/` | `understanding` |
 | Tyrimas (kortelės, žingsniai) | `case.py`, `facts.py`, `decide/rules/case_rule.py` | `knowledge/v2/cards/*.yaml`, `knowledge/v2/modules/*.yaml`, `knowledge/signals.yaml`, `knowledge/verdicts.yaml` | `diagnosis/` | `diagnosis` |
 | Tiketas | `decide/rules/ticket.py`, `execute/ticket.py`, `executor_flow.py` | `knowledge/registracija.yaml`, `knowledge/ticket_types.yaml` | `ticket/` | `ticket` |
 | Pabaiga | `closing.py`, `decide/rules/closing.py`, `call_record/` | — | `closing/` | `closing` |

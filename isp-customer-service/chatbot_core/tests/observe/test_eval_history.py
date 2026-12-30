@@ -243,5 +243,5 @@ def test_a_run_with_the_understanding_layer_is_another_path(tmp_path, capsys):
 def test_the_closing_line_names_the_code_and_the_reading():
     """The last line tells one run from another; a run without its versions still prints it."""
     versions = {**VERSIONS, "flags": {"turn_reading": "parts"}}
-    assert run_eval._ran_on(versions) == "Ran on: code abc1234 · TURN_READING=parts"
-    assert run_eval._ran_on({}) == "Ran on: code unknown · TURN_READING=unknown"
+    assert run_eval._ran_on(versions) == "Ran on: code abc1234"
+    assert run_eval._ran_on({}) == "Ran on: code unknown"

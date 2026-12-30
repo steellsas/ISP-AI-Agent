@@ -19,11 +19,43 @@ def finish(state: Any, rt: Any, text: str) -> tuple[str, str]:
     """The full reply and the EXTRA words the guards appended (the caller has already
     heard everything before them, so only the extra still needs streaming)."""
 
-    extra = ""  # words never start a registration (2026-10-13)
+    extra = _question_left_out(state, rt, text)
     reply = trim_to_cap(state, rt, text) + extra
+    if "?" in text or str((state.turn.plan or {}).get("rule") or "").startswith("case."):
+        # `text` was streamed whole, so its question was heard; a Case question that did not
+        # fit was just added.
+        state.turn.question_unsaid = None
     state.messages.append({"role": "assistant", "content": reply})
     finalize(state, rt, reply)
     return reply, extra
+
+
+# What a step waits for that is no answer to a question: an act, or „call back later, all right?".
+_NOT_ASKED = ("client_action", "later_agreed")
+_SENTENCE = re.compile(r"[^.!?…]+[.!?…]+")
+
+
+def _question_left_out(state: Any, rt: Any, text: str) -> str:
+    """The Case question the reply did not ask, in the engine's words, or "".
+
+    The engine books its question as asked, so the next „Turiu" is read as the answer to it. A
+    long reaction pushes the question past `reply_stop_chars` and the guard ends the reply
+    before it; the speaker can also leave it out."""
+    from .context_card import step_waits
+    from .step_check import lost
+
+    plan = state.turn.plan or {}
+    words = ((plan.get("say") or {}).get("text") or "").strip()
+    if not str(plan.get("rule") or "").startswith("case.") or not words.endswith("?"):
+        return ""
+    if plan.get("awaiting") in (None, *_NOT_ASKED) or "?" in text or step_waits(state):
+        return ""
+    question = _SENTENCE.findall(words)[-1].strip()
+    # „Pasakykite, kuriame įrenginyje neveikia" asks the same without the mark.
+    if lost(text, question.rstrip("?")) is None:
+        return ""
+    rt.tracer.emit("reply_guard", reason="question_left_out", added=question)
+    return " " + question
 
 
 def trim_to_cap(state: Any, rt: Any, text: str) -> str:

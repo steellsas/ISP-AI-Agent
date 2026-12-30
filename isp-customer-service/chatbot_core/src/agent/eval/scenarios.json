@@ -343,11 +343,18 @@
         "Gerai",
         "Turiu kabelį rankoje",
         "Įkišau į kompiuterį",
-        "Ryšys yra, bet interneto nėra"
+        "Ryšys yra, bet interneto nėra",
+        "Visai neatsidaro",
+        "Laidu",
+        "Užregistruokit meistrą",
+        "Ne, tiesiog registruokit",
+        "Taip, tinka šis numeris",
+        "Bet kada",
+        "Ačiū, viso gero"
       ],
       "expect": {
         "verdict_in": "no_mac_observed",
-        "disposition": "any",
+        "disposition": "ticket",
         "reply_any": [
           "kompiuter"
         ],

@@ -34,7 +34,6 @@ def narrate_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
     rt = runtime.context
     state = state.model_copy(deep=True)
     plan = _words_at_the_cap(state, rt, TurnPlan(**state.turn.plan))
-    plan = _only_the_unheard_question(state, rt, plan)
     reply = speak(state, rt, plan, state.turn.action_text)
     if reply is not None:
         from ..decide.asked import commit
@@ -44,28 +43,6 @@ def narrate_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str,
 
     observe(state, rt)  # shadow: which phase the turn ended in (decides nothing)
     return node_update(state, reply)
-
-
-def _only_the_unheard_question(state: Any, rt: Any, plan: Any) -> Any:
-    """The Case's question did not fit in the last reply and is asked again: only the question is
-    said, as written — the words before it were heard, and would push it out once more."""
-    from ..decide.asked import CASE
-    from ..perceive.detectors import is_real_question
-    from ..speak.step_check import last_question
-
-    asked = state.dialog.asked
-    if asked is None or asked.unheard != "dropped" or plan.say.kind != "directive":
-        return plan
-    question = last_question(plan.say.text)
-    if question is None or asked.id != f"{CASE}.{plan.awaiting or 'step'}":
-        return plan
-    if is_real_question(state.dialog.last_heard):
-        return plan  # they asked something: the speaker answers it first
-    rt.tracer.emit("case", move="unheard_question_again", text=question)
-    say = plan.say.model_copy(
-        update={"kind": "phrase", "key": None, "text": question, "written": True, "fallback": None}
-    )
-    return plan.model_copy(update={"say": say})
 
 
 def _words_at_the_cap(state: Any, rt: Any, plan: Any) -> Any:

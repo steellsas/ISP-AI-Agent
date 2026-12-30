@@ -46,7 +46,7 @@ class TestPerceptionModelKnob:
     PERCEPTION_MODEL overrides; 'default'/empty falls back to the agent model."""
 
     def test_override_and_fallback(self, monkeypatch):
-        from agent.perceive.understand import perception_model
+        from agent.perceive.shared import perception_model
 
         monkeypatch.delenv("PERCEPTION_MODEL", raising=False)
         assert perception_model("gpt-4o-mini") == "gpt-4o-mini"
@@ -55,20 +55,19 @@ class TestPerceptionModelKnob:
         monkeypatch.setenv("PERCEPTION_MODEL", "groq/openai/gpt-oss-120b")
         assert perception_model("gpt-4o-mini") == "groq/openai/gpt-oss-120b"
 
-    @pytest.mark.status_reading
-    def test_understand_call_uses_the_override(self, monkeypatch):
-        from agent.perceive import understand
+    def test_the_reading_call_uses_the_override(self, monkeypatch):
+        from agent.perceive import parts
         from src.services.llm import client as llm_client
 
         seen = {}
 
         def fake(messages=None, model=None, **k):
             seen["model"] = model
-            return {"type": "answer", "facts": {}, "confidence": 0.9}
+            return {"parts": []}
 
         monkeypatch.setattr(llm_client, "llm_json_completion", fake)
         monkeypatch.setenv("PERCEPTION_MODEL", "groq/openai/gpt-oss-120b")
-        u = understand.understand(
+        u = parts.read(
             "nedega", anchor="Ar dega?", needs="", ledger_summary="", model="gpt-4o-mini"
         )
         assert u is not None and seen["model"] == "groq/openai/gpt-oss-120b"

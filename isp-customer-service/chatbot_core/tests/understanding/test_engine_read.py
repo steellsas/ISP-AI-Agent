@@ -133,7 +133,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
     def test_a_closed_answer_is_read_without_the_model(self, call):
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read") as llm,
         ):
             read = _read(state, rt, "Nedega nė viena")
@@ -145,7 +145,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         """Patvirtinimo pusė sakinio iki šiol atėjo iš modelio — dabar iš pakuotės."""
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read"),
         ):
             read = _read(state, rt, "Nedega nė viena")
@@ -154,7 +154,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
     def test_a_question_back_still_goes_to_the_model(self, call):
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(state, rt, "O kuri iš tų lempučių?")
@@ -163,7 +163,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
     def test_a_caller_who_does_not_follow_still_goes_to_the_model(self, call):
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(state, rt, "Nesuprantu, ko jūs iš manęs norite")
@@ -173,7 +173,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         """Ilgam sakiniui modelis šaukiamas ne dėl atsakymo, o dėl to, kas pasakyta PAKELIUI."""
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read", return_value=None) as llm,
         ):
             _read(
@@ -190,7 +190,7 @@ class TestL1TheDictionaryAnswerNeedsNoModel:
         state, rt = _at_module(call, "no_mac_observed", "check_lights")
         state.ticket.stage = "hours"
         with (
-            patch("agent.perceive.understand.enabled", return_value=True),
+            patch("agent.perceive.shared.enabled", return_value=True),
             patch("agent.perceive.parts.read", return_value=None) as llm,
             # The layer (default): the hours question's own reader replaces the turn's call.
             patch("agent.understanding.reader._llm_read", return_value=None) as reader,

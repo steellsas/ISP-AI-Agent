@@ -525,6 +525,16 @@ def _ticket_dialogue(state, rt) -> list[str]:
     return out
 
 
+def step_waits(state) -> bool:
+    """They are doing the step already said: nothing of it is said again. A step not said yet is
+    never swallowed by the wait (live 2026-10-14: the conclusion and the offer were planned, the
+    card said „the step waits", and neither was ever spoken)."""
+    from .. import dialogue
+
+    waits = dialogue.choose(state).move == dialogue.WAIT
+    return waits and state.case.step_said == state.case.step
+
+
 def _case_step(state, rt) -> list[str]:
     """What the CASE decided this turn (wave 3): the one thing to achieve, and the words the
     equipment catalogue guarantees for this caller's device.
@@ -539,11 +549,8 @@ def _case_step(state, rt) -> list[str]:
         return []
     say = plan.get("say") or {}
     goal, words = say.get("goal"), say.get("text")
-    from .. import dialogue
 
-    # A step not said yet is never swallowed by the wait (live 2026-10-14: the conclusion and
-    # the offer were planned, the card said „the step waits", and neither was ever spoken).
-    if dialogue.choose(state).move == dialogue.WAIT and state.case.step_said == state.case.step:
+    if step_waits(state):
         # They are on their way / still doing it: the step waits, and saying it again under
         # „palauksiu" was the live 2026-10-12 mix-up („palauksiu… pažiūrėkite į panelę").
         # Nothing of the step is said, so nothing to check it against (`speak.node._checked`).

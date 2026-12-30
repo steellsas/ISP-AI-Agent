@@ -71,7 +71,7 @@ def read(state: Any, rt: Any) -> list[Signal]:
         from src.services.llm.client import llm_completion
 
         from ..contract import limits
-        from ..perceive.understand import perception_model
+        from ..perceive.shared import perception_model
         from ..prompts import load_node_prompt
 
         raw = llm_completion(

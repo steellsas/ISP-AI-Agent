@@ -8,5 +8,7 @@ text: "equipment:{to}.connect_direct"
 produces: [device_seen, traffic]
 # Klientas gali tai padaryti anksčiau, nei paprašoma — tada instrukcija nebekartojama.
 reported: reported_connect_direct
+# Prijungė pats, dar nepaklaustas: tai ir yra sutikimas, laikinas internetas nebesiūlomas.
+done_means: bridge_agreed=yes
 simulate: simulate_bridge_connect
 simulate_env: SIMULATE_BRIDGE

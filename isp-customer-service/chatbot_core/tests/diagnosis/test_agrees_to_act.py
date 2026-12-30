@@ -22,7 +22,7 @@ def _model(monkeypatch, *parts):
         )
 
     monkeypatch.setenv("CLASSIFIER", "on")
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: True)
     monkeypatch.setattr("agent.perceive.parts.read", fake)
 
 
@@ -33,7 +33,7 @@ def _case(c):
 @pytest.fixture
 def at_socket(diagnosing, monkeypatch):
     c = diagnosing("no_mac_observed")
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: False)
     for text in ["Gerai", "Taip, galiu", "Nedega nė viena", "Laidas tvirtai įkištas"]:
         c.say(text)
     assert c.rule == "case.power_other_socket"
@@ -110,7 +110,7 @@ def left_open(at_socket, monkeypatch):
     _model(monkeypatch, {"kind": "answer", "about": "", "value": "yes", "quote": "Ant lempučių"})
     at_socket.say("Ant lempučių kažkas matosi")
     assert at_socket.rule == "case.confirm"
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: False)
     assert at_socket.say("Palaukit") == WAIT and _case(at_socket).confirming
     return at_socket
 
@@ -149,6 +149,6 @@ def test_a_question_after_the_wait_takes_no_value(left_open):
 def test_without_a_wait_the_question_is_asked_as_a_choice(at_socket, monkeypatch):
     _model(monkeypatch, {"kind": "answer", "about": "", "value": "yes", "quote": "Ant lempučių"})
     at_socket.say("Ant lempučių kažkas matosi")
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: False)
     at_socket.say("Mano vardas Jonas")
     assert at_socket.rule == "case.clarify" and _case(at_socket).confirming is None

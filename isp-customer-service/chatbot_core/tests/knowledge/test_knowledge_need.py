@@ -256,9 +256,9 @@ def test_the_honest_line_is_in_the_reply_context():
 
 def test_the_knowledge_map_is_built_from_the_documents_themselves():
     """Žemėlapis auga su baze be kodo: nauja žinia — nauja eilutė prompte."""
-    from agent.perceive.understand import _knowledge_map
+    from agent.perceive.shared import knowledge_map
 
-    listing, sources = _knowledge_map()
+    listing, sources = knowledge_map()
     assert len(sources) == len(kb.documents())
     assert len(listing.splitlines()) == len(sources)
     for document in kb.documents():
@@ -267,9 +267,9 @@ def test_the_knowledge_map_is_built_from_the_documents_themselves():
 
 def test_an_invented_document_number_is_dropped():
     """Modelio sugalvotas numeris negali tapti keliu į niekur."""
-    from agent.perceive import understand as und
+    from agent.perceive import shared
 
-    _listing, sources = und._knowledge_map()
+    _listing, sources = shared.knowledge_map()
     assert sources, "žinių bazė ne tuščia"
     # Tikras numeris verčiamas į kelią; už sąrašo ribų arba ne skaičius — atmetama.
     assert sources[0].endswith(".md")
