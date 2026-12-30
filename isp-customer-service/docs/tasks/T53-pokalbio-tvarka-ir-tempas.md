@@ -1,0 +1,60 @@
+# T53 – Pokalbio tvarka ir tempas
+
+**Būsena:** vykdoma · **Šaka:** `claude/call-order-t53-ef5f00` · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
+
+## Tikslas
+Agentas užbaigia vieną temą ir tik tada pradeda kitą, neklausia to, kas jau pasakyta, ir leidžia klientui baigti mintį.
+
+## Kodėl
+Luko ir Manto skambučiuose (2026-12-30, kodas `573d972`) agentas šokinėjo tarp vardo ir gedimo, „ne“ palaikė atsakymu ne į tą klausimą ir pradėdavo atsakyti klientui dar kalbant. Baigtys buvo geros, bet klientui pokalbis atrodė chaotiškas, o į meistro tiketą pateko netiesa.
+
+```
+problema → adresas → vardas → savininkas (jei dar nežinomas)
+        → rezultatas → vienas žingsnis → atsakymas → kitas žingsnis
+```
+
+## Daroma
+**0. Pirma testai.** Abu skambučiai tampa pakartojamais testais su tikrais, iškraipytais kliento žodžiais. Jie turi kristi su dabartiniu kodu.
+
+**1. Eiga**
+- Rezultatas dabar pasakomas kartu su „Išgirdau — Lukas. Ar teisingai?“. Bus: tik uždarius vardo ir savininko klausimus. Kode tokia apsauga jau yra, bet gedimo išvada ją apeina.
+- „Skambinu dėl tėvo“, o vis tiek klausiama, kieno vardu sutartis. Bus: ryšys įsimenamas; jei jis aiškus, savininko klausimas praleidžiamas.
+- Agento sakinyje viena tema ir vienas klausimas.
+
+**2. Atsakymas priskiriamas teisingam klausimui**
+- „Ne, aš pasakiau televizorius“ yra ankstesnio atsakymo pataisymas, ne „laidas atjungtas“.
+- Dėl pataisymo praleistas žingsnis (maitinimo laidas) vėliau pakartojamas.
+- Jei klientas agento klausimo neišgirdo, jo žodžiai nelaikomi atsakymu į jį.
+
+**3. Atsisveikinimas**
+- Pasisveikinimas („Labadienas“) niekada nėra atsisveikinimas.
+- Jei atsisveikinimą išgirdo tik modelis, o žodžiai neaiškūs („Likiu šau“), taisymo viduryje agentas perklausia savo klausimą, o ne „Ar tikrai norite baigti?“. Pokalbio pabaigoje lieka kaip dabar.
+
+**4. Abejonė prieš veiksmą linijoje**
+- „Nu, nežinau, kažką keičiau“ → „Ar gerai supratau, kad pasikeitėte routerį?“ Pririšama tik po aiškaus „taip“.
+
+**5. Tiketas**
+- Dalyje „Patikrinta su klientu“ lieka tik tai, ką klientas tikrai pasakė ar patvirtino.
+
+**6. Tempas (atskiras PR)**
+- Iš įrašų išmatuojama, kiek kartų agentas pradėjo atsakyti per anksti ir kokios buvo kliento pauzės.
+- Pateikiami variantai su skaičiais, pauzę renkasi Andrius. Ilgesnė pauzė lėtina kiekvieną atsakymą, todėl aklai jos nedidiname.
+
+## Nedaroma
+Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio keitimas; prieštaravimai ir lėtas internetas (T46); `case_rule.py` skaidymas; prompt'ų derinimas be atskiro pritarimo; trys T51 netaisyti radiniai.
+
+## Atlikta, kai
+- [ ] abu skambučiai testuose eina iš eilės: rezultatas nepasakomas prieš vardą ir savininką;
+- [ ] tvarka patikrinta žinomam ir nežinomam numeriui, savininkui, šeimos nariui, vardo atsisakymui ir kliento klausimui viduryje;
+- [ ] skolos ir avarijos žinios taip pat laukia identifikacijos pabaigos, bet nepradingsta;
+- [ ] tikras „Ne“ į klausimą apie laidą ir tikras „viso gero“ suprantami kaip anksčiau;
+- [ ] neaiškūs žodžiai nesukelia veiksmo linijoje ir nepatenka į tiketą kaip faktas;
+- [ ] naujos frazės patvirtintos prieš kodą;
+- [ ] pilnas eval ne blogesnis nei `develop` (56/56 ant `c5460f2`); testai, `ruff`, `/code-review high`;
+- [ ] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius.
+
+**Andriaus dalis:** patvirtinti planą, frazes ir pauzę, leisti eval (~0,10 USD už kartą), pakartoti Luko ir Manto skambučius.
+
+## Sprendimai eigoje
+
+## Rezultatas
