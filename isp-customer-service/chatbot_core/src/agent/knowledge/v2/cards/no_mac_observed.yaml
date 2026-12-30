@@ -166,8 +166,6 @@ escalate:
       say: pack.no_mac_observed.ticket.because_lights
     - when: [power_cable=plugged]
       say: pack.no_mac_observed.ticket.because_power
-    - when: [outlet_works=tried]
-      say: pack.no_mac_observed.ticket.because_outlet
     - when: [other_socket_lit=no]
       say: pack.no_mac_observed.ticket.because_outlet
     - when: [bridge_agreed=yes, device_seen=yes, traffic=flowing]

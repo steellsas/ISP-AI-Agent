@@ -17,6 +17,7 @@ DEAD_ROUTER = {
     "power_cable": "plugged",
     "cable_seated": "yes",
     "outlet_works": "tried",
+    "other_socket_lit": "no",
     "wan_link": "down",
     "has_computer": "yes",
     "bridge_agreed": "yes",
@@ -42,7 +43,7 @@ def test_the_cause_and_why():
         "linija iki buto veikia, bet routerio linijoje nematyti",
         "routerio lemputės nedega",
         "maitinimo laidas įkištas",
-        "rozetė veikia",
+        "kitoje rozetėje routeris irgi neįsijungė",
         "kompiuteris, prijungtas tiesiai prie linijos, veikia — linija tvarkinga, gedimas routeryje",
     ]
 

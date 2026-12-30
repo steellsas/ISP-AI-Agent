@@ -195,6 +195,8 @@ def extract_client_facts(text: str | None) -> dict[str, str]:
     "nedega" contains "dega". All matching on diacritics-folded text."""
     if not text:
         return {}
+    from .perceive.detectors import detect_other_socket
+
     low = _fold(text)
     facts: dict[str, str] = {}
     # Negation must attach to the COMPUTER itself: "Neturiu KITO ROUTERIO, tik
@@ -230,7 +232,12 @@ def extract_client_facts(text: str | None) -> dict[str, str]:
     if any(w in low for w in vocab("fact_outlet_words")) and any(
         m in low for m in vocab("fact_outlet_tried")
     ):
-        facts["outlet_works"] = "tried"
+        # „Kitoje rozetėje užsidegė" is the good news of the other socket, not one more try.
+        lit = detect_other_socket(text)
+        if lit != "yes":
+            facts["outlet_works"] = "tried"
+        if lit == "no":
+            facts["other_socket_lit"] = "no"
     if any(w in low for w in vocab("fact_router_words")) and any(
         _word_hit(low, _fold(m))
         for m in vocab("fact_device_found")  # not „nesu prie", „neradau"
