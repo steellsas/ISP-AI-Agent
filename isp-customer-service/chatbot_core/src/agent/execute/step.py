@@ -126,6 +126,8 @@ def mark_step_presented(state, rt) -> None:
             # Live 2026-09-17: the reply asked whose name the contract is in — the
             # result (outage ETA, debt) still goes out next, through its template.
             return
+        if str((state.turn.plan or {}).get("rule") or "") == "dialog.question_passthrough":
+            return  # the reply answered their question: the result still goes out next
         state.identity.result_pending = False
         from ..inform import is_news
 
