@@ -103,12 +103,12 @@ def _model_heard(monkeypatch, fact, value, quote):
         "confidence": 0.9,
         "hedged": [],
     }
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: True)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: True)
     monkeypatch.setattr("agent.perceive.parts.read", lambda *a, **k: data)
 
 
 def _model_off(monkeypatch):
-    monkeypatch.setattr("agent.perceive.understand.enabled", lambda: False)
+    monkeypatch.setattr("agent.perceive.shared.enabled", lambda: False)
 
 
 def _asked_when(diagnosing):

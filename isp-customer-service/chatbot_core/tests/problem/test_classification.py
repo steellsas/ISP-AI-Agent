@@ -302,17 +302,20 @@ class TestLabelOutsideTheCatalog:
         self._gate(agent, text)
         assert agent.state.intake.problem_type is None
 
-    @pytest.mark.status_reading
-    def test_understand_drops_a_label_outside_the_catalog(self, monkeypatch):
-        from agent.perceive import understand
+    def test_the_reader_drops_a_label_outside_the_catalog(self, monkeypatch):
+        from agent.perceive import parts
 
+        said = "Kažkas neveikia"
         for label, kept in (("router_on_fire", None), ("internet_down", "internet_down")):
-            reply = {"type": "answer", "facts": {}, "problem": {"label": label, "confidence": 0.9}}
+            part = {"kind": "problem", "about": "", "value": f"problem={label}", "quote": said}
             monkeypatch.setattr(
-                "src.services.llm.client.llm_json_completion", lambda *a, _r=reply, **k: _r
+                "src.services.llm.client.llm_json_completion",
+                lambda *a, _p=part, **k: {"parts": [_p]},
             )
-            read = understand.understand("Kažkas neveikia", anchor="", needs="", ledger_summary="")
-            assert read is not None and read["problem"]["label"] == kept
+            read = parts.read(
+                said, anchor="", needs="", ledger_summary="", problem_options={"internet_down": ""}
+            )
+            assert read is not None and (read["problem"] or {}).get("label") == kept
 
 
 class TestAccumulatedContext:

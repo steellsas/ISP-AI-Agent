@@ -1,8 +1,7 @@
-"""The turn-parts measurement (T44): the current reading format against the parts format.
+"""The turn-parts measurement (T44): does the reading catch everything the caller said?
 
 Every call goes straight to the measured model: no fallback, no silent swap. A call that fails is
-reported apart and never counted as an answer. The two formats alternate on the same turn, so
-their latency is compared in the same minutes.
+reported apart and never counted as an answer.
 """
 
 from __future__ import annotations
@@ -11,7 +10,7 @@ import contextlib
 import json
 import statistics
 import time
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,12 +20,10 @@ from unittest.mock import patch
 from agent.eval.perception import parts as P
 
 _DIR = Path(__file__).resolve().parent
-FORMATS = ("current", "new")
 MODELS = {"gemma": "scaleway/gemma-4-26b-a4b-it", "luna": "gpt-6-luna"}
 # USD per 1M tokens (input, output), without the cached-input discount.
 PRICES = {MODELS["gemma"]: (0.25, 0.50), MODELS["luna"]: (0.10, 0.50)}
 MAX_TOKENS = 400
-AGENT_MAX_TOKENS = 200  # what the agent allows its reading today (limits.yaml)
 
 
 @dataclass
@@ -103,7 +100,7 @@ def call_model(messages: list[dict], model: str) -> Call:
     return Call(error=error)
 
 
-# --- One reading in each format ---------------------------------------------------------------
+# --- One reading ---------------------------------------------------------------
 
 
 def _context(case: dict) -> dict:
@@ -112,9 +109,9 @@ def _context(case: dict) -> dict:
 
 
 def _catalogue() -> dict[str, set[str]]:
-    from agent.perceive.understand import _merged_allowed
+    from agent.perceive.shared import merged_allowed
 
-    return _merged_allowed(None)
+    return merged_allowed(None)
 
 
 def _problems() -> dict[str, str]:
@@ -152,17 +149,6 @@ def reader_inputs(case: dict) -> dict[str, Any]:
     }
 
 
-def read_current(case: dict, model: str, transport: Transport) -> tuple[Call, list[P.Part], dict]:
-    from agent.perceive.understand import understand
-
-    call, read = _agent_read(understand, case, model, transport)
-    info = {
-        "invented": P.invented_current(call.data, case["utterance"]),
-        "understood": (read or {}).get("understood", ""),
-    }
-    return call, P.project_current(read or {}, P.answers_of(case)), info
-
-
 def read_new(case: dict, model: str, transport: Transport) -> tuple[Call, list[P.Part], dict]:
     from agent.perceive.parts import read
 
@@ -170,9 +156,6 @@ def read_new(case: dict, model: str, transport: Transport) -> tuple[Call, list[P
     parts = P.parse_parts(call.data, P.answers_of(case), _catalogue(), set(_problems()))
     invented = sum(P.quote_span(case["utterance"], p.quote) is None for p in parts)
     return call, parts, {"invented": invented}
-
-
-READERS = {"current": read_current, "new": read_new}
 
 
 # --- The run ----------------------------------------------------------------------------------
@@ -187,9 +170,9 @@ def load_cases(which: str, limit: int | None) -> list[dict]:
     return cases
 
 
-def _row(case: dict, fmt: str, model: str, run: int, transport: Transport) -> dict:
-    call, parts, info = READERS[fmt](case, model, transport)
-    row = {"id": case["id"], "model": model, "format": fmt, "run": run}
+def _row(case: dict, model: str, run: int, transport: Transport) -> dict:
+    call, parts, info = read_new(case, model, transport)
+    row = {"id": case["id"], "model": model, "format": "new", "run": run}
     if call.error:
         return {**row, "error": call.error}
     price_in, price_out = PRICES.get(model, (0.0, 0.0))
@@ -210,7 +193,6 @@ def _row(case: dict, fmt: str, model: str, run: int, transport: Transport) -> di
 
 def measure(
     cases: list[dict],
-    formats: tuple[str, ...],
     models: list[str],
     runs: int,
     transport: Transport = call_model,
@@ -218,11 +200,9 @@ def measure(
 ) -> list[dict]:
     rows: list[dict] = []
     for run in range(1, runs + 1):
-        for index, case in enumerate(cases):
-            order = formats if (run + index) % 2 else formats[::-1]
+        for case in cases:
             for model in models:
-                for fmt in order:
-                    rows.append(_row(case, fmt, model, run, transport))
+                rows.append(_row(case, model, run, transport))
             on_row(rows)
     return rows
 
@@ -242,7 +222,7 @@ def _per_run(rows: list[dict], count: Callable[[dict], int]) -> list[int]:
 
 
 def summary(rows: list[dict], cases: list[dict]) -> dict[str, Any]:
-    """The numbers of one model with one format."""
+    """The numbers of one model."""
     ok = [r for r in rows if "error" not in r]
     read_today = {c["id"] for c in cases if c["logged"].get("source") in ("llm", "fast_path")}
     times = sorted(r["ms"] for r in ok)
@@ -258,7 +238,6 @@ def summary(rows: list[dict], cases: list[dict]) -> dict[str, Any]:
         "surplus_per_run": _per_run(ok, lambda r: r["surplus"]),
         "bad_json": sum(r["bad_json"] for r in ok),
         "truncated": sum(r["truncated"] for r in ok),
-        "over_agent_limit": sum(r["tokens_out"] > AGENT_MAX_TOKENS for r in ok),
         "ms_median": statistics.median(times) if times else 0,
         "ms_p90": times[int(0.9 * (len(times) - 1))] if times else 0,
         "tokens_in": statistics.mean(r["tokens_in"] for r in ok) if ok else 0,
@@ -268,65 +247,18 @@ def summary(rows: list[dict], cases: list[dict]) -> dict[str, Any]:
     }
 
 
-def majority(rows: list[dict]) -> dict[str, bool]:
-    """Turn -> read right in more than half of its answered runs."""
-    by_turn: dict[str, list[bool]] = defaultdict(list)
-    for r in rows:
-        if "error" not in r:
-            by_turn[r["id"]].append(r["ok"])
-    return {k: 2 * sum(v) > len(v) for k, v in by_turn.items()}
-
-
-def paired_ms(rows: list[dict]) -> float | None:
-    """The median extra time of the parts format on the same turn of the same run."""
-    times: dict[tuple, dict[str, float]] = defaultdict(dict)
-    for r in rows:
-        if "error" not in r:
-            times[r["id"], r["run"]][r["format"]] = r["ms"]
-    diffs = [t["new"] - t["current"] for t in times.values() if len(t) == 2]
-    return statistics.median(diffs) if diffs else None
-
-
 def report(rows: list[dict], cases: list[dict], details: bool) -> dict[str, Any]:
-    can = {c["id"]: P.expressible(c, _catalogue()) for c in cases}
     print(f"\n{'=' * 78}\nTURN PARTS — {len(cases)} turns\n{'=' * 78}")
-    print(f"current format, a perfect model could reach: {_share(list(can.values())):.0f} %")
-    out: dict[str, Any] = {"ceiling_current": _share(list(can.values()))}
+    out: dict[str, Any] = {}
     for model in dict.fromkeys(r["model"] for r in rows):
         mine = [r for r in rows if r["model"] == model]
-        right: dict[str, dict[str, bool]] = {}
-        for fmt in FORMATS:
-            chosen = [r for r in mine if r["format"] == fmt]
-            if not chosen:
-                continue
-            s = out[f"{model} {fmt}"] = summary(chosen, cases)
-            right[fmt] = majority(chosen)
-            print(f"\n[{model} · {fmt}]")
-            print("".join(f"  {k:<21}{_shown(v)}\n" for k, v in s.items()), end="")
-            for error in sorted({r["error"] for r in chosen if "error" in r}):
-                print(f"  FAILED {error}")
-            if details:
-                _print_wrong(chosen, cases)
-        if len(right) == 2:
-            both = right["current"].keys() & right["new"].keys()
-            better = sorted(i for i in both if right["new"][i] and not right["current"][i])
-            worse = sorted(i for i in both if right["current"][i] and not right["new"][i])
-            delta = paired_ms(mine)
-            out[f"{model} compared"] = {"better": better, "worse": worse, "paired_ms": delta}
-            print(
-                f"\n[{model}] new against current: +{len(better)} / -{len(worse)} turns, ", end=""
-            )
-            print(f"paired median {_shown(delta)} ms")
-            if details:
-                print(f"  better: {', '.join(better)}\n  worse:  {', '.join(worse)}")
-        if "current" in right:
-            why = Counter(
-                P.cause(c, right["current"][c["id"]], can[c["id"]])
-                for c in cases
-                if c["logged"].get("reaction") != "right" and c["id"] in right["current"]
-            )
-            out[f"{model} causes"] = dict(why)
-            print(f"[{model}] why the agent answered wrong in the calls: {dict(why)}")
+        s = out[model] = summary(mine, cases)
+        print(f"\n[{model}]")
+        print("".join(f"  {k:<21}{_shown(v)}\n" for k, v in s.items()), end="")
+        for error in sorted({r["error"] for r in mine if "error" in r}):
+            print(f"  FAILED {error}")
+        if details:
+            _print_wrong(mine, cases)
     print(f"\ntotal cost: {sum(r.get('cost', 0) for r in rows):.4f} USD")
     return out
 
@@ -350,7 +282,6 @@ def parts_main(args) -> int:
     from agent.eval.run_eval import _bump_rate_limits
 
     cases = load_cases(args.parts, args.limit)
-    formats = FORMATS if args.format == "both" else (args.format,)
     models = list(MODELS.values()) if args.model == "all" else [MODELS.get(args.model, args.model)]
     _bump_rate_limits()
     for model in models:
@@ -366,9 +297,9 @@ def parts_main(args) -> int:
 
     def progress(rows: list[dict]) -> None:
         save(rows)
-        print(f"\r{len(rows)}/{len(cases) * len(models) * len(formats) * args.runs}", end="")
+        print(f"\r{len(rows)}/{len(cases) * len(models) * args.runs}", end="")
 
-    rows = measure(cases, formats, models, args.runs, on_row=progress)
+    rows = measure(cases, models, args.runs, on_row=progress)
     # The final set stays unseen while the prompt is still being tuned: totals only.
     result = report(rows, cases, details=args.parts != "t43" or args.details)
     save(rows, result)

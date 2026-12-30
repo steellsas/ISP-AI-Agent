@@ -44,7 +44,7 @@ def client_facts() -> dict[str, CatalogFact]:
     from .contract import cards as catalog
     from .contract import signals
     from .contract.locale import maybe_phrase
-    from .perceive.understand import _ALLOWED
+    from .perceive.shared import ALLOWED
 
     telemetry = set(signals.get())
     out: dict[str, CatalogFact] = {}
@@ -57,7 +57,7 @@ def client_facts() -> dict[str, CatalogFact]:
         if about and not item.about:
             item.about = _clean(about)
 
-    for key, values in _ALLOWED.items():
+    for key, values in ALLOWED.items():
         for value in values:
             add(key, value)
     # The module that PRODUCES a fact describes it best (`reach` for `reachable`, not

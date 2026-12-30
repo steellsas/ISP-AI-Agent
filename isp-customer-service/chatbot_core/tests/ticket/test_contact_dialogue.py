@@ -117,7 +117,7 @@ def _model_reading(understood):
 def _plan(make_state, make_runtime, stage, text, understood=None, **ctx):
     state = _state(make_state, stage, text, **ctx)
     with (
-        patch("agent.perceive.understand.enabled", return_value=understood is not None),
+        patch("agent.perceive.shared.enabled", return_value=understood is not None),
         patch("agent.understanding.reader._llm_read", side_effect=_model_reading(understood)),
     ):
         return state, ticket.plan(state, make_runtime())
