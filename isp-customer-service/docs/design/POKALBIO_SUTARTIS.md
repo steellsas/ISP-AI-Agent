@@ -44,7 +44,7 @@ klientas kalba
 | VALUE | reikšmė laukiamam laukui | tikra (registre arba aiški) – pakartojama kitame klausime; spėta – „… — ar teisingai?“ | perklausimų riba |
 | QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba (pvz. `debt_offer_explain_max` 3, `handover_offer_explain_max` 2); šalutinių temų iš eilės – `side_topic_streak_max` 3, tada grįžtama prie reikalo |
 | REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas (pvz. `ident_refusals_max` 2) |
-| FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti | – |
+| FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti. Pasisveikinimas („Labadienas“) niekada nėra atsisveikinimas. Taisymo viduryje atsisveikinimas, kurio žodžiuose nėra (išgirdo tik modelis, „Likiu šau“), → „Atsiprašau, neišgirdau.“ + tas pats klausimas (T53) | antras neaiškus iš eilės → „Ar tikrai baigti?“ |
 | OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
 | *laukia* (T45) | „palaukit“, „einu“, „dar ne prie jo“, „taip, palauk“ | ▶ „Gerai, palauksiu.“, iš eilės vėl – ▶ „Gerai, neskubėkite.“; klausimas lieka tas pats, niekas neužrašoma. Tai ne „ne“ ir ne „negaliu“. Po laukimo pasakyta reikšmė galioja („palauk… veikia“) | `step_doing_max` 3 iš eilės, tada žingsnio pagalba arba tas pats klausimas |
 | UNCLEAR | nesuprasta | gedimo klausimai – **tikslinimosi laiptai** (T48, žemiau); kitos fazės – perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | gedimo klausimai – ④ laiptelis; nauja informacija pradeda iš naujo, `clarify_rounds_max` 3 ratai. Kitos fazės – 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2). Neaišku niekada nėra „ne“ |
@@ -56,7 +56,7 @@ klientas kalba
 
 **Vienakryptis žingsnis** (registruoti, baigti pokalbį, laikyti išspręstu; D-32, T45) daromas tik iš žodžių, kurie galioja:
 klientas jų pats neatšaukė („Dega… ai ne, čia televizorius“, „Taip, palauk“), jie neabejojantys ir apie tą patį daiktą
-(„Veikia televizorius“ nėra „internetas veikia“). Pasiūlymas ar atsisveikinimas perklausiamas **vieną kartą**; po antro
+(„Veikia televizorius“ nėra „internetas veikia“). Taip pat saugomas įrenginio pririšimas linijoje (T53): „nežinau, kažką keičiau“ → „Ar gerai supratau, kad pasikeitėte routerį?“, pririšama tik po „taip“. Pasiūlymas ar atsisveikinimas perklausiamas **vieną kartą**; po antro
 neaiškaus atsakymo į pasiūlymą neregistruojama, lieka tas pats žingsnis, o neaiškus atsisveikinimas antrą kartą priimamas.
 Neaiškus „veikia“ tikslinamas laiptais ir niekada nelaikomas išspręstu. Sutikimas („gerai“) į prašymą ką nors padaryti yra laukimas, ne rezultatas.
 
@@ -120,6 +120,8 @@ Neaiškus „veikia“ tikslinamas laiptais ir niekada nelaikomas išspręstu. S
    tada fazės išėjimas su pavadinta priežastimi. Knyga ėjimo pabaigoje žymi `answered` / `asked_again`;
    kiekvieno klausimo riba `limits.yaml`, o klausimas, perklaustas daugiau nei `question_asks_max`
    kartų iš eilės, testuose yra klaida (`asked_over_cap`, T31).
+   Klausimas, kurio klientas neišgirdo (nutrauktas ar iškritęs iš atsakymo), plikų „taip“, „ne“,
+   „turiu“ nepriima ir užduodamas vėl; „ne, aš sakiau …“ taiso ankstesnį atsakymą, o ne atsako (T53).
 4. **Faktas, išgirstas atsakant į kitą klausimą, yra „nugirstas“.** Jis gali tik pakeisti klausimų eilę,
    bet negali atmesti kortelės ar pradėti registracijos, kol klientas jo nepatvirtina (#121).
 
@@ -171,7 +173,7 @@ Fazės persidengia (D-25): kiekviena kito fazei skirtą faktą užrašo į pasta
 
 | | |
 |---|---|
-| **Tikslas** | Sutartis rasta ir patvirtinta: **adresas + vardas** (+ savininkas, jei vardas nesutampa) |
+| **Tikslas** | Sutartis rasta ir patvirtinta: **adresas + vardas** (+ savininkas, jei vardas nesutampa ir ryšys dar nepasakytas). Rezultatas, taip pat skola ir avarija, sakomas tik po to (T53) |
 | **Renka** | adreso dalys (lokalumas → gatvė → namas → butas), abonento kodas, vardas, ryšys su savininku |
 | **Keliai** | 1) žinomas numeris → pirma telefono adreso pasiūlymas; 2) adreso kopėčios pagal registrą; 3) abonento kodas |
 | **Baigta, kai** | adresas patvirtintas registre **ir** vardas patvirtintas (ir savininkas, jei reikia) |

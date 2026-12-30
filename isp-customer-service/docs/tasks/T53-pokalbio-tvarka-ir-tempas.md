@@ -56,5 +56,12 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 **Andriaus dalis:** patvirtinti planą, frazes ir pauzę, leisti eval (~0,10 USD už kartą), pakartoti Luko ir Manto skambučius.
 
 ## Sprendimai eigoje
+- **Ryšys nekeliauja su adresu (T51).** Pakeitus adresą, kai vardas žinomas, rezultatas sakomas iškart ir savininko neklausiama; senas ryšys naujai sutarčiai neperkeliamas. Ryšys, pasakytas kartu su nauju adresu, įsimenamas. Pritarė Andrius (planas).
+- **Neišgirstas klausimas** kartojamas vienas, be ankstesnio sakinio, kad vėl neiškristų dėl ilgio ribos.
+- **Neaiškus atsisveikinimas** nekelia tikslinimosi laiptelio; jei mūsų paskutiniame atsakyme klausimo nebuvo, sakoma tik esama frazė be klausimo.
+- **Abejonė dėl routerio** eina esamais tikslinimosi laiptais. „Kaip keičiau?“ yra klausimas, ne „taip“. Plikas „taip“ galioja tik į mūsų patikslinimą.
+- **„Kitoje rozetėje užsidegė“** nebeskaitoma kaip „rozetę bandė“, o „kitoje rozetėje nedega“ įrašoma kaip rezultatas, todėl į tiketą patenka teisinga frazė.
+- **Klausimas prie savininko klausimo.** Rado tvarkos matrica, taip buvo ir `develop`: po „O kam to reikia?“ savininko klausimas užsidarydavo, o skolos ar avarijos žinia buvo laikoma pasakyta, nors nepasakyta. Dabar klausimas lieka atviras (`holder_clarify_defer_max` 1), o atsakymas į šalutinį klausimą rezultato nepažymi pasakytu.
+- **Pakeisti seni testai.** Tiketo testų kelyje „Nedega nė viena“ buvo skaitoma kaip „laidas ištrauktas“ ir sukeldavo papildomą ėjimą; kelias sutrumpintas vienu „Taip, galiu.“. S4f eval laukia naujos tiketo frazės.
 
 ## Rezultatas

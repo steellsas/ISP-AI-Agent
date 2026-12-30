@@ -401,7 +401,7 @@ Then the first rule that returns a plan wins:
 | 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
 | 3.5 | `identify` | the phase holds the call (§4.2) |
 | 4 | `dialog.end_confirm_answer` | head guard: answer to “really end?” / “register the fault?” |
-| 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes) |
+| 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes); one only the model heard during a fix first repeats our question (`dialog.not_heard`) |
 | 7.5 | `identification.name_confirm` | head guard: answer to “did I hear your name right?” |
 | 8 | `identification.caller_intro` | head guard: the caller's name and relation |
 | 10 | `identification.address_correction` | head guard: an identified caller names another address |
@@ -445,6 +445,8 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   whether the question out was answered or asked again (`asked answered / asked_again`). Tests
   fail on `asked_mismatch` (a question open but not asked) and `asked_over_cap` (one question
   asked more than `question_asks_max` times in a row: its own limit and phase exit are missing).
+  A question cut off or trimmed out of the reply is marked `unheard`: a bare yes or no is not its
+  answer (`dispatch._heard`) and it is asked again.
 - **Contradiction** (`decide/hypothesis.py`): one open doubt at a time, confirmed with the caller
   before anything changes. Two kinds are asked by the reply layer (`decide/rules/reply.py`):
   `conflict` quotes both readings (“you said X, now Y — which is it?”), `flip` checks a volunteered
