@@ -60,6 +60,9 @@ class IdentityState(BaseModel):
     caller_name: str | None = None
     # "holder" | "family" | "tenant" | "helper" | "unknown" — a record, never a gate.
     caller_relation: str | None = None
+    # „Skambinu dėl tėvo" said before the question: used when the name is settled, instead of
+    # asking whose the contract is. About the address the call is on now.
+    stated_relation: str | None = None
     # Pre-flight phone lookup: an UNCONFIRMED candidate {customer_id, name, address}.
     phone_candidate: dict[str, Any] | None = None
     preflight_done: bool = False
@@ -533,6 +536,8 @@ class TurnScratch(BaseModel):
     fault_named: bool = False
     # Who the caller said they are, when the holder clarification is out ("family"…).
     caller_relation_reading: str | None = None
+    # Whose contract the call is about, said unasked ("family" / "helper"; "" — taken back).
+    stated_relation_reading: str | None = None
     # Perception of this turn: the understand pass and the step classifier.
     understanding: dict[str, Any] | None = None
     # The same reading in its own shape (wave 2a): source, turn type, facts + quotes.

@@ -393,10 +393,21 @@ def name_welcome_due(state: Any) -> bool:
     )
 
 
+def take_stated_relation(state: Any, rt: Any) -> None:
+    """The name question is over: a relation the caller said on their own goes on the record. The
+    note is used up either way, so a later address never inherits it."""
+    said = state.identity.stated_relation
+    state.identity.stated_relation = None
+    if said and state.identity.caller_relation in (None, "holder", "unknown"):
+        state.identity.caller_relation = said
+        rt.tracer.emit("decision", intent="holder_name", action="relation_known", relation=said)
+
+
 def _clarify_if_not_holder(state: Any, rt: Any) -> None:
     """The name stands and is not the contract's — whose name it is in, as its own turn."""
     from ...perceive.caller import holder_name_matches
 
+    take_stated_relation(state, rt)
     if state.identity.caller_relation not in ("holder", "unknown"):
         return  # they already said whose the contract is (family, tenant, helper)
     if state.identity.caller_name in (None, "nenurodyta"):
@@ -448,6 +459,7 @@ def _intro_done(state: Any, rt: Any) -> bool:
                 # the next turn (`name_confirm.objected`).
                 s.identity.caller_name = str(s.identity.customer_name).split()[0].capitalize()
                 s.identity.name_exact_turn = len(s.intake.heard_utterances or [])
+                s.identity.stated_relation = None
                 mark_name_heard(state)
                 rt.tracer.emit("decision", intent="caller_name", action="exact")
                 return True
@@ -462,6 +474,8 @@ def _intro_done(state: Any, rt: Any) -> bool:
         state.identity.name_confirm_open = True
         state.identity.name_confirm_asked = False
         rt.tracer.emit("decision", intent="caller_name", action="confirm_ask")
+    else:
+        take_stated_relation(state, rt)
     return True
 
 
@@ -517,6 +531,7 @@ def _intro_refused(state: Any, rt: Any, reading: Reading) -> bool:
     # „Nesvarbu, koks mano vardas" — taken as that, not re-asked.
     state.identity.caller_name = "nenurodyta"
     state.identity.caller_relation = "unknown"
+    take_stated_relation(state, rt)
     rt.tracer.emit("caller_intro", name="nenurodyta", relation="unknown", refused=True)
     _q_clear(state, rt, "caller_name")
     return True

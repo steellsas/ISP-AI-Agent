@@ -81,3 +81,15 @@ def extra_questions_guidance() -> str | None:
         + " Ask ONE thing at a time and wait; do these before treating the caller as fully "
         "identified."
     )
+
+
+def identification_open(state: Any) -> bool:
+    """Is the caller still being identified? The address, the name and — when the name is not the
+    holder's — whose the contract is (D-23). Until then nothing about the fault is asked or told,
+    and the finding waits on the Case (`case.finding`)."""
+    s = state.identity
+    if not s.customer_id:
+        return True
+    if s.holder_clarify_open or s.name_confirm_open:
+        return True
+    return bool(s.result_pending and not s.caller_name)

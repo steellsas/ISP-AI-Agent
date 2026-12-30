@@ -199,14 +199,14 @@ class TestNameConfirm:
         assert agent.state.identity.caller_name_reasked is True
 
     def test_the_finding_waits(self, db_connection):
-        from agent.decide.rules.case_rule import _identification_owns_the_turn
+        from agent.identification import identification_open
         from agent.phase import IDENTIFY, phase_of
 
         agent = self._mismatch()
         agent.state.identity.result_pending = False
         agent.state.dialog.last_heard = "Darius."
         agent.state.intake.problem_type = "no_internet"
-        assert _identification_owns_the_turn(agent.state) is True
+        assert identification_open(agent.state) is True
         assert phase_of(agent.state) == IDENTIFY
 
     def test_the_relation_in_the_answer_ends_it(self, db_connection):

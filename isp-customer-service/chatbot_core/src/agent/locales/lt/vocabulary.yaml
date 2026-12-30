@@ -1181,6 +1181,20 @@ continue_solving_marks:
 
 # „Kaip galit padėt?" prie įvardytos problemos — prašymas pradėti, ne klausimas (2026-10-14).
 help_request: ["kaip galit pad", "kaip galite pad", "kaip galėtumėt pad", "kaip galetumet pad", "gal galit pad", "gal galite pad", "ką daryti", "ka daryti", "ką man daryti", "ka man daryti", "ką reikia daryti", "ka reikia daryti", "reikia daryti ką", "reikia daryti ka"]
+
+# „Skambinu dėl tėvo", „tėvo vardu": whose contract the call is about, said unasked. Whole words
+# in the genitive (diacritics folded); a relative in another form is only mentioned.
+stated_relation:
+  calling: ["skambin", "skamin", "skambu"]
+  family: ["tevo", "tevu", "tevuko", "tevelio", "teveliu", "tecio", "mamos", "mamytes", "motinos", "zmonos", "vyro", "sutuoktinio", "sutuoktines", "sunaus", "dukros", "dukters", "vaiko", "vaiku", "brolio", "sesers", "senelio", "seneles", "seneliu", "mociutes", "anuko", "anukes", "uosvio", "uosves", "seimos"]
+  helper: ["kaimyno", "kaimynes", "kaimynu", "draugo", "drauges"]
+  with_member: ["seimos"]
+  own: ["savo", "mano"]
+  for_them: ["jam", "jai", "jiems"]
+  # What may follow „dėl tėvo" when the call is about the person, not a thing of theirs.
+  then: ["internet", "telev", "neveik", "nevyk", "nebeveik", "nera", "sutart", "but", "nam", "adres", "gedim", "kad", "nes", "jam", "jai", "jiems"]
+  mine: ["sutartis mano", "mano sutartis", "mano vardu"]
+
 caller_relation_marks:
   holder: ["sutart", "savinink", "mano vardu", "aš sudariau", "as sudariau"]
   family:

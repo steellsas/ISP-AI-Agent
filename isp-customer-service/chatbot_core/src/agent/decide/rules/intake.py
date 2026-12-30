@@ -23,6 +23,7 @@ from typing import Any
 def apply_readings(state: Any, rt: Any) -> None:
     """Commit what this turn's readings mean for the call."""
     _apply_caller_relation(state, rt)
+    _apply_stated_relation(state, rt)
     _apply_problem(state, rt)
 
 
@@ -61,6 +62,17 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
         rt.tracer.emit(
             "caller_intro", name=s.identity.caller_name, relation=relation, clarified=True
         )
+
+
+def _apply_stated_relation(state: Any, rt: Any) -> None:
+    """„Skambinu dėl tėvo": kept while the caller is being identified, for the holder check."""
+    from ...identification import identification_open
+
+    said = state.turn.stated_relation_reading
+    if said is None or not identification_open(state):
+        return
+    state.identity.stated_relation = said or None
+    rt.tracer.emit("decision", intent="holder_name", action="relation_heard", relation=said)
 
 
 def _name_in_answer(state: Any, rt: Any) -> tuple[str | None, bool]:

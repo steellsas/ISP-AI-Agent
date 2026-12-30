@@ -403,6 +403,10 @@ def _commit(state: Any, rt: Any) -> bool:
     # A name known already (it survives a change of address) leaves the result due all the same.
     if state.identity.caller_name or ask_caller():
         state.identity.result_pending = True
+    if state.identity.caller_name and not state.identity.name_confirm_open:
+        from .head import take_stated_relation
+
+        take_stated_relation(state, rt)  # no name question is left to do it
     state.identify.active = False
     state.identify.asked = {}
     state.turn.head_owner = "identify"

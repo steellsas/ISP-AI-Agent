@@ -118,13 +118,11 @@ def _with_finding(state: Any, rt: Any, owed: str | None) -> str | None:
     before anything else the reply goes on to — the speaker lost it when it shared the card with
     other goals (#148). On the turn the name settled, the welcome opens it („Malonu, …!“)."""
     from ..decide.rules.case_rule import finding_words
-    from ..speak.context_card import _caller_pending
+    from ..identification import identification_open
 
     told = finding_words(state)
-    if not told or _caller_pending(state):
-        # The caller-intro question is owed first: the finding waits for the name, as the
-        # check result does.
-        return owed
+    if not told or identification_open(state):
+        return owed  # D-23: the finding waits on the Case until the caller is identified
     state.turn.directives.findings = None
     state.case.finding = None
     rt.tracer.emit("case", move="finding_told", text=told[:200])

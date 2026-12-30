@@ -22,6 +22,7 @@ from ...case import judge, next_move
 from ...contract import cards as catalog
 from ...contract import narration
 from ...contract.locale import maybe_phrase, phrase, vocab
+from ...identification import identification_open
 from ...perceive import clarify_answer
 from ...understanding import guard
 from ..plan import Action, Say, TurnPlan
@@ -30,7 +31,7 @@ from . import clarify
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """This turn on the fault path."""
-    if _identification_owns_the_turn(state):
+    if identification_open(state):
         # The Case may THINK while the caller is still being identified — the line is read,
         # the candidates narrow, the finding is worked out — but it may not ASK. Andrius
         # (2026-09-30): *„kol neįvyko identifikavimas, neturi painiotis su analize… vardo
@@ -1250,16 +1251,6 @@ def _current(state: Any):
     if state.case.retrying and step.on_fail is not None:
         return step.on_fail  # the card's clarified second attempt
     return step
-
-
-def _identification_owns_the_turn(state: Any) -> bool:
-    """Is the caller still being identified (the name and the holder clarification count)?"""
-    s = state
-    if not s.identity.customer_id:
-        return True
-    if s.identity.holder_clarify_open or s.identity.name_confirm_open:
-        return True  # the name / the contract is still being clarified (2026-10-14)
-    return bool(s.identity.result_pending and not s.identity.caller_name)
 
 
 def _diagnose_quietly(state: Any, rt: Any, facts: dict[str, str]) -> None:
