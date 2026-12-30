@@ -148,7 +148,9 @@ def _seed_evidence_from_call(state, rt) -> None:
     then never asks them again. Only specific markers (>=5 chars) seed; generic
     affirmations never do."""
     s = state
-    said = [x for x in [s.intake.anamnesis_raw, *s.intake.heard_utterances] if x]
+    from ..intake_story import about_this_address
+
+    said = [x for x in [s.intake.anamnesis_raw, *about_this_address(s)] if x]
     raw = " | ".join(said)
     # Wave 3: the facts in play are the Case's — what the caller mentioned in passing is read
     # against every open card, not against one walker verdict.

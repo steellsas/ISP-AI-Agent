@@ -400,7 +400,8 @@ def _commit(state: Any, rt: Any) -> bool:
     notes.settle(state, "address", "confirmed")
     state.identity.address_confirmed = True
     state.identity.just_identified = True
-    if ask_caller() and not state.identity.caller_name:
+    # A name known already (it survives a change of address) leaves the result due all the same.
+    if state.identity.caller_name or ask_caller():
         state.identity.result_pending = True
     state.identify.active = False
     state.identify.asked = {}
