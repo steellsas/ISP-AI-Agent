@@ -691,7 +691,7 @@ apie meistrą. Andrius patvirtino tekstus.
 Ko kolegai paklausti ir ko trūko, į kortelę nepatenka.
 
 Trečio sakinio tarpinis variantas „what is being registered, exactly as the card says“ pakeistas (Andrius patvirtino): eval ant
-`9bdc1b1` `X_dhcp_silent` išvadoje pakartojo kortelės „neprašo adreso“. Spėjama, kad modelis tai suprato kaip raginimą kartoti
-visą kortelę; ar padėjo, parodys pakartotas eval.
+`9bdc1b1` `X_dhcp_silent` išvadoje pakartojo kortelės „neprašo adreso“. Spėjimas, kad modelis tai suprato kaip raginimą
+kartoti visą kortelę, nepasitvirtino: po pataisos praeina 3/5, o `develop` su senu tekstu – 1/5. Frazė ateina iš kortelės.
 
-**Matavimas:** pilnas eval – paleidžia Andrius šakos kodui.
+**Matavimas:** pilnas eval ant `1cf332f` – 53/56, kaip `develop`.

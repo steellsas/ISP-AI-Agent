@@ -51,7 +51,7 @@
 | T43 | Natūralus balso ratas (8 skambučiai) | retro | claude/voice-round-t43-ac4fde | ISP-T43 natūralus balso ratas |
 | T44 | Kaip agentas supranta sakinį: matavimas ir skaitymo formatas | retro | claude/turn-reading-t44-5146de | ISP-T44 sakinio skaitymo matavimas |
 | T45 | Agentas girdi visas sakinio dalis ir neveikia iš neaiškaus atsakymo | retro | claude/turn-parts-t45-1d74e7 | ISP-T45 sakinio dalys ir saugikliai |
-| T49 | Tiketų tipai ir peržiūra | vykdoma | claude/ticket-review-t49-c5181c | ISP-T49 tiketų tipai ir peržiūra |
+| T49 | Tiketų tipai ir peržiūra | peržiūra | claude/ticket-review-t49-c5181c | ISP-T49 tiketų tipai ir peržiūra |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
