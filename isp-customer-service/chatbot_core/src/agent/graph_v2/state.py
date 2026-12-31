@@ -42,6 +42,14 @@ class AskedQuestion(BaseModel):
     owner: str  # "intake" | "identify" | "ticket" | "closing" | "inform" | "dialog" | "case"
     turn: int = 0  # the caller turns heard when it was spoken
     asks: int = 1  # how many times in a row this same question went out
+    # The caller did not hear it: "cut" — the reply was cut before it, "dropped" — it did not fit
+    # in the reply. A bare „taip" is then no answer to it.
+    unheard: str | None = None
+    # The words to say again when it was not heard.
+    again: str | None = None
+    # The whole reply it was asked in, and whether an earlier reply already let the caller hear it.
+    text: str = ""
+    known: bool = False
 
 
 class IdentityState(BaseModel):
@@ -60,6 +68,9 @@ class IdentityState(BaseModel):
     caller_name: str | None = None
     # "holder" | "family" | "tenant" | "helper" | "unknown" — a record, never a gate.
     caller_relation: str | None = None
+    # „Skambinu dėl tėvo" said before the question: used when the name is settled, instead of
+    # asking whose the contract is. About the address the call is on now.
+    stated_relation: str | None = None
     # Pre-flight phone lookup: an UNCONFIRMED candidate {customer_id, name, address}.
     phone_candidate: dict[str, Any] | None = None
     preflight_done: bool = False
@@ -364,6 +375,9 @@ class DialogState(BaseModel):
     asked: AskedQuestion | None = None
     # A farewell mid-process: the confirm question is out.
     end_confirm_pending: bool = False
+    # The caller turn whose goodbye only the model heard, in the middle of a fix: our question was
+    # said again. The next such turn in a row opens the confirm question.
+    goodbye_unsure_at: int | None = None
     # F-27: the end is confirmed and the second question — register the fault? — is out.
     end_ticket_offer: bool = False
     end_ticket_offer_repeated: bool = False
@@ -533,6 +547,8 @@ class TurnScratch(BaseModel):
     fault_named: bool = False
     # Who the caller said they are, when the holder clarification is out ("family"…).
     caller_relation_reading: str | None = None
+    # Whose contract the call is about, said unasked ("family" / "helper"; "" — taken back).
+    stated_relation_reading: str | None = None
     # Perception of this turn: the understand pass and the step classifier.
     understanding: dict[str, Any] | None = None
     # The same reading in its own shape (wave 2a): source, turn type, facts + quotes.
@@ -586,6 +602,12 @@ class TurnScratch(BaseModel):
     # The question this decide pass puts to the caller (D-31): it becomes `dialog.asked` once
     # the reply is spoken.
     asking: AskedQuestion | None = None
+    # A goodbye only the model heard, in the middle of a fix: our question is said again.
+    goodbye_unsure: bool = False
+    # A bare „taip" over a question the caller never heard: it is said again, nothing reads them.
+    unheard_answer: bool = False
+    # The reply ended before its question („cut" / „dropped", `AskedQuestion.unheard`).
+    question_unsaid: str | None = None
     # The Case owns this turn's answer (D-31): set when the turn is perceived.
     case_owns: bool | None = None
     # The asked layer question that was out when the caller spoke (D-31).

@@ -372,6 +372,8 @@ def test_the_end_put_off_keeps_the_call(at_wifi):
 def test_a_goodbye_only_the_model_hears_is_asked_then_taken(at_wifi, monkeypatch):
     _parts(monkeypatch, {"kind": "goodbye", "quote": "Sagaru"})
     at_wifi.say("Sagaru")
+    assert at_wifi.rule == "dialog.not_heard"
+    at_wifi.say("Sagaru")
     assert at_wifi.rule == "dialog.confirm_end"
     at_wifi.say("Sagaru")
     s = at_wifi.session._state

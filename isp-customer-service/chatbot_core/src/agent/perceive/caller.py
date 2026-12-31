@@ -3,6 +3,8 @@ the name plausibly matches the contract holder."""
 
 from __future__ import annotations
 
+import re
+
 from ..contract.locale import vocab, vocab_map, vocab_set, vocab_text
 
 
@@ -112,6 +114,71 @@ def detect_caller_relation(text: str | None) -> str:
     if any(m in low for m in vocab("caller_plain_yes")):
         return "holder"  # a plain yes to "ar jūs sutartį sudaręs asmuo?"
     return "unknown"
+
+
+def stated_relation(text: str | None) -> str | None:
+    """Whose contract the call is about, said unasked: „skambinu dėl tėvo", „dėl mamos, jai
+    neveikia", „tėvo vardu". "family" / "helper", or None.
+
+    Only a sentence about the CALL counts. A relative who is merely mentioned („mama sakė",
+    „brolis atjungė laidą"), a thing of theirs („dėl vaiko pamokų") or a denial („ne tėvo vardu")
+    says nothing about the contract."""
+    import re as _re
+
+    from ..evidence import _fold
+
+    raw = _re.findall(r"\w+|[.,!?;:]", text or "")
+    words = [_fold(w) for w in raw]
+    marks = vocab_map("stated_relation")
+    for i, word in enumerate(words):
+        relation = next((r for r in ("family", "helper") if word in marks[r]), None)
+        if relation is None:
+            continue
+        after = i + 1
+        if word in marks["with_member"] and words[after : after + 1] == ["nario"]:
+            after += 1
+        before = i - 1
+        while before >= 0 and words[before] in marks["own"]:
+            before -= 1
+        lead = words[before] if before >= 0 else ""
+        if words[after : after + 1] == ["vardu"]:
+            if lead != "ne":
+                return relation
+            continue
+        if lead != "del" or (before and words[before - 1] == "ne"):
+            continue
+        about_them = (
+            after >= len(words)
+            or words[after] in ".,!?;:"
+            or raw[after][0].isupper()
+            or raw[after][0].isdigit()
+            or words[after].startswith(tuple(marks["then"]))
+        )
+        called = any(
+            w.startswith(tuple(marks["calling"])) for w in words[max(0, before - 3) : before]
+        )
+        for_them = any(w in marks["for_them"] for w in words[after : after + 3])
+        if about_them and (called or for_them):
+            return relation
+    return None
+
+
+def contract_is_mine(text: str | None) -> bool:
+    """„Ne, sutartis mano", „mano vardu sutartis": the caller takes the relation back. „Ne mano
+    vardu" and „sutartis mano mamos" say the opposite."""
+    from ..evidence import _fold
+
+    words = [_fold(w) for w in re.findall(r"\w+|[^\w\s]", text or "")]
+    marks = vocab_map("stated_relation")
+    others = {*marks["family"], *marks["helper"]}
+    for mine in (m.split() for m in marks["mine"]):
+        n = len(mine)
+        for i in range(len(words) - n + 1):
+            if words[i : i + n] != mine or (i and words[i - 1] == "ne"):
+                continue
+            if not others & set(words[i + n : i + n + 1]):
+                return True
+    return False
 
 
 def reports_the_case(text: str | None) -> bool:

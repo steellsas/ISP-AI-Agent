@@ -315,9 +315,29 @@ def _wants_to_end(state: Any, rt: Any, reading: Reading) -> bool:
         # and it goes first. The Case escalates this turn.
         rt.tracer.emit("decision", intent="farewell_mid_process", action="ticket_first")
         return True
+    if _goodbye_unsure(state, reading):
+        from ..asked import caller_turn
+
+        state.dialog.goodbye_unsure_at = caller_turn(state)
+        state.turn.goodbye_unsure = True
+        rt.tracer.emit("decision", intent="farewell_mid_process", action="not_heard")
+        return True
     state.dialog.end_confirm_pending = True
     rt.tracer.emit("decision", intent="farewell_mid_process", action="confirm_end")
     return True
+
+
+def _goodbye_unsure(state: Any, reading: Reading) -> bool:
+    """„Likiu šau." in the middle of a fix: only the model hears a goodbye in it. Once, our
+    question is said again; the same on the very next turn asks whether they want to end."""
+    from ..asked import caller_turn
+
+    return (
+        reading.kind == _K.FAREWELL
+        and reading.source == "llm"
+        and state.case.in_progress
+        and state.dialog.goodbye_unsure_at != caller_turn(state) - 1
+    )
 
 
 def _passes(state: Any, rt: Any, reading: Reading) -> bool:
@@ -393,10 +413,28 @@ def name_welcome_due(state: Any) -> bool:
     )
 
 
+def take_stated_relation(state: Any, rt: Any) -> None:
+    """The name question is over: a relation the caller said on their own goes on the record. The
+    note is used up either way, so a later address never inherits it. The holder's own name wins:
+    „skambinu dėl vaiko" from the holder makes them no family member of theirs."""
+    from ...perceive.caller import holder_name_matches
+
+    said = state.identity.stated_relation
+    state.identity.stated_relation = None
+    name = state.identity.caller_name
+    named = name not in (None, "nenurodyta") and state.identity.customer_name
+    if named and holder_name_matches(state, rt, name):
+        return
+    if said and state.identity.caller_relation in (None, "holder", "unknown"):
+        state.identity.caller_relation = said
+        rt.tracer.emit("decision", intent="holder_name", action="relation_known", relation=said)
+
+
 def _clarify_if_not_holder(state: Any, rt: Any) -> None:
     """The name stands and is not the contract's — whose name it is in, as its own turn."""
     from ...perceive.caller import holder_name_matches
 
+    take_stated_relation(state, rt)
     if state.identity.caller_relation not in ("holder", "unknown"):
         return  # they already said whose the contract is (family, tenant, helper)
     if state.identity.caller_name in (None, "nenurodyta"):
@@ -448,6 +486,7 @@ def _intro_done(state: Any, rt: Any) -> bool:
                 # the next turn (`name_confirm.objected`).
                 s.identity.caller_name = str(s.identity.customer_name).split()[0].capitalize()
                 s.identity.name_exact_turn = len(s.intake.heard_utterances or [])
+                s.identity.stated_relation = None
                 mark_name_heard(state)
                 rt.tracer.emit("decision", intent="caller_name", action="exact")
                 return True
@@ -462,6 +501,8 @@ def _intro_done(state: Any, rt: Any) -> bool:
         state.identity.name_confirm_open = True
         state.identity.name_confirm_asked = False
         rt.tracer.emit("decision", intent="caller_name", action="confirm_ask")
+    else:
+        take_stated_relation(state, rt)
     return True
 
 
@@ -517,6 +558,7 @@ def _intro_refused(state: Any, rt: Any, reading: Reading) -> bool:
     # „Nesvarbu, koks mano vardas" — taken as that, not re-asked.
     state.identity.caller_name = "nenurodyta"
     state.identity.caller_relation = "unknown"
+    take_stated_relation(state, rt)
     rt.tracer.emit("caller_intro", name="nenurodyta", relation="unknown", refused=True)
     _q_clear(state, rt, "caller_name")
     return True

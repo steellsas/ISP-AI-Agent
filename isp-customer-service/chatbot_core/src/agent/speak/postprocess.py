@@ -21,6 +21,10 @@ def finish(state: Any, rt: Any, text: str) -> tuple[str, str]:
 
     extra = _question_left_out(state, rt, text)
     reply = trim_to_cap(state, rt, text) + extra
+    if "?" in text or str((state.turn.plan or {}).get("rule") or "").startswith("case."):
+        # `text` was streamed whole, so its question was heard; a Case question that did not
+        # fit was just added.
+        state.turn.question_unsaid = None
     state.messages.append({"role": "assistant", "content": reply})
     finalize(state, rt, reply)
     return reply, extra
@@ -67,6 +71,8 @@ def trim_to_cap(state: Any, rt: Any, text: str) -> str:
     if not ends:
         return text
     trimmed = text[: ends[-1]].strip()
+    if "?" in text and "?" not in trimmed:
+        state.turn.question_unsaid = "dropped"
     rt.tracer.emit("reply_trimmed", was=len(text), now=len(trimmed))
     return trimmed
 

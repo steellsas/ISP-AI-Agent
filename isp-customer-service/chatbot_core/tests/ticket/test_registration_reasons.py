@@ -21,7 +21,6 @@ PATHS = [
         [
             "Gerai",
             F,
-            F,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
             "Ne, ir kitoje rozetėje nedega.",
@@ -59,7 +58,6 @@ PATHS = [
         "no_mac_observed",
         [
             "Gerai",
-            F,
             F,
             "Nedega nė viena",
             "Maitinimo laidas įkištas tvirtai.",
@@ -150,7 +148,6 @@ def test_a_hang_up_after_the_decision_registers_anyway(diagnosing):
     c = diagnosing("no_mac_observed")
     for text in [
         "Gerai",
-        F,
         F,
         "Nedega nė viena",
         "Maitinimo laidas įkištas tvirtai.",

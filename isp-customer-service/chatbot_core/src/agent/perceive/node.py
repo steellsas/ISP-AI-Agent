@@ -114,9 +114,10 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
     # snapshot — taken BEFORE the slots below are filled, so a slot heard this turn
     # counts as progress.
     state.turn.progress_key_at_start = progress_key(state)
-    from ..decide.asked import start_turn
+    from ..decide.asked import start_turn, take_back_unheard
 
     start_turn(state)
+    take_back_unheard(state, rt, user_input)
     from .detectors import can_now_after_all
 
     state.turn.can_now = can_now_after_all(state.dialog.last_heard)

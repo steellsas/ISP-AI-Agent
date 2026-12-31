@@ -25,6 +25,7 @@ import re  # noqa: F401
 from typing import Any  # noqa: F401
 
 from ..contract.locale import phrase, phrase_or
+from ..identification import identification_open
 from ..ticket_types import is_review, review_goal
 
 HEADER = "CONTEXT CARD (the engine's truth for this reply — never re-ask what it holds):"
@@ -99,8 +100,8 @@ def case_story(state, rt) -> list[str]:
 
     case = state.case
     card = _active_card(state)
-    if card is None or state.closing.case_closed:
-        return []
+    if card is None or state.closing.case_closed or identification_open(state):
+        return []  # what the engine holds back, the speaker does not see
     out: list[str] = []
     checked = [
         words
@@ -1358,17 +1359,7 @@ _AWAITING = {
 }
 
 
-# --- what we believe and what is settled ------------------------------------------------------
-
-
-def _caller_pending(state) -> bool:
-    """The identification ladder's last rung: the caller-intro question is owed this reply,
-    so the deferred check result and the findings stay out of it."""
-    return bool(
-        state.identity.customer_id
-        and state.identity.result_pending
-        and not state.identity.caller_name
-    )  # --- the one instruction for this reply --------------------------------------------------------
+# --- the one instruction for this reply --------------------------------------------------------
 
 
 def _open_question(state, lines: list[str]) -> list[str]:
@@ -1627,6 +1618,8 @@ def _goal_recap_and_findings(state, rt) -> list[str]:
             f"PLAN GOAL — CHECK BACK: did you understand it right — {rd['faktai']}. End with a "
             "confirming question („ar taip?“)."
         )
+    if identification_open(state):
+        return out  # the finding waits for the name and the holder, unseen and kept
     fd = state.turn.directives.findings
     if not fd and state.case.finding:
         # The Case worked out a finding on a turn another rule owned (the name question, the
