@@ -431,6 +431,17 @@ class TestNoiseAgainAndAgain:
         assert line.speaker.began[0] - line.voice_end >= 0.75
 
 
+def test_a_number_first_heard_as_words_reaches_the_engine():
+    async def steps(line):
+        await line.say()
+        await line.quiet(0.1)
+        await line.say()
+        await line.quiet(2.0)
+
+    line = run(lambda: Line("Aš toniu, ta 0 šiandien.", "068321001", think=0.3), steps)
+    assert line.speaker.heard == ["Atsakymas: 068321001"]
+
+
 @pytest.mark.parametrize("cut", [True, False])
 def test_the_tts_does_not_say_the_words_of_a_cut_reply(monkeypatch, cut):
     """An interruption overtakes text still queued before the TTS."""

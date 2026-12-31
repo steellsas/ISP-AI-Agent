@@ -961,7 +961,8 @@ def new_tail(sent: str, whole: str) -> str:
 
     The two transcripts of the same audio differ in places („Ei, na, dabar esu…" / „E, na
     dabar su…"), so the cut is where the last words both share end; with nothing shared,
-    after as many words as were sent — unless all that was sent is a hesitation („Hmm."): then
+    after as many words as were sent. A long number not heard before is new wherever it stands
+    (`_number_not_sent`). When all that was sent is a hesitation („Hmm."),
     whatever follows it is new, not the sound heard as a word. A number is one word however it
     is written („49,98" / „keturiasdešimt devynis devyniasdešimt aštuonis")."""
     import difflib
@@ -995,9 +996,34 @@ def new_tail(sent: str, whole: str) -> str:
     else:
         cut = len(old)
     if cut >= len(new):
-        return ""
+        return _number_not_sent(sent, whole)
     # Cut the original text before its cut-th word, keeping its punctuation and case.
     return whole[spans[keyed[cut][1]].start() :].strip()
+
+
+# Digits in a row that are a number told to us (a phone, a customer code), not a house or a day.
+_TOLD_NUMBER_DIGITS = 5
+
+
+def _number_not_sent(sent: str, whole: str) -> str:
+    """„068321001" for the words first heard as „Aš toniu, ta 0 šiandien": the number was not in
+    them, so it is new. Nothing when what was sent has a number of its own, in digits or in
+    words: then it is the same one heard again."""
+    import re
+
+    told = re.search(r"\d(?:[ -]?\d)*", whole[_longest_number_at(whole) :])
+    if told is None or len(re.sub(r"\D", "", told.group())) < _TOLD_NUMBER_DIGITS:
+        return ""
+    sent_numbers = [w for w in _words_of(sent) if _is_number_word(w)]
+    size = sum(len(w) if w.isdigit() else 1 for w in sent_numbers)
+    return "" if size > 2 else whole[_longest_number_at(whole) :].strip()
+
+
+def _longest_number_at(text: str) -> int:
+    import re
+
+    runs = list(re.finditer(r"\d(?:[ -]?\d)*", text))
+    return max(runs, key=lambda m: len(m.group())).start() if runs else 0
 
 
 def _is_hesitation(word: str) -> bool:
