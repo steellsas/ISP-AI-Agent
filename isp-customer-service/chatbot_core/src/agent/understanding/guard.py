@@ -10,6 +10,7 @@ It reads the caller's words, never the model's, so it holds for every reader.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 
 from ..contract.locale import vocab
@@ -21,6 +22,7 @@ WAITING = "waiting"
 TAKEN_BACK = "taken_back"
 HEDGED = "hedged"
 HOLDS = (WAITING, TAKEN_BACK, HEDGED)
+ASKS = "asks"
 
 _K = AnswerKind
 # What the words after „palaukit" / „ai ne" may say in place of the held kind.
@@ -234,7 +236,8 @@ def fact_held(
     """Why a fact that takes a one-way step on the caller's word is not written yet, or None.
 
     `restored=yes` ends the fix, `fix_wanted=yes` registers the paid help, `later_agreed=yes`
-    ends the call until the caller phones back."""
+    ends the call until the caller phones back, `changed_device=yes` binds the line to the device
+    on it."""
     if value != "yes":
         return None
     if fact == "restored":
@@ -251,4 +254,37 @@ def fact_held(
     if fact == "later_agreed":
         found = tail(text)
         return found[0] if found is not None and not found[1] else None
+    if fact == "changed_device":
+        return _change_doubted(text)
     return None
+
+
+def _change_doubted(text: str | None) -> str | None:
+    """„Nežinau, kažką keičiau": something was changed, not that it was the router. „Kaip
+    keičiau?" asks us. „Nežinau, bet routerį pakeičiau" names it and stands; „routerio nekeičiau" does not."""
+    from ..perceive.detectors import is_real_question, starts_a_word
+
+    marks = vocab("answers_foreign_mac_changed_device_yes")
+    clauses = [
+        c for c in re.split(r"(?<=[,.!?…])", text or "") if any(m in c.lower() for m in marks)
+    ]
+    if clauses and all(is_real_question(c) for c in clauses) and not _statement(clauses[0]):
+        return ASKS
+    named = [c.lower() for c in clauses if starts_a_word(c, vocab("router_names"))]
+    changed = [c for c in named if not _denies(c, marks)]
+    if len(changed) < len(named):
+        return HEDGED  # „Routerio nekeičiau, tik kažką prijungiau"
+    if starts_a_word(text or "", vocab("unsure_words")) or _doubted(text or ""):
+        return None if changed else HEDGED
+    return None
+
+
+def _denies(clause: str, marks: Sequence[str]) -> bool:
+    return any("ne" + m in clause for m in marks)
+
+
+def _statement(clause: str) -> bool:
+    """„Pakeičiau routerį?" is an answer said with a rising voice."""
+    from ..perceive.detectors import is_real_question
+
+    return not is_real_question(clause.rstrip(" ?"))

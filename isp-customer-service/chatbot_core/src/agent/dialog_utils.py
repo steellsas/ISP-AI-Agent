@@ -71,6 +71,21 @@ def progress_key(state: Any) -> list:
     ]
 
 
+def question_out(state) -> str | None:
+    """The question the last reply asked: as the caller heard it, or — when the reply left it
+    out — as the step is written. None when the reply asked nothing."""
+    from .speak.step_check import last_question
+
+    said = next((m["content"] for m in reversed(state.messages) if m["role"] == "assistant"), "")
+    questions = [x for x in re.split(r"(?<=[.!?])\s+", said) if x.endswith("?")]
+    if questions:
+        return questions[-1]
+    mark = state.case.said_mark or {}
+    if mark.get("turn") != state.dialog.turn_count:
+        return None
+    return last_question(mark.get("words"))
+
+
 def anchor_text(state, rt) -> str:
     """The exact place to return to after a deviation — the engine's LAST
     asked question (deterministic), never the LLM's memory of it. Trimmed

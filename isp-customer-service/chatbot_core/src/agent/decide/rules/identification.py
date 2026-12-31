@@ -65,6 +65,15 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     # return to a clean slate.
     s.identity.phone_candidate = None
     s.identity.held_outage = None  # it belonged to the dropped candidate
+    # Whose contract it was is about the dropped one. What this turn or the sentence with the new
+    # address says („ne, dėl mamos, Tilžės 60") is about the new one.
+    from ...perceive.caller import stated_relation
+
+    s.identity.caller_relation = "unknown" if s.identity.caller_name else None
+    s.identity.stated_relation = state.turn.stated_relation_reading or stated_relation(user_input)
+    s.identity.holder_clarify_open = False
+    s.identity.holder_clarify_asked = False
+    s.identity.holder_clarify_deferred = 0
     state.identity.suggested_city = None
     # The fault, its solution, the step and every fact belong to the dropped address: a new
     # Case, so a field added later cannot stay behind either.

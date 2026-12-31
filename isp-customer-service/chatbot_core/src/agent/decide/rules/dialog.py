@@ -66,6 +66,28 @@ def greeting(state: Any, rt: Any) -> TurnPlan | None:
     )
 
 
+def unheard(state: Any, rt: Any) -> TurnPlan | None:
+    """„Taip" over a reply cut before its question: the words the caller did not hear are said, the
+    question stays out and its own limits are not spent."""
+    from ..asked import keep_asking
+
+    if not state.turn.unheard_answer:
+        return None
+    asked = state.dialog.asked
+    keep_asking(state)
+    state.voice.unheard_question = state.voice.undelivered_tail = None  # said now
+    rt.tracer.emit("decision", intent="unheard", action="ask_again", question=asked.id)
+    return TurnPlan(
+        owner="ticket" if asked.owner == "ticket" else "identification",
+        rule="dialog.unheard",
+        say=Say(
+            kind="phrase",
+            text=asked.again,
+            stage="diagnosis" if state.identity.customer_id else "intake",
+        ),
+    )
+
+
 # Whose questions wait here; the end, the wrap-up and the Case have their own waiting.
 _WAITS = ("ticket", "identify")
 

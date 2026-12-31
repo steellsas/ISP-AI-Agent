@@ -23,6 +23,7 @@ from typing import Any
 def apply_readings(state: Any, rt: Any) -> None:
     """Commit what this turn's readings mean for the call."""
     _apply_caller_relation(state, rt)
+    _apply_stated_relation(state, rt)
     _apply_problem(state, rt)
 
 
@@ -35,6 +36,12 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
     s = state
     state.turn.ident_answer = True  # the Case does not read this utterance (N2)
     state.turn.perception_step = None  # nor the model's step label taken from it
+    if relation == "unknown" and _asks_back(state, rt):
+        # Answered, and our question is said again with the answer: it stays open, and the
+        # result waits with it.
+        s.identity.holder_clarify_deferred += 1
+        rt.tracer.emit("decision", intent="holder_name", action="clarify_kept")
+        return
     s.identity.holder_clarify_open = False
     s.identity.holder_clarify_asked = False
     from ..question import clear as _q_clear
@@ -61,6 +68,30 @@ def _apply_caller_relation(state: Any, rt: Any) -> None:
         rt.tracer.emit(
             "caller_intro", name=s.identity.caller_name, relation=relation, clarified=True
         )
+
+
+def _asks_back(state: Any, rt: Any) -> bool:
+    """„O kam to reikia?" to the holder clarification is no answer (`holder_clarify_defer_max`)."""
+    from ...contract import limits
+    from ..dispatch import read_free
+
+    if not state.identity.result_pending:
+        return False
+    if state.identity.holder_clarify_deferred >= limits.get("holder_clarify_defer_max"):
+        return False
+    heard = state.dialog.last_heard
+    return bool(heard) and read_free(state, rt, "free_turn", heard).has("question")
+
+
+def _apply_stated_relation(state: Any, rt: Any) -> None:
+    """„Skambinu dėl tėvo": kept while the caller is being identified, for the holder check."""
+    from ...identification import identification_open
+
+    said = state.turn.stated_relation_reading
+    if said is None or not identification_open(state):
+        return
+    state.identity.stated_relation = said or None
+    rt.tracer.emit("decision", intent="holder_name", action="relation_heard", relation=said)
 
 
 def _name_in_answer(state: Any, rt: Any) -> tuple[str | None, bool]:

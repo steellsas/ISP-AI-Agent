@@ -22,6 +22,7 @@ from ...case import judge, next_move
 from ...contract import cards as catalog
 from ...contract import narration
 from ...contract.locale import maybe_phrase, phrase, vocab
+from ...identification import identification_open
 from ...perceive import clarify_answer
 from ...understanding import guard
 from ..plan import Action, Say, TurnPlan
@@ -30,7 +31,7 @@ from . import clarify
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """This turn on the fault path."""
-    if _identification_owns_the_turn(state):
+    if identification_open(state):
         # The Case may THINK while the caller is still being identified — the line is read,
         # the candidates narrow, the finding is worked out — but it may not ASK. Andrius
         # (2026-09-30): *„kol neįvyko identifikavimas, neturi painiotis su analize… vardo
@@ -51,6 +52,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     how = _how_to_plan(state, rt) if mine else None
     if how is not None:
         return how
+    if mine:
+        _hear_the_confirm(state, rt)
     slow = _hear_the_choice(state, rt) if mine else None
     if slow is not None:
         return slow
@@ -1252,16 +1255,6 @@ def _current(state: Any):
     return step
 
 
-def _identification_owns_the_turn(state: Any) -> bool:
-    """Is the caller still being identified (the name and the holder clarification count)?"""
-    s = state
-    if not s.identity.customer_id:
-        return True
-    if s.identity.holder_clarify_open or s.identity.name_confirm_open:
-        return True  # the name / the contract is still being clarified (2026-10-14)
-    return bool(s.identity.result_pending and not s.identity.caller_name)
-
-
 def _diagnose_quietly(state: Any, rt: Any, facts: dict[str, str]) -> None:
     """The silent half of the Case: settle the card and hold its finding, say nothing.
 
@@ -1881,6 +1874,7 @@ def _model_read(state: Any, rt: Any, call: Any) -> tuple[str, str] | None:
     pats sau prieštarauja.
     """
     from ...contract import limits
+    from ...perceive.detectors import answer_words
 
     read = (state.turn.perception or {}).get("step") or {}
     label = str(read.get("label") or "")
@@ -1894,7 +1888,7 @@ def _model_read(state: Any, rt: Any, call: Any) -> tuple[str, str] | None:
     answer = modules.answer_from_label(call, label, device=_device(state))
     if answer is None:
         return None
-    if label == "no" and not _heard_a_negation(state.dialog.last_heard):
+    if label == "no" and not _heard_a_negation(answer_words(state.dialog.last_heard)):
         # Modelis gali atverti duris, bet ne užverti jų be kliento žodžio. Eval D8: į „Visuose"
         # (atsakymą apie įrenginius) modelis atsakė, kad klientas prie routerio prieiti NEGALI —
         # pasitikėjimas 1,0 — ir skambutis nuėjo į namų darbus. Lietuviškas atsakymas „ne" beveik
@@ -2099,6 +2093,25 @@ def _hand_to_a_colleague(state: Any, rt: Any, call: Any, why: str) -> TurnPlan:
     return _escalate(state, rt, state.case.fault, why=why)
 
 
+def _hear_the_confirm(state: Any, rt: Any) -> None:
+    """A clear yes to „Ar gerai supratau, kad …?" writes the card's fact, also one that names the
+    thing again („Taip, routerį"). A yes with something else in it („Taip, bet tik laidą") or a
+    doubt said again goes on up the ladder."""
+    ladder = clarify.asks_to_confirm(state)
+    if ladder is None or _asks_us(state) or state.turn.taken_back:
+        return
+    from ...perceive.detectors import bare_yes_no, detect_yes_no, without_words
+    from ...resolution import Outcome
+
+    fact, value = ladder["question"], ladder["value"]
+    heard = without_words(state.dialog.last_heard, vocab("router_names"))
+    if detect_yes_no(heard) is not Outcome.YES or not bare_yes_no(heard):
+        return
+    rt.tracer.emit("case", move="confirmed", fact=fact, value=value)
+    clarify.close(state)
+    ledger.record_client(state, rt, fact, value, confirmed=True)
+
+
 def _hear_the_choice(state: Any, rt: Any) -> TurnPlan | None:
     """The answer to the ladder's choice or third question, in the words it offered. „Lėtai" is
     an answer too: it works, but not as it should, and a colleague reviews it."""
@@ -2205,7 +2218,7 @@ def _unclear_need(state: Any, rt: Any, move: Any) -> str | None:
         return None
     if _still_on_it(state) or _looking_now(state, move) or _asks_us(state):
         return None
-    if _asked_to_repeat(state):
+    if _asked_to_repeat(state) or state.turn.goodbye_unsure:
         return None
     if len(asked) == 1 and clarify_answer.not_yet(fact, state.dialog.last_heard):
         return None  # asked to look first, in the card's own words
@@ -2408,7 +2421,7 @@ def _answer_was_unclear(state: Any, rt: Any, call: Any, value: str | None = None
     they seem to have said. A step on the caller's own device keeps its patient wording."""
     if not state.dialog.last_heard or not _step_was_asked(state) or _asks_us(state):
         return "waiting"
-    if _asked_to_repeat(state) or _says_in_progress(state):
+    if _asked_to_repeat(state) or _says_in_progress(state) or state.turn.goodbye_unsure:
         return "waiting"
     if state.dialog.end_confirm_pending:
         return "waiting"  # a goodbye is no answer: „ar tikrai baigti?" is asked this turn
@@ -2641,12 +2654,12 @@ def _reported_outcome(state: Any, call: Any) -> bool:
     """Did they report the RESULT instead of the step? "Mirksi, puslapis atsidaro — veikia"
     is not an answer to "can you reach it", it is the outcome — so the step it was on is
     finished and the verification takes over (live probe, S6)."""
-    from ...perceive.detectors import detect_restored, names_the_result
+    from ...perceive.detectors import answer_words, detect_restored, names_the_result
 
     spec_kind = getattr(catalog.module(call.module), "kind", None)
     if spec_kind not in ("instruct", "ask"):
         return False
-    heard = state.dialog.last_heard
+    heard = answer_words(state.dialog.last_heard)
     if detect_restored(heard) is None:
         return False
     step = (

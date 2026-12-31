@@ -220,6 +220,8 @@ def reply_plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
     contradiction = _contradiction_question(state, rt)
     if contradiction:
         return _words(*contradiction)
+    if state.turn.goodbye_unsure:
+        return _not_heard(state)
     # Farewell-mid-process clarify (any stage): ONE deterministic confirm question.
     if state.dialog.end_confirm_pending:
         return _end_confirm_plan(state)
@@ -436,6 +438,19 @@ def _end_confirm_plan(state: Any) -> TurnPlan:
     from .head import confirm_end_key
 
     return _words("dialog.confirm_end", phrase(confirm_end_key(state)))
+
+
+def _not_heard(state: Any) -> TurnPlan:
+    """Words nobody could read, maybe a goodbye: our own question once more."""
+    from ...contract.locale import phrase
+    from ...dialog_utils import question_out
+    from ..asked import keep_asking
+
+    keep_asking(state)
+    question = question_out(state)
+    if question is None:
+        return _words("dialog.not_heard", phrase("identification.asr_lost_no_question"))
+    return _words("dialog.not_heard", phrase("identification.asr_lost", question=question))
 
 
 def askable_contradiction(state: Any, rt: Any) -> tuple[str, str] | None:

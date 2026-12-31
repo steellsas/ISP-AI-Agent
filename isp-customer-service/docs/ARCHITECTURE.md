@@ -394,6 +394,7 @@ Then the first rule that returns a plan wins:
 | Row | Rule | Owns the turn when |
 |---|---|---|
 | 1 | `dialog.greeting` | the first turn: greeting, AI disclosure, `preflight_phone` |
+| 1.5 | `dialog.unheard` | a bare yes or no over a question the caller never heard: the unheard words are said again, once |
 | 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
 | 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
 | 2.8 | `dialog.wait` | „palaukit“ and no answer to a contact or identification question: the question stays out (`step_doing_max`) |
@@ -401,7 +402,7 @@ Then the first rule that returns a plan wins:
 | 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
 | 3.5 | `identify` | the phase holds the call (§4.2) |
 | 4 | `dialog.end_confirm_answer` | head guard: answer to “really end?” / “register the fault?” |
-| 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes) |
+| 7 | `dialog.farewell_mid_process` | head guard: goodbye or refusal mid-process (arms a confirmation, never closes); one only the model heard during a fix first repeats our question (`dialog.not_heard`) |
 | 7.5 | `identification.name_confirm` | head guard: answer to “did I hear your name right?” |
 | 8 | `identification.caller_intro` | head guard: the caller's name and relation |
 | 10 | `identification.address_correction` | head guard: an identified caller names another address |
@@ -445,6 +446,11 @@ Rule files: `decide/rules/*.py`. `case_rule.py` is where the diagnosis runs (§5
   whether the question out was answered or asked again (`asked answered / asked_again`). Tests
   fail on `asked_mismatch` (a question open but not asked) and `asked_over_cap` (one question
   asked more than `question_asks_max` times in a row: its own limit and phase exit are missing).
+  A question cut off or trimmed out of the reply is marked `unheard`: a bare yes or no is not its
+  answer. The Case asks its step again; any other question is said again by `dialog.unheard`, once,
+  without spending its own limit, and not at all when the caller heard it in the reply before
+  (`AskedQuestion.known`). A Case question that did not fit is added to the reply
+  (`postprocess._question_left_out`), so it counts as heard.
 - **Contradiction** (`decide/hypothesis.py`): one open doubt at a time, confirmed with the caller
   before anything changes. Two kinds are asked by the reply layer (`decide/rules/reply.py`):
   `conflict` quotes both readings (“you said X, now Y — which is it?”), `flip` checks a volunteered

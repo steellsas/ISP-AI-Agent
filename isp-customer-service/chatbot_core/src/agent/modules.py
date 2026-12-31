@@ -296,7 +296,7 @@ def _detect(detector: str, text: str) -> str | None:
     reader = getattr(detectors, f"detect_{detector}", None)
     if reader is None:  # pragma: no cover - startup validation names the readers
         return None
-    outcome = reader(text)
+    outcome = reader(detectors.answer_words(text))
     if outcome is None:
         return None
     return str(getattr(outcome, "value", outcome)).lower()

@@ -475,7 +475,7 @@ pack:
       because_line: "linija iki buto veikia, bet routerio linijoje nematyti"
       because_lights: "routerio lemputės nedega"
       because_power: "maitinimo laidas įkištas"
-      because_outlet: "rozetė veikia"
+      because_outlet: "kitoje rozetėje routeris irgi neįsijungė"
       because_bridge: "kompiuteris, prijungtas tiesiai prie linijos, veikia — linija tvarkinga, gedimas routeryje"
     confirm: "Ar routerio lemputės dabar visai nedega?"
     recent_events:
@@ -1204,6 +1204,7 @@ case:
         what: "kas įvyko prieš dingstant internetui"
       changed_device:
         remind: "Kalbate apie įrenginį prie interneto laido?"
+        confirm: {"yes": "Ar gerai supratau, kad pasikeitėte routerį?"}
         choose: "Neseniai prijungėte naują įrenginį ar nieko nekeitėte?"
         other: "Dar nesuprantu, kas prijungta. Į kokį įrenginį įkištas laidas iš sienos?"
         what: "ar neseniai keitėte įrangą"

@@ -8,7 +8,7 @@ from typing import Any
 
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import BY_KIND, Question
-from .head import _clarify_if_not_holder, mark_name_heard
+from .head import _clarify_if_not_holder, mark_name_heard, take_stated_relation
 
 _K = AnswerKind
 
@@ -78,6 +78,7 @@ def _refused(state: Any, rt: Any, reading: Reading) -> bool:
     # The caller will not say it — taken as that, the call goes on.
     state.identity.caller_name = "nenurodyta"
     state.identity.caller_relation = "unknown"
+    take_stated_relation(state, rt)
     rt.tracer.emit("decision", intent="caller_name", action="refused")
     return True
 

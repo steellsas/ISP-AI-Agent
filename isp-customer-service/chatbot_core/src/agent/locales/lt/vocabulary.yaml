@@ -425,6 +425,12 @@ not_there_yet: ["dar ne prie", "dar neprie", "dar nesu prie", "dar nepriėjau", 
 # „Dega… ai ne, čia televizorius": what was said before these words is taken back. Matched as
 # whole words, punctuation aside.
 correction_marks: ["ai ne", "oi ne", "apsirikau", "suklydau", "sumaišiau", "sumaisiau", "supainiojau"]
+# „Ne, aš gi sakiau, kad…": the caller objects to how they were understood. Whole words.
+objection_before: ["aš", "as", "tai", "gi", "juk", "bet", "jau", "jums"]
+objection_verbs: ["sakiau", "pasakiau"]
+objection_after: ["kad", "jog", "jums", "tai", "gi", "juk"]
+# „Turiu", „Turiu nešiojamą": what they have is no yes to an offer they did not hear. Word starts.
+bare_have: ["turiu", "turim", "kompiuter", "kompą", "kompa", "nešioj", "nesioj", "nešiuoj", "nesiuoj", "stacionar", "laptop"]
 
 # Something is wrong: a service named together with one of these is a problem, a service only
 # mentioned („Taip, rodo televizorius") is not.
@@ -824,7 +830,8 @@ no_device:
   - "negaliu prijungti"
   - "negaliu pasijungti"
 
-greeting: ["laba", "labas", "sveiki", "labadien", "alio", "sveikas", "gera dien"]
+# Word starts; „laba " is a whole word, so „Labai ačiū" is no greeting.
+greeting: ["laba ", "labas", "sveiki", "labadien", "alio", "sveikas", "gera dien"]
 
 plugged:
   - "įkišau"
@@ -1083,7 +1090,7 @@ pending_answers:
   power_cable:
     -
       - "unplugged"
-      - ["atjungt", "ištraukt", "istraukt", "nepajungt", "ne,", "ne "]
+      - ["atjungt", "ištraukt", "istraukt", "nepajungt"]
     -
       - "plugged"
       - ["įkišt", "ikist", "pajungt", "prijungt", "gerai", "taip", "tvirtai"]
@@ -1186,6 +1193,20 @@ continue_solving_marks:
 
 # „Kaip galit padėt?" prie įvardytos problemos — prašymas pradėti, ne klausimas (2026-10-14).
 help_request: ["kaip galit pad", "kaip galite pad", "kaip galėtumėt pad", "kaip galetumet pad", "gal galit pad", "gal galite pad", "ką daryti", "ka daryti", "ką man daryti", "ka man daryti", "ką reikia daryti", "ka reikia daryti", "reikia daryti ką", "reikia daryti ka"]
+
+# „Skambinu dėl tėvo", „tėvo vardu": whose contract the call is about, said unasked. Whole words
+# in the genitive (diacritics folded); a relative in another form is only mentioned.
+stated_relation:
+  calling: ["skambin", "skamin", "skambu"]
+  family: ["tevo", "tevu", "tevuko", "tevelio", "teveliu", "tecio", "mamos", "mamytes", "motinos", "zmonos", "vyro", "sutuoktinio", "sutuoktines", "sunaus", "dukros", "dukters", "vaiko", "vaiku", "brolio", "sesers", "senelio", "seneles", "seneliu", "mociutes", "anuko", "anukes", "uosvio", "uosves", "seimos"]
+  helper: ["kaimyno", "kaimynes", "kaimynu", "draugo", "drauges"]
+  with_member: ["seimos"]
+  own: ["savo", "mano"]
+  for_them: ["jam", "jai", "jiems"]
+  # What may follow „dėl tėvo" when the call is about the person, not a thing of theirs.
+  then: ["internet", "telev", "neveik", "nevyk", "nebeveik", "nera", "sutart", "but", "nam", "adres", "gedim", "kad", "nes", "jam", "jai", "jiems"]
+  mine: ["sutartis mano", "mano sutartis", "mano vardu"]
+
 caller_relation_marks:
   holder: ["sutart", "savinink", "mano vardu", "aš sudariau", "as sudariau"]
   family:
@@ -1668,6 +1689,10 @@ light_colour_white: ["balta", "baltai", "baltas"]
 # "razet" — the STT routinely hears "rozetė" as "razetė".
 fact_outlet_words: ["rozet", "razet"]
 fact_outlet_tried: ["kit", "band", "perjung"]
+# Diacritics folded, word starts. „Kitos rozetės nebandžiau", „gal bandom kitą rozetę": not tried.
+fact_outlet_not_tried: ["neband", "neisband", "neperjung", "netur", "gal ", "bandom ", "bandyt", "bandys", "pabandom ", "pabandyt", "pabandys", "perjungs", "perjungt", "perjungti", "reik", "rozetes nera", "nera kitos"]
+# After these the next words are the result of the try: „bandžiau kitą rozetę, nedega".
+fact_outlet_done: ["bandziau", "bandem", "isbandziau", "isbandem", "perjungiau", "perjungem", "ikisau", "kitoje", "kitoj"]
 fact_router_words: ["router", "dezut"]
 fact_device_found: ["radau", "priėjau", "matau", "esu prie", "suradau"]
 # A bare yes/no for a pending yes/no conflict ("turiu" / "ne, neturiu").
@@ -1783,6 +1808,9 @@ answers_no_mac_observed_recent_events_yes: ["dingo elektra", "dingusi elektra", 
 answers_no_mac_observed_recent_events_no: ["nebuvo", "nieko neįvyko", "nieko nevyko", "viskas kaip", "ne,", "ne "]
 answers_no_mac_observed_lan_active_inactive: ["neaktyv", "nedega", "nerodo", "nėra", "nera", "ne,", "ne "]
 answers_no_mac_observed_lan_active_active: ["aktyv", "veikia", "dega", "rodo", "taip", "yra"]
+# The caller does not know, or names „something": word starts. With the router named it stands.
+unsure_words: ["nežinau", "nezinau", "nežinom", "nezinom", "nepamenu", "neprisimenu", "neatsimenu", "kažk", "kazk"]
+router_names: ["router", "ruter", "rūter", "maršrutiz", "marsrutiz", "modem"]
 answers_foreign_mac_changed_device_yes: ["keičiau", "keiciau", "keciau", "pakeičiau", "pakeiciau", "naują routerį", "nusipirkau", "prijungiau", "pajungiau", "keitėm", "keitem"]
 answers_foreign_mac_changed_device_no: ["nekeičiau", "nekeiciau", "nieko nekeit", "nieko naujo", "neprijungiau", "nepajungiau", "nieko nedariau"]
 answers_foreign_mac_cable_port_wan: ["wan", "internet", "interneto", "mėlyn", "melyn", "atskir"]

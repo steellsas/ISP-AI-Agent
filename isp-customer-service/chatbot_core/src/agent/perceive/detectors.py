@@ -448,7 +448,59 @@ def correction(text: str | None) -> tuple[str, str] | None:
 def standing_words(text: str | None) -> str:
     """The words the caller did not take back: all of them, or those after „ai ne"."""
     found = correction(text)
-    return (text or "") if found is None else found[1]
+    return answer_words(text if found is None else found[1])
+
+
+_SOUND = re.compile(r"[oaeiu]+[jiy]*|h+m+|nu|na")
+
+
+def objects_to_us(text: str | None) -> str | None:
+    """„Ne, aš sakiau televizorius": the caller objects to how we understood them, and that „ne"
+    answers nothing. The words after it („televizorius", or ""), else None. „Ne, neįkištas" and
+    „Ne, nesakiau" are plain answers."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    at = 0
+    while at < len(words) and _SOUND.fullmatch(words[at]):
+        at += 1
+    no = at
+    while at < len(words) and words[at] == "ne":
+        at += 1
+    if at == no:
+        return None
+    while at < len(words) and words[at] in vocab("objection_before"):
+        at += 1
+    if at == len(words) or words[at] not in vocab("objection_verbs"):
+        return None
+    at += 1
+    while at < len(words) and words[at] in vocab("objection_after"):
+        at += 1
+    return text[found[at].start() :].strip() if at < len(words) else ""
+
+
+def answer_words(text: str | None) -> str:
+    """The words that may answer our question: an objection's „ne, aš sakiau" is left out."""
+    said = objects_to_us(text)
+    return (text or "") if said is None else said
+
+
+def without_words(text: str | None, stems: list[str]) -> str:
+    """The text without the words that start with one of the stems."""
+    return " ".join(w for w in (text or "").split() if not starts_a_word(w, stems))
+
+
+def bare_answer(text: str | None) -> bool:
+    """„Taip", „Ne", „Gerai", „Turiu kompiuterį": an answer only to a question that was heard —
+    none of its words say what is answered."""
+    words = [m.group().lower() for m in _bare_words(text)]
+    low = " ".join(words)
+    if any(m in low for m in vocab("goodbye_markers")) or set(words) & vocab_set(
+        "goodbye_followers"
+    ):
+        return False  # „Viso gero", „Ne, iki": a goodbye needs no question
+    return bool(words) and all(
+        w in vocab("answer_filler") or w.startswith(tuple(vocab("bare_have"))) for w in words
+    )
 
 
 def doing_mark(text: str | None) -> tuple[str, str] | None:
@@ -720,7 +772,7 @@ def is_greeting(text: str | None) -> bool:
     low = text.lower()
     if len(low.split()) > limits.get("greeting_max_words"):
         return False
-    return any(m in low for m in vocab("greeting"))
+    return starts_a_word(low, vocab("greeting"))
 
 
 def detect_power_cable(text: str | None) -> str | None:
