@@ -258,6 +258,13 @@ def _check_cards(cards: dict | None = None, modules: dict | None = None) -> None
                     )
                 if value not in need.values:
                     errors.append(f"{where}: needs.{fact}.answers.{value} is not one of its values")
+            for value, vocab in need.passing_with.items():
+                if not isinstance(locale.vocabulary.get(vocab), tuple):
+                    errors.append(
+                        f"{where}: needs.{fact}.passing_with.{value} '{vocab}' is not a vocabulary list"
+                    )
+                if value not in need.answers:
+                    errors.append(f"{where}: needs.{fact}.passing_with.{value} has no answers list")
         if card.escalate and card.escalate.need and not locale.has(card.escalate.need):
             errors.append(f"{where}: escalate.need phrase '{card.escalate.need}' is missing")
         for field in ("cause", "because"):

@@ -81,6 +81,8 @@ needs:
     prefer_ask: true
     assume: unsure
     tells_nothing: [unsure]
+    # „Neturiu kito laido" ne apie įrenginius: neklausus reikia įvardyto įrenginio.
+    passing_with: {single: only_device_words}
     values:
       single: confirms
       all: confirms

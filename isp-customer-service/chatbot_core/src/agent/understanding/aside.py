@@ -23,6 +23,8 @@ ROBOT = "robot"
 PERSON = "person"
 TECHNICIAN = "technician"
 NUMBER = "number"
+MOVED = "moved"
+MOVING = "moving"
 
 # Between the clauses of one turn: the end of a sentence, or a comma no digit follows („868, 321").
 _CLAUSE_RE = re.compile(r"(?<=[.!?…])\s+|(?<=,)\s+(?!\d)")
@@ -43,7 +45,7 @@ def split(text: str | None, requests: tuple[str, ...] = ()) -> tuple[str, list[A
     said = (text or "").strip()
     clauses = _clauses(said)
     kinds = [_kind(clause, clauses[i + 1 :], requests) for i, clause in enumerate(clauses)]
-    clauses, kinds = _leave_beside_the_number(clauses, kinds)
+    clauses, kinds = _leave_the_rest(clauses, kinds)
     if WHAT_NEXT in kinds and not _answers(
         [c for c, k in zip(clauses, kinds, strict=True) if not k]
     ):
@@ -79,13 +81,18 @@ def _clauses(said: str) -> list[str]:
     return out
 
 
-def _leave_beside_the_number(
+def _leave_the_rest(
     clauses: list[str], kinds: list[str | None]
 ) -> tuple[list[str], list[str | None]]:
-    """„Registruokit kitu numeriu 868…": the words that are not about the number stay."""
+    """„Registruokit kitu numeriu 868…", „Persikrausčiau ir neveikia": the words that are not about
+    the number or the move stay in the turn."""
     out: list[tuple[str, str | None]] = []
     for clause, kind in zip(clauses, kinds, strict=True):
-        left = _beside_the_number(clause) if kind == NUMBER else ""
+        left = ""
+        if kind == NUMBER:
+            left = _beside_the_number(clause)
+        elif kind in (MOVED, MOVING):
+            left = " ".join(_beside_the_move(clause))
         out += [(left, None), (clause, kind)] if left else [(clause, kind)]
     return [c for c, _ in out], [k for _, k in out]
 
@@ -118,6 +125,36 @@ def call_me_on(clause: str) -> str | None:
     if number and (asked_for or _starts(words, vocab("number_words"))):
         return number
     return "" if asked_for and other_number(clause) else None
+
+
+def _beside_the_move(clause: str) -> list[str]:
+    known = {*vocab("moving_glue"), *vocab("aside_filler")}
+    stems = (*vocab("moved_words"), *vocab("moving_words"))
+    return [
+        w
+        for w in re.findall(r"[^\W\d_]+", clause)
+        if w.lower() not in known and not w.lower().startswith(stems)
+    ]
+
+
+def moves(clause: str) -> str | None:
+    """MOVED („persikrausčiau"), MOVING („kraustysiuos"): the caller's own, told and not asked.
+    „Persikrausčiau į Dainų 5" names another address, „kai persikrausčiau" is part of a story,
+    „kaimynas persikraustė" is someone else: none of them is an aside."""
+    words = _words(clause)
+    kind = MOVED if _starts(words, vocab("moved_words")) else None
+    if kind is None and _starts(words, vocab("moving_words")):
+        kind = MOVING
+    if (
+        kind is None
+        or "?" in clause
+        or set(words) & {*vocab("condition_openers"), *vocab("story_openers")}
+    ):
+        return None
+    left = _beside_the_move(clause)
+    after = re.search(r"\bį\s+([^\W\d_]+)", clause.lower())
+    where = after and after.group(1) in [w.lower() for w in left]
+    return None if left and (where or re.search(r"\d", clause)) else kind
 
 
 def _take_the_reason(clauses: list[str], kinds: list[str | None]) -> None:
@@ -155,6 +192,8 @@ def _kind(clause: str, after: list[str], requests: tuple[str, ...]) -> str | Non
         return TECHNICIAN
     if NUMBER in requests and call_me_on(clause) is not None:
         return NUMBER
+    if MOVED in requests:
+        return moves(clause)
     return None
 
 

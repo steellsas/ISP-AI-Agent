@@ -146,7 +146,7 @@ def test_every_vocabulary_name_in_code_exists_with_its_type():
         name
         for card in v2.cards().values()
         for need in card.needs.values()
-        for name in need.answers.values()
+        for name in (*need.answers.values(), *need.passing_with.values())
     }
     # Wave 6: a MODULE names the vocabulary that recognises "I already did this step".
     from_knowledge |= {spec.reported for spec in v2.modules().values() if spec.reported}

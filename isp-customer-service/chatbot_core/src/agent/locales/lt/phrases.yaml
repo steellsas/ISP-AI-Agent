@@ -1750,6 +1750,8 @@ react:
   came_back: "Puiku, tęsiame."
   number: "Užsirašiau numerį."
   other_number: "Užsirašiau."
+  moved: "Užsirašiau, kad persikraustėte."
+  moving: "Užsirašiau, kad kraustysitės."
   person:
     why: "Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl norėtumėte kalbėti su žmogumi?"
     why_technician: "Meistrą užregistruoti galiu. Kad žinotume, ką jam perduoti – kam jo reikia?"

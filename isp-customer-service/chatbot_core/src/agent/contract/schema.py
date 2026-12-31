@@ -354,6 +354,9 @@ class Need(_Model):
     # word list cannot read it: a bare „taip" answers „O kitame įrenginyje veikia?" (K10) but
     # means nothing heard in passing. `answers` still read the fact out of turn.
     reader: str | None = None
+    # value -> a vocabulary list: out of turn the value is taken only from a clause that has one
+    # of these words. „Neturiu kito laido" says nothing about other devices.
+    passing_with: dict[str, str] = {}
     # The card's own question goes before a module that produces the same fact: K10 is asked
     # in the card's words right after the device; `other_devices` asks it later only if the
     # caller could not tell.

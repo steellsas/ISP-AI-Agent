@@ -83,6 +83,7 @@ def _reactions(state: Any) -> list[str]:
     number = contact_note.words(state)
     if number:
         said.append(number)
+    said += [phrase(f"react.{k}") for k in _kinds(state) if k in (aside.MOVED, aside.MOVING)]
     if state.turn.came_back:
         said.append(phrase("react.came_back"))
     return said
