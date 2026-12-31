@@ -100,6 +100,20 @@ def _result_asked(state: Any) -> bool:
 CHOSE_NOTHING = "chose_nothing"
 
 
+def _doubt_stands(state: Any, fact: str, value: str, text: str | None) -> bool:
+    """After „nežinau, kažką keičiau" the line is touched only on words that say it themselves: a
+    yes, or „keičiau". A value the model takes from anything else („ta dėžutė su antenėle") is
+    the same doubt, and is asked about."""
+    from .contract.locale import vocab
+    from .perceive.detectors import detect_yes_no
+    from .resolution import Outcome
+
+    if fact != "changed_device" or value != "yes" or not text or fact not in state.case.hedged:
+        return False
+    says = any(m in text.lower() for m in vocab("answers_foreign_mac_changed_device_yes"))
+    return not says and detect_yes_no(text) is not Outcome.YES
+
+
 def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
     """The guard before a one-way step (D-32): the fact is not written, and nothing that shows
     the turn's facts (the speaker's card, the next turn's mirror) keeps it."""
@@ -113,6 +127,8 @@ def _held(state: Any, rt: Any, fact: str, value: str) -> bool:
         if text
         else None
     )
+    if why is None and _doubt_stands(state, fact, value, text):
+        why = HEDGED
     if why is None:
         return False
     state.turn.held_fact = {"fact": fact, "value": value, "why": why}

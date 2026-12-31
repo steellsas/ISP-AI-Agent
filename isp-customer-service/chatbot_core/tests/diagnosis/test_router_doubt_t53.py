@@ -3,7 +3,7 @@
 import pytest
 from agent.understanding.guard import fact_held
 
-from tests.replay import reopened_at
+from tests.replay import model_heard, part, reopened_at
 
 FUNCTION = "Abejonė prieš veiksmą (T53)"
 PART_OF_AREA = ("solution",)
@@ -138,6 +138,56 @@ def test_a_goodbye_then_a_no_keeps_the_line_untouched(doubted):
     assert doubted.rule == "dialog.confirm_end"
     doubted.say("Taip")
     assert _untouched(doubted)
+
+
+WHERE = "Routerį, tą dažutę kur su antenėle yra, keičiau"
+
+
+@pytest.mark.parametrize(
+    ("words", "asks"),
+    [
+        ("routeri, ta dėžutė, kur su antenėle yra, keičiau.", False),
+        (f"{WHERE} ir prieš 3 dienas.", False),
+        ("Dega lemputė, kur stovi routeris", False),
+        ("Lemputė kur dega, ta žalia", False),
+        ("Kur tas routeris?", True),
+        ("Kas tas routeris yra?", True),
+        ("Laidą kur kišti", True),
+        ("Dėžutė kur stovi?", True),
+        (f"{WHERE}. O kur jungti laidą", True),
+        ("Nežinau, kur jis yra", True),
+    ],
+)
+def test_where_that_names_a_thing_is_no_question(words, asks):
+    from agent.perceive.detectors import is_real_question
+
+    assert is_real_question(words) is asks
+
+
+@pytest.mark.parametrize("words", [f"Nu, nežinau, kažką keičiau. {WHERE} prieš 3 dienas."])
+def test_a_doubt_with_the_router_described_is_asked_about(asked, words):
+    asked.say(words)
+    assert asked.replies[-1] == ASKED and _untouched(asked)
+    asked.say("Taip")
+    assert set(asked.tools) >= ON_THE_LINE
+
+
+THE_BOX = "prieš tą dažutę su antenelėm"
+
+
+def test_after_a_doubt_the_models_word_alone_does_not_bind(asked, monkeypatch):
+    """The question between them got its answer; the garbled words say no „keičiau"."""
+    monkeypatch.setenv("CLASSIFIER", "on")
+    with model_heard(
+        {THE_BOX: [part("answer", "įrenginio keitimas", "changed_device=yes", THE_BOX)]}
+    ):
+        asked.say("Kas tas routeris yra? Nu, nežinau, kažką keičiau.")
+        assert _untouched(asked)
+        asked.say(THE_BOX)
+        assert _untouched(asked)
+        assert asked.replies[-1] == ASKED
+        asked.say("Taip")
+    assert set(asked.tools) >= ON_THE_LINE
 
 
 def test_an_address_change_drops_the_doubt(doubted):

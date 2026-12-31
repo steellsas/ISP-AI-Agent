@@ -3,7 +3,7 @@ holder question is not asked; and the result waits until the identification is c
 
 import pytest
 from agent.contract.locale import phrase
-from agent.perceive.caller import contract_is_mine, stated_relation
+from agent.perceive.caller import contract_is_mine, detect_caller_relation, stated_relation
 
 from tests.replay import reopened_at
 
@@ -25,6 +25,13 @@ TOLD = "Patikrinau"
         ("Skambinu dėl mamos Tilžės 60", "family"),
         ("Sutartis šeimos nario vardu", "family"),
         ("Skambinu dėl kaimyno", "helper"),
+        ("Labą dieną. Tėvas prašė paskambinti, pas jį nėra interneto.", "family"),
+        ("Mama paprašė, kad paskambinčiau", "family"),
+        ("Kaimynas prašė paskambinti", "helper"),
+        ("Meistras prašė paskambinti", None),
+        ("Tėvas neprašė paskambinti", None),
+        ("Tėvas prašė sutvarkyti kompiuterį", None),
+        ("Mama prastai girdi, skambinu dėl interneto", None),
         # a relative merely mentioned, a thing of theirs, a denial, no relative at all
         ("Mama sakė, kad neveikia", None),
         ("Vaikas negali mokytis", None),
@@ -62,6 +69,40 @@ def test_a_relation_is_heard_only_about_the_call(text, relation):
 )
 def test_the_caller_takes_the_relation_back(text, mine):
     assert contract_is_mine(text) is mine
+
+
+@pytest.mark.parametrize(
+    ("text", "holder_asked", "relation"),
+    [
+        ("Taip", True, "holder"),
+        ("Taip, aš", True, "holder"),
+        ("As", True, "holder"),
+        ("Tai pėvo, vardu.", True, "unknown"),
+        ("Mano vardas yra Lukas.", True, "unknown"),
+        ("Mano vardas yra Lukas.", False, "unknown"),
+        ("Aš Lukas", False, "unknown"),
+        ("Aš savininkas", False, "holder"),
+        ("Sutartis mano vardu", False, "holder"),
+    ],
+)
+def test_a_name_does_not_make_the_caller_the_holder(text, holder_asked, relation):
+    assert detect_caller_relation(text, holder_asked=holder_asked) == relation
+
+
+def test_an_unreadable_answer_leaves_the_relation_unknown(call):
+    c = _at_the_name(call, "Neveikia internetas")
+    c.say("Mano vardas yra Lukas.")
+    c.say("Taip")
+    assert c.rule == HOLDER
+    c.say("Tai pėvo, vardu.")
+    assert c.identity.caller_relation == "unknown"
+
+
+def test_a_father_who_asked_to_call_is_remembered(call):
+    c = _at_the_name(call, "Tėvas prašė paskambinti, pas jį neveikia internetas")
+    c.say("Mano vardas yra Lukas.")
+    c.say("Taip")
+    assert HOLDER not in c.rules and c.identity.caller_relation == "family"
 
 
 def _at_the_name(call, problem="Skambinu dėl tėvo, neveikia internetas"):
