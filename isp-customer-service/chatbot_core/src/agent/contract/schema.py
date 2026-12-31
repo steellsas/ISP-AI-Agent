@@ -585,6 +585,11 @@ class ModuleSpec(_Model):
     # have already done (live 2026-09-29/30). Names a vocabulary list, so the words are a
     # technician's business, not the engine's.
     reported: str | None = None
+    # „Jau perkroviau" said before the step was asked for: the words (a vocabulary list), what the
+    # line shows after a real one („fact=value") and what is said when it does not (a phrase key).
+    claimed: str | None = None
+    witness: str | None = None
+    unseen: str | None = None
     # The question a caller answers by doing this step before it was asked („fact=value"): the
     # computer they plugged into the line on their own is the consent to plug it in.
     done_means: str | None = None

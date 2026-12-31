@@ -1089,6 +1089,8 @@ case:
     default: "Ar internetas jau veikia?"
   # Klientas dar daro žingsnį („palaukit, tikrinu"): agentas laukia ir nieko nekartoja (T39, 6.4).
   wait_doing: "Gerai, palauksiu."
+  # „Jau perkroviau", and the line saw no restart: said once, the answer is „can they do it now".
+  reboot_unseen: "Patikrinau liniją – perkrovimo nematau. Ar galite dabar perkrauti dar kartą, ištraukdami laidą iš rozetės?"
   # The second and third „palaukit" in a row.
   wait_still: "Gerai, neskubėkite."
   # Vedamas sprendimas (`pace: guided`): klientas daro savo įrenginyje, agentas neskuba.
@@ -1491,6 +1493,7 @@ ticket:
       helper: "padeda klientui"
       other: "ne sutarties savininkas"
     contact_hours: ", skambinti: {hours}"
+    claim_unseen: " Klientas tvirtina, kad jau perkrovė, bet linijoje perkrovimo nematyti."
     person_reason: " Klientas apie prašymą: „{text}“."
     anamnesis_when: "dingo {when}"
     anamnesis_trigger: "po: {trigger}"
@@ -1740,6 +1743,7 @@ step_why:
 # Trumpa reakcija į tai, kas pasakyta šalia atsakymo (sutartis 2.1); po jos – eilinis klausimas.
 react:
   robot: "Taip, esu dirbtinis intelektas."
+  came_back: "Puiku, tęsiame."
   person:
     why: "Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl norėtumėte kalbėti su žmogumi?"
     why_technician: "Meistrą užregistruoti galiu. Kad žinotume, ką jam perduoti – kam jo reikia?"

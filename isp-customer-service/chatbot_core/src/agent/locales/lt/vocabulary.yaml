@@ -587,6 +587,16 @@ reported_reboot:
   - "isjungiau ir ijungiau"
   - "persikrauna"
 
+# „Jau perkroviau" before the agent asked: the past tense only, the line is checked first.
+claimed_reboot: ["perkroviau", "perkrovėm", "perkrovem", "ištraukiau ir įkišau", "istraukiau ir ikisau", "išjungiau ir įjungiau", "isjungiau ir ijungiau"]
+said_as_before: ["jau ", "tikrai ", "sakau ", "sakiau", "juk ", "minėjau", "minejau"]
+# Another time than this call: „vakar perkroviau", „atėjau namo vakar".
+another_time: ["vakar ", "užvakar", "uzvakar", "seniai", "praeit", "praėjus", "praejus", "pernai", "prieš savait", "pries savait", "prieš dien", "pries dien"]
+time_clause_openers: ["kai", "kada", "kol", "jei", "jeigu", "ar"]
+# The caller is at the device again: „Atėjau, ką man daryti?"
+came_back: ["atėjau", "atejau", "priėjau", "priejau", "nuėjau prie", "nuejau prie", "grįžau", "grizau", "esu prie", "jau prie", "stoviu prie", "stoviu šalia"]
+came_back_fillers: ["jau ", "dabar ", "štai", "stai", "va ", "na ", "nu ", "gerai", "tai ", "vat ", "aš ", "as ", "taip", "ir ", "prie ", "šalia", "salia", "jo ", "jos ", "to ", "tos ", "router", "ruter", "maršrut", "marsrut", "dėžut", "dezut", "įrengin", "irengin", "kompiuter", "televizor", "priedėl", "priedel", "telefon"]
+
 reported_connect_direct:
   - "įkišau į kompiuter"
   - "ikisau i kompiuter"

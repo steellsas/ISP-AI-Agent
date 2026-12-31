@@ -64,6 +64,10 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
         demanded = _away_and_wants_technician(state, rt)
         if demanded is not None:
             return demanded
+    back = _back_at_the_device(state, rt) if mine else None
+    if back is not None:
+        return back
+    facts = ledger.facts_of(state)
     later = _not_now_plan(state, rt, facts) if mine else None
     if later is not None:
         return later
@@ -118,6 +122,12 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
             return _clarify_plan(state)
         if status == "clarify_out":
             return _clarify_out(state, rt)
+        if status == "claim_unseen":
+            return _claim_unseen_plan(state, rt)
+        if status == "claim_insisted":
+            return _claim_insisted_plan(state, rt)
+        if status == "not_now":
+            return _not_now_plan(state, rt, ledger.facts_of(state))
         if status == "pushback":
             return _pushback_plan(state, rt)
         if status == "explain_refusal":
@@ -1372,6 +1382,19 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         return _advance(state, rt)
     if state.case.awaiting_probe:
         return "waiting"  # its own reading has not come back yet
+    if _claim_unseen(state, rt, call, facts):
+        return "claim_unseen"
+    if (state.case.claimed or {}).get("how") == "insisted" and _verify_must_be_told(state, call):
+        return "claim_insisted"
+    if (state.case.claimed or {}).get("how") == "told" and _step_was_asked(state):
+        # The answer to „Perkrovimo nematau. Ar galite dabar…?"
+        if _claims_it_was_done(state, _claimed_step(state)):
+            walked = _jumped_ahead(state, rt)
+            if walked is not None:
+                return walked
+        if clarify.bare_ack(state.dialog.last_heard):
+            ledger.record_client(state, rt, "reachable", "yes", confirmed=True)
+            return _advance(state, rt, by_words=True)
     seen = _line_shows_it_done(state, rt, call, facts)
     if seen is not None:
         return seen
@@ -1566,6 +1589,8 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         if awaited == "restored" and facts[awaited] == "no":
             # Their own answer says it did not work: the card decides what that means.
             return _retry_or_give_up(state, rt)
+        if awaited == "reachable" and facts[awaited] == "no":
+            return "not_now"  # „Ne, negaliu": when they can, not the step that needs them there
         return _advance(state, rt, by_words=True)
     if call.module == "guide" and _walk_brought_nothing(state, call):
         # „Ne, vis tiek neveikia" to the document's last action: there is no action left to say,
@@ -2504,13 +2529,19 @@ def _reported_index(state: Any, steps: list) -> int | None:
     if not heard:
         return None
     from ...contract.locale import vocab
+    from ...understanding import step_words
 
     found = None
     for index, call in enumerate(steps):
         spec = catalog.module(call.module)
         key = getattr(spec, "reported", None) if spec else None
-        if key and _heard_any(heard, vocab(key)):
-            found = index
+        if not key or not _heard_any(heard, vocab(key)):
+            continue
+        if step_words.not_done(heard, vocab(key)) or step_words.about_another_time(
+            heard, vocab(key)
+        ):
+            continue  # „neperkroviau", „vakar perkroviau"
+        found = index
     return found
 
 
@@ -2577,13 +2608,161 @@ def _jumped_ahead(state: Any, rt: Any) -> str | None:
         )
         _explain_retry(state, rt)
         return "moved"
+    claimed = _claims_it_was_done(state, steps[said])
     state.case.step = said
     rt.tracer.emit("case", move="jumped", fault=state.case.fault, to=steps[said].module)
     done = catalog.module(steps[said].module)
+    if claimed:
+        told = (state.case.claimed or {}).get("fault") == state.case.fault
+        state.case.claimed = {
+            "fault": state.case.fault or "",
+            "module": steps[said].module,
+            "how": "insisted" if told else "checking",
+        }
     if done is not None and done.done_means:
         fact, _, value = done.done_means.partition("=")
         ledger.record_client(state, rt, fact, value, confirmed=True)
-    return _advance(state, rt, by_words=True)
+    moved = _advance(state, rt, by_words=True)
+    if claimed:
+        state.case.reflect = None  # done before the call, if at all: the line shows it or not
+    return moved
+
+
+def _claims_it_was_done(state: Any, call: Any) -> bool:
+    """„Jau perkroviau" to a step nobody asked for yet — not „perkroviau" to our instruction,
+    nor „jau perkroviau" after a „palaukit, darau"."""
+    from ...understanding import step_words
+
+    spec = catalog.module(call.module)
+    if spec is None or not spec.claimed or not spec.witness:
+        return False
+    heard = state.dialog.last_heard
+    if not step_words.claims(heard, vocab(spec.claimed)):
+        return False
+    before = step_words.said_as_before(heard)
+    told = state.case.claimed or {}
+    if told.get("fault") == state.case.fault:
+        return before  # asked to do it now: a plain „perkroviau" is that
+    here = catalog.module(_current(state).module)
+    if here is not None and here.kind == "instruct" and _step_was_asked(state):
+        return before and state.case.waited_at != _step_key_now(state)
+    return True
+
+
+def _claim_unseen(state: Any, rt: Any, call: Any, facts: dict[str, str]) -> bool:
+    """The line was read for a step the caller says was done: did it show none of it? Said once;
+    a line that shows it, or that works, or that did not answer leaves the check as it is."""
+    claim = state.case.claimed or {}
+    if claim.get("how") != "checking" or claim.get("fault") != state.case.fault:
+        return False
+    spec = catalog.module(claim["module"])
+    witness, _, value = (spec.witness or "").partition("=")
+    evidence = [str(e).partition("=") for e in call.args.get("evidence") or []]
+    others = [(f, v) for f, _, v in evidence if f != witness]
+    unseen = (
+        any(f == witness for f, _, _ in evidence)
+        and facts.get(witness) not in (None, value)
+        and not (others and all(facts.get(f) == v for f, v in others))
+        and _reach_before(state) is not None
+    )
+    rt.tracer.emit("case", move="claim_checked", module=claim["module"], seen=not unseen)
+    if not unseen:
+        state.case.claimed = None
+    return unseen
+
+
+def _claimed_step(state: Any) -> Any:
+    module = state.case.claimed["module"]
+    return next(c for c in _solution_steps(state) if c.module == module)
+
+
+def _reach_before(state: Any) -> int | None:
+    steps = _solution_steps(state)[: state.case.step]
+    return next((i for i, call in enumerate(steps) if call.module == "reach"), None)
+
+
+def _claim_unseen_plan(state: Any, rt: Any) -> TurnPlan:
+    """„Perkrovimo nematau. Ar galite dabar…?" is the question whether they can do it now: the
+    step that asks it is out again, with its own answers (yes, later, no, wait)."""
+    claim = state.case.claimed
+    spec = catalog.module(claim["module"])
+    claim["how"] = "told"
+    for index in range(_reach_before(state), state.case.step):
+        # Nothing of it was seen: the ticket and the recap do not call it done.
+        step = _solution_steps(state)[index]
+        for done, key in (
+            (state.case.did, step.module),
+            (state.case.worked, step.module),
+            (state.case.done_steps, _step_key(step)),
+        ):
+            if key in done:
+                done.remove(key)
+    state.case.step = _reach_before(state)
+    for store in (state.case.facts, state.diagnosis.evidence):
+        store.pop("reachable", None)
+    if "reachable" in state.case.said:
+        state.case.said.remove("reachable")
+    reach = modules.plan_step(_current(state))
+    state.case.awaiting = reach.awaits
+    state.diagnosis.pending_evidence_key = reach.awaits
+    state.dialog.awaiting = reach.awaits
+    state.case.delivered = state.case.step
+    return TurnPlan(
+        owner="procedure",
+        rule="case.claim_unseen",
+        say=Say(kind="phrase", text=phrase(spec.unseen), stage="diagnosis", written=True),
+        awaiting=reach.awaits,
+    )
+
+
+def _claim_insisted_plan(state: Any, rt: Any) -> TurnPlan:
+    """„Tikrai perkroviau": they heard once that the line saw nothing. The check asks what it
+    would ask; the ticket carries both (`executor_flow`)."""
+    answer = modules.answer_from_label(_current(state), "yes")
+    awaits = answer[0] if answer else None
+    state.case.awaiting = awaits
+    state.diagnosis.pending_evidence_key = awaits
+    rt.tracer.emit("case", move="claim_insisted", module=state.case.claimed["module"])
+    return TurnPlan(
+        owner="procedure",
+        rule="case.verify",
+        say=Say(
+            kind="phrase", text=phrase("case.works_now.default"), stage="diagnosis", written=True
+        ),
+        awaiting=awaits,
+    )
+
+
+def _back_at_the_device(state: Any, rt: Any) -> TurnPlan | None:
+    """„Atėjau, ką man daryti?" (contract 6.4): the caller is at the device, the call goes on
+    from the step it stopped at — also when the later time was already being agreed."""
+    from ...understanding import step_words
+
+    call = _current(state)
+    heard = state.dialog.last_heard
+    if call is None or state.case.summarised or not step_words.came_back(heard):
+        return None
+    spec = catalog.module(call.module)
+    if spec is None or spec.kind not in ("ask", "instruct"):
+        return None
+    away = ledger.facts_of(state).get("reachable") == "no"
+    if away or call.module == "reach":
+        for mark in ("_when_asked", "_available_when", "_device_away"):
+            state.case.facts.pop(mark, None)
+        ledger.record_client(state, rt, "reachable", "yes", confirmed=True)
+        state.case.awaiting = None
+        state.case.homework_asks = 0
+    if not step_words.only_came_back(heard):
+        return None  # „Atėjau, lemputės nedega": the step reads its answer
+    rt.tracer.emit("case", move="came_back", module=call.module, was_away=away)
+    clarify.close(state)
+    state.turn.came_back = True
+    if call.module == "reach":
+        _advance(state, rt, by_words=True)
+        call = _current(state)
+    state.case.step_said, state.case.delivered = -1, None
+    state.case.doing_turns = 0
+    return _step_plan(state, rt, call, ledger.facts_of(state)) if call is not None else None
 
 
 def _step_was_asked(state: Any) -> bool:
@@ -2878,6 +3057,11 @@ def _reported_done(state: Any) -> bool:
     perception layer's done-report, or a plain yes. A mere "answer" is not a done-report —
     reading it as one would advance a step on any reply at all.
     """
+    from ...understanding import step_words
+
+    said, actions = state.dialog.last_heard, vocab("done_actions")
+    if step_words.about_another_time(said, actions) or step_words.not_done(said, actions):
+        return False  # „Vakar perkroviau", „Neperkroviau"
     if state.turn.done_report_key or state.dialog.last_intent == "done":
         return True
     from ...perceive.detectors import detect_turn_intent, detect_yes_no, says_done_action
@@ -3688,6 +3872,8 @@ def _proof_plan(state: Any, rt: Any, call: Any, facts: dict[str, str], step: Any
 
     keys = [Condition.parse(text).fact for text in (call.args.get("evidence") or [])]
     state.turn.directives.proof = {"faktai": facts_summary(facts, keys)}
+    if (state.case.claimed or {}).get("how") == "checking":
+        state.case.claimed = None  # the line shows it
     # Klausiam, tad ir laukiam atsakymo: be šito kliento „ne, vis tiek neveikia" niekur
     # nenukeliautų — žingsnį uždarytų ta pati telemetrija, kuri jau sako, kad veikia.
     answer = modules.answer_from_label(call, "yes")
@@ -4139,6 +4325,7 @@ def _wait_while_doing(state: Any, rt: Any, call: Any, step: Any) -> TurnPlan | N
         rt.tracer.emit("case", move="doing_cap", module=call.module, turns=state.case.doing_turns)
         return None
     state.case.doing_turns += 1
+    state.case.waited_at = _step_key_now(state)
     if state.case.confirming:
         state.case.confirming["waited"] = True
     rt.tracer.emit("case", move="wait_doing", module=call.module, turns=state.case.doing_turns)

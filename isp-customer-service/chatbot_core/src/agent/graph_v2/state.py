@@ -534,6 +534,8 @@ class TurnScratch(BaseModel):
     # `user_input` holds the words that answer, "" when nothing else was said.
     asides: list[dict[str, Any]] = Field(default_factory=list)
     asides_told: bool = False
+    # „Atėjau": the step it stopped at is said again, after „Puiku, tęsiame."
+    came_back: bool = False
     # The sentence as said, when `asides` left it: the history keeps it.
     whole_sentence: str | None = None
     reply: str | None = None
@@ -786,6 +788,11 @@ class CaseState(BaseModel):
     # else could: has the phone work been done before a technician is sent (`only_after`), and
     # what does the technician need to know we already tried.
     did: list[str] = Field(default_factory=list)
+    # A step the caller says was done before it was asked for: {fault, module, how}; how =
+    # checking (the line is read), told (it showed nothing, they heard so), insisted.
+    claimed: dict[str, str] | None = None
+    # The step a „palaukit, darau" was said to: „jau perkroviau" after it is that step, done.
+    waited_at: str | None = None
     # TUŠTI ėjimai iš eilės: klientas nei pridėjo informacijos, nei pasakė, kad daro. Andrius
     # (2026-10-05): *„skaičiuoti ėjimus neteisinga — vienam klientui routeriui perkrauti užtenka
     # vieno sakinio, kitam reikia dešimties klausimų, ir tai ne ciklas, o darbas. Klausimas, kaip

@@ -56,7 +56,7 @@ def _standing_words(state: Any, rt: Any) -> str:
 
 def words_before(state: Any, rt: Any) -> str | None:
     """The reaction said before this turn's reply, once."""
-    if state.turn.asides_told or not state.turn.asides:
+    if state.turn.asides_told or not (state.turn.asides or state.turn.came_back):
         return None
     state.turn.asides_told = True
     words = _reactions(state)
@@ -80,4 +80,6 @@ def _reactions(state: Any) -> list[str]:
     person = person_request.words_beside(state)
     if person:
         said.append(person)
+    if state.turn.came_back:
+        said.append(phrase("react.came_back"))
     return said
