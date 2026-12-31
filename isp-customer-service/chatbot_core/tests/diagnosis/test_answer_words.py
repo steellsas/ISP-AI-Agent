@@ -256,3 +256,49 @@ def test_on_the_way_to_the_router_is_waited_for(at_reach):
 def test_not_at_the_router_is_asked_about(at_reach):
     at_reach.say("Nesu prie routerio")
     assert at_reach.rule == "case.clarify"
+
+
+# --- „neturiu" says nothing about the other devices unless they were asked about -----------------
+
+
+def _dead_router(diagnosing):
+    c = diagnosing("no_mac_observed")
+    for text in ("Gerai", "Taip, galiu", "Nedega nė viena", "Maitinimo laidas įkištas tvirtai."):
+        c.say(text)
+    c.say("Ne, ir kitoje rozetėje nedega.")
+    assert _case(c).awaiting == "has_computer", c.rules
+    return c
+
+
+@pytest.mark.parametrize("said", ["Ne, neturiu.", "Neturiu kompiuterio."])
+def test_no_computer_is_not_the_only_device(diagnosing, said):
+    c = _dead_router(diagnosing)
+    c.say(said)
+    assert "fail_scope" not in _case(c).facts
+    assert _case(c).awaiting != "has_computer"
+    for text in ("Taip", "Taip", "Bet kada"):
+        c.say(text)
+    assert c.state.ticket.ticket_id, c.rules
+    from agent.tools import get_db
+
+    with get_db().cursor() as cur:
+        cur.execute("SELECT details FROM tickets WHERE ticket_id = ?", (c.state.ticket.ticket_id,))
+        text = dict(cur.fetchone())["details"]
+    assert "lemputės" in text and "vienintelis" not in text
+
+
+@pytest.mark.parametrize("said", ["Turiu tik vieną, kitų įrenginių neturiu", "Tai vienintelis"])
+def test_the_only_device_said_out_of_turn_still_counts(diagnosing, said):
+    c = _dead_router(diagnosing)
+    c.say(said)
+    assert _case(c).facts.get("fail_scope") == "single"
+
+
+@pytest.mark.parametrize("said", ["Neturiu", "Ne, neturiu.", "Kito neturiu", "Tik vienas"])
+def test_asked_about_the_others_neturiu_means_the_only_one(diagnosing, said):
+    assert detectors.detect_others(said) == "single"
+    c = diagnosing("healthy_to_router")
+    c.say("Telefone neveikia")
+    assert _case(c).awaiting == "fail_scope", c.rules
+    c.say(said)
+    assert _case(c).facts["fail_scope"] == "single"

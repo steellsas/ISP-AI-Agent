@@ -1801,7 +1801,9 @@ self_description_after: ["nesu", "esu"]
 # still carry the v1 pack verdicts they were first written for.
 # „Ar turite kitą įrenginį — ir ar jame veikia?" (2026-11-04): single — kito nėra; all — ir ten
 # neveikia; one — kituose veikia. Kortelė skaito ta eile, todėl „tik vienas" yra single.
-answers_healthy_to_router_fail_scope_single: ["neturiu", "kitų įrenginių", "kitu irenginiu", "kitų nėra", "kitu nera", "tik telefoną", "tik telefona", "tik kompiuterį", "tik kompiuteri", "naudoju tik", "tik naudoj", "neturiu kito", "kito neturiu", "kito nėra", "kito nera", "nėra kito", "nera kito", "tik vienas", "tik viena", "vienintel", "tik šitas", "tik sitas", "tik šitą", "tik sita", "daugiau neturiu", "daugiau nėra", "daugiau nera"]
+# A bare „neturiu" is `others_none`: it means the only device just when the others were asked about.
+answers_healthy_to_router_fail_scope_single: ["kitų įrenginių", "kitu irenginiu", "kitų nėra", "kitu nera", "tik telefoną", "tik telefona", "tik kompiuterį", "tik kompiuteri", "naudoju tik", "tik naudoj", "neturiu kito", "kito neturiu", "kito nėra", "kito nera", "nėra kito", "nera kito", "tik vienas", "tik viena", "vienintel", "tik šitas", "tik sitas", "tik šitą", "tik sita", "daugiau neturiu", "daugiau nėra", "daugiau nera"]
+others_none: ["neturiu"]
 # Atsakant į „ar kituose įrenginiuose veikia?" — „ne, neveikia" reiškia „irgi neveikia".
 others_fail: ["neveikia", "nėra interneto", "nera interneto", "ne, ne"]
 # „… kompiuteryje irgi" next to „neveikia": the other device fails too (K10).

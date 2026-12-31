@@ -987,7 +987,8 @@ def detect_others(text: str | None) -> str | None:
         return "all"  # „Kompiuteryje irgi neveikia": the other device fails too
     if "one" in read:
         return "one"
-    if any(_mark_hit(low, m) for m in vocab("answers_healthy_to_router_fail_scope_single")):
+    only_one = vocab("answers_healthy_to_router_fail_scope_single") + vocab("others_none")
+    if any(_mark_hit(low, m) for m in only_one):
         return "single"
     if any(m in low for m in vocab("others_fail")):
         if any(m in low for m in vocab("others_also")):
