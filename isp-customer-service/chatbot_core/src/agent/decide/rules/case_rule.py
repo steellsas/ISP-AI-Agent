@@ -1384,7 +1384,10 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
         return "waiting"  # its own reading has not come back yet
     if _claim_unseen(state, rt, call, facts):
         return "claim_unseen"
-    if (state.case.claimed or {}).get("how") == "insisted" and _verify_must_be_told(state, call):
+    claim = state.case.claimed or {}
+    if claim.get("how") == "insisted" and claim["module"] == call.module and _step_was_asked(state):
+        claim["how"] = "told"  # asked to do it again: from here on the line tells
+    if claim.get("how") == "insisted" and _verify_must_be_told(state, call):
         return "claim_insisted"
     if (state.case.claimed or {}).get("how") == "told" and _step_was_asked(state):
         # The answer to „Perkrovimo nematau. Ar galite dabar…?"
@@ -1392,7 +1395,7 @@ def _absorb(state: Any, rt: Any, facts: dict[str, str]) -> str:
             walked = _jumped_ahead(state, rt)
             if walked is not None:
                 return walked
-        if clarify.bare_ack(state.dialog.last_heard):
+        if call.module == "reach" and clarify.bare_ack(state.dialog.last_heard):
             ledger.record_client(state, rt, "reachable", "yes", confirmed=True)
             return _advance(state, rt, by_words=True)
     seen = _line_shows_it_done(state, rt, call, facts)
@@ -2671,6 +2674,15 @@ def _claim_unseen(state: Any, rt: Any, call: Any, facts: dict[str, str]) -> bool
     return unseen
 
 
+def claim_unproven(state: Any) -> bool:
+    """They insist a step was done and the line still shows none of it."""
+    claim = state.case.claimed or {}
+    if claim.get("how") != "insisted" or claim.get("fault") != state.case.fault:
+        return False
+    witness, _, value = (catalog.module(claim["module"]).witness or "").partition("=")
+    return ledger.facts_of(state).get(witness) != value
+
+
 def _claimed_step(state: Any) -> Any:
     module = state.case.claimed["module"]
     return next(c for c in _solution_steps(state) if c.module == module)
@@ -2740,7 +2752,8 @@ def _back_at_the_device(state: Any, rt: Any) -> TurnPlan | None:
 
     call = _current(state)
     heard = state.dialog.last_heard
-    if call is None or state.case.summarised or not step_words.came_back(heard):
+    device = str((getattr(call, "args", None) or {}).get("device") or "router")
+    if call is None or state.case.summarised or not step_words.came_back(heard, device):
         return None
     spec = catalog.module(call.module)
     if spec is None or spec.kind not in ("ask", "instruct"):
@@ -2752,7 +2765,7 @@ def _back_at_the_device(state: Any, rt: Any) -> TurnPlan | None:
         ledger.record_client(state, rt, "reachable", "yes", confirmed=True)
         state.case.awaiting = None
         state.case.homework_asks = 0
-    if not step_words.only_came_back(heard):
+    if not step_words.only_came_back(heard, device):
         return None  # „Atėjau, lemputės nedega": the step reads its answer
     rt.tracer.emit("case", move="came_back", module=call.module, was_away=away)
     clarify.close(state)

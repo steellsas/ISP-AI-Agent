@@ -595,6 +595,16 @@ another_time: ["vakar ", "užvakar", "uzvakar", "seniai", "praeit", "praėjus", 
 time_clause_openers: ["kai", "kada", "kol", "jei", "jeigu", "ar"]
 # The caller is at the device again: „Atėjau, ką man daryti?"
 came_back: ["atėjau", "atejau", "priėjau", "priejau", "nuėjau prie", "nuejau prie", "grįžau", "grizau", "esu prie", "jau prie", "stoviu prie", "stoviu šalia"]
+# „Prie", „į": the word after it is the place. `came_back_device`: the names of the step's device.
+place_openers: ["prie", "šalia", "salia", "į", "pas"]
+place_pointers: ["to", "tos", "šito", "sito", "šitos", "sitos", "savo", "mano", "paties", "pačio", "pacio", "pat", "interneto"]
+came_back_here: ["jo", "jos", "dėžut", "dezut", "dežut", "įrengin", "irengin", "prietais", "aparat", "namo", "namus"]
+came_back_device:
+  router: ["router", "rauter", "ruter", "rūter", "maršrut", "marsrut", "modem"]
+  computer: ["kompiuter", "nešiojam", "nesiojam"]
+  phone: ["telefon"]
+  tv_box: ["televizor", "priedėl", "priedel"]
+came_back_cannot: ["negaliu", "nepasiek", "negalėsiu", "negalesiu"]
 came_back_fillers: ["jau ", "dabar ", "štai", "stai", "va ", "na ", "nu ", "gerai", "tai ", "vat ", "aš ", "as ", "taip", "ir ", "prie ", "šalia", "salia", "jo ", "jos ", "to ", "tos ", "router", "ruter", "maršrut", "marsrut", "dėžut", "dezut", "įrengin", "irengin", "kompiuter", "televizor", "priedėl", "priedel", "telefon"]
 
 reported_connect_direct:
@@ -1649,7 +1659,9 @@ other_number: ["kitu numer", "kitą numer", "kita numer", "kitu telefon", "kitą
 call_me_words: ["skambinkit", "paskambinkit", "skambink", "paskambink", "skambinti", "paskambinti", "skambint", "paskambint", "susisiekit"]
 number_words: ["numeriu", "telefonu"]
 call_me_not: ["skambinau", "skambinote", "neskambin", "nepaskambin", "nesusisiek", "sutart", "abonent", "kodas", "kodo", "mokėtoj", "moketoj", "sąskait", "saskait"]
-call_me_glue: ["kitu", "kitą", "kita", "kitas", "man", "mums", "geriau", "tada", "tuomet", "numeriu", "numeris", "numerį", "numeri", "numerio", "telefonu", "telefonas", "telefoną", "telefona", "telefono", "mano", "šiuo", "siuo", "tuo", "jei", "ką", "ka", "yra", "bus", "prašau", "prasau", "galit", "galite", "galima", "ar", "į", "šį", "si"]
+other_number_not_needed: ["nereik", "nenor"]
+own_number_words: ["šituo", "situo", "šitu ", "situ ", "šiuo", "siuo", "tuo pači", "tuo paci", "iš kurio", "is kurio", "savo", "mano"]
+call_me_glue: ["noriu", "norėčiau", "noreciau", "norim", "kad", "reikia", "mane", "kitu", "kitą", "kita", "kitas", "man", "mums", "geriau", "tada", "tuomet", "numeriu", "numeris", "numerį", "numeri", "numerio", "telefonu", "telefonas", "telefoną", "telefona", "telefono", "mano", "šiuo", "siuo", "tuo", "jei", "ką", "ka", "yra", "bus", "prašau", "prasau", "galit", "galite", "galima", "ar", "į", "šį", "si"]
 contact_hours_marks: ["bet kada", "bet kad", "kada nor", "visada", "ryt", "vakar", "val", "darbo", "diena", "dien", "po ", "iki ", "nuo ", "savait", "pirmad", "antrad", "trečiad", "treciad", "ketvirtad", "penktad", "šeštad", "sestad", "sekmad", "dabar", "šiandien", "siandien"]
 # Wait/consent-only replies to "who is calling?" are not a name ("Taip.", "Laukiu, laukiu").
 not_a_name: ["taip", "ne", "gerai", "laukiu", "aha", "mhm", "jo", "ačiū", "aciu", "ok", "okey", "nesu", "na", "nu", "tai"]
@@ -2293,12 +2305,18 @@ what_next_filler: ["o", "tai", "ir", "nu", "na", "man", "mum", "mums", "reikia",
 condition_openers: ["jei", "jeigu", "kai", "kada", "jai"]
 # „Tu robotas?": word starts, and the only words such a question is made of.
 robot_words: ["robot", "dirbtin", "intelekt", "automat"]
+# These name the agent whatever is said beside them; „automatas" (the breaker, too) only beside
+# one of `robot_addressed`.
+robot_words_sure: ["robot", "dirbtin", "intelekt"]
+robot_addressed: ["tu", "jūs", "jus", "esi", "esate", "kalbu", "kalbuosi", "bendrauju"]
 robot_question_words: ["o", "tai", "ar", "gal", "čia", "cia", "tu", "jūs", "jus", "jūsų", "esi", "esate", "aš", "as", "su", "kalbu", "kalbuosi", "bendrauju", "kas", "ten", "žmogus", "zmogus", "žmogumi", "zmogumi", "gyvas", "gyvu", "arba", "koks", "kažkoks", "kazkoks"]
 robot_question_openers: ["ar", "gal", "tu", "esi", "esate"]
 
 # „Sujunkit su žmogumi", „Noriu pakalbėti su operatoriumi": word starts.
 person_words: ["su žmog", "su zmog", "su gyv", "gyvo žmog", "gyvo zmog", "gyvą žmog", "gyvu žmog", "žmogaus", "zmogaus", "žmogų", "zmogu", "žmogumi", "zmogumi", "operator", "konsultant", "vadybinink", "darbuotoj", "specialist"]
 person_words_alone: ["žmog", "zmog", "gyv", "operator", "konsultant", "vadybinink", "darbuotoj", "specialist", "robot"]
+person_someone: ["kas nors", "kažkas", "kazkas"]
+person_connect_alone: ["sujunk", "sujungt", "sujungsi", "sujungtum", "pakviesk", "pakvies"]
 person_connect: ["sujunk", "sujungt", "sujungsi", "sujungtum", "perjunk", "perjungt", "perjungtum", "pakviesk", "pakvies"]
 person_wish: ["nori", "norė", "nore", "reik", "kalbėt", "kalbet", "pakalb", "pasikalb", "pašnek", "pasnek", "šnekėt", "duok", "galima", "galiu", "galit", "galėt"]
 person_calls: ["paskambint", "perskambint", "susisiekt"]
@@ -2311,6 +2329,10 @@ reason_joins: ["nes", "kadangi"]
 # A clause that says why: how it starts anywhere in it, unless it is only the request again.
 reason_openers: ["nenori", "nebenori", "nemok", "nesugeb", "nesuprant", "nesusikalb", "neišman", "neisman", "nesigaud", "pavarg", "atsibod", "nusibod", "bijau", "nemoku", "noriu", "pats", "pati"]
 # The answers to „Tęsiame kartu, ar registruoti?".
-person_register: ["registr", "užregistr", "uzregistr", "užrašyk", "uzrasyk", "tegul paskamb", "tegu paskamb", "lai paskamb", "paskambinkit", "perskambinkit", "laukiu skambuč"]
+person_go_on_refused: ["nenor", "nebenor", "negal", "nebegal"]
+person_go_on_verbs: ["tęst", "test", "bandy", "pabandy", "daryti"]
+# What they did before, told as the reason: „tris kartus perkroviau ir niekas nepadeda".
+tried_in_vain: ["nepaded", "nepadėj", "nepadej", "ir nieko", "du kart", "tris kart", "kelis kart", "keletą kart", "daug kart", "šimtą kart", "kiek kart", "keturis kart", "penkis kart"]
+person_register: ["tegul skamb", "tegu skamb", "lai skamb", "registr", "užregistr", "uzregistr", "užrašyk", "uzrasyk", "tegul paskamb", "tegu paskamb", "lai paskamb", "paskambinkit", "perskambinkit", "laukiu skambuč"]
 person_continue: ["tęs", "tesiam", "teskim", "toliau", "pabandom", "pabandyk", "bandom", "bandyk", "pabandysi", "darom", "darykim", "kartu", "neregistr", "neužregistr", "neuzregistr"]
 person_no_reason: ["nesakysiu", "nesvarbu", "nesvarb", "nenoriu sakyt", "ne jūsų reikal", "ne jusu reikal", "koks skirtum", "jums koks"]

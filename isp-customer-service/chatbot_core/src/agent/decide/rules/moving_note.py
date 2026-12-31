@@ -26,9 +26,13 @@ def takes(state: Any, text: str) -> tuple[str, ...]:
 def note(state: Any, rt: Any) -> None:
     intake = state.intake
     for said in state.turn.asides:
-        if said["kind"] == aside.MOVED:
+        if said["kind"] not in (aside.MOVED, aside.MOVING):
+            continue
+        # What the fault came after was told already: the move stands beside it.
+        told = intake.anamnesis_trigger or intake.anamnesis_raw
+        if said["kind"] == aside.MOVED and (not told or intake.anamnesis_trigger == "moving"):
             intake.anamnesis_trigger = "moving"
-        elif said["kind"] == aside.MOVING:
+        else:
             if any(x.get("type") == "relocation" for x in intake.secondary_problems):
                 continue
             intake.secondary_problems.append(
@@ -36,8 +40,7 @@ def note(state: Any, rt: Any) -> None:
                     "type": "relocation",
                     "text": said["quote"].strip(" ,.!")[:120],
                     "turn": state.dialog.turn_count,
+                    "note_only": True,  # no complaint to come back to before the goodbye
                 }
             )
-        else:
-            continue
         rt.tracer.emit("decision", intent="moving_note", action=said["kind"])

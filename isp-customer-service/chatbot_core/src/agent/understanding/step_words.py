@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from ..contract.locale import vocab
+from ..contract.locale import vocab, vocab_map
 
 
 def _clause_said(text: str | None, words: list[str]) -> str | None:
@@ -27,18 +27,45 @@ def _clause_said(text: str | None, words: list[str]) -> str | None:
     return None
 
 
-def came_back(text: str | None) -> bool:
-    """„Atėjau", „Jau esu prie routerio" — said by the caller about themselves, now."""
-    from ..perceive.detectors import not_there_yet
+def came_back(text: str | None, device: str = "router") -> bool:
+    """„Atėjau", „Jau esu prie routerio" — said by the caller about themselves, now, and about no
+    other place: „grįžau į darbą", „esu prie kompiuterio" (the step is about the router)."""
+    from ..perceive.detectors import detect_cannot_now, not_there_yet, starts_a_word
 
-    return not_there_yet((text or "").lower()) is None and bool(
-        _clause_said(text, vocab("came_back"))
+    low = (text or "").lower()
+    clause = _clause_said(low, vocab("came_back"))
+    if clause is None or not_there_yet(low) is not None or detect_cannot_now(low):
+        return False
+    if starts_a_word(low, vocab("came_back_cannot")):
+        return False
+    return not _elsewhere(clause, device)
+
+
+def _elsewhere(clause: str, device: str) -> bool:
+    """A place named after „prie", „į"… that is not the device."""
+    names = vocab_map("came_back_device")
+    known = (*vocab("came_back_here"), *names.get(device, names["router"]))
+    words = [w for w in re.findall(r"\w+", clause) if w not in vocab("place_pointers")]
+    return any(
+        w in vocab("place_openers") and not after.startswith(known)
+        for w, after in zip(words, words[1:], strict=False)
     )
 
 
-def only_came_back(text: str | None) -> bool:
+def at_another_place(text: str | None) -> bool:
+    """„Esu prie jūros": where they stand, and nothing of the device in the whole turn („esu prie
+    spintos, routeris čia" does name it)."""
+    clause = _clause_said(text, vocab("came_back"))
+    return (
+        clause is not None
+        and _elsewhere(clause, "router")
+        and not any(w in (text or "").lower() for w in vocab("relative_where_things"))
+    )
+
+
+def only_came_back(text: str | None, device: str = "router") -> bool:
     """The turn says nothing else: „Atėjau, lempučių nedega" answers a step too."""
-    if not came_back(text):
+    if not came_back(text, device):
         return False
     from ..perceive.detectors import starts_a_word
 
@@ -49,10 +76,11 @@ def only_came_back(text: str | None) -> bool:
 
 
 def about_another_time(text: str | None, words: list[str]) -> bool:
-    """„Vakar perkroviau": done, but not now — it finishes no step."""
+    """„Vakar perkroviau": done, but not now — it finishes no step. „Kai įkišau, užsidegė" is now."""
     from ..perceive.detectors import starts_a_word
 
-    return starts_a_word(text, words) and _clause_said(text, words) is None
+    said = [c for c in re.split(r"[.!?…,;]+", (text or "").lower()) if starts_a_word(c, words)]
+    return bool(said) and all(starts_a_word(c, vocab("another_time")) for c in said)
 
 
 def not_done(text: str | None, words: list[str]) -> bool:

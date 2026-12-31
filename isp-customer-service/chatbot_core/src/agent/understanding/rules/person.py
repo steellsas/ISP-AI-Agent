@@ -75,6 +75,22 @@ def wants_register(text: str) -> bool:
     )
 
 
+def _without_refused_steps(text: str) -> str:
+    """„Registruokit, nenoriu tęsti": what they refuse is going on, not the registration."""
+    no = "|".join(rf"{w}\w*" for w in vocab("person_go_on_refused"))
+    on = "|".join(rf"{w}\w*" for w in vocab("person_go_on_verbs"))
+    return re.sub(
+        rf"\b(?:(?:{no})\s+(?:toliau\s+)?(?:{on})|(?:{on})\s+(?:{no}))\b", " ", text, flags=re.I
+    )
+
+
+def tried_in_vain(text: str) -> bool:
+    """„Jau tris kartus perkroviau ir niekas nepadeda": what they did before, told as the reason."""
+    from ...perceive.detectors import starts_a_word
+
+    return starts_a_word(text, vocab("tried_in_vain"))
+
+
 def wants_to_go_on(text: str) -> bool:
     from ...perceive.detectors import starts_a_word
 
@@ -122,9 +138,13 @@ def read_why(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     from ..aside import says_why
 
     found = _elsewhere(exp, text)
-    if found is not None and not (found[0].has("did") and says_why(text)):
+    told_why = says_why(text) or tried_in_vain(text)
+    if found is not None and not (found[0].has("did") and told_why):
         return found
-    if says_why(text):
+    chosen = _without_refused_steps(text)
+    if chosen != text and wants_register(chosen):
+        return _reading(exp, text, _K.VALUE, REGISTER)
+    if told_why:
         return _reading(exp, text, _K.VALUE, REASON)
     if wants_register(text):
         return _reading(exp, text, _K.VALUE, REGISTER)
@@ -150,7 +170,8 @@ def read_choice(exp: Expectation, text: str) -> tuple[Reading, bool] | None:
     found = _elsewhere(exp, text)
     if found is not None:
         return found
-    register, go_on = wants_register(text), wants_to_go_on(text)
+    chosen = _without_refused_steps(text)
+    register, go_on = wants_register(chosen), wants_to_go_on(chosen)
     if register != go_on:
         return _reading(exp, text, _K.VALUE, REGISTER if register else CONTINUE)
     if register:  # both: „Tęsiam, o paskui registruokit"

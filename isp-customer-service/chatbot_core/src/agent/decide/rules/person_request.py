@@ -48,6 +48,8 @@ def takes(state: Any, text: str) -> tuple[str, ...]:
         return (aside.PERSON,) if solved and s.identity.customer_id else ()
     if s.ticket.ticket_id:
         return ()
+    if s.ticket.stage and aside.says_when_to_call(text):
+        return ()
     if s.ticket.stage or identification_going(state):
         return (aside.PERSON,)
     if _other_question_out(state):
@@ -147,15 +149,14 @@ def _open(state: Any, rt: Any, said: dict[str, Any]) -> TurnPlan:
     state.dialog.end_confirm_pending = False
     state.dialog.end_ticket_offer = False
     person.kind = said["kind"]
-    if not person.due or _said(state) is not None:
-        person.count += 1
+    if _said(state) is not None and "again" not in said:
+        person.count += 1  # one said before the identification was counted then (`note`)
     person.due = ""
     person.unclear = person.explained = person.reasked = 0
     if said["value"]:
         person.reason = said["value"][:200]
-    if person.kind == aside.TECHNICIAN:
-        # Asked here: the analyst's inference of the same wish is not asked again.
-        state.case.technician_offer = "answered"
+    # Asked here: the analyst's inference of the same wish is not asked again.
+    state.case.technician_offer = "answered"
     rt.tracer.emit("decision", intent="person_request", action=person.kind, count=person.count)
     if person.asked and person.count > 1:
         return _register(state, rt)
@@ -263,6 +264,7 @@ def note(state: Any) -> None:
         return
     person = state.dialog.person
     said["again"] = bool(person.due)
+    person.count += 1
     person.due = said["kind"]
     person.reason = person.reason or said["value"][:200]
 
@@ -275,7 +277,7 @@ def not_found_again(state: Any, rt: Any) -> TurnPlan | None:
     said = _said(state)
     if said is None or not said.get("again") or state.identity.customer_id:
         return None
-    hidden = not caller_id(state)
+    hidden = not (caller_id(state) or state.ticket.noted.phone)
     if not hidden:
         state.closing.unidentified_reason = "callback_requested"
         state.identify.gave_up = True

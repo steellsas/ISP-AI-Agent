@@ -127,8 +127,9 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
         # default: the number they call from — and when it is hidden, said so (#80)
         s.ticket.contact_phone = caller_id(state) or NO_NUMBER
     hours_matter = asks_hours(state)
+    s.ticket.contact_hours = s.ticket.contact_hours or s.ticket.noted.hours
     if hours_matter and not s.ticket.contact_hours:
-        s.ticket.contact_hours = s.ticket.noted.hours or phrase("ticket.default_hours")
+        s.ticket.contact_hours = phrase("ticket.default_hours")
     s.ticket.noted = type(s.ticket.noted)()
     ctx = state.ticket.context
     note = (ctx.note if ctx else None) or ""

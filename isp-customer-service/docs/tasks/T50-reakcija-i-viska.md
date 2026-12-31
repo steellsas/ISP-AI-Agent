@@ -72,3 +72,5 @@ Tikslinimo laiptų keitimas (T48); prieštaravimai, lėtas internetas (ir #178 l
 **E8. Kraustymasis** užrašomas tik kai skambinama dėl gedimo; kitaip tai prašymas (6.7). „Tai vienintelis“ ne laiku ir toliau reiškia vienintelį įrenginį; „neturiu kito“, „daugiau neturiu“, „tik vienas“ – tik kai toje dalyje įvardytas įrenginys (`needs.*.passing_with` kortelėje).
 
 **E9. T43 pakartojimas** (`run.py --replay` duomenys, 70 ėjimų × 3, be modelio): klaidingų veiksmų 0, kaip ir prieš T50. Jis parodė neišgirstus „Kadaryt.“, „dariau per kovimų“ ir „ar registruojate, kad persikraustyti žadu“ – pridėta su testais.
+
+**E10. Po peržiūros.** Prašymas žmogaus, pasakytas dar neatpažinus kliento, skaičiuojamas kaip pirmas. Pasakyta priežastis rašoma į bet kurį tiketą, o po „Tęsiam“ registracija iš naujo nesiūloma. Laikas, kurį agentas užsirašė, lieka ir peržiūros tikete, nors jo ten neklausiama. Pirmiau pasakyta gedimo priežastis („po audros“) lieka, o persikraustymas rašomas šalia jos. „Esu prie…“, „grįžau į…“ reiškia „prie įrenginio“ tik tada, kai įvardytas pats įrenginys arba jokia vieta. Kai linija vėliau parodo perkrovimą, tiketas jo nebeneigia.

@@ -41,6 +41,13 @@ NEED_ADDRESS = "Kad kolega galėtų paskambinti, turiu rasti jūsų sutartį."
         ("Žmogus sakė, kad veiks", False),
         ("Robotas siurblys neveikia", False),
         ("Ištraukiau laidą", False),
+        ("Perjungti?", False),
+        ("Perjungti dabar?", False),
+        ("Perjunkit su žmogumi", True),
+        ("Sujunkit mane", True),
+        ("Galit paskambinti po 17 valandos", False),
+        ("Galit paskambinti kitu numeriu 868321007", False),
+        ("Noriu, kad kas nors paskambintų rytoj", True),
     ],
     ids=str,
 )
@@ -384,3 +391,98 @@ def test_a_reopened_call_starts_without_the_question(asked_why):
     close_call(state, rt, "resolved")
     reopen_call(state, rt, "still_down")
     assert state.dialog.person.stage == ""
+
+
+# --- the reason, the choice and the count ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["Jau tris kartus perkroviau ir niekas nepadeda", "Perkroviau kelis kartus", "Darau ir nieko"],
+)
+def test_what_was_tried_in_vain_is_the_reason(asked_why, said):
+    assert asked_why.say(said).endswith(CHOICE)
+    assert asked_why.state.dialog.person.reason == said
+    asked_why.say("Tęsiam")
+    _fix_goes_on(asked_why)
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["Registruokit, nenoriu tęsti", "Nenoriu tęsti, registruokit", "Tęsti nenoriu, tegul skambina"],
+)
+def test_refusing_to_go_on_is_no_choice_of_the_fix(asked_choice, said):
+    asked_choice.say(said)
+    _registered(asked_choice)
+
+
+def test_the_same_at_the_why_question(asked_why):
+    asked_why.say("Registruokit, nenoriu tęsti")
+    _registered(asked_why)
+
+
+def test_only_refusing_to_go_on_is_asked_again(asked_choice):
+    assert asked_choice.say("Nenoriu tęsti").endswith(CHOICE_UNCLEAR)
+    asked_choice.say("Registruokit")
+    _registered(asked_choice)
+
+
+def test_the_request_before_the_identification_counts(call):
+    c = call("+37060012353")
+    c.say("Neveikia internetas, sujunkit su žmogumi")
+    for said in ("Taip", "Tomas", "Taip", "Taip, vyro vardu"):
+        c.say(said)
+    assert c.replies[-1].endswith(WHY)
+    c.say("Tęsiam")
+    assert not c.state.dialog.person.stage
+    c.say("Sujunkit su žmogumi")
+    _registered(c)
+
+
+def test_going_on_is_not_offered_the_registration_again(asked_why):
+    c = asked_why
+    c.say("Nes nepasitikiu")
+    c.say("Tęsiam")
+    assert c.state.case.technician_offer == "answered"
+
+
+def test_the_reason_is_on_the_ticket_of_an_unfinished_call(asked_why):
+    asked_why.say("Nes nepasitikiu jumis")
+    asked_why.session.end_session("hangup")
+    assert asked_why.state.ticket.reason == "nebaigtas"
+    assert "Klientas apie prašymą: „Nes nepasitikiu jumis“" in str(asked_why.of("tool_call"))
+
+
+def test_hours_to_the_contact_questions_are_no_request(diagnosing):
+    c = diagnosing("healthy_to_router")
+    for said in ("Gerai", "Registruokit meistrą", "Neturiu laiko", "Registruokit", "Tiks"):
+        c.say(said)
+    assert c.state.ticket.stage == "hours"
+    c.say("Galit paskambinti po 17 valandos")
+    assert c.state.ticket.ticket_id and c.state.ticket.contact_hours == "po 17 val."
+
+
+def test_a_review_keeps_the_hours_it_noted(asked_choice):
+    c = asked_choice
+    c.say("Registruokit")
+    assert c.say("Po 17 valandos").startswith("Laiką užsirašiau.")
+    c.say("Taip")
+    assert c.state.ticket.contact_hours == "po 17 val."
+    assert "skambinti: po 17 val." in str(c.of("tool_call"))
+
+
+@pytest.mark.parametrize("caller", ["+37060012353", "unknown"])
+def test_the_number_of_an_unidentified_caller_is_recorded(call, caller):
+    from agent.call_record.finalizer import build_call_summary
+
+    c = call(caller)
+    for said in (
+        "Neveikia internetas",
+        "Skambinkite kitu numeriu 868321007",
+        "Sujunkit su žmogumi",
+        "Sujunkit su žmogumi",
+    ):
+        c.say(said)
+    assert "Užsirašiau jūsų numerį" in c.replies[-1]
+    summary = build_call_summary(c.state, c.session._runtime)
+    assert summary["contact_phone"] == "868321007"

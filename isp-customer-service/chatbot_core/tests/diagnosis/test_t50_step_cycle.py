@@ -47,6 +47,12 @@ def test_what_claims_a_reboot(said, claims):
         ("Nesu prie routerio", False, False),
         ("Meistras atėjo", False, False),
         ("Atėjau namo vakar", False, False),
+        ("Grįžau namo", True, False),
+        ("Atėjau prie jo", True, True),
+        ("Negaliu, grįžau į darbą", False, False),
+        ("Grįžau, bet negaliu prieiti", False, False),
+        ("Esu prie jūros", False, False),
+        ("Esu prie kompiuterio", False, False),
     ],
 )
 def test_who_came_back(said, came, only):
@@ -110,6 +116,33 @@ def test_the_ticket_says_the_line_saw_none_of_it(unseen):
     assert "linijoje perkrovimo nematyti" in str(c.of("tool_call"))
 
 
+def test_the_ticket_does_not_deny_what_the_line_showed_later(unseen, monkeypatch):
+    from agent.decide.rules import case_rule
+
+    c = unseen
+    c.say("Tikrai perkroviau")
+    assert case_rule.claim_unproven(c.state)
+    facts = case_rule.ledger.facts_of
+    monkeypatch.setattr(
+        case_rule.ledger, "facts_of", lambda state: {**facts(state), "port_flapped": "yes"}
+    )
+    assert not case_rule.claim_unproven(c.state)
+    for said in ("Ne, neveikia", "Registruokit meistrą", "Registruokit"):
+        c.say(said)
+    for _ in range(4):
+        if c.state.ticket.ticket_id:
+            break
+        c.say("Taip")
+    assert c.state.ticket.ticket_id and "perkrovimo nematyti" not in str(c.of("tool_call"))
+
+
+def test_the_step_given_again_ends_the_claim(unseen):
+    c = unseen
+    for said in ("Tikrai perkroviau", "Ne, neveikia", "Ištraukiau", "Įkišau"):
+        c.say(said)
+    assert (c.state.case.claimed or {}).get("how") != "insisted"
+
+
 def test_wait_then_done_is_checked_again(unseen):
     c = unseen
     assert c.say("Palaukit") == "Gerai, palauksiu."
@@ -163,6 +196,52 @@ def test_already_done_to_our_instruction_is_a_claim(diagnosing):
     for said in ("Gerai", "Taip"):
         c.say(said)
     assert c.say("Jau perkroviau") == UNSEEN
+
+
+@pytest.mark.parametrize(
+    ("said", "reach"),
+    [
+        ("Esu prie jūros", None),
+        ("Priėjau prie kompiuterio", None),
+        ("Esu prie routerio", "yes"),
+        ("Esu prie rauterio", "yes"),
+        ("Esu prie savo interneto dėžutės", "yes"),
+        ("Priėjau", "yes"),
+        ("Esu prie spintos, routeris čia", "yes"),
+        ("Taip, stoviu prie jo", "yes"),
+    ],
+)
+def test_the_reach_question_hears_the_place(said, reach):
+    from agent.perceive.detectors import detect_reach
+
+    assert detect_reach(said) == reach
+
+
+def test_at_the_device_the_step_is_about():
+    assert step_words.came_back("Esu prie kompiuterio", "computer")
+    assert not step_words.came_back("Esu prie routerio", "computer")
+
+
+@pytest.mark.parametrize(
+    "said", ["Negaliu, grįžau į darbą", "Esu prie jūros", "Esu prie kompiuterio"]
+)
+def test_another_place_is_not_at_the_router(diagnosing, said):
+    c = diagnosing("router_hung")
+    c.say("Gerai")
+    c.say(said)
+    assert c.state.case.facts.get("reachable") != "yes" and c.state.case.step == 0
+    c.say("Vakare")
+    assert c.rule != "case.unplug"
+
+
+@pytest.mark.parametrize("said", ["Kai įkišau, užsidegė lemputės", "Kai perkroviau, dega lemputės"])
+def test_a_done_step_told_with_when(diagnosing, said):
+    c = diagnosing("router_hung")
+    for before in ("Gerai", "Taip", "Ištraukiau"):
+        c.say(before)
+    assert c.rule == "case.reboot"
+    c.say(said)
+    assert c.rule == "case.verify"
 
 
 @pytest.mark.parametrize("said", ["Vakar perkroviau", "Neperkroviau"])

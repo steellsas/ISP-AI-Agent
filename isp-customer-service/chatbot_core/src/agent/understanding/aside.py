@@ -70,8 +70,8 @@ def _clauses(said: str) -> list[str]:
         before = out[-1] if out else ""
         words = _words(clause)
         after_comma = before.rstrip().endswith(",")
-        if out and before and not re.search(r"[^\W\d_]", clause) and call_me_on(before) == "":
-            out[-1] = f"{before} {clause}"  # „Skambinkite kitu numeriu. 868…"
+        if out and _only_digits(clause) and _number_not_said_yet(before):
+            out[-1] = f"{before} {clause}"  # „Skambinkite kitu numeriu. 868…", „…, aštuoni, šeši"
         elif (
             after_comma
             and (
@@ -88,6 +88,26 @@ def _clauses(said: str) -> list[str]:
         else:
             out.append(clause)
     return out
+
+
+def _only_digits(clause: str) -> bool:
+    """„868, 321", „aštuoni,": nothing but a number, said as digits or as words."""
+    from ..contract.locale import lang
+
+    said = lang().normalize_numbers(clause)
+    return bool(re.search(r"\d", said)) and not re.search(r"[^\W\d_]", said)
+
+
+def _number_not_said_yet(clause: str) -> bool:
+    """„Skambinkite kitu numeriu", „Skambinkite numeriu 868,": the number goes on after it."""
+    from .rules.ticket import dialable
+
+    words = _words(clause)
+    if _starts(words, vocab("call_me_not")) or dialable(clause):
+        return False
+    return _starts(words, vocab("call_me_words")) and (
+        call_me_on(clause) == "" or _starts(words, vocab("number_words"))
+    )
 
 
 def _leave_the_rest(
@@ -108,17 +128,19 @@ def _leave_the_rest(
 
 def _beside_the_number(clause: str) -> str:
     from ..contract.locale import lang
-    from .rules.ticket import clear_hours
+    from .rules.ticket import clear_hours, without_phone
 
     clause = lang().normalize_numbers(clause)
-    words = re.findall(r"[^\W\d_]+", clause)
+    words = re.findall(r"\w+(?:-\w+)*", without_phone(clause))
     glue = {*vocab("call_me_glue"), *vocab("aside_filler")}
     left = [
         w
         for w in words
         if w.lower() not in glue and not w.lower().startswith(tuple(vocab("call_me_words")))
     ]
-    return "" if not left or clear_hours(clause) else " ".join(left)
+    if clear_hours(clause) or not any(re.search(r"[^\W\d_]", w) for w in left):
+        return ""
+    return " ".join(left)
 
 
 def call_me_on(clause: str) -> str | None:
@@ -173,8 +195,13 @@ def moves(clause: str) -> str | None:
     kind = _plans_or_moves(words)
     if kind is None or "?" in clause and "kad" not in words:
         return None
-    if set(words) & {*vocab("condition_openers"), *vocab("story_openers")}:
+    stories = set(vocab("story_openers"))
+    if set(words) & (set(vocab("condition_openers")) - stories):
         return None
+    move = (*vocab("moved_words"), *vocab("moving_words"), *vocab("moving_infinitive"))
+    first = next(i for i, w in enumerate(words) if w.startswith(move))
+    if set(words[:first]) & stories:
+        return None  # „Persikrausčiau ir nuo tada neveikia" opens with the move itself
     left = _beside_the_move(clause)
     after = re.search(r"\bį\s+([^\W\d_]+)", clause.lower())
     where = after and after.group(1) in [w.lower() for w in left]
@@ -237,12 +264,32 @@ def wants_person(text: str | None) -> bool:
         return False
     person = starts_a_word(text, vocab("person_words"), not_after=vocab("handover_negation"))
     if _starts(words, vocab("person_connect")):
-        # „Sujunkit" alone, or with a person; „perjunkit laidą" is about the equipment.
+        # „Sujunkit" alone, or with a person; „perjunkit laidą", „perjungti?" are about the
+        # equipment.
         rest = [w for w in words if not w.startswith(tuple(vocab("person_connect")))]
-        return person or all(w in vocab("person_glue") or w in vocab("aside_filler") for w in rest)
+        alone = _starts(words, vocab("person_connect_alone")) or "mane" in words
+        glue = {*vocab("person_glue"), *vocab("aside_filler")}
+        return person or alone and all(w in glue for w in rest)
     if _starts(words, vocab("person_wish")) and _starts(words, vocab("person_calls")):
-        return True  # „Noriu, kad man kas nors paskambintų"
+        # „Noriu, kad man kas nors paskambintų"; „galit paskambinti po 17", „…numeriu 868…" say
+        # when or where to call.
+        someone = starts_a_word(text, vocab("person_someone"))
+        return person or someone or not _says_when_or_where(text)
     return person and _starts(words, vocab("person_wish"))
+
+
+def _says_when_or_where(text: str | None) -> bool:
+    from .rules.ticket import dialable, other_number, said_hours
+
+    return bool(said_hours(text) or dialable(text) or other_number(text))
+
+
+def says_when_to_call(text: str | None) -> bool:
+    """„Kad kas nors paskambintų po 17" to the contact questions: the answer, not a request."""
+    from ..perceive.detectors import starts_a_word
+
+    asks = (*vocab("person_words"), *vocab("person_connect"))
+    return _says_when_or_where(text) and not starts_a_word(text, asks)
 
 
 def refuses_robot(text: str | None) -> bool:
@@ -323,11 +370,15 @@ def _asks_what_next(clause: str, after: list[str]) -> bool:
 
 
 def asks_robot(clause: str) -> bool:
-    """„Tu robotas?", „Ar aš su robotu kalbu?". „Su robotu nekalbėsiu", „robotas siurblys" and
-    „ne robotas" ask nothing about the agent."""
+    """„Tu robotas?", „Ar aš su robotu kalbu?". „Su robotu nekalbėsiu", „robotas siurblys",
+    „ne robotas" and „gal automatas?" ask nothing about the agent."""
     words = _words(clause)
     if not any(w.startswith(tuple(vocab("robot_words"))) for w in words):
         return False
+    if not _starts(words, vocab("robot_words_sure")) and not set(words) & set(
+        vocab("robot_addressed")
+    ):
+        return False  # „Gal automatas?" is the circuit breaker
     if any(
         w not in vocab("robot_question_words") and not w.startswith(tuple(vocab("robot_words")))
         for w in words

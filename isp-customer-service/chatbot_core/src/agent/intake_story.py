@@ -18,10 +18,10 @@ def about_this_address(state: Any, end: int | None = None) -> list[str]:
     return [said for i, said in enumerate(heard) if i not in left]
 
 
-def leave_address(state: Any, change: str) -> None:
+def leave_address(state: Any, change: str) -> int:
     """The caller is calling about another address: what they said since the identification was
     about the one they leave. `change` (the sentence that named the other address) and what
-    follows it are already about the new one."""
+    follows it are already about the new one. Returns how many sentences came before it."""
     from .perceive.nlu import extract_symptoms
 
     intake = state.intake
@@ -45,3 +45,4 @@ def leave_address(state: Any, change: str) -> None:
     intake.symptoms = {}
     for said in about_this_address(state):
         intake.symptoms.update(extract_symptoms(said))
+    return min(end, max(len(heard) - 1, 0))

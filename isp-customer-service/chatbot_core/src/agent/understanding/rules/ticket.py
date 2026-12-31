@@ -114,7 +114,7 @@ def clear_hours(text: str | None) -> str:
     """The time to call said where it was not asked for („Bet kada" to the number question): only
     words of time and of calling, and a figure only with „val.", „po", „nuo", „iki", „apie" or as
     18:30. „Butas 5", „Dainų 60-7", „Vakar nuo 18:30" and „Kada skambinsit?" are no such time."""
-    low = _PHONE_RUN_RE.sub(" ", (text or "").lower())
+    low = _PHONE_RUN_RE.sub(" ", without_phone((text or "").lower()))
     words = re.findall(r"[^\W\d_]+", low)
     if not words and not re.search(r"\d:\d\d", low) or "kada" in words and "bet" not in words:
         return ""
@@ -177,7 +177,17 @@ def _clean_hours(text: str) -> str:
 
 # A run of digits long enough for a phone number.
 _PHONE_RUN_RE = re.compile(r"\+?\d(?:[\s\-]*\d){7,}")
+_PHONE_COMMA_RE = re.compile(r"\+?\d(?:[\s,\-]*\d){7,}")
 _DATE_RE = re.compile(r"(?:19|20)\d\d[\s.\-]*(?:0?[1-9]|1[0-2])[\s.\-]*(?:0?[1-9]|[12]\d|3[01])")
+
+
+def _phone_run(text: str) -> str | None:
+    """The phone number in the text, as it stands there: „868 321 007", „868, 321, 007"."""
+    for pattern in (_PHONE_RUN_RE, _PHONE_COMMA_RE):
+        for run in pattern.findall(text):
+            if re.fullmatch(r"(?:370|8|0)?[3-7]\d{7}", re.sub(r"\D", "", run)):
+                return run
+    return None
 
 
 def dialable(text: str | None) -> str | None:
@@ -186,18 +196,46 @@ def dialable(text: str | None) -> str | None:
     from ...contract.locale import lang
 
     for heard in (text or "", lang().normalize_numbers(text or "")):
-        for run in _PHONE_RUN_RE.findall(heard):
-            digits = re.sub(r"\D", "", run)
-            if re.fullmatch(r"(?:370|8|0)?[3-7]\d{7}", digits):
-                return re.sub(r"[^\d+]", "", run)
+        run = _phone_run(heard)
+        if run:
+            return re.sub(r"[^\d+]", "", run)
     return None
 
 
+def without_phone(text: str) -> str:
+    run = _phone_run(text)
+    return text.replace(run, " ", 1) if run else text
+
+
 def other_number(text: str | None) -> bool:
-    """„Skambinkite kitu numeriu", „Ne šiuo, kitu telefonu" — not „kokiu numeriu?"."""
+    """„Skambinkite kitu numeriu", „Ne šiuo, kitu telefonu" — not „kokiu numeriu?", nor „kitu
+    numeriu nereikia"."""
     from ...perceive.detectors import is_real_question, starts_a_word
 
-    return starts_a_word(text, vocab("other_number")) and not is_real_question(text)
+    return (
+        starts_a_word(text, vocab("other_number"))
+        and not is_real_question(text)
+        and not turns_down_other(text)
+    )
+
+
+def turns_down_other(text: str | None) -> bool:
+    """„Kitu numeriu nereikia", „Ne kitu numeriu, šituo": the number they call from fits."""
+    from ...perceive.detectors import starts_a_word
+
+    other = vocab("other_number")
+    if not starts_a_word(text, other):
+        return False
+    own = starts_a_word(text, vocab("own_number_words"))
+    for clause in re.split(r"[.,;!?]", text or ""):
+        refused = starts_a_word(clause, vocab("other_number_not_needed"))
+        if (
+            refused
+            and starts_a_word(clause, other)
+            and not starts_a_word(clause, vocab("own_number_words"))
+        ):
+            return True
+    return own and not starts_a_word(text, other, not_after=vocab("handover_negation"))
 
 
 _DIGIT_RUN_RE = re.compile(r"\d[\d\s\-]*\d|\d")
@@ -278,6 +316,11 @@ def says_same_number(text: str | None) -> bool:
     if is_real_question(text):
         return False  # „Kada skambinsit, į tą patį?" asks, it does not agree
     return detect_ticket_consent(text) == "yes" or any(w in low for w in vocab("same_number_words"))
+
+
+def _opens_with_a_yes(text: str) -> bool:
+    first = re.split(r"[.,;!?]", text.strip())[0]
+    return says_same_number(first) or text.lower().split()[:1] == ["taip"]
 
 
 def keep_solving(text: str | None) -> bool:
@@ -442,8 +485,12 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
         return _unclear(_reading(exp, text, AnswerKind.UNCLEAR), "hesitant_yes"), True
     if other_number(text):
         return _reading(exp, text, AnswerKind.NO, signals=["other_number"]), True
+    if turns_down_other(text):
+        return _reading(exp, text, AnswerKind.YES), True
     if clear_hours(text) and not says_same_number(text):
-        return _reading(exp, text, AnswerKind.UNCLEAR, signals=["hours"]), True
+        yes = _opens_with_a_yes(text)  # „Taip, bet kada"
+        kind = AnswerKind.YES if yes else AnswerKind.UNCLEAR
+        return _reading(exp, text, kind, signals=["hours"]), True
     short = _short(text) and "?" not in text
     if says_same_number(text):
         return _reading(exp, text, AnswerKind.YES), short

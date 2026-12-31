@@ -64,6 +64,11 @@ def test_what_next_leaves_the_answer(said, rest):
         ("Robotas siurblys neveikia", None),
         ("Ne robotas", None),
         ("Automatinis paleidimas neveikia?", None),
+        ("O gal čia automatas?", None),
+        ("Gal automatas išmuštas?", None),
+        ("Automatas?", None),
+        ("Jūs automatas?", ""),
+        ("Ar aš su automatu kalbu?", ""),
     ],
     ids=str,
 )

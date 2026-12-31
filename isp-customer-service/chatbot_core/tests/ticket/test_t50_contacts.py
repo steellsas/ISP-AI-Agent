@@ -24,6 +24,17 @@ HOURS_NOTED = "Laiką užsirašiau. O ar tiks numeris, iš kurio skambinate?"
         ("Registruokit kitu numeriu 868321007", OTHER, "Registruokit"),
         ("Skambinkit po 17 valandos numeriu +370 683 21007", "+37068321007", ""),
         ("Paskambinkit kitu numeriu", "", ""),
+        ("Skambinkite kitu numeriu 868, 321, 007", OTHER, ""),
+        ("Skambinkite numeriu 868, 321, 007. Ištraukiau", OTHER, "Ištraukiau"),
+        (
+            "Skambinkite kitu numeriu, aštuoni, šeši, aštuoni, trys, du, vienas, nulis, nulis, "
+            "septyni",
+            OTHER,
+            "",
+        ),
+        ("Dainų 5 skambinkit numeriu 868321007", OTHER, "Dainų 5"),
+        ("Dainų 60-7 skambinkit numeriu 868321007", OTHER, "Dainų 60-7"),
+        ("Skambinkite numeriu 868321007, 5 butas", OTHER, "5 butas"),
     ],
 )
 def test_a_number_to_call(said, number, rest):
@@ -184,7 +195,7 @@ def _reopened_at(c, *sentences):
     from agent.decide.rules.identification import reopen_identification
 
     for said in sentences:
-        c.state.dialog.turn_count += 1
+        c.state.intake.heard_utterances.append(said)
         c.state.turn.asides = [a.model_dump() for a in aside.split(said, (aside.NUMBER,))[1]]
         contact_note.note(c.state, c.session._runtime)
         reopen_identification(c.state, c.session._runtime, said)
@@ -203,6 +214,17 @@ def test_another_address_drops_the_number(noted, sentences):
     assert _reopened_at(noted, *sentences).phone is None
 
 
+def test_another_address_in_the_dialogue_drops_the_number(diagnosing):
+    c = diagnosing("router_hung")
+    c.say("Gerai")
+    c.say(f"Skambinkite numeriu {OTHER} po 17 valandos")
+    assert c.state.ticket.noted.phone == OTHER
+    c.say("Ne, skambinu dėl Dainų 5")
+    c.say("Taip")
+    noted = c.state.ticket.noted
+    assert c.state.identity.customer_id is None and not (noted.phone or noted.hours)
+
+
 def test_the_number_beside_the_new_address_stays(noted):
     said = "Ne, skambinu dėl Dainų 5, skambinkite numeriu 868321008"
     assert _reopened_at(noted, said).phone == "868321008"
@@ -213,7 +235,7 @@ def test_a_call_reopened_after_solved_starts_without_it(noted):
 
     state, rt = noted.state, noted.session._runtime
     close_call(state, rt, "resolved")
-    state.dialog.turn_count += 1
+    state.intake.heard_utterances.append("Vis tiek neveikia")
     reopen_call(state, rt, "still_down")
     assert state.ticket.noted.phone is None
 
@@ -319,3 +341,40 @@ def test_two_more_unclear_answers_take_ours(offered):
 def test_a_goodbye_takes_ours(offered):
     offered.say("Viso gero")
     assert offered.state.ticket.ticket_id
+
+
+@pytest.mark.parametrize(
+    ("said", "other", "turned_down"),
+    [
+        ("Kitu numeriu nereikia", False, True),
+        ("Ne kitu numeriu, šituo", False, True),
+        ("Nenoriu kitu numeriu", False, True),
+        ("Ne, kitu numeriu", True, False),
+        ("Ne šiuo, kitu telefonu", True, False),
+        ("Nenoriu šituo, kitu numeriu", True, False),
+        ("Nereikia, kitu numeriu", True, False),
+        ("Kokiu kitu numeriu?", False, False),
+    ],
+)
+def test_who_wants_another_number(said, other, turned_down):
+    from agent.understanding.rules.ticket import other_number, turns_down_other
+
+    assert (other_number(said), turns_down_other(said)) == (other, turned_down)
+
+
+@pytest.mark.parametrize("said", ["Kitu numeriu nereikia", "Ne kitu numeriu, šituo"])
+def test_no_other_number_takes_ours(at_phone, said):
+    at_phone.say(said)
+    assert at_phone.state.ticket.contact_phone == at_phone.state.identity.caller_phone
+    at_phone.say("Bet kada")
+    _done(at_phone, at_phone.state.identity.caller_phone, "bet kada")
+
+
+def test_a_yes_with_any_time(at_phone):
+    at_phone.say("Taip, bet kada")
+    _done(at_phone, at_phone.state.identity.caller_phone, "bet kada")
+
+
+def test_a_yes_with_a_time_that_does_not_suit(at_phone):
+    at_phone.say("Tiks, tik ne vakare")
+    assert at_phone.state.ticket.contact_phone == at_phone.state.identity.caller_phone

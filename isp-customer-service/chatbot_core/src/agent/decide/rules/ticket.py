@@ -155,7 +155,7 @@ def _after_phone(state: Any) -> None:
     from ...ticket_types import asks_hours
 
     hours = state.ticket.noted.hours
-    if asks_hours(state) and hours:
+    if hours:  # a review does not ask for them, but keeps what was said
         state.ticket.contact_hours = hours
     state.ticket.stage = "hours" if asks_hours(state) and not hours else "done"
 

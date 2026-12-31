@@ -85,7 +85,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.dialog.awaiting_turns = 0
     from ...intake_story import leave_address
 
-    leave_address(state, user_input)
+    before_the_change = leave_address(state, user_input)
     _forget_line_actions(state)
     state.diagnosis.evidence_ask_counts.clear()
     state.diagnosis.pending_evidence_key = None
@@ -97,7 +97,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     from . import contact_note
 
     state.ticket.contact_phone = state.ticket.contact_hours = None
-    contact_note.forget(state)
+    contact_note.forget(state, before_the_change)
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
     state.ticket.contacts_from = None

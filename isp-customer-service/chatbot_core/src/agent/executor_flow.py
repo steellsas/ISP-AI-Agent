@@ -46,6 +46,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     # while the engine knew exactly what the line showed (live 2026-09-23).
     from .call_record import history
     from .contract.locale import phrase
+    from .decide.rules.case_rule import claim_unproven
     from .ticket_types import cause_of, for_call, is_review
 
     cause = cause_of(s)
@@ -89,9 +90,9 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     why = for_the_ticket(s.ticket.reason)
     if why and _fold(why) not in _fold(details):
         details += f" Registruota, nes: {why}."
-    if s.dialog.person.reason and s.ticket.reason in ("zmogaus_prasymas", "klientas_praso"):
+    if s.dialog.person.reason:
         details += phrase("ticket.details.person_reason", text=s.dialog.person.reason.rstrip(".!?"))
-    if (s.case.claimed or {}).get("how") == "insisted":
+    if claim_unproven(s):
         details += phrase("ticket.details.claim_unseen")
     # Bridge attempt outcome (2026-08-12): the technician reads WHAT was
     # already tried — "pajungti PC nepavyko (LAN aktyvus)" changes what

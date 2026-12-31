@@ -17,6 +17,7 @@ MOVING = "Užsirašiau, kad kraustysitės."
         ("Mes ką tik persikraustėme į naują butą", aside.MOVED, ""),
         ("Persikrausčiau prieš 2 savaites", aside.MOVED, ""),
         ("Persikrausčiau ir neveikia internetas", aside.MOVED, "neveikia internetas"),
+        ("Persikrausčiau ir nuo tada neveikia", aside.MOVED, "nuo tada neveikia"),
         ("Taip, bet kraustysiuos", aside.MOVING, "Taip"),
         ("Kitą savaitę kraustomės", aside.MOVING, ""),
         (
@@ -48,6 +49,8 @@ def test_a_move(said, kind, rest):
         "Persikrausčiau į Dainų gatvę",
         "Dingo, kai persikrausčiau",
         "Nuo tada, kai persikraustėme",
+        "Nuo tada kai persikraustėme neveikia",
+        "Dainų 5 persikrausčiau",
         "O jei persikraustysiu?",
         "Jei kraustysiuos, ar veiks",
     ],
@@ -118,6 +121,29 @@ def test_a_move_with_no_fault_named_stays_in_the_turn(call):
     assert moving_note.takes(state, "Persikrausčiau, neveikia internetas") == REQUESTS
     state.intake.problem_type = "relocation"
     assert moving_note.takes(state, "Kraustysiuos") == ()
+
+
+def test_the_cause_told_first_stays(call):
+    c = call("+37060012353")
+    c.say("Labas, po audros dingo internetas")
+    assert c.state.intake.anamnesis_trigger == "storm"
+    assert MOVED in c.say("Persikrausčiau, bet tas pats")
+    assert c.state.intake.anamnesis_trigger == "storm"
+    assert [x["type"] for x in c.state.intake.secondary_problems] == ["relocation"]
+
+
+def test_a_solved_call_promises_nothing_about_the_move(mid_fix):
+    from agent.closing import close_call
+    from agent.speak.context_card import _goal_secondary_problems
+
+    c = mid_fix
+    c.say("Taip, bet kraustysiuos")
+    state, rt = c.state, c.session._runtime
+    close_call(state, rt, "resolved")
+    assert _goal_secondary_problems(state, rt) == []
+    state.intake.secondary_problems.append({"type": "tv", "text": "TV nerodo", "turn": 1})
+    goal = " ".join(_goal_secondary_problems(state, rt))
+    assert "TV nerodo" in goal and "kraustysiuos" not in goal
 
 
 # --- „neturiu kito" ---------------------------------------------------------------------------------

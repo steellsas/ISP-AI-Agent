@@ -134,8 +134,9 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
             # The reason said with the conclusion stands: hanging up does not make a review a
             # technician's visit.
             mark(s, s.case.facts.get("_escalate_why") or "padejo_rageli")
+        s.ticket.contact_hours = s.ticket.contact_hours or s.ticket.noted.hours
         if asks_hours(s) and not s.ticket.contact_hours:
-            s.ticket.contact_hours = s.ticket.noted.hours or phrase("ticket.default_hours")
+            s.ticket.contact_hours = phrase("ticket.default_hours")
         register_ticket_from_state(state, rt)
         if s.ticket.ticket_id:
             close_call(state, rt, "registered")
@@ -258,7 +259,7 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
         "actions": tools_called_this_session(rt.tracer),
         # What they complained of, what was found and done, what helped, what stayed open
         # (`history.py`): the ticket's own record, when there is one.
-        "contact_phone": s.ticket.contact_phone or caller_id(s),
+        "contact_phone": s.ticket.contact_phone or s.ticket.noted.phone or caller_id(s),
         "istorija": (s.ticket.history or history.record(s)) if s.identity.customer_id else None,
         # F4 (Andrius 2026-08-20): a call that ended WITHOUT identification
         # records everything that was heard — the address may have changed
