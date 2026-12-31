@@ -50,3 +50,25 @@ Tikslinimo laiptų keitimas (T48); prieštaravimai, lėtas internetas (ir #178 l
 - [ ] sutarties 2.1 QUESTION ir OTHER_ANSWER eilutės atnaujintos.
 
 **Andriaus dalis:** patvirtinti planą ir frazes, leisti eval (~0,10 USD už kartą), 2 skambučiai (Paulius ir Mantas, scenarijai `docs/testing/T43_VAIDMENU_KORTELES.md`).
+
+## Sprendimai eigoje
+
+**Andrius (2026-12-31).** Vienas PR. Paprašius žmogaus ar meistro agentas paklausia kodėl ir pasako, kad žmogus paskambins artimiausią darbo dieną. Meistro registravimas bus tikslinamas atskira užduotimi.
+
+**E1. Priedai išimami iš sakinio prieš skaitymą.** Klausimas, prašymas, numeris ar kraustymasis – atskira sakinio dalis (`understanding/aside.py`). Ji išimama suvokimo pradžioje, todėl atsakymą skaito tie patys skaitytuvai, lyg nieko daugiau nebūtų pasakyta. Istorijoje lieka visas sakinys. Ėjimas, kuriame buvo tik priedas, ribų nenaudoja.
+
+**E2. „Ką daryt?“** viena ar po „nesupratau“ eina senu keliu (paaiškinamas žingsnis).
+
+**E3. Prašymas žmogaus.** Skaičiuojamas per visą skambutį: antras registruojamas iškart. „Nerasta“ pabaiga tik kai pakartotame prašyme nieko daugiau nepasakyta. Po žinios lieka jos pačios pasiūlymas. Kol klausiama vardo ar sutarties savininko, sakoma tik „Sujungti su žmogumi negaliu.“ ir tas pats klausimas.
+
+**E4. Meistras.** „Kam jo reikia?“ klausiama, kai gedimas nenustatytas arba dar yra ką daryti telefonu, pasiūlymo nebuvo ir priežastis nepasakyta. Pakartojus registruojama (`klientas_praso`), laikinas internetas nebesiūlomas.
+
+**E5. „Jau perkroviau“.** Žodžiai, linijos įrodymas ir frazė yra modulyje `reboot.yaml` (`claimed`, `witness`, `unseen`), kode gedimo ar modulio vardo nėra. Po mūsų nurodymo pasakytas paprastas „Perkroviau“ eina senu keliu. Tvirtinant toliau tikete rašoma „Klientas tvirtina, kad jau perkrovė, bet linijoje perkrovimo nematyti.“
+
+**E6. „Ne, negaliu“ prie „Ar galite prieiti?“** dabar klausia, kada galės: anksčiau agentas liepdavo traukti laidą.
+
+**E7. Numeris ir laikas.** Numeriu laikoma tik lietuviško telefono forma su skambinimo žodžiu. Data nebelaikoma numeriu ir numerio klausime. Tik laikas ar „kitu numeriu“ atsakymo ribos nenaudoja. Po dviejų neaiškių pasakomas skambinančio numeris; dar du neaiškūs → registruojama juo.
+
+**E8. Kraustymasis** užrašomas tik kai skambinama dėl gedimo; kitaip tai prašymas (6.7). „Tai vienintelis“ ne laiku ir toliau reiškia vienintelį įrenginį; „neturiu kito“, „daugiau neturiu“, „tik vienas“ – tik kai toje dalyje įvardytas įrenginys (`needs.*.passing_with` kortelėje).
+
+**E9. T43 pakartojimas** (`run.py --replay` duomenys, 70 ėjimų × 3, be modelio): klaidingų veiksmų 0, kaip ir prieš T50. Jis parodė neišgirstus „Kadaryt.“, „dariau per kovimų“ ir „ar registruojate, kad persikraustyti žadu“ – pridėta su testais.
