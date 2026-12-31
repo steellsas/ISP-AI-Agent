@@ -1,6 +1,6 @@
 # T50 – Agentas reaguoja į viską, ką klientas pasakė
 
-**Būsena:** vykdoma · **Šaka:** `claude/react-to-all-t50-a5847b` · **Sprendimai:** D-14, D-30, D-32 · **Sutartis:** 2.1 QUESTION ir OTHER_ANSWER
+**Būsena:** peržiūra · **Šaka:** `claude/react-to-all-t50-a5847b` · **Sprendimai:** D-14, D-30, D-32 · **Sutartis:** 2.1 QUESTION ir OTHER_ANSWER
 
 ## Tikslas
 Kai klientas atsako ir kartu klausia, prašo ar pasako ką nors ne laiku, agentas sureaguoja į kiekvieną dalį ir grįžta prie savo klausimo.
@@ -41,15 +41,15 @@ klientas pasako kelis dalykus
 Tikslinimo laiptų keitimas (T48); prieštaravimai, lėtas internetas (ir #178 lėtumas), „Net net dega“ (T46); „viskas“, laiko ir kalbos smulkmenos, #183, #187–#189, #192, „kur santinėle“, trys T51 netaisyti radiniai (T47); istorijos naudojimas (B9); prompt'ai; `case_rule.py` skaidymas; balso kelias `app/pipecat_call.py`.
 
 ## Atlikta, kai
-- [ ] frazės patvirtintos lentelėje prieš kodą;
-- [ ] kiekviena situacija turi testą atskiram ir mišriam sakiniui bei ėjimui po jo, taip pat „palaukit“, atsisveikinimui ir padėtam rageliui;
-- [ ] įsimintas numeris ir faktai išvalomi kiekviename išėjime: pakeitus adresą (ir antrą kartą, ir grįžus prie to paties, ir kai atsakymas tame pačiame sakinyje), o po „išspręsta“ vėl atidarytame skambutyje neregistruojama su sena reikšme;
-- [ ] išvardyta ir ištestuota, kas nėra kontaktinis numeris: butas, sutartis, laikas, data;
-- [ ] T43 ėjimų pakartojime nė vienas prašymas nelieka be reakcijos, klaidingų veiksmų 0;
-- [ ] eval ne blogesnis nei `develop` (T53: 56/56 ant `80b310d`); testai, `ruff`, `/code-review high`;
-- [ ] sutarties 2.1 QUESTION ir OTHER_ANSWER eilutės atnaujintos.
+- [x] frazės patvirtintos lentelėje prieš kodą;
+- [x] kiekviena situacija turi testą atskiram ir mišriam sakiniui bei ėjimui po jo, taip pat „palaukit“, atsisveikinimui ir padėtam rageliui;
+- [x] įsimintas numeris ir faktai išvalomi kiekviename išėjime: pakeitus adresą (ir antrą kartą, ir grįžus prie to paties, ir kai atsakymas tame pačiame sakinyje), o po „išspręsta“ vėl atidarytame skambutyje neregistruojama su sena reikšme;
+- [x] išvardyta ir ištestuota, kas nėra kontaktinis numeris: butas, sutartis, laikas, data;
+- [x] T43 ėjimų pakartojime nė vienas prašymas nelieka be reakcijos, klaidingų veiksmų 0;
+- [x] eval ne blogesnis nei `develop` (T53: 56/56 ant `80b310d`); testai, `ruff`, `/code-review high`;
+- [x] sutarties 2.1 QUESTION ir OTHER_ANSWER eilutės atnaujintos.
 
-**Andriaus dalis:** patvirtinti planą ir frazes, leisti eval (~0,10 USD už kartą), 2 skambučiai (Paulius ir Mantas, scenarijai `docs/testing/T43_VAIDMENU_KORTELES.md`).
+**Andriaus dalis:** patvirtinti planą ir frazes, leisti eval (~0,10 USD už kartą), 2 skambučiai (Paulius ir Mantas, scenarijai `docs/testing/T43_VAIDMENU_KORTELES.md`) – perkelti į balso ratą (Andrius, 2026-12-31).
 
 ## Sprendimai eigoje
 
@@ -74,3 +74,26 @@ Tikslinimo laiptų keitimas (T48); prieštaravimai, lėtas internetas (ir #178 l
 **E9. T43 pakartojimas** (`run.py --replay` duomenys, 70 ėjimų × 3, be modelio): klaidingų veiksmų 0, kaip ir prieš T50. Jis parodė neišgirstus „Kadaryt.“, „dariau per kovimų“ ir „ar registruojate, kad persikraustyti žadu“ – pridėta su testais.
 
 **E10. Po peržiūros.** Prašymas žmogaus, pasakytas dar neatpažinus kliento, skaičiuojamas kaip pirmas. Pasakyta priežastis rašoma į bet kurį tiketą, o po „Tęsiam“ registracija iš naujo nesiūloma. Laikas, kurį agentas užsirašė, lieka ir peržiūros tikete, nors jo ten neklausiama. Pirmiau pasakyta gedimo priežastis („po audros“) lieka, o persikraustymas rašomas šalia jos. „Esu prie…“, „grįžau į…“ reiškia „prie įrenginio“ tik tada, kai įvardytas pats įrenginys arba jokia vieta. Kai linija vėliau parodo perkrovimą, tiketas jo nebeneigia.
+
+## Rezultatas
+**Commit'ai:** `1bc3f28` užduotis, `87a02aa`, `8106d97`, `e21802b`, `fd2d034`, `c242980`, `487f126` kodas ir testai, `ce3fac6` dokumentai, `ca2c880` peržiūros radiniai.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/react-to-all-t50-a5847b
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval | **56/56**, 323/323 patikros | `ca2c880` |
+| Testai, ruff | 6563 praeina, žalias | `ca2c880` |
+| `/code-review high` | 21 radinys, visi ištaisyti | `ca2c880` |
+| T43 ėjimų pakartojimas (210, be modelio) | klaidingų veiksmų 0 | `ca2c880` |
+
+Po `ca2c880` keisti tik dokumentai.
+
+**Gyvai neskambinta.** Pauliaus ir Manto skambučiai Andriaus sprendimu (2026-12-31) perkelti į balso ratą. Eval balso kelio nepaleidžia, todėl balsu T50 elgesys nepatikrintas.
+
+## Liko
+**Balso rate patikrinti gyvai**
+- Paulius: „Jau perkroviau“ neperkrovus → agentas pasako, kad linijoje perkrovimo nemato; „Palaukit, einu prie dėžutės“, tyla, „Atėjau“ → tęsiamas tas pats žingsnis; „Matau. Ką daryt?“ → kitas žingsnis.
+- Mantas: „Junkit su žmogumi, su robotu nekalbėsiu“ → „kodėl“ neklausiama, siūloma tęsti ar registruoti; „Man reikia dabar, ne rytoj“ → neregistruojama be jo pasirinkimo.
+- T53 likutis: „Ar turite kompiuterį?“ → „Ne, neturiu“, tikete neturi būti „vienintelis įrenginys“.
+
+**Atskira užduotis:** meistro registravimo tikslinimas (Andrius, 2026-12-31).
