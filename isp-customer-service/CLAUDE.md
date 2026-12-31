@@ -27,6 +27,9 @@ with fault cards, guides fixes, registers tickets. Simulated CRM and network; Pi
   Ask before running the full eval. A scenario that newly fails is first run on `develop` with
   `--only ID --runs 5` in the same session, before any fix.
 - How to check and fix: `docs/testing/KAIP_TIKRINTI_IR_TAISYTI.md`
+- A PR is merged only when its CI is green. A conflict in the `docs/` tables is resolved locally,
+  where pre-commit checks for repeated rows, not in GitHub's editor. CI does not install the voice
+  packages: a test that needs them calls `pytest.importorskip` before it imports `app.pipecat_*`.
 
 ## Tests in a git worktree
 The venv's editable `.pth` files point at the main checkout. In a worktree:
