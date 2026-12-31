@@ -173,7 +173,8 @@ def _take_parts(state: Any, rt: Any, reading: Reading) -> None:
     if reading.part("anamnesis") and not state.intake.anamnesis_raw:
         state.intake.anamnesis_raw = reading.part("anamnesis")
         state.intake.anamnesis_when = reading.part("anamnesis_when")
-        state.intake.anamnesis_trigger = reading.part("anamnesis_trigger")
+        trigger = reading.part("anamnesis_trigger") or state.intake.anamnesis_trigger
+        state.intake.anamnesis_trigger = trigger
         rt.tracer.emit("anamnesis", text=state.intake.anamnesis_raw, from_opening=True)
     heard = dict(state.turn.address_reading or {})
     p = state.identity.profile

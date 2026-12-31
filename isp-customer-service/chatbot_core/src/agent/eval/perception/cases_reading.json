@@ -3183,6 +3183,155 @@
         "kind": "unclear"
       },
       "tag": "T29"
+    },
+    {
+      "id": "PR01",
+      "question_id": "person_why",
+      "utterance": "Nesuprantu, ką jūs sakot",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "reason"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR02",
+      "question_id": "person_why",
+      "utterance": "Tęsiam",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "continue"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR03",
+      "question_id": "person_why",
+      "utterance": "Registruokit",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "register"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR04",
+      "question_id": "person_why",
+      "utterance": "Ne",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "no"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR05",
+      "question_id": "person_why",
+      "utterance": "Nesakysiu",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "refusal"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR06",
+      "question_id": "person_why",
+      "utterance": "Kiek tai kainuos?",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "question"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR07",
+      "question_id": "person_why",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Kodėl norėtumėte kalbėti su žmogumi?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR08",
+      "question_id": "person_choice",
+      "utterance": "Tegul paskambina",
+      "context": {
+        "anchor": "Tęsiame kartu dabar, ar registruoti skambutį?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "register"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR09",
+      "question_id": "person_choice",
+      "utterance": "Neregistruokit, pabandom",
+      "context": {
+        "anchor": "Tęsiame kartu dabar, ar registruoti skambutį?"
+      },
+      "expect": {
+        "kind": "value",
+        "value": "continue"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR10",
+      "question_id": "person_choice",
+      "utterance": "Taip",
+      "context": {
+        "anchor": "Tęsiame kartu dabar, ar registruoti skambutį?"
+      },
+      "expect": {
+        "kind": "yes"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR11",
+      "question_id": "person_choice",
+      "utterance": "Tęsiam, o paskui registruokit",
+      "context": {
+        "anchor": "Tęsiame kartu dabar, ar registruoti skambutį?"
+      },
+      "expect": {
+        "kind": "unclear"
+      },
+      "tag": "T50"
+    },
+    {
+      "id": "PR12",
+      "question_id": "person_choice",
+      "utterance": "Viso gero",
+      "context": {
+        "anchor": "Tęsiame kartu dabar, ar registruoti skambutį?"
+      },
+      "expect": {
+        "kind": "farewell"
+      },
+      "tag": "T50"
     }
   ]
 }

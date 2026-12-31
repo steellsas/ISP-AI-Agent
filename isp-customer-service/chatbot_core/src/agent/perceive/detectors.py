@@ -923,7 +923,9 @@ def detect_reach(text: str | None) -> str | None:
         and not any(m in low for m in vocab("reach_not_there"))
         and not any(m in low for m in vocab("in_progress"))
     ):
-        return "yes"
+        from ..understanding.step_words import at_another_place
+
+        return None if at_another_place(text) else "yes"  # „Esu prie jūros"
     if detect_turn_intent(text) == INTENT_IN_PROGRESS:
         return None
     # „Galo." — „galiu" through a phone line (live 2026-11-18, #75): the model read it as

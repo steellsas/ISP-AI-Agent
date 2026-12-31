@@ -134,6 +134,7 @@ def settle_cut_call(state: GraphState, rt: AgentRuntime, why: str = "hung_up") -
             # The reason said with the conclusion stands: hanging up does not make a review a
             # technician's visit.
             mark(s, s.case.facts.get("_escalate_why") or "padejo_rageli")
+        s.ticket.contact_hours = s.ticket.contact_hours or s.ticket.noted.hours
         if asks_hours(s) and not s.ticket.contact_hours:
             s.ticket.contact_hours = phrase("ticket.default_hours")
         register_ticket_from_state(state, rt)
@@ -258,7 +259,7 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
         "actions": tools_called_this_session(rt.tracer),
         # What they complained of, what was found and done, what helped, what stayed open
         # (`history.py`): the ticket's own record, when there is one.
-        "contact_phone": s.ticket.contact_phone or caller_id(s),
+        "contact_phone": s.ticket.contact_phone or s.ticket.noted.phone or caller_id(s),
         "istorija": (s.ticket.history or history.record(s)) if s.identity.customer_id else None,
         # F4 (Andrius 2026-08-20): a call that ended WITHOUT identification
         # records everything that was heard — the address may have changed
@@ -292,12 +293,13 @@ def build_call_summary(state: GraphState, rt: AgentRuntime) -> dict:
 
 def _pending_or_default(state) -> str:
     """The contact for a ticket registered on a hang-up: the number the caller dictated (still
-    waiting for its read-back) beats the caller ID; with neither, the ticket says there is none
+    waiting for its read-back, or noted before the contact questions) beats the caller ID; with neither, the ticket says there is none
     (#80: never "unknown")."""
     from ..execute.ticket import NO_NUMBER, caller_id
 
     ctx = state.ticket.context
-    return (ctx.phone_pending if ctx else None) or caller_id(state) or NO_NUMBER
+    said = (ctx.phone_pending if ctx else None) or state.ticket.noted.phone
+    return said or caller_id(state) or NO_NUMBER
 
 
 def _registration_decided(s) -> bool:

@@ -30,6 +30,11 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     s = state
     if not s.closing.case_closed:
         return None
+    from .person_request import after_solved
+
+    handed_over = after_solved(state, rt)
+    if handed_over is not None:
+        return handed_over
     user_input = s.turn.user_input
     reading = _reading(state, rt, user_input)
     if reading is not None:
@@ -144,7 +149,8 @@ def _trailing(state: Any, question: bool) -> TurnPlan:
     non-question turn gets the short goodbye."""
     s = state
     if s.ticket.ticket_id and not question:
-        if s.intake.secondary_problems and not s.closing.secondary_problems_asked:
+        complaints = [x for x in s.intake.secondary_problems if not x.get("note_only")]
+        if complaints and not s.closing.secondary_problems_asked:
             s.closing.secondary_problems_asked = True  # the facts directive carries the list
         else:
             return _goodbye("closing.goodbye_after_ticket")

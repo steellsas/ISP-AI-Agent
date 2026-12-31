@@ -311,6 +311,26 @@ class TicketContext(BaseModel):
     phone_confirm_after_question: bool = False
     # The caller said the read-back number is wrong — the next reply asks for it again.
     ask_phone_reask: bool = False
+    # The number waiting is one we propose („Skambinsime numeriu … – ar tinka?"), not one they
+    # dictated: due / already proposed once.
+    phone_offer: bool = False
+    phone_offered: bool = False
+    # „Kitu numeriu" with no number in it: asked which one, once.
+    ask_other_phone: bool = False
+    other_phone_asked: bool = False
+    # Only the hours were said to the number question: told so once, the number is asked for.
+    hours_noted_told: bool = False
+
+
+class NotedContact(BaseModel):
+    """What the caller said about calling them back before we asked („Skambinkite 868…"): the
+    registration starts from it. Each value with the turn it was said on."""
+
+    phone: str | None = None
+    other: bool = False  # „kitu numeriu", the number not said
+    phone_turn: int = -1
+    hours: str | None = None
+    hours_turn: int = -1
 
 
 class TicketState(BaseModel):
@@ -322,6 +342,7 @@ class TicketState(BaseModel):
     contact_phone: str | None = None
     contact_hours: str | None = None
     context: TicketContext | None = None
+    noted: NotedContact = Field(default_factory=NotedContact)
     # What the dead-router bridge attempt showed — the technician reads it.
     bridge_fail_note: str | None = None
     # WHY this call registers — a reason from knowledge/registracija.yaml (Andrius 2026-10-13:
@@ -345,8 +366,25 @@ class TicketState(BaseModel):
     request_note: str | None = None
 
 
+class PersonState(BaseModel):
+    """A request for a person or a technician and our questions about it
+    (`decide/rules/person_request.py`)."""
+
+    stage: str = ""  # "" | "why" | "choice": the question out
+    kind: str = ""  # "person" | "technician"
+    count: int = 0  # requests this call; the second one registers
+    asked: bool = False  # the caller heard our question about it
+    reason: str = ""  # why, in their words: the ticket carries it
+    unclear: int = 0
+    explained: int = 0
+    reasked: int = 0
+    due: str = ""  # the kind asked for before the caller was identified
+
+
 class DialogState(BaseModel):
     """Turn control: repeat-guard, what we wait for, how the caller follows."""
+
+    person: PersonState = Field(default_factory=PersonState)
 
     last_question: str | None = None
     # Consecutive question-turns with NO progress (drives nudge -> backstop).
@@ -513,6 +551,14 @@ class TurnScratch(BaseModel):
     """Per-invocation scratchpad — replaced every turn, never history."""
 
     user_input: str | None = None
+    # What the caller said beside the answer (`understanding/aside.py`): {kind, value, quote}.
+    # `user_input` holds the words that answer, "" when nothing else was said.
+    asides: list[dict[str, Any]] = Field(default_factory=list)
+    asides_told: bool = False
+    # „Atėjau": the step it stopped at is said again, after „Puiku, tęsiame."
+    came_back: bool = False
+    # The sentence as said, when `asides` left it: the history keeps it.
+    whole_sentence: str | None = None
     reply: str | None = None
     side_topic_active: bool = False
     # The caller answered AND asked in one breath while the Case planned its step: the step
@@ -763,6 +809,11 @@ class CaseState(BaseModel):
     # else could: has the phone work been done before a technician is sent (`only_after`), and
     # what does the technician need to know we already tried.
     did: list[str] = Field(default_factory=list)
+    # A step the caller says was done before it was asked for: {fault, module, how}; how =
+    # checking (the line is read), told (it showed nothing, they heard so), insisted.
+    claimed: dict[str, str] | None = None
+    # The step a „palaukit, darau" was said to: „jau perkroviau" after it is that step, done.
+    waited_at: str | None = None
     # TUŠTI ėjimai iš eilės: klientas nei pridėjo informacijos, nei pasakė, kad daro. Andrius
     # (2026-10-05): *„skaičiuoti ėjimus neteisinga — vienam klientui routeriui perkrauti užtenka
     # vieno sakinio, kitam reikia dešimties klausimų, ir tai ne ciklas, o darbas. Klausimas, kaip

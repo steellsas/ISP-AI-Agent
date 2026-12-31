@@ -34,6 +34,10 @@ def failing_part(text: str) -> str:
     return " ".join(kept).strip()
 
 
+def _names(clause: str, nouns: str) -> bool:
+    return any(w.startswith(tuple(vocab(nouns))) for w in clause.lower().split())
+
+
 def hear_in_passing(state: Any, rt: Any) -> None:
     if state.ticket.stage or not state.dialog.last_heard:
         return
@@ -60,7 +64,12 @@ def hear_in_passing(state: Any, rt: Any) -> None:
             # read. At any other step „veikia" answers that step and is not a fact about others.
             whole = need.reader and state.case.awaiting in card.needs
             text = state.dialog.last_heard if whole else heard
-            value = read_pending_answer(fact, text, heard_in_passing(client.get(fact)))
+            spec = heard_in_passing(client.get(fact))
+            value = read_pending_answer(fact, text, spec)
+            if value in need.passing_with and state.case.awaiting != fact:
+                nouns = need.passing_with[value]
+                named = " ".join(c for c in _CLAUSES.split(text) if _names(c, nouns))
+                value = read_pending_answer(fact, named, spec) if named else None
             if value and not owns:
                 overheard.setdefault(fact, value)
                 continue

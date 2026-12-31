@@ -20,6 +20,8 @@ from typing import Any
 from ..graph_v2.state import AskedQuestion
 
 CASE = "case"
+# The reply to a turn that held only asides (`rules/react.py`).
+ASIDE_ONLY = "dialog.react"
 
 
 def ask(state: Any, question_id: str) -> None:
@@ -51,6 +53,12 @@ def keep_asking(state: Any) -> None:
         state.turn.asking = AskedQuestion(id=asked.id, owner=asked.owner)
 
 
+def words_out(state: Any) -> str | None:
+    """The question that is out, as the caller heard it."""
+    asked = state.dialog.asked
+    return _last_question(asked.text or "") if asked is not None else None
+
+
 def caller_turn(state: Any) -> int:
     """The caller's turns so far: the question was asked after this one."""
     return len(state.intake.heard_utterances or [])
@@ -69,6 +77,13 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     ):
         asking = AskedQuestion(id=f"{CASE}.{plan.awaiting or 'step'}", owner=CASE)
     prev = state.dialog.asked
+    if plan is not None and plan.rule == ASIDE_ONLY:
+        # Nothing answered it: the same question is out, said once more, its asks unspent.
+        if prev is not None:
+            state.dialog.asked = prev.model_copy(update={"known": True, "unheard": None})
+            rt.tracer.emit("asked", action="held", id=prev.id)
+        _answer_due_next(state)
+        return
     _trace_outcome(state, rt, prev, asking)
     if asking is None:
         state.dialog.asked = _held(state, layer_out(state))
@@ -94,6 +109,28 @@ def commit(state: Any, rt: Any, plan: Any) -> None:
     state.turn.asking = None
     state.turn.question_unsaid = None
     _check_mismatch(state, rt)
+
+
+# Where a question's own state keeps the caller's turn it was asked on: a later answer than the
+# next turn's is stale there.
+_ASKED_ON = (
+    ("intake", "problem_confirm_turn"),
+    ("intake", "service_asked_turn"),
+    ("closing", "handover_offer_asked_turn"),
+    ("closing", "debt_part_asked_turn"),
+    ("closing", "debt_offer_asked_turn"),
+    ("dialog", "goodbye_unsure_at"),
+)
+
+
+def _answer_due_next(state: Any) -> None:
+    """This turn answered nothing and the question was said again: its answer is the next turn's."""
+    now = caller_turn(state)
+    if state.dialog.asked is not None:
+        state.dialog.asked.turn = now
+    for group, mark in _ASKED_ON:
+        if getattr(getattr(state, group), mark) == now - 1:
+            setattr(getattr(state, group), mark, now)
 
 
 def _said(state: Any, plan: Any) -> str:

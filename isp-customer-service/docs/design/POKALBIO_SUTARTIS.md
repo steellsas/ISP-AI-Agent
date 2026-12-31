@@ -42,17 +42,18 @@ klientas kalba
 | YES | aiškus „taip“ į klausimą, į kurį atsakoma taip arba ne | priimti, kitas žingsnis | – |
 | NO | aiškus „ne“ | priimti; jei klausimas tikslino reikšmę, paklausti teisingos | – |
 | VALUE | reikšmė laukiamam laukui | tikra (registre arba aiški) – pakartojama kitame klausime; spėta – „… — ar teisingai?“ | perklausimų riba |
-| QUESTION | klientas klausia | **pirma atsakyti** (trumpai, tik iš faktų), tada grįžti prie fazės klausimo | klausimų riba (pvz. `debt_offer_explain_max` 3, `handover_offer_explain_max` 2); šalutinių temų iš eilės – `side_topic_streak_max` 3, tada grįžtama prie reikalo |
+| QUESTION | klientas klausia | jei sakinyje yra ir atsakymas, jis užrašomas pirmas; tada **atsakyti** (trumpai, tik iš faktų) ir grįžti prie fazės klausimo. „Ką daryt?“ atsako pats kitas žingsnis; „Tu robotas?“ – ▶ „Taip, esu dirbtinis intelektas.“ (T50) | klausimų riba (pvz. `debt_offer_explain_max` 3, `handover_offer_explain_max` 2); šalutinių temų iš eilės – `side_topic_streak_max` 3, tada grįžtama prie reikalo |
 | REFUSAL | nenori ar neatsakys | gerbti; pasiūlyti kitą kelią arba pasakyti, ko be to negalime | antras atsisakymas → išėjimas (pvz. `ident_refusals_max` 2) |
 | FAREWELL | nori baigti | „Ar tikrai baigti?“, jei liko neatlikta, kas klientui svarbu (atviras gedimas, tiketas); kitaip atsisveikinti. Pasisveikinimas („Labadienas“) niekada nėra atsisveikinimas. Taisymo viduryje atsisveikinimas, kurio žodžiuose nėra (išgirdo tik modelis, „Likiu šau“), → „Atsiprašau, neišgirdau.“ + tas pats klausimas (T53) | antras neaiškus iš eilės → „Ar tikrai baigti?“ |
-| OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti („Užsirašiau.“), pakartoti savo klausimą | – |
+| OTHER_ANSWER | atsakė į kitą klausimą arba pasakė faktą ne laiku | faktą užrašyti į pastabas, trumpai patvirtinti (▶ „Užsirašiau numerį.“, ▶ „Užsirašiau, kad persikraustėte.“), užduoti klausimą, kurio eilė. Faktas panaudojamas savo eilėje ir to paties neklausiama: numeris registruojant perskaitomas „Užrašiau … — ar teisingai?“, laikas neklausiamas (T50) | galioja naujausia reikšmė; pakeitus adresą ar vėl atidarius „išspręstą“ skambutį numeris ir laikas išvalomi |
+| *prašo* (D-32, T50) | „sujunkit su žmogumi“, „užregistruokit meistrą“ | žmogus: ▶ „Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl…?“; meistras: ▶ „…kam jo reikia?“ (kai pasakyta kodėl, neklausiama) → priežastis į tiketą → „Tęsiame kartu, ar registruoti?“. Neatpažintam pasakoma, kam reikia adreso | antras prašymas → registruojama; neaišku `person_unclear_max` 1, klausimų `person_explain_max` 2 → tęsiamas žingsnis; neatpažintas pakartojo → įrašas peržiūrai, be tiketo (D-14) |
 | *laukia* (T45) | „palaukit“, „einu“, „dar ne prie jo“, „taip, palauk“ | ▶ „Gerai, palauksiu.“, iš eilės vėl – ▶ „Gerai, neskubėkite.“; klausimas lieka tas pats, niekas neužrašoma. Tai ne „ne“ ir ne „negaliu“. Po laukimo pasakyta reikšmė galioja („palauk… veikia“) | `step_doing_max` 3 iš eilės, tada žingsnio pagalba arba tas pats klausimas |
 | UNCLEAR | nesuprasta | gedimo klausimai – **tikslinimosi laiptai** (T48, žemiau); kitos fazės – perklausti **kitais žodžiais** arba pasiūlyti pasirinkimą („internetas ar televizija?“) | gedimo klausimai – ④ laiptelis; nauja informacija pradeda iš naujo, `clarify_rounds_max` 3 ratai. Kitos fazės – 2 kartus → fazės išėjimas (pvz. `problem_confirm_max_asks`, `debt_offer_clarify_max` 2). Neaišku niekada nėra „ne“ |
 | *padėjo ragelį* | – | sprendžiant → `TIKETAS(nebaigtas)` (peržiūra ir perskambinimas); variklis jau nusprendė registruoti → tiketas su **ta pačia priežastimi** (T49), be priežasties → `TIKETAS(padejo_rageli)`; ta pati problema jau turi atvirą tiketą → pastaba jame (`call_record/finalizer.py`) | – |
 | *tyla / triukšmas* | ASR fantomas | ėjimu nelaikoma | – |
 | *ASR neveikia* | kalbos atpažinimas negrąžino žodžių (klaida, limitas, laikas) | dalis išgirsta → „Išgirdau: „…“, o toliau nutrūko. Pasakykite tik pabaigą.“; nieko → „Atsiprašau, neišgirdau.“ + paskutinis agento klausimas (T38) | `asr_wait_max_s` 4 s; `asr_lost_max` 2 iš eilės, trečią kartą sąžininga pabaiga: neišspręstas gedimas → `TIKETAS(nebaigtas)` ir tai pasakoma |
 
-**Mišrus ėjimas** („Ne, mano vardas Jonas, internetas neveikia“): visos dalys skaitomos ir užrašomos. Reaguojama į svarbiausią dalį, kitos lieka pastabose ir nedingsta.
+**Mišrus ėjimas** („Ne, mano vardas Jonas, internetas neveikia“): visos dalys skaitomos ir užrašomos, į kiekvieną reaguojama (T50). Tvarka: atsakymas užrašomas → trumpa reakcija į klausimą, prašymą ar faktą → klausimas, kurio eilė. Klausimas atsakymo neištrina.
 
 **Vienakryptis žingsnis** (registruoti, baigti pokalbį, laikyti išspręstu; D-32, T45) daromas tik iš žodžių, kurie galioja:
 klientas jų pats neatšaukė („Dega… ai ne, čia televizorius“, „Taip, palauk“), jie neabejojantys ir apie tą patį daiktą
@@ -442,6 +443,9 @@ Kiekvienas sprendimo žingsnis yra tas pats mažas ciklas:
         ├─ linija pasikeitė po nurodymo ► žingsnis atliktas, kad ir ką klientas sakė (✓ T39);
         │                  variklio veiksmas (pririšimas) ir patikra – tame pačiame ėjime:
         │                  ▶ „Matau linijoje jūsų kompiuterį — pririšau…“ (tik jei įrankis pavyko)
+        ├─ „jau perkroviau“ dar neprašius ► pirma tikrinama linija; perkrovimo nematyti ► ▶ „Patikrinau liniją – perkrovimo nematau…“
+        │                  (1 kartą; tvirtina toliau ► patikros klausimas, tikete pažymima) (✓ T50)
+        ├─ „atėjau“ ─────► ▶ „Puiku, tęsiame.“ + sustojęs žingsnis (✓ T50)
         ├─ (tyli, bet linija pasikeitė) ► ▶ agentas prabyla pats (K9) [trūksta] – atskira užduotis
         ├─ klausimas ────► ▶ atsakymas iš žinių bazės + tas pats žingsnis
         ├─ negaliu dabar ► ▶ namų darbai arba perskambinimas; nežino kada → TIKETAS(klientas_negali), kolegos peržiūra
@@ -503,7 +507,7 @@ Skirtumas: skola, rasta telemetrijoje skambinant dėl interneto, yra ANALIZĖS n
 | Grupė | Kada | Ko klausiama | Ką girdi klientas |
 |---|---|---|---|
 | meistras | aišku, ką daryti vietoje, arba klientas pats prašo meistro | numeris ir laikas | „Registruoju meistrą…“ |
-| peržiūra | liko neaišku: `nesusikalbame`, `sistemos_neatsako`, `klientas_negali`, `vel_neveikia`, `linija_veikia`, `neaiskus_*`, `zmogaus_prasymas`, `nebaigtas` | tik numeris | kodėl perduodama ir kad **kolega** peržiūrės ir paskambins; meistras, atvykimas ir laikas nežadami |
+| peržiūra | liko neaišku: `nesusikalbame`, `sistemos_neatsako`, `klientas_negali`, `vel_neveikia`, `linija_veikia`, `neaiskus_*`, `zmogaus_prasymas`, `nebaigtas` | tik numeris | kodėl perduodama ir kad **kolega** peržiūrės ir paskambins; meistras, atvykimas ir laikas nežadami. Kai klientas pats prašo žmogaus (`zmogaus_prasymas`), sakoma „artimiausią darbo dieną“ (T50) |
 | tinklas | gedimas mūsų tinkle | nieko | žinia, kad gedimas mūsų pusėje |
 | skyrius | klausimas ne apie gedimą | numeris ir laikas | „paskambins atsakingas žmogus“ |
 
@@ -517,7 +521,8 @@ Ko kolegai paklausti ir ko trūko, rašoma tik į tiketą ir skambučio įrašą
   ├─ klausimas (ir „Taip, turiu klausimą“, „Ne, <vardas>“) ─► atsakymas, tada vėl „Ar dar kuo?“ (T31, #124, #130)
   │              ↺ po sprendimo closing_max_turns 2 → ragelis;
   │                po žinios wrap_turns_max 3 → vienas registracijos pasiūlymas (T29)
-  ├─ prašo žmogaus ─► sprendžiant TIKETAS(klientas_praso); po žinios TIKETAS(zmogaus_prasymas) su sutikimu (T29)
+  ├─ prašo žmogaus ─► TIKETAS(zmogaus_prasymas): sprendžiant po „kodėl“ ir pasirinkimo (2.1, T50), po žinios su sutikimu (T29)
+  ├─ prašo meistro ─► TIKETAS(klientas_praso) (T50: pirma „kam jo reikia?“, jei tai dar neaišku)
   ├─ ne / ačiū ─► ▶ atsisveikinimas (K6: vardu) → ragelis
   ├─ „vis tiek neveikia“ po „išspręsta“ ─► TIKETAS(vel_neveikia), kolegos peržiūra; „registruokite“ ─► TIKETAS(klientas_praso) (T49)
   └─ tyla closing_silence_s 5 s ─► atsisveikinimas → ragelis

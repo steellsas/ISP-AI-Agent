@@ -14,6 +14,11 @@ produces: [port_flapped, traffic]
 # kai dar tik klausiama, ar gali prieiti). Tie žodžiai uždaro ŠĮ žingsnį, kad instrukcija
 # nebūtų duodama tam, kas jau padaryta (gyvai 2026-09-29 ir 09-30).
 reported: reported_reboot
+# „Jau perkroviau“, pasakyta anksčiau, nei prašėme: pirma žiūrima, ar linija tai matė (`witness`).
+# Nematė – klientas tai išgirsta vieną kartą ir paprašomas perkrauti dabar (`unseen`).
+claimed: claimed_reboot
+witness: port_flapped=yes
+unseen: case.reboot_unseen
 # Demo: kliento fizinis veiksmas atsispindi sėdintoje DB (eval/demo; produkcijoje išjungta).
 simulate: simulate_router_reboot
 simulate_env: SIMULATE_REBOOT

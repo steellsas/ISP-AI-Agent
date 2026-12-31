@@ -85,7 +85,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.dialog.awaiting_turns = 0
     from ...intake_story import leave_address
 
-    leave_address(state, user_input)
+    before_the_change = leave_address(state, user_input)
     _forget_line_actions(state)
     state.diagnosis.evidence_ask_counts.clear()
     state.diagnosis.pending_evidence_key = None
@@ -94,6 +94,10 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.dialog.side_topic_streak = 0
     state.ticket.stage = None
     state.ticket.context = None
+    from . import contact_note
+
+    state.ticket.contact_phone = state.ticket.contact_hours = None
+    contact_note.forget(state, before_the_change)
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
     state.ticket.contacts_from = None
@@ -124,6 +128,9 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.turn.db_address_note = None
     state.diagnosis.news_delivered = False  # a new address may carry different news
     state.identity.result_pending = False
+    if state.dialog.person.stage:
+        # Asked for a person about the dropped address: asked why once the new one is found.
+        state.dialog.person.stage, state.dialog.person.due = "", state.dialog.person.kind
     state.dialog.end_confirm_pending = False
     state.dialog.end_ticket_offer = False
     state.dialog.resume_hold_due = False

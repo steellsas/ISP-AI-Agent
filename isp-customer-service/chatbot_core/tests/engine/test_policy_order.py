@@ -10,12 +10,16 @@ SECTION_5 = [
     (1, "dialog.greeting"),
     # Not in §5: a bare „taip" over a question the caller never heard (T53).
     (1.5, "dialog.unheard"),
+    # Not in §5: a turn with nothing but „Tu robotas?" gets its reaction and our question (T50).
+    (1.7, "dialog.react"),
     (2, "closing"),
     # Not in §5: born in wave 2c-4. A system that did not answer plans its manifest's
     # fallback before any family plans around a check that never ran.
     (2.5, "tools.unavailable"),
     # Not in §5: „palaukit" to a contact or identification question keeps the question (D-32).
     (2.8, "dialog.wait"),
+    # Not in §5: a request for a person and our two questions about it (T50).
+    (2.9, "person"),
     (3, "ticket"),
     # Row 5 moved ahead of the identify phase (T19): a yes to „another address?" reopens
     # identification and the phase asks its first step in that very turn.
@@ -55,4 +59,4 @@ def test_rules_follow_section_5_order():
     # Row 6 (the cannot-now shield) went with v1's `resolution.procedure`, which gated it;
     # row 9 (the old address ladder) went with T19 — the identify phase owns those turns.
     head = [row for row, _f in ported if row <= 10]
-    assert head == [1, 1.5, 2, 2.5, 2.8, 3, 3.4, 3.5, 4, 7, 7.5, 8, 10]
+    assert head == [1, 1.5, 1.7, 2, 2.5, 2.8, 2.9, 3, 3.4, 3.5, 4, 7, 7.5, 8, 10]

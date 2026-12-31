@@ -25,6 +25,12 @@ def apply_readings(state: Any, rt: Any) -> None:
     _apply_caller_relation(state, rt)
     _apply_stated_relation(state, rt)
     _apply_problem(state, rt)
+    from . import contact_note, moving_note
+    from .person_request import note
+
+    note(state)
+    contact_note.note(state, rt)
+    moving_note.note(state, rt)
 
 
 def _apply_caller_relation(state: Any, rt: Any) -> None:

@@ -51,6 +51,8 @@ _LAYER_QUESTION = {
     "debt_claim": "debt_facts",
     "anything_else": "inform_wrap",
     "handover_offer": "wrap_handover",
+    "person_why": "person_why",
+    "person_choice": "person_choice",
 }
 
 

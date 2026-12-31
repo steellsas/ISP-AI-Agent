@@ -97,6 +97,8 @@ Modules the sections below do not otherwise name:
 | `agent/db_path.py` | the one source of the SQLite path (`DATABASE_PATH`) |
 | `agent/perceive/parts.py` | the turn reading: every part the caller said (D-32), projected to the shape the engine reads |
 | `agent/understanding/guard.py` | whether the caller's words stand before a one-way step (D-32, §6) |
+| `agent/understanding/aside.py` | what is said beside the answer (a robot question, „ką daryt?“, a request for a person, a number to call, a move): taken out of the turn before the readers, which read the rest (contract 2.1, T50) |
+| `agent/decide/rules/react.py` | the short reaction to an aside, said before the reply; `person_request.py`, `contact_note.py` and `moving_note.py` own what each one leaves in the state |
 | `agent/perceive/in_passing.py` | facts said in passing, only for needs a card marks `heard_anytime` |
 | `agent/perceive/payment_claim.py` | when, how and how much was paid, in a debt dispute |
 | `agent/decide/rules/clarify.py` | the clarifying ladder: rung, reminder and rounds of one open fault question (T48, §5.4) |
@@ -395,9 +397,11 @@ Then the first rule that returns a plan wins:
 |---|---|---|
 | 1 | `dialog.greeting` | the first turn: greeting, AI disclosure, `preflight_phone` |
 | 1.5 | `dialog.unheard` | a bare yes or no over a question the caller never heard: the unheard words are said again, once |
+| 1.7 | `dialog.react` | the turn was only asides: the reaction, then the question that is out; no limit is spent |
 | 2 | `closing` | the case is closed: reopen, read back a new phone number, goodbye |
 | 2.5 | `tools.unavailable` | a tool failed: its manifest fallback (ticket / end the call) |
 | 2.8 | `dialog.wait` | „palaukit“ and no answer to a contact or identification question: the question stays out (`step_doing_max`) |
+| 2.9 | `person` | a request for a person or a technician: why, then go on together or register (`person_*_max`) |
 | 3 | `ticket` | the contact dialogue (phone, hours) is open |
 | 3.4 | `identification.reopen_confirm_answer` | head guard: answer to the address-change question; a yes reopens identification and row 3.5 takes the turn |
 | 3.5 | `identify` | the phase holds the call (§4.2) |

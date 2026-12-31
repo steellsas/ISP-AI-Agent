@@ -111,6 +111,10 @@ identification:
   ticket_phone_hidden_retry: "Nesupratau numerio. Pasakykite jį skaitmenimis, po vieną ar poromis."
   # Padiktuotas numeris, kuris nėra caller ID, perskaitomas prieš įrašant į tiketą.
   ticket_phone_confirm: "Užrašiau {phone} — ar teisingai?"
+  ticket_phone_offer: "Skambinsime numeriu {phone} – ar tinka?"
+  ticket_phone_other: "Minėjote kitą numerį – kokiu numeriu jums skambinti?"
+  ticket_phone_hours_noted: "Laiką užsirašiau. O ar tiks numeris, iš kurio skambinate?"
+  ticket_phone_hours_noted_hidden: "Laiką užsirašiau. O kokiu numeriu jums paskambinti? Pasakykite skaitmenimis."
   ticket_phone_reask: "Gerai — pasakykite numerį dar kartą, skaitmenimis."
   ticket_done_no_number: "Užregistravau. Kadangi numerio neturime, kolegos jums paskambinti negalės — paskambinkite mums patys ir pasakykite, kad gedimas užregistruotas. Ar dar kuo padėti?"
   ticket_hours: "Gerai. O kada patogiausia jums skambinti?"
@@ -1089,6 +1093,8 @@ case:
     default: "Ar internetas jau veikia?"
   # Klientas dar daro žingsnį („palaukit, tikrinu"): agentas laukia ir nieko nekartoja (T39, 6.4).
   wait_doing: "Gerai, palauksiu."
+  # „Jau perkroviau", and the line saw no restart: said once, the answer is „can they do it now".
+  reboot_unseen: "Patikrinau liniją – perkrovimo nematau. Ar galite dabar perkrauti dar kartą, ištraukdami laidą iš rozetės?"
   # The second and third „palaukit" in a row.
   wait_still: "Gerai, neskubėkite."
   # Vedamas sprendimas (`pace: guided`): klientas daro savo įrenginyje, agentas neskuba.
@@ -1491,6 +1497,8 @@ ticket:
       helper: "padeda klientui"
       other: "ne sutarties savininkas"
     contact_hours: ", skambinti: {hours}"
+    claim_unseen: " Klientas tvirtina, kad jau perkrovė, bet linijoje perkrovimo nematyti."
+    person_reason: " Klientas apie prašymą: „{text}“."
     anamnesis_when: "dingo {when}"
     anamnesis_trigger: "po: {trigger}"
     anamnesis: " Klientas: {text}."
@@ -1735,3 +1743,25 @@ step_why:
   power_on: "Įsijungęs telefonas prisijungs prie tinklo iš naujo."
   nic_open: "Ten matysime, ar laidinė jungtis įjungta."
   guide: "Žingsnis po žingsnio grąžinsime routerio nustatymus, kad jis vėl gautų ryšį iš mūsų."
+
+# Trumpa reakcija į tai, kas pasakyta šalia atsakymo (sutartis 2.1); po jos – eilinis klausimas.
+react:
+  robot: "Taip, esu dirbtinis intelektas."
+  came_back: "Puiku, tęsiame."
+  number: "Užsirašiau numerį."
+  other_number: "Užsirašiau."
+  moved: "Užsirašiau, kad persikraustėte."
+  moving: "Užsirašiau, kad kraustysitės."
+  person:
+    why: "Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl norėtumėte kalbėti su žmogumi?"
+    why_technician: "Meistrą užregistruoti galiu. Kad žinotume, ką jam perduoti – kam jo reikia?"
+    choice_known: "Suprantu. Sujungti su žmogumi negaliu, bet kolega gali jums paskambinti artimiausią darbo dieną. Tęsiame kartu dabar, ar registruoti skambutį?"
+    choice: "Supratau, užsirašiau. Tęsiame kartu dabar, ar registruoti, kad paskambintų kolega?"
+    choice_unclear: "Kad tiksliai suprasčiau – tęsiame kartu, ar registruoti kolegos skambutį?"
+    choice_technician: "Gedimo priežasties dar nenustatėme. Tęsiame patikrą kartu, ar registruoti meistrą?"
+    registering: "Gerai, užregistruosiu, kad kolega jums paskambintų artimiausią darbo dieną."
+    registering_now: "Sujungti negaliu – kolega jums paskambins, tam ir registruoju."
+    cannot: "Sujungti su žmogumi negaliu."
+    need_address: "Sujungti su žmogumi negaliu. Kad kolega galėtų paskambinti, turiu rasti jūsų sutartį."
+    not_found: "Gerai. Jūsų sutarties neradau, todėl gedimo užregistruoti negaliu. Užsirašiau jūsų numerį ir prašymą, kolega juos peržiūrės. Geros dienos!"
+    not_found_hidden: "Gerai. Jūsų sutarties neradau, o numeris man nerodomas, todėl paskambinti negalėsime. Paskambinkite dar kartą, kai turėsite adresą. Geros dienos!"

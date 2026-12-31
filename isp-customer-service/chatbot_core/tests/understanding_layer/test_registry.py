@@ -158,6 +158,8 @@ def test_the_engines_questions_are_complete():
         "debt_news",
         "inform_wrap",
         "wrap_handover",
+        "person_why",
+        "person_choice",
     }
 
 

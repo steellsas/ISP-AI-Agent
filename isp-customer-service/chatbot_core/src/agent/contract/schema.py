@@ -354,6 +354,9 @@ class Need(_Model):
     # word list cannot read it: a bare „taip" answers „O kitame įrenginyje veikia?" (K10) but
     # means nothing heard in passing. `answers` still read the fact out of turn.
     reader: str | None = None
+    # value -> a vocabulary list: out of turn the value is taken only from a clause that has one
+    # of these words. „Neturiu kito laido" says nothing about other devices.
+    passing_with: dict[str, str] = {}
     # The card's own question goes before a module that produces the same fact: K10 is asked
     # in the card's words right after the device; `other_devices` asks it later only if the
     # caller could not tell.
@@ -585,6 +588,11 @@ class ModuleSpec(_Model):
     # have already done (live 2026-09-29/30). Names a vocabulary list, so the words are a
     # technician's business, not the engine's.
     reported: str | None = None
+    # „Jau perkroviau" said before the step was asked for: the words (a vocabulary list), what the
+    # line shows after a real one („fact=value") and what is said when it does not (a phrase key).
+    claimed: str | None = None
+    witness: str | None = None
+    unseen: str | None = None
     # The question a caller answers by doing this step before it was asked („fact=value"): the
     # computer they plugged into the line on their own is the consent to plug it in.
     done_means: str | None = None

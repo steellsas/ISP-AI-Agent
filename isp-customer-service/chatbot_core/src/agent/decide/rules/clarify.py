@@ -12,6 +12,7 @@ starts over only on something new, `clarify_rounds_max` times.
 
 from __future__ import annotations
 
+import re
 from copy import deepcopy
 from typing import Any
 
@@ -85,6 +86,12 @@ def asks_to_confirm(state: Any) -> dict[str, Any] | None:
 
 def _confirm_words(ladder: dict[str, Any]) -> str | None:
     return phrase_or(f"case.clarify.question.{ladder['question']}.confirm.{ladder['value']}", None)
+
+
+def bare_ack(heard: str | None) -> bool:
+    """„Gerai" and nothing else."""
+    words = " ".join(re.findall(r"\w+", (heard or "").lower()))
+    return words in vocab("acknowledge")
 
 
 def close(state: Any) -> None:

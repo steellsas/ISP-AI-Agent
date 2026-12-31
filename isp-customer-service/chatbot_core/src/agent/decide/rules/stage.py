@@ -20,6 +20,14 @@ from ..plan import Say, TurnPlan
 
 
 def plan(state: Any, rt: Any) -> TurnPlan:
+    """The stage's turn — or, when the caller also asked for a person, that request, after the
+    Case read the rest of the turn."""
+    from .person_request import after_the_case
+
+    return after_the_case(state, rt, _with_the_script(state, rt))
+
+
+def _with_the_script(state: Any, rt: Any) -> TurnPlan:
     """The stage families FIRST (they move the procedure), then the scripted reply
     layer — so the engine's own words match the position the turn just reached. A
     solver-driven turn already has its words and takes no layer.

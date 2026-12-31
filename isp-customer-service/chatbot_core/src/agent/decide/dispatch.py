@@ -20,6 +20,7 @@ def questions() -> list[Question]:
         head,
         identify_phase,
         name_confirm,
+        person_request,
         problem_gate,
         reply,
         requests,
@@ -38,6 +39,7 @@ def questions() -> list[Question]:
         *closing.QUESTIONS,
         *requests.QUESTIONS,
         *wrap_handover.QUESTIONS,
+        *person_request.QUESTIONS,
         *reply.QUESTIONS,
     ]
 

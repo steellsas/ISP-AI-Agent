@@ -18,8 +18,9 @@ from ...contract.locale import phrase_or
 from ...execute.ticket import NO_NUMBER, caller_id
 from ...understanding.contracts import AnswerKind, Expectation, Reading
 from ...understanding.questions import BY_KIND, Question
-from ...understanding.rules.ticket import said_hours, same_phone
+from ...understanding.rules.ticket import clear_hours, said_hours, same_phone
 from ..plan import Action, Say, TurnPlan
+from . import contact_note
 
 STAGE = "ticket"
 
@@ -71,6 +72,8 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     if question == "phone_readback":
         ctx.phone_confirm_after_question = False
     reading = reading_for(state, question)
+    if question in ("ticket_phone", "phone_readback"):
+        contact_note.note_hours(state, rt, clear_hours(state.turn.user_input))
     # A finding the fix can act on („Aš dabar patikrinau, Wi-Fi išjungtas") reopens it whatever
     # else the answer was — back to the fix, not „nesupratau numerio".
     if reading is not None and not _reopened(state, rt, reading):
@@ -141,15 +144,20 @@ def _take_phone(state: Any, rt: Any, ctx: Any, number: str) -> None:
         rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_captured")
         return
     ctx.phone_pending = number
+    ctx.phone_offer = False
     ctx.ask_phone_confirm = True
     rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_confirm")
 
 
 def _after_phone(state: Any) -> None:
-    """The number is known: when to call is asked next, or — a review — it is registered."""
+    """The number is known: when to call is asked next — unless it was said already — or, a
+    review, it is registered."""
     from ...ticket_types import asks_hours
 
-    state.ticket.stage = "hours" if asks_hours(state) else "done"
+    hours = state.ticket.noted.hours
+    if hours:  # a review does not ask for them, but keeps what was said
+        state.ticket.contact_hours = hours
+    state.ticket.stage = "hours" if asks_hours(state) and not hours else "done"
 
 
 def _refuse_registration(state: Any, rt: Any, ctx: Any, *, by_model: bool = False) -> None:
@@ -388,13 +396,25 @@ def _phone_value(state: Any, rt: Any, reading: Reading) -> None:
 
 
 def _phone_unclear(state: Any, rt: Any, reading: Reading) -> None:
-    """Not a number, not a yes: the agent says what it needs and asks again ONCE; then the
-    caller ID, or — a hidden number — „no number" after the asks run out (#80)."""
+    """Not a number, not a yes: the agent says what it needs and asks again ONCE; then it says
+    the number it will call and asks whether it fits, once; then the caller ID. A hidden number:
+    „no number" after the asks run out (#80). „Kitu numeriu" and an answer of hours only are
+    understood: each is said so once and spends no ask."""
     if not _asked(state):
         return
     ctx = _ctx(state)
     own = caller_id(state)
-    if own and ctx.phone_retry:
+    if reading.has("other_number") and not ctx.other_phone_asked:
+        ctx.ask_other_phone = True
+    elif reading.has("hours") and not ctx.hours_noted_told:
+        ctx.hours_noted_told = True
+        ctx.ask_retry = "phone_hours"
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="hours_before_phone")
+    elif own and ctx.phone_retry and not ctx.phone_offered:
+        ctx.phone_pending, ctx.phone_offer, ctx.ask_phone_confirm = own, True, True
+        ctx.phone_confirm_unclear = False
+        rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_offer")
+    elif own and ctx.phone_retry:
         _captured(state, rt, own)
     elif not own and ctx.phone_retries >= limits.get("hidden_number_asks_max"):
         _captured(state, rt, NO_NUMBER)
@@ -497,6 +517,9 @@ def _readback_unclear(state: Any, rt: Any, reading: Reading) -> None:
             ctx.phone_confirm_unclear = True
         ctx.ask_phone_confirm = True
         rt.tracer.emit("decision", intent="ticket_dialogue", action="phone_confirm_repeat")
+        return
+    if ctx.phone_offer:
+        _readback_yes(state, rt, reading)  # their own number, said to them twice
         return
     _readback_reask(state, rt, reading)
 
@@ -719,6 +742,7 @@ def abort_ticket_to_solving(state: Any, rt: Any) -> None:
     """Drop the ticket dialogue WITHOUT closing the call and hand the turn
     back to solving — the narrator says so and re-anchors the last
     instruction (directive consumed in the facts block)."""
+    contact_note.keep_pending(state)
     state.ticket.stage = None
     state.ticket.context = None
     state.ticket.contacts_from = None
@@ -741,7 +765,7 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
     from ...contract.locale import phrase
     from ...decide.question import register as _q_register
     from ...graph_v2.state import TicketContext
-    from ...ticket_types import is_review, review_words
+    from ...ticket_types import is_review
 
     ctx = state.ticket.context or TicketContext()
     if ctx.ask_cancel_confirm:
@@ -758,10 +782,19 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         from ...execute.ticket import fmt_phone
 
         ctx.ask_phone_confirm = False
-        ctx.phone_confirm_out = True
+        ctx.phone_confirm_out = ctx.phone_asked = True
         ctx.last_kind = "phone_confirm"
+        ctx.phone_offered = ctx.phone_offered or ctx.phone_offer
         _q_register(state, rt, "ticket", "ticket_phone_confirm")
-        return phrase("identification.ticket_phone_confirm", phone=fmt_phone(ctx.phone_pending))
+        key = "ticket_phone_offer" if ctx.phone_offer else "ticket_phone_confirm"
+        words = phrase(f"identification.{key}", phone=fmt_phone(ctx.phone_pending))
+        return " ".join([*_intro(state, rt, ctx), words])
+    if ctx.ask_other_phone:
+        ctx.ask_other_phone = False
+        ctx.other_phone_asked = ctx.phone_asked = True
+        ctx.last_kind = "phone_other"
+        _q_register(state, rt, "ticket", "ticket_phone")
+        return " ".join([*_intro(state, rt, ctx), phrase("identification.ticket_phone_other")])
     if ctx.ask_phone_reask:
         ctx.ask_phone_reask = False
         ctx.last_kind = "phone_reask"
@@ -774,6 +807,11 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         if not caller_id(state):
             return phrase("identification.ticket_phone_hidden_retry")
         return phrase("identification.ticket_phone_retry")
+    if retry == "phone_hours":
+        ctx.last_kind = "phone_hours"
+        _q_register(state, rt, "ticket", "ticket_phone")
+        hidden = "" if caller_id(state) else "_hidden"
+        return phrase(f"identification.ticket_phone_hours_noted{hidden}")
     if retry == "hours_explain":
         ctx.hours_asked = True
         ctx.last_kind = "hours_explain"
@@ -788,32 +826,8 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         ctx.last_kind = "hours"
         _q_register(state, rt, "ticket", "ticket_hours")
         return phrase("identification.ticket_hours")
-    parts = []
-    if not ctx.intro_done:
-        ctx.intro_done = True
-        ctx.last_kind = "phone_intro"
-        # After a WORKING bridge "telefonu išspręsti nepavyks" is jarring —
-        # the internet just came back (live 2026-08-12). The intro then
-        # states the success and registers the ROUTER replacement.
-        if state.ticket.request_type:
-            parts.append(phrase("identification.ticket_intro_request"))
-        elif is_review(state):
-            parts.append(review_words(state))
-        elif state.ticket.reason == "visi_veiksmai":
-            parts.append(phrase("identification.ticket_intro_all_done"))
-        elif state.ticket.reason == "klientas_praso":
-            # They asked for a technician: no „neišspręsime" — it was their choice (#79: said
-            # on a dead-router call before a single check).
-            parts.append(phrase("identification.ticket_intro_asked"))
-        elif state.ticket.reason == "kliento_pagalba":
-            # The caller agreed to PAID help with their own device: no „neišspręsime", no fault.
-            parts.append(phrase("identification.ticket_intro_paid_help"))
-        elif state.resolution.bridge_bound:
-            parts.append(phrase("identification.ticket_intro_bridge"))
-        else:
-            parts.append(phrase("identification.ticket_intro", reason=ticket_need(state, rt)))
-    else:
-        ctx.last_kind = "phone"
+    ctx.last_kind = "phone" if ctx.intro_done else "phone_intro"
+    parts = _intro(state, rt, ctx)
     ctx.phone_asked = True
     _q_register(state, rt, "ticket", "ticket_phone")
     # #80 (live 2026-11-20): a hidden number got „Ar tiks numeris, iš kurio skambinate?" and
@@ -824,6 +838,36 @@ def ticket_stage_reply(state: Any, rt: Any) -> str:
         else phrase("identification.ticket_phone_hidden")
     )
     return " ".join(parts)
+
+
+def _intro(state: Any, rt: Any, ctx: Any) -> list[str]:
+    """Why we register, before the first contact question — once."""
+    from ...contract.locale import phrase
+    from ...ticket_types import is_review, review_words
+
+    if ctx.intro_done:
+        return []
+    ctx.intro_done = True
+    # After a WORKING bridge "telefonu išspręsti nepavyks" is jarring —
+    # the internet just came back (live 2026-08-12). The intro then
+    # states the success and registers the ROUTER replacement.
+    if state.ticket.request_type:
+        return [phrase("identification.ticket_intro_request")]
+    elif is_review(state):
+        return [review_words(state)]
+    elif state.ticket.reason == "visi_veiksmai":
+        return [phrase("identification.ticket_intro_all_done")]
+    elif state.ticket.reason == "klientas_praso":
+        # They asked for a technician: no „neišspręsime" — it was their choice (#79: said
+        # on a dead-router call before a single check).
+        return [phrase("identification.ticket_intro_asked")]
+    elif state.ticket.reason == "kliento_pagalba":
+        # The caller agreed to PAID help with their own device: no „neišspręsime", no fault.
+        return [phrase("identification.ticket_intro_paid_help")]
+    elif state.resolution.bridge_bound:
+        return [phrase("identification.ticket_intro_bridge")]
+    else:
+        return [phrase("identification.ticket_intro", reason=ticket_need(state, rt))]
 
 
 def ticket_question_turn(state: Any, rt: Any) -> tuple[str, str | None]:
