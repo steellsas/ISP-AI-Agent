@@ -195,10 +195,19 @@ class CallerClock:
     # Is there a reply the caller has not heard a word of (`EngineProcessor.reply_unheard`)?
     # Their voice then only holds it; their new words replace it.
     reply_unheard: Callable[[], bool] = lambda: False
+    # Pieces in a row that added no words, since the reply was last held.
+    empty_pieces: int = 0
 
     @property
     def hearing(self) -> bool:
         return self.speaking or self.pending > 0
+
+    def nothing_new(self) -> bool:
+        """A piece added no words: may the held reply play? Not when the caller is already
+        heard again — that piece decides. After a second empty piece it may all the same:
+        a noise that keeps coming back is not the caller going on."""
+        self.empty_pieces += 1
+        return self.empty_pieces > 1 or not self.hearing
 
 
 @dataclass
@@ -217,9 +226,11 @@ class ReplyTextFrame(LLMTextFrame):
 class CallerWordsFrame(DataFrame):
     """What a transcript of the turn now open adds to what the engine has
     (`WholeTurnUserAggregator`): `new` words — a reply not yet heard is stale; none — the
-    reply held while the piece was heard may play."""
+    reply held while the piece was heard may play. `voice_end`: when the voice of the piece
+    stopped (0 = said over the agent)."""
 
     new: bool = True
+    voice_end: float = 0.0
 
 
 @dataclass
@@ -345,6 +356,9 @@ class EngineSTT(SegmentedSTTService):
         self._vad_starts = 0  # how many times the caller began to speak
         self._speaking = False  # between the caller's VAD start and stop
         self._joining = False  # the segment now spoken goes on with the turn just ended
+        self._vad_stop_secs = 0.0  # the silence VAD waits for before it says the voice stopped
+        self._piece_pending = False  # the segment in `run_stt` is still counted as pending
+        self._hold_task: asyncio.Task | None = None  # keeps the hold on (`_hold_while_heard`)
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -393,8 +407,7 @@ class EngineSTT(SegmentedSTTService):
         if isinstance(frame, VADUserStoppedSpeakingFrame):
             self._over_agent = self._gate is not None and self._started_over and self._gate.busy
             now = time.monotonic()
-            if self._gate is not None and not self._over_agent:
-                self._gate.no_reply_before(now - frame.stop_secs + reply_floor_secs())
+            self._vad_stop_secs = frame.stop_secs
             voiced = now - self._vad_t0 + self._vad_start_secs
             self._queued.append(
                 (self._turn, self._over_agent, self._vad_starts, voiced, self._joining, now)
@@ -433,15 +446,33 @@ class EngineSTT(SegmentedSTTService):
         """A joined piece is being heard: the reply to the turn so far must not begin to
         play — it is dropped once the whole turn is read, and what was heard of it would be
         said again in full."""
-        if self._gate is not None:
+        if self._gate is None:
+            return
+        if not self._gate.holding:
+            self._clock.empty_pieces = 0
+        self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
+        if self._hold_task is None or self._hold_task.done():
+            self._hold_task = asyncio.get_running_loop().create_task(self._hold_while_heard())
+
+    async def _hold_while_heard(self) -> None:
+        """The hold lasts for as long as the caller speaks or a piece of theirs is being
+        recognised, however long that takes — but no longer than one turn may
+        (`MAX_TURN_SECS`). It ends by itself `JOIN_HOLD_SECS` after that."""
+        until = time.monotonic() + self.MAX_TURN_SECS
+        while self._clock.hearing and self._gate.holding and time.monotonic() < until:
             self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
+            await asyncio.sleep(self.JOIN_HOLD_SECS / 4)
 
     def _keep_holding(self) -> None:
         if self._gate is not None and self._gate.holding:
             self._gate.hold_new_reply(self.JOIN_HOLD_SECS)
 
     def _release_reply(self) -> None:
-        """The joined turn adds nothing to read: the reply to it is the right one and plays."""
+        """The joined piece adds nothing to read: the reply to the turn is the right one and
+        plays, unless the caller is already heard again."""
+        self._piece_heard()
+        if not self._clock.nothing_new():
+            return
         self._joining = False
         if self._gate is not None:
             self._gate.release_hold()
@@ -592,11 +623,19 @@ class EngineSTT(SegmentedSTTService):
         return audio, self._turn_start, self._turn_sent, self._turn_voiced
 
     async def run_stt(self, audio: bytes):
-        """`_hear` for one VAD segment; the caller's piece is no longer pending once it ends."""
+        """`_hear` for one VAD segment; the caller's piece is no longer pending once its words
+        are known."""
+        self._piece_pending = True
         try:
             async for frame in self._hear(audio):
+                self._piece_heard()
                 yield frame
         finally:
+            self._piece_heard()
+
+    def _piece_heard(self) -> None:
+        if self._piece_pending:
+            self._piece_pending = False
             self._clock.pending = max(0, self._clock.pending - 1)
 
     async def _hear(self, audio: bytes):
@@ -726,7 +765,14 @@ class EngineSTT(SegmentedSTTService):
         # begun its reply — the words still belong to that turn.
         late = turn < self._turn and not self._agent_since_end
         yield TranscriptionFrame(
-            text, self._user_id, time_now_iso8601(), result={"replaces": replaces, "late": late}
+            text,
+            self._user_id,
+            time_now_iso8601(),
+            result={
+                "replaces": replaces,
+                "late": late,
+                "voice_end": 0.0 if over_agent else stopped_at - self._vad_stop_secs,
+            },
         )
 
     def _superseded(self, turn: int) -> bool:
@@ -881,7 +927,8 @@ class WholeTurnUserAggregator(LLMUserAggregator):
             self._whole = ""  # no turn already read: the aggregation is no end of one
         await super()._handle_transcription(frame)
         if frame.text.strip():
-            await self.push_frame(CallerWordsFrame())
+            result = frame.result if isinstance(frame.result, dict) else {}
+            await self.push_frame(CallerWordsFrame(voice_end=result.get("voice_end", 0.0)))
         late = isinstance(frame.result, dict) and frame.result.get("late")
         in_turn = getattr(self._user_turn_controller, "_user_turn", True)
         if late and not in_turn:
@@ -1200,8 +1247,8 @@ class PacedHoldGate(FrameProcessor):
         self._wake.set()
 
     def no_reply_before(self, at: float) -> None:
-        """A reply that has not begun does not begin before `at`: the caller has just stopped
-        and may go on. `release_hold` does not lift it."""
+        """A reply that has not begun does not begin before `at`: the caller has just said
+        something and may go on. `release_hold` does not lift it."""
         self._floor_until = at
         self._wake.set()
 
@@ -1689,8 +1736,13 @@ class EngineProcessor(FrameProcessor):
             return
         if isinstance(frame, CallerWordsFrame):
             if not frame.new:
-                self._release_hold()
-            elif self.reply_unheard() and not self._session.is_complete:
+                if self._clock.nothing_new():
+                    self._gate_may_play()
+                return
+            self._clock.empty_pieces = 0
+            if self._gate is not None and frame.voice_end:
+                self._gate.no_reply_before(frame.voice_end + reply_floor_secs())
+            if self.reply_unheard() and not self._session.is_complete:
                 await self._drop_if_stale()
             return
         if isinstance(frame, LLMContextFrame):
@@ -1933,7 +1985,12 @@ class EngineProcessor(FrameProcessor):
     def _release_hold(self) -> None:
         """A turn is in and the stale reply (if any) dropped: the reply to it may play.
         Not after a „taip" taken over the agent: the caller may still be going on with it
-        (`EngineSTT._close_answer_turn`)."""
+        (`EngineSTT._close_answer_turn`). Nor when they are already heard again: what that
+        piece adds decides (`CallerClock.nothing_new`)."""
+        if not self._clock.hearing:
+            self._gate_may_play()
+
+    def _gate_may_play(self) -> None:
         if self._gate is not None:
             self._gate.release_hold()
 

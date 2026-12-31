@@ -258,9 +258,6 @@ class Gate:
     def drop_reply(self) -> None:
         self.dropped += 1
 
-    def no_reply_before(self, _at: float) -> None:
-        return None
-
     def release_hold(self) -> None:
         self.released += 1
 

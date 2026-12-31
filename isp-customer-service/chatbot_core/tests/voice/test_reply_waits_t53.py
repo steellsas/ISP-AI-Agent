@@ -161,8 +161,10 @@ class Session:
 class Asr:
     def __init__(self, texts) -> None:
         self.texts = list(texts)
+        self.delay = 0.0
 
     def transcribe(self, *_a, **_k):
+        time.sleep(self.delay)
         text = self.texts.pop(0)
         if isinstance(text, Exception):
             raise text
@@ -316,6 +318,117 @@ class TestNewWordsReplaceTheReply:
 
         line = run(lambda: Line("Hmm.", "Telefonas?", think=0.3), steps)
         assert line.speaker.heard == ["Atsakymas: Telefonas?"]
+
+
+class TestTheCallerGoesOnForLong:
+    """The reply waits for as long as the caller speaks or their words are being recognised."""
+
+    @pytest.fixture(autouse=True)
+    def _short_hold(self, monkeypatch):
+        from app.pipecat_call import EngineSTT
+
+        monkeypatch.setattr(EngineSTT, "JOIN_HOLD_SECS", 0.5)
+
+    def test_a_long_sentence_is_not_spoken_over(self):
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            await line.say(1.5)
+            assert line.speaker.heard == []
+            await line.quiet(1.5)
+
+        line = run(lambda: Line("Ne.", "Ne, mano vardas Jonas."), steps)
+        assert line.speaker.heard == ["Atsakymas: Ne, mano vardas Jonas."]
+
+    @pytest.mark.parametrize(
+        "piece, heard", [("Ne, Jonas.", "Ne, Jonas."), ("", "Ne."), ("Ne.", "Ne.")]
+    )
+    def test_a_slow_recognition_is_waited_for(self, piece, heard):
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            line.stt._asr.delay = 1.5
+            await line.say()
+            await line.quiet(1.2)
+            assert line.speaker.heard == []
+            await line.quiet(2.0)
+
+        line = run(lambda: Line("Ne.", piece), steps)
+        assert line.speaker.heard == [f"Atsakymas: {heard}"]
+
+    def test_a_noise_before_the_sentence_does_not_let_the_reply_play_over_it(self):
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            line.stt._asr.delay = 0.4
+            await line.say()
+            await line.quiet(0.1)
+            await line.say(1.5)
+            assert line.speaker.heard == []
+            await line.quiet(2.0)
+
+        line = run(lambda: Line("Ne.", "", "Ne, mano vardas Jonas."), steps)
+        assert line.speaker.heard == ["Atsakymas: Ne, mano vardas Jonas."]
+
+    def test_an_unfinished_phrase_is_waited_for_too(self):
+        """„… kas tas routeris yra": its words come out only after `UNFINISHED_WAIT_SECS`."""
+
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            await line.say()
+            await line.quiet(4.0)
+
+        line = run(lambda: Line("Palaukite.", "Palaukite, kas tas routeris yra."), steps)
+        assert line.speaker.heard == ["Atsakymas: Palaukite, kas tas routeris yra."]
+
+    def test_a_voice_that_never_ends_does_not_hold_it_for_ever(self, monkeypatch):
+        from app.pipecat_call import EngineSTT
+
+        monkeypatch.setattr(EngineSTT, "MAX_TURN_SECS", 1.0)
+
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            await line.say(3.0)
+            assert line.speaker.heard == ["Atsakymas: Ne."]
+
+        run(lambda: Line("Ne.", ""), steps)
+
+
+class TestNoiseAgainAndAgain:
+    """Sounds with no new words, one after another, do not keep the agent silent."""
+
+    @pytest.mark.parametrize("piece", ["", "Ne."])
+    @pytest.mark.parametrize("delay", [0.0, 0.5])
+    def test_the_reply_is_said_among_them(self, monkeypatch, piece, delay):
+        monkeypatch.setenv("VOICE_REPLY_FLOOR_S", "1.0")
+
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            line.stt._asr.delay = delay
+            for _ in range(6):
+                await line.say()
+                await line.quiet(0.4)
+            assert line.speaker.heard[:1] == ["Atsakymas: Ne."]
+
+        run(lambda: Line("Ne.", *[piece] * 6), steps)
+
+    def test_words_after_the_noise_set_the_floor_anew(self, monkeypatch):
+        monkeypatch.setenv("VOICE_REPLY_FLOOR_S", "0.8")
+
+        async def steps(line):
+            await line.say()
+            await line.quiet(0.1)
+            await line.say()
+            await line.quiet(0.1)
+            await line.say()
+            await line.quiet(2.0)
+
+        line = run(lambda: Line("Ne.", "", "Ne, Jonas.", think=0.02), steps)
+        assert line.speaker.heard == ["Atsakymas: Ne, Jonas."]
+        assert line.speaker.began[0] - line.voice_end >= 0.75
 
 
 @pytest.mark.parametrize("cut", [True, False])

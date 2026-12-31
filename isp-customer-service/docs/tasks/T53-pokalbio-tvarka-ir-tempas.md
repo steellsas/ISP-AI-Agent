@@ -67,6 +67,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - **Savininko klausimas** nėra klausimų knygoje, todėl neišgirsto klausimo taisyklė jam negalioja: elgiasi kaip anksčiau.
 - **Tempas: riba vietoj ilgesnės pauzės.** Pauzė 0,6 s būtų sugavusi 1 iš 29 per ankstyvų atsakymų ir sulėtinusi visus 0,4 s. Agentas neprabyla anksčiau nei 1,0 s po kliento balso pabaigos (`voice_reply_floor_s`): sugauna 9 iš 29, vidutinis atsakymas lėtesnis 0,05 s. Pasirinko Andrius (2026-12-31).
 - **Kliento garsas atsakymo nenutraukia.** Atsakymą, kurio klientas dar negirdėjo, išmeta tik nauji žodžiai; triukšmas ar tų pačių žodžių pakartojimas jį tik sulaiko. Iki tol toks garsas palikdavo tylą (9 atvejai, 4,5–22 s).
+- **Tempas: po `/code-review high` pataisyta (2 radiniai).** Senas atsakymas laukia tol, kol klientas kalba ar jo žodžiai atpažįstami, o ne 3 s. Pasikartojantis triukšmas nebestumia 1,0 s ribos: ją nustato tik nauji žodžiai, o po antro tuščio garso iš eilės atsakymas pasakomas.
 
 ## Tempo matavimas
 50 gruodžio skambučių, 514 agento atsakymų. Po ėjimo pabaigos klientas tęsė 160 kartų: 131 kartą agentas dar tylėjo, 29 kartus jau buvo prabilęs (ne ilgiau nei 1 s). Laikas skaičiuojamas nuo kliento balso pabaigos. Pauzės prieš 16 ankstyvų atsakymų (gruodžio 18–30 d.) patikrintos pagal garsą: sutapo 15.
