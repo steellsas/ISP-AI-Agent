@@ -5,12 +5,12 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from app.pipecat_call import EngineProcessor, SpokenTracker, StandaloneTurns  # noqa: E402
-
-FUNCTION = "Ką išgirdo klientas"
 
 pytest.importorskip("pipecat")
 
+from app.pipecat_call import EngineProcessor, SpokenTracker, StandaloneTurns  # noqa: E402
+
+FUNCTION = "Ką išgirdo klientas"
 
 REPLY = "Supratau — lemputės nedega. Patikrinkime maitinimą. Ar laidas tvirtai įkištas?"
 
