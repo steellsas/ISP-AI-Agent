@@ -2252,3 +2252,17 @@ clarify_bare:
   # „Ar routerio lemputės užsidegė?" — „Ne": the lead is in and nothing lit; the check follows.
   _step_reboot: {"yes": "yes", "no": "yes"}
   _step_plug_power: {"yes": "yes", "no": "yes"}
+
+# --- agent/understanding/aside.py: what is said beside the answer ------------------------------
+# Whole words. A clause made only of these is no answer and no aside.
+aside_filler: ["o", "tai", "nu", "na", "ir", "bet", "alio", "klausykit", "klausykite", "sakykit", "sakykite", "palauk", "ei"]
+# „Ką daryt?", „Kas toliau?", „Ką man dabar daryti?": an asking word, a word of the next step, and
+# nothing outside these three lists.
+what_next_asks: ["ką", "ka", "kas"]
+what_next_step: ["daryt", "daryti", "darau", "toliau", "dabar"]
+what_next_filler: ["o", "tai", "ir", "nu", "na", "man", "mum", "mums", "reikia", "reik", "tada", "čia", "cia", "turiu", "turėčiau"]
+condition_openers: ["jei", "jeigu", "kai", "kada", "jai"]
+# „Tu robotas?": word starts, and the only words such a question is made of.
+robot_words: ["robot", "dirbtin", "intelekt", "automat"]
+robot_question_words: ["o", "tai", "ar", "gal", "čia", "cia", "tu", "jūs", "jus", "jūsų", "esi", "esate", "aš", "as", "su", "kalbu", "kalbuosi", "bendrauju", "kas", "ten", "žmogus", "zmogus", "žmogumi", "zmogumi", "gyvas", "gyvu", "arba", "koks", "kažkoks", "kazkoks"]
+robot_question_openers: ["ar", "gal", "tu", "esi", "esate"]

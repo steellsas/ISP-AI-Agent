@@ -463,6 +463,20 @@ def _device_not_with_them(state: Any) -> str | None:
     return device if device_not_here(state.dialog.last_heard, device) else None
 
 
+def instruction_out(state: Any) -> str | None:
+    """The words of the instruction the caller was given and has not done yet."""
+    from ..asked import CASE, out
+
+    asked, call = out(state), _current(state)
+    if asked is None or asked.owner != CASE or call is None or not _step_was_asked(state):
+        return None
+    step = modules.plan_step(call, model=_device_model(state))
+    if step is None or step.kind != "instruct" or not step.text:
+        return None
+    # The Case's last words were this instruction, not a conclusion or an offer said over it.
+    return step.text if step.text in ((state.case.said_mark or {}).get("words") or "") else None
+
+
 def _has_the_device_now(state: Any) -> bool:
     """„Dabar jau turiu" to „Kada turėsite tą telefoną?"."""
     from ...perceive.detectors import starts_a_word

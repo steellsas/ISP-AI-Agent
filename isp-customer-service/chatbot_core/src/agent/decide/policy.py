@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .plan import TurnPlan
-from .rules import closing, dialog, head, identify_phase, intake, stage, ticket, tools
+from .rules import closing, dialog, head, identify_phase, intake, react, stage, ticket, tools
 
 Rule = Callable[[Any, Any], TurnPlan | None]
 
@@ -24,6 +24,8 @@ RULES: list[tuple[float, str, Rule]] = [
     (1, "dialog.greeting", dialog.greeting),
     # A bare „taip" over a question the caller never heard answers no family's question.
     (1.5, "dialog.unheard", dialog.unheard),
+    # „Tu robotas?" and nothing else: the reaction and our own question again; no rule reads it.
+    (1.7, "dialog.react", react.plan),
     (2, "closing", closing.plan),
     # A system that did not answer is news of its own: it plans the manifest's fallback
     # before the stage families plan around a check that never ran (wave 2c-4).

@@ -27,6 +27,7 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
         return None  # anything owed waits for a turn that speaks
     user_input = state.turn.user_input
     owed = _with_finding(state, rt, _with_action_done(state, rt, _take_owed(state, rt)))
+    owed = _with_reaction(state, rt, owed)
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
         _remember_required(state, plan, text, owed)
@@ -111,6 +112,17 @@ def _with_action_done(state: Any, rt: Any, owed: str | None) -> str | None:
     state.turn.action_done["told"] = True
     rt.tracer.emit("case", move="action_told_first", done=state.turn.action_done)
     return f"{done} {owed}" if owed else done
+
+
+def _with_reaction(state: Any, rt: Any, owed: str | None) -> str | None:
+    """The reaction to what the caller said beside the answer („Taip, esu dirbtinis
+    intelektas.") opens the reply (contract 2.1)."""
+    from ..decide.rules.react import words_before
+
+    told = words_before(state, rt)
+    if not told:
+        return owed
+    return f"{told} {owed}" if owed else told
 
 
 def _with_finding(state: Any, rt: Any, owed: str | None) -> str | None:

@@ -1735,3 +1735,7 @@ step_why:
   power_on: "Įsijungęs telefonas prisijungs prie tinklo iš naujo."
   nic_open: "Ten matysime, ar laidinė jungtis įjungta."
   guide: "Žingsnis po žingsnio grąžinsime routerio nustatymus, kad jis vėl gautų ryšį iš mūsų."
+
+# Trumpa reakcija į tai, kas pasakyta šalia atsakymo (sutartis 2.1); po jos – eilinis klausimas.
+react:
+  robot: "Taip, esu dirbtinis intelektas."

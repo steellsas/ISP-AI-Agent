@@ -26,6 +26,7 @@ def perceive_node(state: GraphState, runtime: Runtime[AgentRuntime]) -> dict[str
     from .in_passing import hear_in_passing
 
     hear_in_passing(state, rt)
+    take_asides(state, rt)
     perceive(state, rt, state.turn.user_input)
     return node_update(state)
 
@@ -66,6 +67,24 @@ def read_turn_start(state: Any, rt: Any, user_input: str | None) -> None:
     if user_input:
         rt.tracer.emit("user_turn", text=user_input)
         state.messages.append({"role": "user", "content": user_input})
+
+
+def take_asides(state: Any, rt: Any) -> None:
+    """What the caller said beside the answer leaves the turn (contract 2.1): the readers read
+    the answer alone, the history keeps the whole sentence."""
+    from ..understanding.aside import split
+    from .detectors import detect_turn_intent
+
+    if not state.turn.user_input:
+        return
+    rest, asides = split(state.turn.user_input)
+    if not asides:
+        return
+    state.turn.whole_sentence = state.turn.user_input
+    state.turn.asides = [a.model_dump() for a in asides]
+    state.turn.user_input = state.dialog.last_heard = rest
+    state.dialog.last_intent = detect_turn_intent(rest)
+    rt.tracer.emit("asides", asides=state.turn.asides, rest=rest)
 
 
 def apply_background_signals(state: Any, rt: Any) -> None:
@@ -122,8 +141,8 @@ def perceive(state: Any, rt: Any, user_input: str | None) -> None:
 
     state.turn.can_now = can_now_after_all(state.dialog.last_heard)
     raise_clarity(state, user_input)
+    remember_utterance(state, state.turn.whole_sentence or user_input)
     if user_input:
-        remember_utterance(state, user_input)
         prefill_slots_from_text(state, rt, user_input)
     # THE reading of this turn (facts, the step answer, the ticket answer, the problem
     # label) — everything below consumes it.

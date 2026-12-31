@@ -513,6 +513,12 @@ class TurnScratch(BaseModel):
     """Per-invocation scratchpad — replaced every turn, never history."""
 
     user_input: str | None = None
+    # What the caller said beside the answer (`understanding/aside.py`): {kind, value, quote}.
+    # `user_input` holds the words that answer, "" when nothing else was said.
+    asides: list[dict[str, Any]] = Field(default_factory=list)
+    asides_told: bool = False
+    # The sentence as said, when `asides` left it: the history keeps it.
+    whole_sentence: str | None = None
     reply: str | None = None
     side_topic_active: bool = False
     # The caller answered AND asked in one breath while the Case planned its step: the step
