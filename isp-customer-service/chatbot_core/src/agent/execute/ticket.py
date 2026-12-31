@@ -24,6 +24,9 @@ def _begin_ticket_dialogue(state: Any, rt: Any) -> None:
     state.ticket.context = TicketContext()
     state.ticket.stage = "phone"
     state.ticket.contacts_from = len(state.intake.heard_utterances or [])
+    from ..decide.rules import contact_note
+
+    contact_note.begin(state)
     rt.tracer.emit("decision", intent="ticket_dialogue", action="start")
 
 
@@ -125,7 +128,8 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
         s.ticket.contact_phone = caller_id(state) or NO_NUMBER
     hours_matter = asks_hours(state)
     if hours_matter and not s.ticket.contact_hours:
-        s.ticket.contact_hours = phrase("ticket.default_hours")
+        s.ticket.contact_hours = s.ticket.noted.hours or phrase("ticket.default_hours")
+    s.ticket.noted = type(s.ticket.noted)()
     ctx = state.ticket.context
     note = (ctx.note if ctx else None) or ""
     state.ticket.stage = None

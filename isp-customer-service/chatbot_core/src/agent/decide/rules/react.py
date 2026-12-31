@@ -14,7 +14,7 @@ from typing import Any
 
 from ...understanding import aside
 from ..plan import Say, TurnPlan
-from . import person_request
+from . import contact_note, person_request
 from .head import case_owes_ticket
 
 
@@ -80,6 +80,9 @@ def _reactions(state: Any) -> list[str]:
     person = person_request.words_beside(state)
     if person:
         said.append(person)
+    number = contact_note.words(state)
+    if number:
+        said.append(number)
     if state.turn.came_back:
         said.append(phrase("react.came_back"))
     return said

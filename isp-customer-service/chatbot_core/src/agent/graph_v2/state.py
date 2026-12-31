@@ -311,6 +311,26 @@ class TicketContext(BaseModel):
     phone_confirm_after_question: bool = False
     # The caller said the read-back number is wrong — the next reply asks for it again.
     ask_phone_reask: bool = False
+    # The number waiting is one we propose („Skambinsime numeriu … – ar tinka?"), not one they
+    # dictated: due / already proposed once.
+    phone_offer: bool = False
+    phone_offered: bool = False
+    # „Kitu numeriu" with no number in it: asked which one, once.
+    ask_other_phone: bool = False
+    other_phone_asked: bool = False
+    # Only the hours were said to the number question: told so once, the number is asked for.
+    hours_noted_told: bool = False
+
+
+class NotedContact(BaseModel):
+    """What the caller said about calling them back before we asked („Skambinkite 868…"): the
+    registration starts from it. Each value with the turn it was said on."""
+
+    phone: str | None = None
+    other: bool = False  # „kitu numeriu", the number not said
+    phone_turn: int = -1
+    hours: str | None = None
+    hours_turn: int = -1
 
 
 class TicketState(BaseModel):
@@ -322,6 +342,7 @@ class TicketState(BaseModel):
     contact_phone: str | None = None
     contact_hours: str | None = None
     context: TicketContext | None = None
+    noted: NotedContact = Field(default_factory=NotedContact)
     # What the dead-router bridge attempt showed — the technician reads it.
     bridge_fail_note: str | None = None
     # WHY this call registers — a reason from knowledge/registracija.yaml (Andrius 2026-10-13:

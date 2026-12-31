@@ -239,9 +239,11 @@ def test_a_wrong_read_back_is_asked_again(at_review):
 
 
 def test_an_unclear_answer_twice_takes_the_callers_number(at_review):
-    """Neaišku du kartus → skambinančiojo numeris, registruojama"""
+    """Neaišku du kartus → pasakomas skambinančiojo numeris; vis dar neaišku → registruojama juo"""
     c = at_review()
-    for _ in range(3):
+    c.say("Hmm")
+    assert c.say("Hmm").endswith("ar tinka?") and not c.state.ticket.ticket_id
+    for _ in range(2):
         if c.state.ticket.ticket_id:
             break
         c.say("Hmm")

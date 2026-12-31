@@ -111,6 +111,10 @@ identification:
   ticket_phone_hidden_retry: "Nesupratau numerio. Pasakykite jį skaitmenimis, po vieną ar poromis."
   # Padiktuotas numeris, kuris nėra caller ID, perskaitomas prieš įrašant į tiketą.
   ticket_phone_confirm: "Užrašiau {phone} — ar teisingai?"
+  ticket_phone_offer: "Skambinsime numeriu {phone} – ar tinka?"
+  ticket_phone_other: "Minėjote kitą numerį – kokiu numeriu jums skambinti?"
+  ticket_phone_hours_noted: "Laiką užsirašiau. O ar tiks numeris, iš kurio skambinate?"
+  ticket_phone_hours_noted_hidden: "Laiką užsirašiau. O kokiu numeriu jums paskambinti? Pasakykite skaitmenimis."
   ticket_phone_reask: "Gerai — pasakykite numerį dar kartą, skaitmenimis."
   ticket_done_no_number: "Užregistravau. Kadangi numerio neturime, kolegos jums paskambinti negalės — paskambinkite mums patys ir pasakykite, kad gedimas užregistruotas. Ar dar kuo padėti?"
   ticket_hours: "Gerai. O kada patogiausia jums skambinti?"
@@ -1744,6 +1748,8 @@ step_why:
 react:
   robot: "Taip, esu dirbtinis intelektas."
   came_back: "Puiku, tęsiame."
+  number: "Užsirašiau numerį."
+  other_number: "Užsirašiau."
   person:
     why: "Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl norėtumėte kalbėti su žmogumi?"
     why_technician: "Meistrą užregistruoti galiu. Kad žinotume, ką jam perduoti – kam jo reikia?"

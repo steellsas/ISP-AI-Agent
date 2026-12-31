@@ -22,6 +22,7 @@ WHAT_NEXT = "what_next"
 ROBOT = "robot"
 PERSON = "person"
 TECHNICIAN = "technician"
+NUMBER = "number"
 
 # Between the clauses of one turn: the end of a sentence, or a comma no digit follows („868, 321").
 _CLAUSE_RE = re.compile(r"(?<=[.!?…])\s+|(?<=,)\s+(?!\d)")
@@ -29,7 +30,7 @@ _CLAUSE_RE = re.compile(r"(?<=[.!?…])\s+|(?<=,)\s+(?!\d)")
 
 class Aside(BaseModel):
     """One thing said beside the answer, with the caller's own words. `value`: why they want the
-    person, when they said it."""
+    person, or the number to call them on, when they said it."""
 
     kind: str
     value: str = ""
@@ -42,6 +43,7 @@ def split(text: str | None, requests: tuple[str, ...] = ()) -> tuple[str, list[A
     said = (text or "").strip()
     clauses = _clauses(said)
     kinds = [_kind(clause, clauses[i + 1 :], requests) for i, clause in enumerate(clauses)]
+    clauses, kinds = _leave_beside_the_number(clauses, kinds)
     if WHAT_NEXT in kinds and not _answers(
         [c for c, k in zip(clauses, kinds, strict=True) if not k]
     ):
@@ -66,13 +68,56 @@ def _clauses(said: str) -> list[str]:
         before = out[-1] if out else ""
         words = _words(clause)
         after_comma = before.rstrip().endswith(",")
-        if after_comma and (
+        if out and before and not re.search(r"[^\W\d_]", clause) and call_me_on(before) == "":
+            out[-1] = f"{before} {clause}"  # „Skambinkite kitu numeriu. 868…"
+        elif after_comma and (
             words[:1] and words[0] in joins or all(w in glue for w in _words(before))
         ):
             out[-1] = f"{before} {clause}"
         else:
             out.append(clause)
     return out
+
+
+def _leave_beside_the_number(
+    clauses: list[str], kinds: list[str | None]
+) -> tuple[list[str], list[str | None]]:
+    """„Registruokit kitu numeriu 868…": the words that are not about the number stay."""
+    out: list[tuple[str, str | None]] = []
+    for clause, kind in zip(clauses, kinds, strict=True):
+        left = _beside_the_number(clause) if kind == NUMBER else ""
+        out += [(left, None), (clause, kind)] if left else [(clause, kind)]
+    return [c for c, _ in out], [k for _, k in out]
+
+
+def _beside_the_number(clause: str) -> str:
+    from ..contract.locale import lang
+    from .rules.ticket import clear_hours
+
+    clause = lang().normalize_numbers(clause)
+    words = re.findall(r"[^\W\d_]+", clause)
+    glue = {*vocab("call_me_glue"), *vocab("aside_filler")}
+    left = [
+        w
+        for w in words
+        if w.lower() not in glue and not w.lower().startswith(tuple(vocab("call_me_words")))
+    ]
+    return "" if not left or clear_hours(clause) else " ".join(left)
+
+
+def call_me_on(clause: str) -> str | None:
+    """The number to call on („Skambinkite kitu numeriu 868…"), "" when only „kitu numeriu" was
+    said, None when the clause says neither."""
+    from .rules.ticket import dialable, other_number
+
+    words = _words(clause)
+    if _starts(words, vocab("call_me_not")):
+        return None
+    asked_for = _starts(words, tuple(vocab("call_me_words")))
+    number = dialable(clause)
+    if number and (asked_for or _starts(words, vocab("number_words"))):
+        return number
+    return "" if asked_for and other_number(clause) else None
 
 
 def _take_the_reason(clauses: list[str], kinds: list[str | None]) -> None:
@@ -88,9 +133,10 @@ def _asides(clauses: list[str], kinds: list[str | None]) -> list[Aside]:
     for kind in dict.fromkeys(k for k in kinds if k):
         quote = " ".join(c.strip() for c, k in zip(clauses, kinds, strict=True) if k == kind)
         request = kind in (PERSON, TECHNICIAN)
-        out.append(
-            Aside(kind=kind, quote=quote, value=quote if request and says_why(quote) else "")
-        )
+        value = quote if request and says_why(quote) else ""
+        if kind == NUMBER:
+            value = call_me_on(quote) or ""
+        out.append(Aside(kind=kind, quote=quote, value=value))
     return out
 
 
@@ -107,6 +153,8 @@ def _kind(clause: str, after: list[str], requests: tuple[str, ...]) -> str | Non
         return PERSON
     if TECHNICIAN in requests and wants_technician(clause):
         return TECHNICIAN
+    if NUMBER in requests and call_me_on(clause) is not None:
+        return NUMBER
     return None
 
 

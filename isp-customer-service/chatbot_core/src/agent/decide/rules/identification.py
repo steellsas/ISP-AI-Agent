@@ -94,6 +94,10 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.dialog.side_topic_streak = 0
     state.ticket.stage = None
     state.ticket.context = None
+    from . import contact_note
+
+    state.ticket.contact_phone = state.ticket.contact_hours = None
+    contact_note.forget(state)
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
     state.ticket.contacts_from = None

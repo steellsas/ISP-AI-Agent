@@ -110,6 +110,39 @@ def _daypart_heard(text: str) -> tuple[str, str]:
     return re.sub(r"\w+", _swap, text), found
 
 
+def clear_hours(text: str | None) -> str:
+    """The time to call said where it was not asked for („Bet kada" to the number question): only
+    words of time and of calling, and a figure only with „val.", „po", „nuo", „iki", „apie" or as
+    18:30. „Butas 5", „Dainų 60-7", „Vakar nuo 18:30" and „Kada skambinsit?" are no such time."""
+    low = _PHONE_RUN_RE.sub(" ", (text or "").lower())
+    words = re.findall(r"[^\W\d_]+", low)
+    if not words and not re.search(r"\d:\d\d", low) or "kada" in words and "bet" not in words:
+        return ""
+    known = tuple(
+        w
+        for name in ("hours_when_words", "hours_anytime_words", "hours_workday_words")
+        for phrase in vocab(name)
+        for w in phrase.split()
+        if len(w) > 2
+    )
+    stems = (
+        *known,
+        *vocab_map("hour_words"),
+        *vocab_map("hours_day_words"),
+        *vocab("hours_calling_words"),
+    )
+    plain = {*vocab("hours_glue_words"), *vocab("hours_said_fillers")}
+    if any(w == "vakar" or not (w in plain or w.startswith(stems)) for w in words):
+        return ""
+    figure = bool(re.search(r"\d", low)) or any(
+        w.startswith(tuple(vocab_map("hour_words"))) for w in words
+    )
+    marked = re.search(r"\d:\d\d", low) or {"po", "nuo", "iki", "apie"} & set(words)
+    if figure and not marked and not any(w.startswith("val") for w in words):
+        return ""
+    return hours_words(_clean_hours(low))[:80]
+
+
 def said_hours(text: str | None) -> str:
     """The caller's answer as it goes on the ticket when no time could be read from it — only
     when it speaks of a time („Kai grįšiu iš darbo"); "" for „Nežinau" or a fault report."""
@@ -140,6 +173,31 @@ def _clean_hours(text: str) -> str:
     mid-string, and none of it belongs on the ticket or in the announce."""
     clean = (text or "").strip().strip(" .?!,")
     return re.sub(r"\s+", " ", re.sub(r"[?!]", " ", clean)).strip(" .,")
+
+
+# A run of digits long enough for a phone number.
+_PHONE_RUN_RE = re.compile(r"\+?\d(?:[\s\-]*\d){7,}")
+_DATE_RE = re.compile(r"(?:19|20)\d\d[\s.\-]*(?:0?[1-9]|1[0-2])[\s.\-]*(?:0?[1-9]|[12]\d|3[01])")
+
+
+def dialable(text: str | None) -> str | None:
+    """A Lithuanian phone number in the words, as said: +370, 8 or 0 before it, or its eight
+    digits alone. A date, a sum or a contract number is none."""
+    from ...contract.locale import lang
+
+    for heard in (text or "", lang().normalize_numbers(text or "")):
+        for run in _PHONE_RUN_RE.findall(heard):
+            digits = re.sub(r"\D", "", run)
+            if re.fullmatch(r"(?:370|8|0)?[3-7]\d{7}", digits):
+                return re.sub(r"[^\d+]", "", run)
+    return None
+
+
+def other_number(text: str | None) -> bool:
+    """„Skambinkite kitu numeriu", „Ne šiuo, kitu telefonu" — not „kokiu numeriu?"."""
+    from ...perceive.detectors import is_real_question, starts_a_word
+
+    return starts_a_word(text, vocab("other_number")) and not is_real_question(text)
 
 
 _DIGIT_RUN_RE = re.compile(r"\d[\d\s\-]*\d|\d")
@@ -303,7 +361,12 @@ def _digits(text: str) -> str | None:
     content beats form."""
     from ...contract.locale import lang
 
+    phone = dialable(text)
+    if phone:
+        return phone[:20]  # „868321007 po 17": the hours are no part of it
     for heard in (text or "", lang().normalize_numbers(text or "")):
+        if _DATE_RE.fullmatch(re.sub(r"[^\d\s.\-]", "", heard).strip(" .-")):
+            continue  # „2026 12 31"
         said = re.sub(r"[^\d+]", "", heard)
         if len(re.sub(r"\D", "", said)) >= 6:
             return said[:20]
@@ -377,6 +440,10 @@ def read_ticket_phone(exp: Expectation, text: str) -> tuple[Reading, bool] | Non
     if is_hesitant_yes(text):
         # „Mhm nu" — still thinking: the number is asked again, never taken as a yes.
         return _unclear(_reading(exp, text, AnswerKind.UNCLEAR), "hesitant_yes"), True
+    if other_number(text):
+        return _reading(exp, text, AnswerKind.NO, signals=["other_number"]), True
+    if clear_hours(text) and not says_same_number(text):
+        return _reading(exp, text, AnswerKind.UNCLEAR, signals=["hours"]), True
     short = _short(text) and "?" not in text
     if says_same_number(text):
         return _reading(exp, text, AnswerKind.YES), short
