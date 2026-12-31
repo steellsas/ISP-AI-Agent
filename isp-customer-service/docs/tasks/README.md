@@ -55,6 +55,7 @@
 | T48 | Agentas pasitikslina, o ne spėja | retro | claude/clarify-dialogue-t48-2ae6a9 | ISP-T48 agentas pasitikslina |
 | T51 | Pakeitus adresą nelieka seno adreso gedimo | retro | claude/funny-goldberg-b34a2a | ISP-T51 adreso keitimas |
 | T53 | Pokalbio tvarka ir tempas | retro | claude/call-order-t53-ef5f00 | ISP-T53 pokalbio tvarka ir tempas |
+| T50 | Agentas reaguoja į viską, ką klientas pasakė | vykdoma | claude/react-to-all-t50-a5847b | ISP-T50 agentas reaguoja į viską |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 
