@@ -21,6 +21,8 @@ with fault cards, guides fixes, registers tickets. Simulated CRM and network; Pi
 - Service + dashboard: `uv run uvicorn --app-dir chatbot_core src.app.main:app --port 8080`
 - Voice bot: `.venv/Scripts/python.exe chatbot_core/src/app/pipecat_bot.py -t webrtc` (port 7860)
 - Tests: `uv run pytest` · lint: `uv run ruff check . && uv run ruff format --check .`
+  After a change in `knowledge/`, the first partial run includes `chatbot_core/tests/contract`: it
+  checks that the service still starts.
 - Eval (real LLM, costs ~0.10 USD per run): `uv run python chatbot_core/src/agent/eval/run_eval.py [--only ID] [--runs N] [--voice]`
   Ask before running the full eval. A scenario that newly fails is first run on `develop` with
   `--only ID --runs 5` in the same session, before any fix.
@@ -77,7 +79,8 @@ The venv's editable `.pth` files point at the main checkout. In a worktree:
 - **A widened reader rule lists what it must still reject.** A reader rule taken to new input (a
   new step, a wider character class, a new precedence) first names the neighbouring inputs it
   must still reject (an acronym, speech that looks like the new form, another person's intro, an
-  answer with no value) and tests them before the review.
+  answer with no value) and tests them before the review. A narrowed rule lists what it accepted
+  until now, and names who reads each of those answers from now on, with a test.
 - **What the engine holds back stays off the LLM card.** A rule that withholds a result or a
   fact (the result waits for the name, a holder's name) also checks what the context card gives
   the model: what the model sees, it can say.

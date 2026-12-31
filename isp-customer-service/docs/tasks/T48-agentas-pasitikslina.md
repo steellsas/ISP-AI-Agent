@@ -1,6 +1,6 @@
 # T48 – Agentas pasitikslina, o ne spėja
 
-**Būsena:** peržiūra · **Šaka:** `claude/clarify-dialogue-t48-2ae6a9` · **Sprendimai:** D-30, D-31, D-32
+**Būsena:** retro · **Šaka:** `claude/clarify-dialogue-t48-2ae6a9` · **Sprendimai:** D-30, D-31, D-32
 
 ## Tikslas
 Kai atsakymas neaiškus, agentas primena, ką klientas sakė, ir tikslinasi kitaip nei prieš tai. Pokalbis lieka dialogas ir grįžta prie to, ką reikia išsiaiškinti.
@@ -37,7 +37,7 @@ Kitos reakcijos, įskaitant vidury taisymo pasakytą kitą kontaktinį numerį (
 - [x] niekas neregistruojama be tikslios priežasties;
 - [x] po paskutinio vedimo žingsnio agentas nesugalvoja naujo žingsnio;
 - [x] 0 klaidingų veiksmų T43 ėjimuose;
-- [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f);
+- [ ] pilnas eval ne blogesnis nei `develop`, lyginama su tais pačiais atnaujintais scenarijais (senais: 53/56, krinta T1, T3, S4f) – šaka 56/56, `develop` su atnaujintais scenarijais nematuotas (Andriaus sprendimas);
 - [x] senas skaitymas ir vėliava ištrinti; testai, ruff, `/code-review high`; sutarties (`docs/design/POKALBIO_SUTARTIS.md`) 2.1 UNCLEAR eilutė „2 kartus“ pakeista laiptais; ARCHITECTURE.md atnaujinta.
 
 ## Andriaus dalis
