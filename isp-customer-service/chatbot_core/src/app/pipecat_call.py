@@ -1003,27 +1003,26 @@ def new_tail(sent: str, whole: str) -> str:
 
 # Digits in a row that are a number told to us (a phone, a customer code), not a house or a day.
 _TOLD_NUMBER_DIGITS = 5
+_YEAR, _MONTH, _DAY = r"20\d\d", r"(?:0?[1-9]|1[0-2])", r"(?:0?[1-9]|[12]\d|3[01])"
+# Not inside a longer number: „8600 2026 12 28" is a number told in groups.
+_DATE = rf"(?<!\d)(?<!\d[ -])(?:{_YEAR}[ -]{_MONTH}[ -]{_DAY}|{_DAY}[ -]{_MONTH}[ -]{_YEAR})(?!\d)"
 
 
 def _number_not_sent(sent: str, whole: str) -> str:
     """„068321001" for the words first heard as „Aš toniu, ta 0 šiandien": the number was not in
     them, so it is new. Nothing when what was sent has a number of its own, in digits or in
-    words: then it is the same one heard again."""
+    words: then it is the same one heard again. A date („2026-12-28") is not such a number."""
     import re
 
-    told = re.search(r"\d(?:[ -]?\d)*", whole[_longest_number_at(whole) :])
+    # The dates are blanked in place, so a position in `undated` is the same one in `whole`.
+    undated = re.sub(_DATE, lambda m: "." * len(m.group()), whole)
+    runs = re.finditer(r"\d(?:[ -]?\d)*", undated)
+    told = max(runs, key=lambda m: len(m.group()), default=None)
     if told is None or len(re.sub(r"\D", "", told.group())) < _TOLD_NUMBER_DIGITS:
         return ""
     sent_numbers = [w for w in _words_of(sent) if _is_number_word(w)]
     size = sum(len(w) if w.isdigit() else 1 for w in sent_numbers)
-    return "" if size > 2 else whole[_longest_number_at(whole) :].strip()
-
-
-def _longest_number_at(text: str) -> int:
-    import re
-
-    runs = list(re.finditer(r"\d(?:[ -]?\d)*", text))
-    return max(runs, key=lambda m: len(m.group())).start() if runs else 0
+    return "" if size > 2 else whole[told.start() :].strip()
 
 
 def _is_hesitation(word: str) -> bool:

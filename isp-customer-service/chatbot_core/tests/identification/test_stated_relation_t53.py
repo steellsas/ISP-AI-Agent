@@ -28,6 +28,12 @@ TOLD = "Patikrinau"
         ("Labą dieną. Tėvas prašė paskambinti, pas jį nėra interneto.", "family"),
         ("Mama paprašė, kad paskambinčiau", "family"),
         ("Kaimynas prašė paskambinti", "helper"),
+        ("Tėvas prašė, kad jums paskambinčiau", "family"),
+        ("Mama liepė jums paskambint", "family"),
+        # told to do something else; the call is the caller's own
+        ("Kaimynas liepė išjungti, paskambinau jums", None),
+        ("Kaimynas liepė išjungti paskambinau jums", None),
+        ("Vyras liepė perkrauti, dabar skambinu jums", None),
         ("Meistras prašė paskambinti", None),
         ("Tėvas neprašė paskambinti", None),
         ("Tėvas prašė sutvarkyti kompiuterį", None),

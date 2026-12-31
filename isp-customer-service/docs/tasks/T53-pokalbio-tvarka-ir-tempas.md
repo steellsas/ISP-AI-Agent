@@ -72,6 +72,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
   - Numeris, perrašytas iš neaiškių žodžių („068321001“), yra nauji žodžiai: anksčiau jis dingdavo, ir į tiketą patekdavo skambinantis numeris.
   - „Mano vardas yra Lukas“ nebereiškia „savininkas“ (`as` rastas žodyje „vard**as**“). „Taip“ ir „aš“ apie sutartį galioja tik į savininko klausimą. „Tėvas prašė paskambinti“ įsimenama kaip ryšys.
   - „Dėžutė, kur su antenėle yra“ nebe klausimas. Po „nežinau, kažką keičiau“ linija liečiama tik po „taip“ arba aiškaus „keičiau“, o ne iš modelio spėjimo.
+- **Šių pataisų peržiūra: 3 radiniai, ištaisyti.** „Lemputė, kur dega, ką ji reiškia“ ir „laidas kur turi būti“ lieka klausimai; „kaimynas liepė išjungti, paskambinau jums“ nėra ryšys; data („2026-12-28“) nėra naujas numeris.
 
 ## Tempo matavimas
 50 gruodžio skambučių, 514 agento atsakymų. Po ėjimo pabaigos klientas tęsė 160 kartų: 131 kartą agentas dar tylėjo, 29 kartus jau buvo prabilęs (ne ilgiau nei 1 s). Laikas skaičiuojamas nuo kliento balso pabaigos. Pauzės prieš 16 ankstyvų atsakymų (gruodžio 18–30 d.) patikrintos pagal garsą: sutapo 15.

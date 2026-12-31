@@ -1390,11 +1390,21 @@ def _has_question_mark(low: str) -> bool:
 
 def _without_relative_where(low: str) -> str:
     """„Routerį, tą dėžutę, kur su antenėle yra, keičiau" tells which thing: its „kur" is no
-    question word. „Kur tas routeris?", „laidą kur kišti", „dėžutė kur stovi?" still ask."""
+    question word. „Kur tas routeris?", „laidą kur kišti", „laidas kur turi būti" still ask, and
+    so does a sentence with another question word („lemputė, kur dega, ką ji reiškia")."""
     things = "|".join(map(re.escape, vocab("relative_where_things")))
     after = "|".join(map(re.escape, vocab("relative_where_next")))
-    clause = rf"(?<!\w)((?:{things})\w*,?\s+)kur(\s+(?:{after})(?!\w)[^.!?…]*(?:[.!…]|$))"
-    return re.sub(clause, r"\1\2", low)
+    asks = "|".join(map(re.escape, vocab("relative_where_asks")))
+    must_do = r"(?!turi(?!\w)[^,]*\wti(?!\w))"
+    clause = rf"(?<!\w)((?:{things})\w*,?\s+)kur(\s+{must_do}(?:{after})(?!\w))"
+
+    def told(sentence: re.Match[str]) -> str:
+        said = sentence.group()
+        if "?" in said or re.search(rf"(?<!\w)(?:{asks})(?!\w)", said):
+            return said
+        return re.sub(clause, r"\1\2", said)
+
+    return re.sub(r"[^.!?…]+[.!?…]*", told, low)
 
 
 def is_real_question(text: str | None) -> bool:

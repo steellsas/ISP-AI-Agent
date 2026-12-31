@@ -156,6 +156,14 @@ WHERE = "Routerį, tą dažutę kur su antenėle yra, keičiau"
         ("Dėžutė kur stovi?", True),
         (f"{WHERE}. O kur jungti laidą", True),
         ("Nežinau, kur jis yra", True),
+        # the thing is named, and then asked about
+        ("Lemputė, kur dega raudonai, ką ji reiškia", True),
+        ("Ką reiškia lemputė, kur dega raudonai", True),
+        ("Dėžutė kur mirksi, ar ją išjungti", True),
+        ("Laidas kur turi būti", True),
+        ("Routeris kur turi stovėti", True),
+        ("Dėžutė, kur turi dvi antenas, keičiau", False),
+        ("Dėžutė, kur su antenėle, kažką keičiau", False),
     ],
 )
 def test_where_that_names_a_thing_is_no_question(words, asks):

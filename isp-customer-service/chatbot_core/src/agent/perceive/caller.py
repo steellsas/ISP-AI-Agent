@@ -120,14 +120,21 @@ def detect_caller_relation(text: str | None, *, holder_asked: bool = False) -> s
 
 def _asked_us_to_call(words: list[str], i: int, marks: dict) -> bool:
     """„Tėvas prašė paskambinti": the call is made for them. Not „meistras prašė paskambinti",
-    „mama sakė, kad neveikia", „tėvas neprašė"."""
+    „mama sakė, kad neveikia", „tėvas neprašė", „kaimynas liepė išjungti, paskambinau jums"."""
     if words[i] not in (*marks["family_asks"], *marks["helper_asks"]):
         return False
-    said = words[i + 1 : i + 5]
+    said = words[i + 1 : i + 8]
     asked = next((n for n, w in enumerate(said) if w.startswith(tuple(marks["asked"]))), None)
     if asked is None or any(w in ".,!?;:" for w in said[:asked]):
         return False
-    return any(w.startswith(tuple(marks["to_call"])) for w in said[asked + 1 :])
+    what = said[asked + 1 :]
+    if what[:1] == [","] and what[1:2] == ["kad"]:
+        what = what[1:]
+    stop = next((n for n, w in enumerate(what) if w in ".,!?;:"), len(what))
+    what = what[:stop]
+    if what[:1] == ["kad"]:
+        return any(w.startswith(tuple(marks["that_i_call"])) for w in what)
+    return any(w in marks["to_call"] for w in what)
 
 
 def stated_relation(text: str | None) -> str | None:

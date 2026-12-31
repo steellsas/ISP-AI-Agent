@@ -610,9 +610,11 @@ question_marks:
   - "kokia "
 
 # „Ta dėžutė, kur su antenėle yra": the caller tells which thing they mean, and asks nothing.
-# The thing before „kur" (its beginning) and the word after it.
+# The thing before „kur" (its beginning) and the word after it. A question word in the same
+# sentence („…, ką ji reiškia") keeps the sentence a question.
 relative_where_things: ["dėžut", "dezut", "dažut", "dazut", "dežut", "dežiut", "deziut", "router", "rauter", "ruter", "maršrutiz", "marsrutiz", "modem", "laid", "lemput", "prietais", "aparat"]
 relative_where_next: ["su", "stovi", "kabo", "mirksi", "dega", "nedega", "šviečia", "sviecia", "turi"]
+relative_where_asks: ["ką", "kas", "kam", "kaip", "kodėl", "kodel", "ar", "kuris", "kuri", "kurį", "koks", "kokia", "kokį", "kada", "kiek"]
 
 # Ticket-registration consent (Phase 3.11 B): the ESCALATE step asks "užregistruosiu
 # gedimą — ar tinka?" and the ENGINE registers on consent. Vocabulary differs from the
@@ -1210,7 +1212,9 @@ stated_relation:
   family_asks: ["tevas", "tevai", "tetis", "tetukas", "mama", "mamyte", "motina", "zmona", "vyras", "sutuoktinis", "sutuoktine", "sunus", "dukra", "vaikas", "brolis", "sesuo", "senelis", "senele", "mociute", "anukas", "anuke", "uosvis", "uosve"]
   helper_asks: ["kaimynas", "kaimyne", "draugas", "drauge"]
   asked: ["prase", "praso", "paprase", "liepe"]
-  to_call: ["paskambin", "skambin"]
+  # „prašė paskambinti", or „prašė, kad paskambinčiau".
+  to_call: ["paskambinti", "paskambint", "skambinti", "skambint"]
+  that_i_call: ["paskambin", "skambin"]
   own: ["savo", "mano"]
   for_them: ["jam", "jai", "jiems"]
   # What may follow „dėl tėvo" when the call is about the person, not a thing of theirs.
