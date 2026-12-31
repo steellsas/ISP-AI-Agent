@@ -91,6 +91,8 @@ restored_no:
   - "nedirba"
   - "neprisijung"
 
+# „Dar nepradėjau": the caller has not started, which says nothing about the internet.
+not_begun: ["nepradėjau", "nepradejau", "nepradėjom", "nepradejom"]
 # The internet's failure named outright — not „dar ne" / „vis dar ne", which answer whatever
 # the step asked („Ar matote mygtukus?" — „Dar nematau"). With `works_words`, what
 # `names_the_result` reads.
@@ -469,6 +471,8 @@ result_opens: ["atsidar", "užsikrau", "uzsikrau", "krauna", "kraunasi", "rodo"]
 result_sometimes: ["kartais", "retkarčiais", "ne visada"]
 # A complaint said to be over, and words about the time before the fix.
 result_complaint_not: ["nebe lėt", "nebe let", "nebelėt", "nebelet", "nelėt", "nelet", "ne lėt", "ne let", "nebestring", "nestring", "nebetrūk", "nebetruk", "netrūk", "netruk", "nebeding", "nedings", "neblog"]
+# „Buvo lėtas dabar veikia gerai" (no comma from ASR): what is so now starts here.
+result_now: ["dabar", "šiandien", "siandien"]
 result_past: ["anksčiau", "anksciau", "seniau", "prieš tai", "pries tai", "buvo ", "vakar"]
 # How it works, when it does: slowly, or with breaks.
 result_slow: ["lėt", "let", "stringa", "strigin", "vos vos"]
@@ -2218,7 +2222,7 @@ clarify_answers:
   # „Internetas dabar veikia visą laiką ar kartais dingsta?"
   _how_sometimes:
     - ["no", ["dingsta", "dingin", "kartais", "retkarčiais", "trūkin", "trukin", "nutrūk", "nutruk", "ne visą", "ne visa", "ne visada"]]
-    - ["yes", ["visą laiką", "visa laika", "nuolat", "pastoviai", "stabiliai", "visada", "nebeding", "nedings", "normaliai", "gerai veikia"]]
+    - ["yes", ["visą laiką", "visa laika", "nuolat", "pastoviai", "stabiliai", "visada", "nebeding", "nedings", "nenutrūk", "nenutruk", "netrūk", "netruk", "nebetrūk", "nebetruk", "normaliai", "gerai veikia", "veikia gerai", "puikiai"]]
   # „Ar kiti puslapiai irgi atsidaro?"
   _how_some:
     - ["no", ["neatsidar", "neatidar", "nesikrauna", "neužsikrauna", "tik vien", "tik kai kur", "ne visi", "kiti ne="]]
@@ -2318,6 +2322,7 @@ clarify_consents: ["bridge_agreed", "guide_agreed", "fix_wanted"]
 # What a bare „taip" / „ne" means to the third question, when it asks one („… ar jis pajudėjo").
 # A fact not listed: a bare yes or no there answers nothing.
 clarify_bare:
+  _how_some: {"yes": "yes", "no": "no"}
   reachable: {"yes": "yes", "no": "no"}
   power_cable: {"yes": "unplugged", "no": "plugged"}
   bridge_agreed: {"yes": "yes", "no": "no"}

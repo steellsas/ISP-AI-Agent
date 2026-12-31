@@ -67,7 +67,7 @@ def _reading(state: Any, rt: Any, user_input: str | None) -> Reading | None:
     return read_free(state, rt, "closing_turn", user_input)
 
 
-def _handed_on(s: Any) -> bool:
+def handed_on(s: Any) -> bool:
     """Registered, or left for a colleague's review because the registration failed: either way
     nothing more is registered in this call."""
     return bool(s.ticket.ticket_id or s.ticket.failed)
@@ -75,7 +75,7 @@ def _handed_on(s: Any) -> bool:
 
 def _reopen(state: Any, rt: Any, reading: Reading) -> TurnPlan | None:
     s = state
-    if _handed_on(s) or not _was_a_fault(s):
+    if handed_on(s) or not _was_a_fault(s):
         return None
     if reading.has("ticket_demand"):
         # A ticket demand at the goodbye („Dar prašau, registruokit gedimą") reopens the case:
@@ -114,7 +114,7 @@ def _on_other(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 def _on_no(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """„Ne, ačiū" to „anything else?" is the goodbye; „Ne" to „ar televizija dabar veikia?" is
     about the service and ends nothing (D-32)."""
-    if reading.has("still_down") and not _handed_on(state):
+    if reading.has("still_down") and not handed_on(state):
         return _on_more(state, rt, reading)
     return _on_other(state, rt, reading)
 
@@ -130,7 +130,7 @@ def _on_more(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 def _on_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """A yes or a no with more in it: more to say, unless a ticket was registered (its goodbye
     stays scripted, `_trailing`)."""
-    if _handed_on(state):
+    if handed_on(state):
         return _on_other(state, rt, reading)
     return _on_more(state, rt, reading)
 
@@ -138,7 +138,7 @@ def _on_mixed(state: Any, rt: Any, reading: Reading) -> TurnPlan:
 def _on_unread(state: Any, rt: Any, reading: Reading) -> TurnPlan:
     """Words the rules could not place: more to say (#130), unless a ticket was registered —
     then the goodbye stays scripted (the model must not re-ask what the ticket holds)."""
-    if reading.has("content") and not _handed_on(state):
+    if reading.has("content") and not handed_on(state):
         return _on_more(state, rt, reading)
     return _on_other(state, rt, reading)
 
@@ -154,7 +154,7 @@ def _trailing(state: Any, question: bool) -> TurnPlan:
     ticket already holds); the FIRST closing reply may be the model's warm close, every trailing
     non-question turn gets the short goodbye."""
     s = state
-    if _handed_on(s) and not question:
+    if handed_on(s) and not question:
         complaints = [x for x in s.intake.secondary_problems if not x.get("note_only")]
         if complaints and not s.closing.secondary_problems_asked:
             s.closing.secondary_problems_asked = True  # the facts directive carries the list

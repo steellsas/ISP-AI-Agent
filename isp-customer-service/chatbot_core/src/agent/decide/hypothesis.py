@@ -53,28 +53,39 @@ def unask(state, rt) -> None:
 
 
 def drop(state, rt, kind: str, reason: str) -> None:
-    """Write the due contradiction of `kind` off without asking. A ledger entry the reading
-    layer flagged keeps the caller's newest reading, as an unreadable answer would."""
+    """Write the due contradiction of `kind` off without asking: the caller's newest value
+    stands, whichever reader heard it."""
     c = due(state, kind)
     if c is None:
         return
+    entry = state.diagnosis.evidence.get(c.fact_key)
+    flagged = entry is not None and entry.get("conflict")
+    if flagged:
+        entry["value"] = entry.pop("pending", entry.get("value"))
+        entry["conflict"] = False
     _write_off(state, rt, c, reason)
+    if c.kind == "conflict" and not flagged and reason != "no_words":
+        from ..ledger import record_client
+
+        record_client(state, rt, c.fact_key, c.now_value, confirmed=True)
 
 
-def over(state, rt, reason: str) -> None:
+def over(state, rt, reason: str) -> str | None:
     """The call moved on (another fault, the registration, a reopened call): the caller's two
-    values of a fact are not asked about any more, due or out; the newest one stands."""
+    values of a fact are not asked about any more, due or out. Which one is true stayed unclear,
+    so neither is a fact (contract 2.1). Returns the fact that is open again."""
+    from ..ledger import forget
+
     c = state.diagnosis.contradiction
-    if c is not None and c.kind == "conflict":
-        _write_off(state, rt, c, reason)
+    if c is None or c.kind != "conflict":
+        return None
+    _write_off(state, rt, c, reason)
+    forget(state, c.fact_key)
+    return c.fact_key
 
 
 def _write_off(state, rt, c, reason: str) -> None:
     state.diagnosis.contradiction = None
-    entry = state.diagnosis.evidence.get(c.fact_key)
-    if entry is not None and entry.get("conflict"):
-        entry["value"] = entry.pop("pending", entry.get("value"))
-        entry["conflict"] = False
     if c.kind == "conflict":
         weigh(state, c.fact_key, c.before_value, c.now_value)
     rt.tracer.emit("hypothesis", status="dropped", kind=c.kind, key=c.fact_key, reason=reason)

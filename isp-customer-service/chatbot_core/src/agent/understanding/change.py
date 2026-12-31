@@ -110,10 +110,15 @@ def _corrects(state: Any, text: str | None) -> bool:
 
 
 def _says_now(text: str | None) -> bool:
-    """„Dabar dega", „jau užsidegė", said and not asked."""
+    """„Dabar dega", „jau užsidegė", said and not asked. The „jau" of „aš jau sakiau" tells about
+    their words, not about the thing."""
     from ..perceive.detectors import starts_a_word, statements_only
 
-    return starts_a_word(statements_only(text), vocab("changed_now"))
+    said = [f"{verb} " for verb in vocab("objection_verbs")]
+    return any(
+        starts_a_word(clause, vocab("changed_now")) and not starts_a_word(clause, said)
+        for clause in re.split(r"[,.;!?…]+", statements_only(text) or "")
+    )
 
 
 def _is_checked_now(fact: str) -> bool:

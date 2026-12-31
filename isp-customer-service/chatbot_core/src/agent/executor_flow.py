@@ -30,6 +30,9 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     s = state
     if s.ticket.ticket_id or s.ticket.failed or not s.identity.customer_id:
         return
+    from .decide import hypothesis
+
+    hypothesis.over(state, rt, "registration")  # a hang-up leaves the question unanswered too
     if not s.ticket.reason:
         # Every registration names its reason (knowledge/registracija.yaml). One that does not
         # is a gap in the engine: it is traced and the ticket still goes out — as an unfinished
@@ -196,7 +199,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
         details += phrase("ticket.details.technician", items="; ".join(checks))
     ticket_type = for_call(cause, s.ticket.reason)
     said = (s.case.facts or {}).get("_result_said")
-    if s.ticket.reason == "neaiskus_rezultatas" and said:
+    if said:
         details += phrase("ticket.details.result_unclear", said=said)
     from .decide.rules.open_ticket import add_to_open_ticket, tell_open_review
 

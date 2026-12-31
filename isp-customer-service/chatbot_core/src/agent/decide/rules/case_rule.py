@@ -1878,11 +1878,7 @@ def _hear_how(state: Any, rt: Any) -> TurnPlan | None:
     worse = guard.how_it_works(heard, asked=True, fixing=ledger.fixing_words(state))
     if worse in (guard.SLOW, guard.DROPS):
         how, said = worse, "no"
-    elif (
-        how == guard.SOMETIMES
-        and said is None
-        and any(m in heard.lower() for m in vocab("result_no"))
-    ):
+    elif how == guard.SOMETIMES and said is None and guard.denies_the_result(heard):
         clarify.close(state)
         return None  # „Ne, vėl neveikia": the check's own answer, read the usual way
     clarify.close(state)
@@ -1902,7 +1898,22 @@ def _works_badly(state: Any, rt: Any) -> TurnPlan:
     clarify.close(state)
     state.case.confirming = None
     state.case.facts["_result_said"] = phrase(f"case.clarify.how.{how}.ticket")
+    if _technician_follows(state):
+        # The temporary internet is no fix: how well it works does not change who has to come.
+        state.case.facts.pop("_result_how")
+        while _current(state).module != "escalate":
+            _advance(state, rt, by_words=True)
+        return _step_plan(state, rt, _current(state), ledger.facts_of(state))
     return _hand_to_a_colleague(state, rt, _current(state), "neaiskus_rezultatas")
+
+
+def _technician_follows(state: Any) -> bool:
+    """The caller's device was bound to the line for the time being, and the branch goes on to a
+    technician whatever the check says."""
+    ahead = _solution_steps(state)[state.case.step :]
+    return _bridge_bound(state, ledger.facts_of(state)) and any(
+        step.module == "escalate" for step in ahead
+    )
 
 
 def _ask_held_result(state: Any, rt: Any, call: Any) -> str | None:
@@ -2341,6 +2352,16 @@ def _ask_unsettled(state: Any, rt: Any) -> TurnPlan | None:
     return _clarify_out(state, rt) if status == "clarify_out" else _clarify_plan(state)
 
 
+def end_the_conflict(state: Any, rt: Any, reason: str) -> None:
+    """The caller wants something else than to say which of their two values is true: the question
+    is over, and the fact is asked again if the fix goes on."""
+    from .. import hypothesis
+
+    fact = hypothesis.over(state, rt, reason)
+    if fact is not None:
+        _back_to_the_question(state, rt, fact)
+
+
 def _back_to_the_question(state: Any, rt: Any, fact: str) -> None:
     """The fact is open again: back to the step that asks for it, or to the card's own question
     when the branch was chosen by it. A fact nothing asks for simply stays unknown."""
@@ -2356,6 +2377,8 @@ def _back_to_the_question(state: Any, rt: Any, fact: str) -> None:
         plan_ = modules.plan_step(steps[index])
         if plan_ is not None and plan_.kind == "ask" and plan_.awaits == fact:
             state.case.step, state.case.step_said, state.case.awaiting = index, -1, None
+            # Its answer is gone, so it does not count as work already done (`only_after`).
+            state.case.did = [m for m in state.case.did if m != steps[index].module]
             rt.tracer.emit("case", move="back_to_step", module=steps[index].module, fact=fact)
             return
     chosen_by = {Condition.parse(t).fact for t in card.solution[state.case.solution].when}
@@ -4637,6 +4660,7 @@ def _escalate(
         # insisting: the second time it is their call, and the ticket says what was not done.
         if "_phone_work_offer" not in state.case.facts:
             state.case.facts["_phone_work_offer"] = pending
+            end_the_conflict(state, rt, "phone_work_offer")
             _new_offer(state)
             rt.tracer.emit("case", move="phone_work_offer", fault=fault, module=pending)
             from ...contract.locale import phrase, phrase_or

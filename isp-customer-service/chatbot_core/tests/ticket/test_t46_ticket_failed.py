@@ -139,3 +139,42 @@ def test_a_note_on_the_open_ticket_is_no_failure(make_state, make_runtime):
     state.ticket.ticket_id = state.closing.appended_ticket_id = "TKT1"
     _note_a_failure(state, make_runtime())
     assert not state.ticket.failed
+
+
+# --- the number the colleague will call -----------------------------------------------------------
+
+
+def test_another_number_is_read_back_and_kept(failed, down):
+    from agent.call_record.finalizer import build_call_summary
+
+    before = len(down)
+    assert "ar teisingai?" in failed.say("Geriau skambinkit numeriu 860012345")
+    assert "Užsirašiau — skambinsime numeriu" in failed.say("Taip")
+    summary = build_call_summary(failed.state, failed.session._runtime)
+    assert summary["contact_phone"].endswith("60012345")
+    assert len(down) == before and _outcome(failed).review_reason == "ticket_failed"
+
+
+def test_a_number_taken_back_changes_nothing(failed):
+    said = failed.state.ticket.contact_phone
+    failed.say("Geriau skambinkit numeriu 860012345")
+    failed.say("Ne")
+    failed.say("Viso gero")
+    assert failed.state.ticket.contact_phone == said
+
+
+def test_the_card_says_it_failed(failed):
+    from agent.speak.context_card import _case_closing
+
+    card = " ".join(_case_closing(failed.state, failed.session._runtime))
+    assert "registration failed" in card and "declined" not in card
+    assert "a colleague will call +370" in card
+    failed.state.ticket.contact_phone = "nenurodytas"
+    card = " ".join(_case_closing(failed.state, failed.session._runtime))
+    assert "will call" not in card and "phone us later" in card
+
+
+def test_the_record_keeps_the_reason(failed):
+    from agent.call_record import history
+
+    assert history.record(failed.state)["priezastis"] == "neaiskus_rezultatas"

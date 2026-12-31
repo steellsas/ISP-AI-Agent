@@ -229,3 +229,64 @@ def test_the_system_is_asked_twice_at_most(diagnosing):
         c.say(text)
     assert c.rules.count("case.phone_os") + c.rules.count("case.clarify") <= 2
     assert _facts(c)["device_os"] == "generic"
+
+
+# --- the question ends with the caller's own request ----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "said", ["Aš jau sakiau, kad nedega nė viena", "Ne, aš jau sakiau, nedega"]
+)
+def test_already_said_explains_nothing(at_power, read, said):
+    assert read(at_power, said, "lights=off") == QUESTION
+
+
+def test_already_said_and_now_it_changed(at_power, read):
+    read(at_power, "Aš jau sakiau, dabar nedega", "lights=off")
+    assert at_power.rule != RULE and _facts(at_power)["lights"] == "off"
+
+
+@pytest.mark.parametrize("said", ["Registruokit meistrą", "Sujunkit su žmogumi"])
+def test_a_request_ends_the_question(asked, said):
+    """The „taip" after it answers what was asked after it, not „Kaip yra iš tiesų?"."""
+    asked.say(said)
+    assert _s(asked).diagnosis.contradiction is None
+    assert "lights" not in _facts(asked)
+    for text in ["Gerai", "Taip"]:
+        asked.say(text)
+        assert asked.rule != RULE
+
+
+def test_the_fix_goes_on_from_the_open_fact(asked):
+    for text in ["Registruokit meistrą", "Gerai", "Taip", "Nedega"]:
+        asked.say(text)
+    assert _facts(asked)["lights"] == "off"
+
+
+@pytest.mark.parametrize("by_model", [True, False])
+@pytest.mark.parametrize(("how", "left"), [("over", None), ("drop", "off")])
+def test_the_same_value_stands_whichever_reader_heard_it(at_power, by_model, how, left):
+    from agent import ledger
+    from agent.decide import hypothesis
+
+    state, rt = _s(at_power), at_power.session._runtime
+    state.dialog.last_heard = "Nedega"
+    state.dialog.turn_count += 1
+    if by_model:
+        entry = state.diagnosis.evidence["lights"]
+        entry.update(pending="off", conflict=True)
+        assert hypothesis.doubt(state, rt, "conflict", "lights", "on", "off")
+    else:
+        state.diagnosis.evidence.pop("lights", None)
+        assert not ledger.record_client(state, rt, "lights", "off")
+    if how == "over":
+        hypothesis.over(state, rt, "registration")
+    else:
+        hypothesis.drop(state, rt, "conflict", "other_question_open")
+    ledger.mirror_evidence(state, rt)
+    assert state.case.facts.get("lights") == left
+
+
+def test_a_hang_up_writes_neither_value(asked):
+    asked.session.end_session("hangup")
+    assert "lights" not in _facts(asked)

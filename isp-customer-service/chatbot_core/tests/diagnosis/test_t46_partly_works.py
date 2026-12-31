@@ -101,3 +101,78 @@ def test_a_reopened_call_starts_clean(at_check):  # noqa: F811
 def test_only_now_it_works_is_solved(at_check):  # noqa: F811
     at_check.say("Tik dabar pradėjo veikti")
     assert at_check.rule == "case.resolved"
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Buvo lėtas dabar veikia gerai",
+        "Anksčiau buvo lėtas internetas dabar jau veikia gerai",
+        "Vakar stringa šiandien internetas veikia",
+    ],
+)
+def test_what_was_before_limits_nothing_without_a_comma(at_check, said):  # noqa: F811
+    at_check.say(said)
+    assert at_check.rule == "case.resolved"
+
+
+@pytest.mark.parametrize("said", ["Buvo gerai dabar veikia lėtai", "Veikia dabar labai lėtai"])
+def test_what_is_slow_now_is_slow(at_check, said):  # noqa: F811
+    assert SLOW_TOLD in at_check.say(said)
+
+
+@pytest.mark.parametrize("said", ["Dar nepradėjau", "Dar nepradėjau perkrauti"])
+def test_not_begun_is_no_result(at_check, said):  # noqa: F811
+    at_check.say(said)
+    assert "restored" not in _s(at_check).case.facts and _s(at_check).case.awaiting == "restored"
+
+
+def test_it_did_not_begin_to_work(at_check):  # noqa: F811
+    at_check.say("Nepradėjo veikti")
+    assert _s(at_check).case.facts["restored"] == "no"
+
+
+@pytest.mark.parametrize("answer", ["Nenutrūksta", "Veikia gerai", "Netrūkinėja"])
+def test_all_the_time_in_other_words(at_check, answer):  # noqa: F811
+    at_check.say("Kartais veikia")
+    at_check.say(answer)
+    assert at_check.rule == "case.resolved"
+
+
+@pytest.mark.parametrize(("answer", "solved"), [("Taip", True), ("Ne", False)])
+def test_a_bare_answer_about_the_other_pages(at_check, answer, solved):  # noqa: F811
+    at_check.say("Veikia tik Google")
+    at_check.say(answer)
+    assert (at_check.rule == "case.resolved") is solved
+
+
+# --- the temporary internet: a technician comes whatever the check says ---------------------------
+
+
+@pytest.fixture
+def at_bridge(diagnosing):
+    c = diagnosing("no_mac_observed")
+    for text in ["Gerai", "Taip, galiu.", "Nedega nė viena", "Įkištas, tvirtai", "Ne, neužsidegė"]:
+        c.say(text)
+    for text in ["Taip, turiu kompiuterį", "Taip, sutinku", "Prijungiau"]:
+        c.say(text)
+    assert c.rule == "case.verify" and "bind" in _s(c).case.did
+    return c
+
+
+@pytest.mark.parametrize(
+    ("said", "written"),
+    [
+        (["Veikia, bet lėtai"], "veikia, bet lėtai"),
+        (["Kartais veikia", "Kartais dingsta"], "veikia tik kartais"),
+    ],
+)
+def test_a_dead_router_still_gets_a_technician(at_bridge, said, written):
+    for text in said:
+        at_bridge.say(text)
+    assert at_bridge.rule == "case.summary"
+    for text in ["Gerai", "Taip, tinka", "Bet kada"]:
+        at_bridge.say(text)
+    assert _s(at_bridge).ticket.ticket_type != "call_unfinished"
+    kind, text = _ticket(at_bridge)
+    assert kind != "call_unfinished" and written in text

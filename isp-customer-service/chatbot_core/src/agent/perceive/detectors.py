@@ -44,7 +44,7 @@ def detect_restored(text: str | None) -> Outcome | None:
     if not text:
         return None
     low = text.lower()
-    if any(m in low for m in vocab("restored_no")):
+    if names_a_failure(text, vocab("restored_no")):
         return Outcome.NO
     if vocab_re("bare_no").search(low) or low.strip() in vocab("bare_no_replies"):
         return Outcome.NO
@@ -57,13 +57,19 @@ def detect_restored(text: str | None) -> Outcome | None:
     return None
 
 
+def names_a_failure(text: str | None, words: list[str]) -> bool:
+    """„Neveikia", „nepradėjo": one of the failure words. „Dar nepradėjau" is about the caller."""
+    low = without_words(text, vocab("not_begun")).lower()
+    return any(m in low for m in words)
+
+
 def names_the_result(text: str | None) -> bool:
     """The internet's state in so many words („neveikia", „atsirado") — not a bare „ne" / „taip",
     which answers the question the step itself asked („Ar matote mygtukus?" — „Ne")."""
     if not text:
         return False
     low = text.lower()
-    return any(m in low for m in vocab("result_no")) or any(m in low for m in vocab("works_words"))
+    return names_a_failure(text, vocab("result_no")) or any(m in low for m in vocab("works_words"))
 
 
 def statements_only(text: str | None) -> str:
@@ -78,7 +84,7 @@ def says_it_works(text: str | None) -> bool:
     """The caller SAYS the service is back, in a statement and in so many words („veikia",
     „atsirado") — a bare „taip" answers whatever was asked, a question says nothing."""
     low = statements_only(text).lower()
-    if not low or any(m in low for m in vocab("restored_no")):
+    if not low or names_a_failure(low, vocab("restored_no")):
         return False
     return any(m in low for m in vocab("works_words"))
 
@@ -86,7 +92,7 @@ def says_it_works(text: str | None) -> bool:
 def says_it_fails(text: str | None) -> bool:
     """The caller says it still does not work, in a statement."""
     low = statements_only(text).lower()
-    return bool(low) and any(m in low for m in vocab("restored_no"))
+    return names_a_failure(low, vocab("restored_no"))
 
 
 def detect_reboot_check(text: str | None) -> Outcome | None:

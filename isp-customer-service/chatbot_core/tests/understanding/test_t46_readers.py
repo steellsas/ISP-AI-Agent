@@ -147,3 +147,22 @@ def test_a_wish_and_an_empty_answer_are_no_contradiction(make_state):
     assert change.to_ask(state, "lights", "on", "off")
     state.diagnosis.conflicts_settled = {"lights": ["on", "off"]}
     assert not change.to_ask(state, "lights", "on", "off")
+
+
+@pytest.mark.parametrize(
+    ("said", "failure"),
+    [
+        ("Dar nepradėjau", False),
+        ("Mes dar nepradėjom", False),
+        ("Nepradėjo", True),
+        ("Nepradėjo veikti", True),
+        ("Dar nepradėjau, vis dar neveikia", True),
+    ],
+)
+def test_who_has_not_begun(said, failure):
+    from agent.perceive.detectors import says_it_fails
+    from agent.understanding.rules.free import still_down
+
+    assert guard.denies_the_result(said) is failure
+    assert says_it_fails(said) is failure
+    assert still_down(said) is failure

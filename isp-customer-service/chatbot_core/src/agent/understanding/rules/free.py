@@ -107,11 +107,10 @@ def still_down(text: str | None, asked_anything_else: bool = False) -> bool:
     """The caller says it still does not work. An explicit report („neveikia") always counts; a
     bare „ne" counts only when it is not a goodbye — „Ne, ačiū, viso gero" is a no to „anything
     else?", not a broken line (F-20)."""
-    from ...perceive.detectors import detect_farewell, detect_restored
+    from ...perceive.detectors import detect_farewell, detect_restored, names_a_failure
     from ...resolution import Outcome
 
-    low = (text or "").lower()
-    if any(m in low for m in vocab("restored_no")):
+    if names_a_failure(text, vocab("restored_no")):
         return True
     if asked_anything_else:
         # „Ar dar kuo galiu padėti?" — a „ne" answers THAT („Ne, viskas susitvarkė").

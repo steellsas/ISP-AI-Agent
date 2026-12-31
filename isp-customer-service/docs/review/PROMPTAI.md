@@ -719,3 +719,14 @@ kompiuteris) užskaitytas kaip sutikimas laikinam internetui. Andrius patvirtino
 | skaitytuvui rodomas `bridge_consent` „taip“ aprašymas (`phrases.yaml`) | „sutinka pabandyti laikiną internetą IR turi kompiuterį, kurį galima pajungti laidu“ | „sutinka pabandyti laikiną internetą (vien „turiu kompiuterį“ dar nėra sutikimas)“ |
 
 **Matavimas:** žr. T48 „Rezultatas“.
+
+### T46 Nepavykusi registracija kortelėje (2026-12-31)
+
+**Kodėl:** nepavykus sukurti tiketo, modelis matė „CASE CLOSED (reason: declined)“, lyg klientas būtų atsisakęs, todėl į
+„Kas man paskambins?“ galėjo atsakyti netiesą. Radinys iš `/code-review`, pataisą patvirtino Andrius.
+
+| Kur | Prieš | Po |
+|---|---|---|
+| kortelė, pokalbio pabaiga (`_case_closing`) | „CASE CLOSED (reason: declined)“ | „CASE CLOSED (reason: registration failed)“ ir „NOT REGISTERED: …“: sistema neatsakė, klientui tai pasakyta, kolega paskambins nurodytu numeriu (be numerio – klientas skambina vėliau); nesakyti, kad užregistruota, nesiūlyti registruoti, nežadėti laiko |
+
+**Matavimas:** žr. T46 „Rezultatas“.

@@ -39,8 +39,10 @@ def plan(state: Any, rt: Any, user_input: str | None) -> TurnPlan | None:
 
 
 def after_registration(state: Any) -> bool:
-    s = state
-    return bool(s.closing.case_closed and s.ticket.ticket_id and not s.closing.is_complete)
+    """Also after a registration that failed: a colleague calls the number the call carries."""
+    from .closing import handed_on
+
+    return bool(state.closing.case_closed and handed_on(state) and not state.closing.is_complete)
 
 
 def readback_out(state: Any) -> bool:
@@ -106,10 +108,11 @@ def _amend(state: Any, rt: Any, ctx: Any) -> TurnPlan:
     state.ticket.contact_phone = confirmed
     state.ticket.context = None
     plan = _phone_fixed("closing.ticket_phone_amend", confirmed)
-    plan.action = Action(
-        type="append_ticket",
-        args={"note": phrase("ticket.details.phone_amend", phone=confirmed)},
-    )
+    if state.ticket.ticket_id:  # with no ticket the call's record carries the number
+        plan.action = Action(
+            type="append_ticket",
+            args={"note": phrase("ticket.details.phone_amend", phone=confirmed)},
+        )
     return plan
 
 

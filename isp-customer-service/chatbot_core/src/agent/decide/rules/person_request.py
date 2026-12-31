@@ -158,6 +158,9 @@ def _open(state: Any, rt: Any, said: dict[str, Any]) -> TurnPlan:
     # Asked here: the analyst's inference of the same wish is not asked again.
     state.case.technician_offer = "answered"
     rt.tracer.emit("decision", intent="person_request", action=person.kind, count=person.count)
+    from .case_rule import end_the_conflict
+
+    end_the_conflict(state, rt, "person_request")  # the next „taip" answers this question
     if person.asked and person.count > 1:
         return _register(state, rt)
     if person.kind == aside.TECHNICIAN and state.case.fault:

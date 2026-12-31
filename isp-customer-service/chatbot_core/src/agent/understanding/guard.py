@@ -181,7 +181,9 @@ def _limiting_words(text: str, fixing: Sequence[str] = ()) -> str:
     dabar", „veikia tik telefone" when the phone is what we fix)."""
     from ..perceive.detectors import starts_a_word
 
-    clauses = [c for c in re.split(r"(?<=[,.;!?…])", text.lower()) if c.strip()]
+    since = "|".join(map(re.escape, vocab("result_now")))
+    parts = re.split(rf"(?<=[,.;!?…])|\s(?=(?:{since})\b)", text.lower())
+    clauses = [c for c in parts if c.strip()]
     now = [c for c in clauses if not starts_a_word(c, vocab("result_past"))]
     now = now or clauses
     others = vocab("result_other_thing")
@@ -208,6 +210,13 @@ def limited(text: str, *, fixing: Sequence[str] = ()) -> str | None:
     return PARTLY if starts_a_word(words, vocab("result_partial")) else None
 
 
+def denies_the_result(text: str | None) -> bool:
+    """„Ne, vėl neveikia": the internet's failure named outright."""
+    from ..perceive.detectors import names_a_failure
+
+    return names_a_failure(text, vocab("result_no"))
+
+
 def how_it_works(text: str | None, *, asked: bool, fixing: Sequence[str] = ()) -> str | None:
     """How the internet works by the caller's words when it is no plain „veikia": SLOW, DROPS (it
     breaks off), SOMETIMES or SOME (only some of it); None when they say nothing of the kind.
@@ -223,7 +232,7 @@ def how_it_works(text: str | None, *, asked: bool, fixing: Sequence[str] = ()) -
     low = text.lower()
     if not low.strip() or hedged(text) or asks_us_to_wait(text) is not None or asks_back(text):
         return None
-    if any(m in low for m in vocab("result_no")):
+    if denies_the_result(text):
         return None
     works = names_the_result(text)
     others = [m for m in vocab("result_other_thing") if not (works and m.startswith(tuple(fixing)))]
