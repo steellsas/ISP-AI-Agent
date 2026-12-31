@@ -83,6 +83,9 @@ considered) → **Consequences** (what it forces in code).
   principle that one ambiguous remark does not change the hypothesis stands, but it is held
   where a fact gets in (telemetry ownership, quote grounding, hedged and uncorroborated
   facts, the conflict question): an accepted fact that rules the active card out drops it at
+  once. One rule says whether the caller explained a changed value
+  (`understanding/change.py`, asked by `ledger.record_client`): a correction, an answer and a
+  change of state are taken; an unexplained change that matters to the cards is asked about
   once.
 
 ### D-06 · Quiet context analyst = signals for `decide`

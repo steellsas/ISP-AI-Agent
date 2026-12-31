@@ -158,6 +158,11 @@ def ingest_client_evidence(state, rt, user_input: str | None) -> None:
                     pass_value=facts[k],
                     kw_value=v,
                 )
+    heard = standing_words(user_input)
+    kept = _not_said(state, facts, heard)
+    if len(kept) != len(facts):
+        rt.tracer.emit("evidence", action="not_said", keys=sorted(set(facts) - set(kept)))
+    facts, kw_disagreements = kept, _not_said(state, kw_disagreements, heard)
     from ..decide.asked import case_owns_turn
 
     if state.turn.taken_back:
@@ -308,7 +313,7 @@ def _commit_client_facts(
         spec_item = (spec.get("client") or {}).get(pending) if spec else None
         value = read_pending_answer(pending, user_input, spec_item)
         if value is not None:
-            facts[pending] = value
+            facts |= _not_said(state, {pending: value}, user_input)
     turn = s.dialog.turn_count
     # W1-2 importance gate — the ANSWER to a standing fact-confirm question
     # ("Tik pasitikslinsiu — supratau, kad rozetė neveikia. Ar teisingai?"): a confirmation
@@ -331,30 +336,31 @@ def _commit_client_facts(
         if g_value not in weighed:
             weighed.append(g_value)
     # A clarify is out — settle that key first.
+    from ..understanding import guard
+
     conflict = hypothesis.answered(state, rt, "conflict")
     pending_key = conflict.fact_key if conflict else None
     if pending_key:
         value = facts.get(pending_key)
         if value is None and pending_key == "has_computer":
             value = polarity(user_input)
+        if value is None:
+            value = _settles(state, pending_key, user_input)
         entry = s.diagnosis.evidence.get(pending_key)
-        if value is not None:
+        if value is None and hypothesis.stay_open(
+            s, conflict, waiting=guard.waits(user_input), asking=_asks(state, user_input)
+        ):
+            rt.tracer.emit("evidence", action="conflict_kept", key=pending_key)
+        elif value is None:
+            hypothesis.give_up(s, rt, conflict)
+        else:
+            if entry is not None and not entry.get("conflict") and entry.get("value") != value:
+                entry["conflict"] = True  # their answer decides, whatever stood before
             set_fact(s.diagnosis.evidence, pending_key, value, CLIENT, turn)
-        elif entry is not None and entry.get("conflict"):
-            # Unreadable answer — keep the LATEST stated value, stop asking.
-            set_fact(s.diagnosis.evidence, pending_key, entry.get("pending"), CLIENT, turn)
-        rt.tracer.emit(
-            "evidence",
-            action="conflict_resolved",
-            key=pending_key,
-            value=(s.diagnosis.evidence.get(pending_key) or {}).get("value"),
-        )
+            state.turn.settled_fact = pending_key
+            hypothesis.weigh(s, pending_key, conflict.before_value, conflict.now_value, value)
+            rt.tracer.emit("evidence", action="conflict_resolved", key=pending_key, value=value)
         facts.pop(pending_key, None)
-        weighed = s.diagnosis.conflicts_settled.setdefault(pending_key, [])
-        settled = (s.diagnosis.evidence.get(pending_key) or {}).get("value")
-        for v in (conflict.before_value, conflict.now_value, settled):
-            if v is not None and str(v) not in weighed:
-                weighed.append(str(v))
     if pending and pending in facts:
         state.diagnosis.pending_evidence_key = None  # answered — later "taip" maps to nothing old
     # Contradiction corroboration (2026-08-10): an LLM fact that FLIPS an
@@ -386,7 +392,7 @@ def _commit_client_facts(
                 spec_item = (spec.get("client") or {}).get(key) if spec else None
                 if read_pending_answer(key, user_input, spec_item) == facts[key]:
                     continue
-                if _detector_reads(key, user_input) == facts[key]:
+                if _detector_reads(state, key, user_input) == facts[key]:
                     continue
                 rt.tracer.emit(
                     "evidence", action="uncorroborated_flip_dropped", key=key, value=facts[key]
@@ -415,7 +421,9 @@ def _commit_client_facts(
     # the pass value above, the keyword read simply stands as the fact.
     for key, kw_value in kw_disagreements.items():
         entry = set_fact(s.diagnosis.evidence, key, kw_value, CLIENT, turn)
-        if not (entry.get("conflict") and _conflict_to_clarify(state, rt, key, entry)):
+        if not (
+            entry.get("conflict") and _conflict_to_clarify(state, rt, key, entry, misread=True)
+        ):
             rt.tracer.emit("evidence", action="fact", key=key, value=kw_value)
             _note_fact_meaning(state, rt, key, str(kw_value))
 
@@ -440,29 +448,25 @@ def _note_fact_meaning(state, rt, key: str, value: str) -> None:
         rt.tracer.emit("evidence", action="fact_meaning", key=key, value=value)
 
 
-def _conflict_to_clarify(state, rt, key: str, entry: dict) -> bool:
-    """A conflicting CLIENT re-reading landed on `key`. The scripted clarify
-    loop is reserved for keys the ACTIVE pack DECLARES (its own questions —
-    e.g. mires 'lights'): those genuinely flip the story, so the caller
-    settles them. An UNDECLARED key is side-chatter vocabulary (S6 live
-    2026-08-31: 'lights' dega/nedega readings while the pack's question was
-    about the internet light BLINKING — the clarify loop hijacked two turns
-    and swallowed a clear NO): it resolves SILENTLY to the newest reading,
-    history keeps both, no turn is spent. Returns True when the conflict was
-    consumed here (flagged for clarify or silently settled)."""
-    from ..evidence import spec_for
+def _conflict_to_clarify(state, rt, key: str, entry: dict, *, misread: bool = False) -> bool:
+    """Another value of a fact the caller told us before. `understanding/change.py` says whether
+    they explained it: only an unexplained change that matters to the cards is asked about; the
+    rest resolves to the newest reading without a turn spent, and history keeps both. `misread`:
+    our two readers heard different values in the same words, so whatever the caller explained,
+    what they said is unclear — unless a correction left one of them. Returns True when the
+    conflict was consumed here (flagged for the question or settled)."""
+    from ..decide import hypothesis
+    from ..understanding import change
+    from .detectors import correction
 
-    spec = spec_for(None) or {}
-    item = (spec.get("client") or {}).get(key)
-    if item is not None and entry.get("value") not in item.get("tells_nothing", ()):
-        from ..decide import hypothesis
-
-        if hypothesis.doubt(state, rt, "conflict", key, entry["value"], entry["pending"]):
-            rt.tracer.emit(
-                "evidence", action="conflict", key=key, old=entry["value"], new=entry["pending"]
-            )
-            return True
-        return False  # declared, but another clarify already open — old behaviour
+    before, now = entry["value"], entry["pending"]
+    if misread and correction(state.dialog.last_heard) is None:
+        ask = change.matters(state, key, str(before))
+    else:
+        ask = change.to_ask(state, key, before, now)
+    if ask and hypothesis.doubt(state, rt, "conflict", key, before, now):
+        rt.tracer.emit("evidence", action="conflict", key=key, old=before, new=now)
+        return True
     old = entry["value"]
     entry["value"] = entry.pop("pending", old)
     entry["conflict"] = False
@@ -519,13 +523,68 @@ def _confirms_flip(text: str, said: str | None, parked: str | None) -> bool:
     return detect_yes_no(statements_only(text)) is Outcome.YES
 
 
-def _detector_reads(key: str, text: str) -> str | None:
-    """A third corroboration for a flip: the fact's own detector. `restored` is a reading of
-    NOW — the earlier „neveikia" belonged to an earlier check — and neither extractor reads it,
-    so „gedimo nebėra, viskas susitvarkė" was dropped as a hallucination (S9c, 2026-11-10)."""
-    if key != "restored":
-        return None
-    from .detectors import Outcome, detect_restored
+def _detector_reads(state: Any, key: str, text: str) -> str | None:
+    """A third corroboration for a flip: the reader of the module that asks for this fact
+    („Įjungtas. Vafi įjungtas" for `wifi_on`). `restored` is a reading of NOW, whatever was asked.
+    A bare „taip" or „ne" corroborates only the answer to that very question."""
+    from ..contract import cards as catalog
+    from ..contract.schema import ModuleCall
+    from ..fact_catalog import content_words
+    from ..modules import read_answer
 
-    outcome = detect_restored(text)
-    return {Outcome.YES: "yes", Outcome.NO: "no"}.get(outcome) if outcome else None
+    asked = getattr(state.case, "awaiting", None) == key
+    for spec in catalog.modules().values():
+        if not spec.detector or not any(
+            stated.startswith(f"{key}=") for stated in (spec.answers or {}).values()
+        ):
+            continue
+        words = text if asked or spec.kind == "verify" else content_words(text)
+        read = read_answer(ModuleCall(module=spec.module), words)
+        if read is not None and read[0] == key:
+            return read[1]
+    return None
+
+
+def _asks(state: Any, text: str) -> bool:
+    """A question of theirs instead of an answer."""
+    from ..understanding import guard
+
+    said = (state.turn.understanding or {}).get("type")
+    return said in ("question", "confusion") or guard.asks_back(text)
+
+
+def _settles(state: Any, key: str, text: str) -> str | None:
+    """The value a short answer to „Kaip yra iš tiesų?" names: „Nedega" needs no topic word
+    there. A bare „taip" or „ne" names neither value."""
+    from ..evidence import read_pending_answer, spec_for
+    from .detectors import bare_yes_no
+
+    if bare_yes_no(text) or _asks(state, text):
+        return None
+    item = ((spec_for(None) or {}).get("client") or {}).get(key)
+    value = read_pending_answer(key, text, item) or _detector_reads(state, key, text)
+    return value if value is not None and _not_said(state, {key: value}, text) else None
+
+
+def can_mean(state: Any, fact: str, value: str, text: str | None) -> bool:
+    """Can these words carry this value of the fact?"""
+    return bool(_not_said(state, {fact: value}, text or ""))
+
+
+def _not_said(state: Any, facts: dict[str, str], text: str) -> dict[str, str]:
+    """The facts without the values these words cannot carry: an answer ASR left unreadable („Net
+    net dega") and a value taken from words about something else („neprisijungęs" is no
+    switched-off Wi-Fi)."""
+    from ..contract.locale import vocab_map
+    from .detectors import garbled
+
+    elsewhere = vocab_map("not_this_value")
+    low = text.lower()
+
+    def carried(key: str, value: str) -> bool:
+        if garbled(key, text):
+            return False
+        marks = (elsewhere.get(key) or {}).get(value) or ()
+        return not any(m in low for m in marks) or _detector_reads(state, key, text) == value
+
+    return {k: v for k, v in facts.items() if carried(k, str(v))}

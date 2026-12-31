@@ -100,6 +100,7 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     contact_note.forget(state, before_the_change)
     # Why the dropped address was being registered, and the note on its open ticket.
     state.ticket.reason = None
+    state.ticket.failed = False
     state.ticket.contacts_from = None
     # A request registered for the dropped account would keep the new line unchecked.
     state.ticket.request_type = None

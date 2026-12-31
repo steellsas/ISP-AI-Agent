@@ -42,6 +42,7 @@ def reopen_call(state: Any, rt: Any, why: str) -> None:
     """Take a closed case back (a ticket demand or „vis tiek neveikia" at the goodbye): the
     call goes on, and the reason it had closed for no longer stands (v3 3b — the closing
     rules used to flip these flags themselves)."""
+    from .decide import hypothesis
     from .decide.rules import clarify, contact_note
 
     s = state
@@ -51,6 +52,9 @@ def reopen_call(state: Any, rt: Any, why: str) -> None:
     s.dialog.person.stage = ""
     contact_note.forget(s)  # said about the call as it was before the close
     clarify.close(s)  # the questions of before the close are over
+    hypothesis.over(s, rt, "reopened")
+    for mark in ("_result_how", "_result_said"):
+        s.case.facts.pop(mark, None)
     rt.tracer.emit("decision", intent=why, action="reopen_at_closing")
 
 

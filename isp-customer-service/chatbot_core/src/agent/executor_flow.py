@@ -28,7 +28,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     close still proceeds (the call record keeps the outcome)."""
 
     s = state
-    if s.ticket.ticket_id or not s.identity.customer_id:
+    if s.ticket.ticket_id or s.ticket.failed or not s.identity.customer_id:
         return
     if not s.ticket.reason:
         # Every registration names its reason (knowledge/registracija.yaml). One that does not
@@ -40,6 +40,7 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
         mark(s, "nebaigtas")
     if s.ticket.request_type:
         _register_request(state, rt)
+        _note_a_failure(state, rt)
         return
     # Wave 4a: the fault the CASE settled on IS the cause. This read two fields the wave-3
     # deletions emptied, so a Case-driven ticket said "Gedimas: internet_down — nenustatyta"
@@ -217,6 +218,16 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     if s.ticket.ticket_id:
         s.ticket.ticket_type = ticket_type
         tell_open_review(state, rt)
+    _note_a_failure(state, rt)
+
+
+def _note_a_failure(state: Any, rt: Any) -> None:
+    """No ticket came out of the registration: nobody may be told that one did. A note on an
+    open ticket sets `ticket_id`, so it is no failure."""
+    if state.ticket.ticket_id:
+        return
+    state.ticket.failed = True
+    rt.tracer.emit("decision", intent="register_ticket", action="failed", key=state.ticket.reason)
 
 
 # What arranged the call, not what was found: the technician does not need „gali prieiti" or

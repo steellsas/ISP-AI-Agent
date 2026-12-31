@@ -30,6 +30,8 @@ def speak(state: Any, rt: Any, plan: Any, action_text: str | None) -> str | None
     owed = _with_reaction(state, rt, owed)
     if say.kind == "phrase":
         text = phrase(say.key, **say.vars) if say.key else (say.text or action_text)
+        if plan.action.type == "close" and action_text:
+            text = action_text  # the close did not go as planned: a promise it broke is not said
         _remember_required(state, plan, text, owed)
         if text and say.written and _cut(rt):
             # Cut while the turn was read: written words are not said either, as on the

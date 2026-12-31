@@ -169,6 +169,8 @@ def record_client(
         return False
     if not confirmed and _held(state, rt, fact, value):
         return False
+    if known is not None and not confirmed and _in_doubt(state, rt, fact, known, value):
+        return False
     if known is not None and fact in state.case.said and not fact.startswith("_"):
         # A CORRECTION of what they told us („ne, palaukit, išjungtas"): the engine says it back,
         # so both sides know which value stands (2026-11-06).
@@ -198,7 +200,41 @@ def record_client(
         state.case.said.append(fact)
     if rt is not None:
         rt.tracer.emit("facts", source=CLIENT, changed={fact: value})
+    for name, same in _same_news(fact, value):
+        record_client(state, rt, name, same, confirmed=True)
     return True
+
+
+def _in_doubt(state: Any, rt: Any, fact: str, known: str, value: str) -> bool:
+    """Another value of what they told us, and nothing explains the change (D-05): neither is
+    taken until they say which one is true. One such question at a time — while another is open,
+    the newest value stands."""
+    from .decide import hypothesis
+    from .understanding import change
+
+    case = state.case
+    if rt is None or fact not in case.said or fact in case.assumed or fact in case.derived:
+        return False
+    read = (state.diagnosis.evidence or {}).get(fact) or {}
+    if read.get("value") == known and (read.get("turn") or 0) >= state.dialog.turn_count:
+        return False  # two readers of the same words, not a change: the engine's own reading wins
+    if not change.to_ask(state, fact, known, value):
+        return False
+    c = state.diagnosis.contradiction
+    if c is not None:
+        return c.kind == "conflict" and c.fact_key == fact
+    return hypothesis.doubt(state, rt, "conflict", fact, known, value)
+
+
+def forget(state: Any, fact: str) -> None:
+    """The caller's value for this fact is given up, in both stores: nothing mirrors it back and
+    the question that asks for it is open again."""
+    case = state.case
+    case.facts.pop(fact, None)
+    case.hedged.pop(fact, None)
+    case.assumed.pop(fact, None)
+    case.said = [f for f in case.said if f != fact]
+    (state.diagnosis.evidence or {}).pop(fact, None)
 
 
 def record_assumed(state: Any, rt: Any, fact: str, value: str) -> bool:
@@ -253,7 +289,7 @@ def mirror_evidence(state: Any, rt: Any) -> dict[str, str]:
         if record_client(state, rt, fact, str(value)):
             changed[fact] = str(value)
         for name, same in _same_news(fact, str(value)):
-            if record_client(state, rt, name, same):
+            if name not in state.case.facts and record_client(state, rt, name, same):
                 changed[name] = same
     return changed
 

@@ -46,6 +46,7 @@ FLAG_LT = {
     "neaiskus_gedimas": "neaiškus gedimas",
     "nebaigtas": "pokalbis nutrūko",
     "zmogaus_prasymas": "prašė žmogaus",
+    "ticket_failed": "nepavyko užregistruoti — perskambinti",
     "technical_error": "techninė klaida",
     "hung_up_before_close": "padėjo ragelį prieš pabaigą",
     "hung_up": "padėjo ragelį",

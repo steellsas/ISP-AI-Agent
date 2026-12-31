@@ -124,6 +124,10 @@ identification:
   ticket_done_review: "Užregistravau. Kolega peržiūrės ir paskambins numeriu {phone}. Ar dar kuo padėti?"
   ticket_appended: "Papildžiau jau užregistruotą gedimą. Kolega paskambins numeriu {phone}. Ar dar kuo padėti?"
   ticket_appended_no_number: "Papildžiau jau užregistruotą gedimą. Kadangi numerio neturime, paskambinti negalėsime — paskambinkite mums patys. Ar dar kuo padėti?"
+  # Registracijos sistema tiketo nepriėmė: tiesa klientui, skambutis lieka peržiūrai.
+  ticket_failed: "Užregistruoti nepavyko — registracijos sistema neatsako. Skambutį perduodu peržiūrėti, kolega paskambins numeriu {phone}."
+  ticket_failed_no_number: "Užregistruoti nepavyko — registracijos sistema neatsako. Jūsų numerio neturime, todėl paskambinkite mums vėliau."
+  wrap_question: "Ar dar kuo padėti?"
   evidence_conflict: "Norėčiau patikslinti: pirmiau supratau, kad {a}, o dabar — kad {b}. Kaip yra iš tiesų?"
   back_to_issue: "Grįžkime prie jūsų gedimo. {anchor}"
   solve_or_ticket: "Grįžkime prie gedimo — ar bandome išspręsti kartu dabar, ar registruoju meistrą?"
@@ -1126,7 +1130,23 @@ case:
   # `what` completes „Nepavyko išsiaiškinti, …".
   clarify:
     remind: "Sakėte, kad {said}. {question}"
-    slow: "veikia, bet lėtai"
+    # The internet works, but not as it should (`guard.how_it_works`): `ask` is the one question,
+    # `told` what the caller hears before the registration, `ticket` what goes on it.
+    how:
+      slow:
+        told: "Supratau — internetas veikia, bet lėtai. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+        ticket: "veikia, bet lėtai"
+      drops:
+        told: "Supratau — internetas veikia ne visada. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+        ticket: "veikia tik kartais"
+      sometimes:
+        ask: "Internetas dabar veikia visą laiką ar kartais dingsta?"
+        told: "Supratau — internetas veikia ne visada. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+        ticket: "veikia tik kartais"
+      some:
+        ask: "Ar kiti puslapiai irgi atsidaro?"
+        told: "Supratau — internetas veikia ne visada. Užregistruosiu, kad kolega peržiūrėtų ir jums paskambintų."
+        ticket: "veikia tik dalis puslapių"
     said_when: "galėsite {when}"
     remind_done: "Sakėte, kad {done}. Tai jau padaryta?"
     choose_done: "Ar jau {done}, ar dar darote?"

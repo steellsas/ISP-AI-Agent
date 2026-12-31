@@ -12,4 +12,6 @@ answers:
   "yes": wifi_on=yes
   "no": wifi_on=no
 produces: [wifi_on]
+also:
+  wifi_network: {own: "yes"}        # prisijungęs prie savo tinklo — vadinasi, Wi-Fi įjungtas
 goal: "clear whether Wi-Fi is switched on on the caller's {device}"

@@ -38,6 +38,7 @@ def ask(state, rt, kind: str):
     c = due(state, kind)
     if c is not None:
         c.asked = True
+        c.asks += 1
         rt.tracer.emit("hypothesis", status="confirming", kind=kind, key=c.fact_key)
     return c
 
@@ -47,6 +48,7 @@ def unask(state, rt) -> None:
     c = state.diagnosis.contradiction
     if c is not None and c.asked:
         c.asked = False
+        c.asks -= 1
         rt.tracer.emit("hypothesis", status="doubt", kind=c.kind, key=c.fact_key, unsaid=True)
 
 
@@ -56,12 +58,74 @@ def drop(state, rt, kind: str, reason: str) -> None:
     c = due(state, kind)
     if c is None:
         return
+    _write_off(state, rt, c, reason)
+
+
+def over(state, rt, reason: str) -> None:
+    """The call moved on (another fault, the registration, a reopened call): the caller's two
+    values of a fact are not asked about any more, due or out; the newest one stands."""
+    c = state.diagnosis.contradiction
+    if c is not None and c.kind == "conflict":
+        _write_off(state, rt, c, reason)
+
+
+def _write_off(state, rt, c, reason: str) -> None:
     state.diagnosis.contradiction = None
     entry = state.diagnosis.evidence.get(c.fact_key)
     if entry is not None and entry.get("conflict"):
         entry["value"] = entry.pop("pending", entry.get("value"))
         entry["conflict"] = False
-    rt.tracer.emit("hypothesis", status="dropped", kind=kind, key=c.fact_key, reason=reason)
+    if c.kind == "conflict":
+        weigh(state, c.fact_key, c.before_value, c.now_value)
+    rt.tracer.emit("hypothesis", status="dropped", kind=c.kind, key=c.fact_key, reason=reason)
+
+
+def weigh(state, key: str, *values) -> None:
+    """These values of the fact were weighed: the same pair is not asked about again."""
+    weighed = state.diagnosis.conflicts_settled.setdefault(key, [])
+    for value in values:
+        if value is not None and str(value) not in weighed:
+            weighed.append(str(value))
+
+
+def stay_open(state, c, *, waiting: bool, asking: bool) -> bool:
+    """The caller did not say which value is true: does the question stay open?
+
+    „Palaukit": yes, the Case waits and ends the waiting (`_wait_on_the_conflict`). A question of
+    theirs: it is answered, and ours still takes the answer that follows. No answer after that:
+    ours is said again."""
+    if waiting:
+        state.diagnosis.contradiction = c
+        return True
+    if asking and not c.broke_off and _may_ask_again(c):
+        state.diagnosis.contradiction = c.model_copy(update={"broke_off": True})
+        return True
+    return bool(c.broke_off) and say_again(state, c)
+
+
+def _may_ask_again(c) -> bool:
+    from ..contract import limits
+
+    return c.asks < limits.get("conflict_asks_max")
+
+
+def say_again(state, c) -> bool:
+    """The question is due once more, `conflict_asks_max` times in all."""
+    if not _may_ask_again(c):
+        return False
+    state.diagnosis.contradiction = c.model_copy(update={"asked": False, "broke_off": False})
+    return True
+
+
+def give_up(state, rt, c) -> None:
+    """Which value is true stayed unclear: neither is a fact, and what asks for it is open."""
+    from ..ledger import forget
+
+    state.diagnosis.contradiction = None
+    forget(state, c.fact_key)
+    state.turn.unsettled_fact = c.fact_key
+    weigh(state, c.fact_key, c.before_value, c.now_value)
+    rt.tracer.emit("evidence", action="conflict_unclear", key=c.fact_key)
 
 
 def answered(state, rt, kind: str):

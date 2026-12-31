@@ -17,6 +17,11 @@ def run_action(state: Any, rt: Any, plan: Any) -> str | None:
         from ..closing import close_call
 
         close_call(state, rt, action.name or "declined", **action.args)
+        if action.name == "stuck" and state.ticket.failed:
+            from ..contract.locale import phrase
+            from .ticket import failed_words
+
+            return f"{failed_words(state)} {phrase('identification.goodbye')}"
         return None
     if action.type == "tool" and action.name == "preflight_phone":
         from .identification import preflight_phone

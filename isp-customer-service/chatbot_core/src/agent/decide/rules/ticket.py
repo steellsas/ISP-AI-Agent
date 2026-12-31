@@ -358,7 +358,8 @@ def _refusal(state: Any, rt: Any, reading: Reading) -> None:
         abort_ticket_to_solving(state, rt)
         if technician:
             state.case.summarised = False
-            state.case.facts.pop("_escalate_why", None)
+            for mark in ("_escalate_why", "_result_how", "_result_said"):
+                state.case.facts.pop(mark, None)
         return
     if reading.value == "call_back":
         _callback_close(state, rt)
