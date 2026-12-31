@@ -72,7 +72,6 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
   - Numeris, perrašytas iš neaiškių žodžių („068321001“), yra nauji žodžiai: anksčiau jis dingdavo, ir į tiketą patekdavo skambinantis numeris.
   - „Mano vardas yra Lukas“ nebereiškia „savininkas“ (`as` rastas žodyje „vard**as**“). „Taip“ ir „aš“ apie sutartį galioja tik į savininko klausimą. „Tėvas prašė paskambinti“ įsimenama kaip ryšys.
   - „Dėžutė, kur su antenėle yra“ nebe klausimas. Po „nežinau, kažką keičiau“ linija liečiama tik po „taip“ arba aiškaus „keičiau“, o ne iš modelio spėjimo.
-- **Nekeista:** po antro neaiškaus atsakymo apie numerį imamas skambinantis numeris.
 
 ## Tempo matavimas
 50 gruodžio skambučių, 514 agento atsakymų. Po ėjimo pabaigos klientas tęsė 160 kartų: 131 kartą agentas dar tylėjo, 29 kartus jau buvo prabilęs (ne ilgiau nei 1 s). Laikas skaičiuojamas nuo kliento balso pabaigos. Pauzės prieš 16 ankstyvų atsakymų (gruodžio 18–30 d.) patikrintos pagal garsą: sutapo 15.
@@ -106,3 +105,5 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call
 - Savininko klausimas nėra klausimų knygoje: nutraukus jį, plikas „taip“ gali jį uždaryti.
 - Agentui paklausus apie kitą rozetę, „Ne, nebandžiau“ skaitoma kaip „neužsidegė“ (`detect_other_socket`); taip buvo ir prieš T53.
 - Pakartoti Luko ir Manto skambučius gyvai (Andrius).
+- Po antro neaiškaus atsakymo apie numerį tyliai imamas skambinantis numeris; klientas tai išgirsta tik iš „Skambinsime ***…“. Patarėjas siūlo įtraukti į T50.
+- Ilgo naujo sakinio balso sintezė trunka 1,9–2,6 s (Luko skambutis 2026-12-31, atsakymai po 4,0 ir 4,7 s). Balso ratas.
