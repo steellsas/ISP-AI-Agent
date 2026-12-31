@@ -19,6 +19,17 @@ MOVING = "Užsirašiau, kad kraustysitės."
         ("Persikrausčiau ir neveikia internetas", aside.MOVED, "neveikia internetas"),
         ("Taip, bet kraustysiuos", aside.MOVING, "Taip"),
         ("Kitą savaitę kraustomės", aside.MOVING, ""),
+        (
+            "bet latai veikia. Aš galvoju, krausitis kitą mėnesį į namą.",
+            aside.MOVING,
+            "bet latai veikia.",
+        ),
+        ("Aš galvoju kraustytis kitą mėnesį į namą.", aside.MOVING, ""),
+        (
+            "Taip taip, dar ar jūs žygistravojate, kad aš persikraustu žadu į namą?",
+            aside.MOVING,
+            "Taip taip",
+        ),
     ],
 )
 def test_a_move(said, kind, rest):
@@ -30,6 +41,8 @@ def test_a_move(said, kind, rest):
     "said",
     [
         "Nesikraustau",
+        "Kiek kainuoja persikraustyti?",
+        "Ar reikia ką nors daryti, jei žadu kraustytis?",
         "Kaimynas persikraustė",
         "Persikrausčiau į Dainų 5",
         "Persikrausčiau į Dainų gatvę",

@@ -72,8 +72,17 @@ def _clauses(said: str) -> list[str]:
         after_comma = before.rstrip().endswith(",")
         if out and before and not re.search(r"[^\W\d_]", clause) and call_me_on(before) == "":
             out[-1] = f"{before} {clause}"  # „Skambinkite kitu numeriu. 868…"
-        elif after_comma and (
-            words[:1] and words[0] in joins or all(w in glue for w in _words(before))
+        elif (
+            after_comma
+            and (
+                words[:1]
+                and words[0] in joins
+                or all(w in glue for w in _words(before))
+                or _starts(
+                    words[:1], vocab("moving_infinitive")
+                )  # „Galvoju, kraustytis kitą mėnesį"
+                and _starts(_words(before)[-1:], vocab("moving_plans"))
+            )
         ):
             out[-1] = f"{before} {clause}"
         else:
@@ -128,8 +137,19 @@ def call_me_on(clause: str) -> str | None:
 
 
 def _beside_the_move(clause: str) -> list[str]:
+    """What the clause says beside the move. „Ar užsirašėt, kad persikraustau?" says only that."""
+    from ..perceive.detectors import names_a_fault
+
+    before, told, after = clause.partition(" kad ")
+    if told and not names_a_fault(before) and _plans_or_moves(_words(after)):
+        clause = after
     known = {*vocab("moving_glue"), *vocab("aside_filler")}
-    stems = (*vocab("moved_words"), *vocab("moving_words"))
+    stems = (
+        *vocab("moved_words"),
+        *vocab("moving_words"),
+        *vocab("moving_infinitive"),
+        *vocab("moving_plans"),
+    )
     return [
         w
         for w in re.findall(r"[^\W\d_]+", clause)
@@ -137,19 +157,23 @@ def _beside_the_move(clause: str) -> list[str]:
     ]
 
 
+def _plans_or_moves(words: list[str]) -> str | None:
+    if _starts(words, vocab("moved_words")):
+        return MOVED
+    planned = _starts(words, vocab("moving_infinitive")) and _starts(words, vocab("moving_plans"))
+    return MOVING if planned or _starts(words, vocab("moving_words")) else None
+
+
 def moves(clause: str) -> str | None:
-    """MOVED („persikrausčiau"), MOVING („kraustysiuos"): the caller's own, told and not asked.
+    """MOVED („persikrausčiau"), MOVING („kraustysiuos", „galvoju kraustytis"): the caller's own.
     „Persikrausčiau į Dainų 5" names another address, „kai persikrausčiau" is part of a story,
-    „kaimynas persikraustė" is someone else: none of them is an aside."""
+    „kaimynas persikraustė" is someone else: none of them is an aside. A question is one only when
+    it tells of the move („Ar užsirašėt, kad persikraustau?")."""
     words = _words(clause)
-    kind = MOVED if _starts(words, vocab("moved_words")) else None
-    if kind is None and _starts(words, vocab("moving_words")):
-        kind = MOVING
-    if (
-        kind is None
-        or "?" in clause
-        or set(words) & {*vocab("condition_openers"), *vocab("story_openers")}
-    ):
+    kind = _plans_or_moves(words)
+    if kind is None or "?" in clause and "kad" not in words:
+        return None
+    if set(words) & {*vocab("condition_openers"), *vocab("story_openers")}:
         return None
     left = _beside_the_move(clause)
     after = re.search(r"\bį\s+([^\W\d_]+)", clause.lower())

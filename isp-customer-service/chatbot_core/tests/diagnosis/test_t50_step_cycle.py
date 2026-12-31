@@ -1,6 +1,7 @@
 """T50: „Jau perkroviau" is checked on the line, „Atėjau" goes back to the step (contract 6.4)."""
 
 import pytest
+from agent.contract.locale import vocab
 from agent.understanding import step_words
 
 FUNCTION = "Žingsnio ciklas: „jau perkroviau“ ir „atėjau“ (T50)"
@@ -10,13 +11,14 @@ UNSEEN = (
     "Patikrinau liniją – perkrovimo nematau. "
     "Ar galite dabar perkrauti dar kartą, ištraukdami laidą iš rozetės?"
 )
-CLAIMED = ["perkroviau", "perkrovėm"]
+CLAIMED = list(vocab("claimed_reboot"))
 
 
 @pytest.mark.parametrize(
     ("said", "claims"),
     [
         ("Jau perkroviau", True),
+        ("Toj, nu. Aš jau dariau per kovimų.", True),
         ("Aš jau perkroviau prieš skambindamas", True),
         ("Perkroviau", True),
         ("Neperkroviau", False),

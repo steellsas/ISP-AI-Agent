@@ -26,6 +26,8 @@ def _kinds(text):
     ("said", "rest"),
     [
         ("Matau. Ką daryt?", "Matau."),
+        ("Kalaukit ir matau. Kadaryt.", "Kalaukit ir matau."),
+        ("Taip, dabar mygtukas. Ką taliau daryti?", "Taip, dabar mygtukas."),
         ("Nedega, ką man daryti?", "Nedega"),
         ("Ištraukiau. Kas toliau?", "Ištraukiau."),
         ("Atėjau, tai ką man dabar daryti?", "Atėjau"),

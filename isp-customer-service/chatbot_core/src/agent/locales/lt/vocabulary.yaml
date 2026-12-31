@@ -588,7 +588,7 @@ reported_reboot:
   - "persikrauna"
 
 # „Jau perkroviau" before the agent asked: the past tense only, the line is checked first.
-claimed_reboot: ["perkroviau", "perkrovėm", "perkrovem", "ištraukiau ir įkišau", "istraukiau ir ikisau", "išjungiau ir įjungiau", "isjungiau ir ijungiau"]
+claimed_reboot: ["dariau perkrov", "dariau per kovim", "perkroviau", "perkrovėm", "perkrovem", "ištraukiau ir įkišau", "istraukiau ir ikisau", "išjungiau ir įjungiau", "isjungiau ir ijungiau"]
 said_as_before: ["jau ", "tikrai ", "sakau ", "sakiau", "juk ", "minėjau", "minejau"]
 # Another time than this call: „vakar perkroviau", „atėjau namo vakar".
 another_time: ["vakar ", "užvakar", "uzvakar", "seniai", "praeit", "praėjus", "praejus", "pernai", "prieš savait", "pries savait", "prieš dien", "pries dien"]
@@ -1639,8 +1639,11 @@ hours_said_fillers: ["po", "nuo", "iki", "apie", "valandos", "valandą", "valand
 # The caller's own move, done or ahead; what else its clause may say and still be only that.
 moved_words: ["persikrausčiau", "persikrausciau", "persikraustėm", "persikraustem", "atsikrausčiau", "atsikrausciau", "atsikraustėm", "atsikraustem"]
 moving_words: ["kraustysiu", "kraustysim", "kraustausi", "kraustomės", "kraustomes", "kraustuosi", "persikraustysiu", "persikraustysim", "persikraustau", "išsikraustau", "issikraustau", "išsikraustysiu", "issikraustysiu"]
+# A plan to move: „galvoju kraustytis", „žadu persikraustyti" („krausitis" is how the ASR hears it).
+moving_plans: ["galvoj", "žad", "planuoj", "ruoši", "ruosi", "reiks", "reikės", "teks", "norim", "noriu"]
+moving_infinitive: ["kraustyt", "persikraustyt", "išsikraustyt", "issikraustyt", "krausit", "persikraustu"]
 moving_glue: ["aš", "as", "mes", "ką", "ka", "tik", "neseniai", "vakar", "šiandien", "siandien", "rytoj", "greitai", "netrukus", "jau", "dar", "prieš", "pries", "savaitę", "savaite", "savaites", "savaičių", "savaitgalį", "savaitgali", "dieną", "diena", "dienas", "mėnesį", "menesi", "mėnesius", "menesius", "kitą", "kita", "šią", "sia", "šį", "si", "po", "už", "uz", "į", "naują", "nauja", "naujus", "kitur", "butą", "buta", "namą", "nama", "namus", "čia", "cia", "beje", "dabar"]
-story_openers: ["kai", "kad", "nuo"]
+story_openers: ["kai", "nuo"]
 other_number: ["kitu numer", "kitą numer", "kita numer", "kitu telefon", "kitą telefon", "kita telefon", "kitas numer", "kitas telefon"]
 # „Skambinkite numeriu…" — a number said to be called on.
 call_me_words: ["skambinkit", "paskambinkit", "skambink", "paskambink", "skambinti", "paskambinti", "skambint", "paskambint", "susisiekit"]
@@ -2283,8 +2286,9 @@ clarify_bare:
 aside_filler: ["o", "tai", "nu", "na", "ir", "bet", "alio", "klausykit", "klausykite", "sakykit", "sakykite", "palauk", "ei"]
 # „Ką daryt?", „Kas toliau?", „Ką man dabar daryti?": an asking word, a word of the next step, and
 # nothing outside these three lists.
-what_next_asks: ["ką", "ka", "kas"]
-what_next_step: ["daryt", "daryti", "darau", "toliau", "dabar"]
+# „Kadaryt", „taliau": how the ASR writes them.
+what_next_asks: ["ką", "ka", "kas", "kadaryt", "kadaryti"]
+what_next_step: ["kadaryt", "kadaryti", "taliau", "daryt", "daryti", "darau", "toliau", "dabar"]
 what_next_filler: ["o", "tai", "ir", "nu", "na", "man", "mum", "mums", "reikia", "reik", "tada", "čia", "cia", "turiu", "turėčiau"]
 condition_openers: ["jei", "jeigu", "kai", "kada", "jai"]
 # „Tu robotas?": word starts, and the only words such a question is made of.
