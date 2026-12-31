@@ -419,6 +419,9 @@ class Gate:
     busy = False
     context_started_at = 0.0
 
+    def no_reply_before(self, _at: float) -> None:
+        return None
+
     def release_hold(self) -> None:
         return None
 

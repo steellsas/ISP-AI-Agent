@@ -85,6 +85,9 @@ class FakeGate:
         self.holding = True
         self.calls.append("hold_reply")
 
+    def no_reply_before(self, _at: float) -> None:
+        return None
+
     def release_hold(self) -> None:
         self.holding = False
 

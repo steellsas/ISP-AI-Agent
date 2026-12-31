@@ -90,6 +90,9 @@ class Gate:
     def hold_new_reply(self, _secs: float) -> None:
         self.holding = True
 
+    def no_reply_before(self, _at: float) -> None:
+        return None
+
     def release_hold(self) -> None:
         self.holding = False
         self.released += 1

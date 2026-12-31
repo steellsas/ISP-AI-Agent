@@ -300,17 +300,18 @@ class TestTheReplyWaitsWhileTheAnswerGoesOn:
         call.say(0.5)  # and on: the hold lasts
         assert call.gate.holds > holds
 
-    def test_a_joined_piece_with_no_new_words_lets_the_reply_play(self, monkeypatch):
+    def test_a_joined_piece_that_is_noise_lets_the_reply_play(self, monkeypatch):
+        """The same words heard again are judged by the aggregator (`test_reply_waits_t53`)."""
         from pipecat.frames.frames import UserStoppedSpeakingFrame
 
         from tests.voice.test_whole_turn import Call as WholeCall
 
-        call = WholeCall(monkeypatch, "A. Aš mokėjau.", "A. Aš mokėjau.")
+        call = WholeCall(monkeypatch, "A. Aš mokėjau.", "")
         call.piece(1.0)
         call.frame(UserStoppedSpeakingFrame())
         call.say(0.5)
         assert call.gate.holding
-        call.hear(0.5)  # heard again, nothing more
+        call.hear(0.5)
         assert not call.gate.holding and call.gate.released == 1
 
 
