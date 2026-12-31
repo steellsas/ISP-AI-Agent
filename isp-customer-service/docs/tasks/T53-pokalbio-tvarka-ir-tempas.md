@@ -1,6 +1,6 @@
 # T53 – Pokalbio tvarka ir tempas
 
-**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` (pirmas PR), `claude/call-tempo-t53` (tempas) · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
+**Būsena:** retro · **Šaka:** `claude/call-order-t53-ef5f00` (pirmas PR), `claude/call-tempo-t53` (tempas) · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
 
 ## Tikslas
 Agentas užbaigia vieną temą ir tik tada pradeda kitą, neklausia to, kas jau pasakyta, ir leidžia klientui baigti mintį.
@@ -111,9 +111,9 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call
 | Testai, ruff | 6223 praeina, žalias | `acdcad9` |
 | `/code-review high` | 2 svarbūs radiniai, ištaisyti | `6d632fb` |
 | Vėlesnių pataisų peržiūra (tos pačios sesijos) | 3 radiniai, ištaisyti | `80b310d` |
-| Luko ir Manto skambučiai | ryšys, numeris ir abejonė veikia; radiniai – „neturiu“ (pataisyta) ir „Liko“ | `749f9ca` |
+| Luko ir Manto skambučiai | ryšys, numeris ir abejonė veikia; radiniai – „neturiu“ (pataisyta) ir „Liko“ | `80b310d` |
 
-`acdcad9` eval nematuotas, o `80b310d` ir `acdcad9` gyvai neskambinti: juos dengia testai. Eval balso kelio nepaleidžia, todėl tempą dengia testai ir gyvi skambučiai.
+`acdcad9` eval nematuotas ir gyvai neskambintas: jį dengia testai. PR aprašyme skambučiams klaidingai nurodytas `749f9ca`. Eval balso kelio nepaleidžia, todėl tempą dengia testai ir gyvi skambučiai.
 
 **Liko:**
 - Eval agento nenutraukia, todėl neišgirsto klausimo taisyklė (`dialog.unheard`) jame nesuveikė nė karto; ją dengia tik testai.

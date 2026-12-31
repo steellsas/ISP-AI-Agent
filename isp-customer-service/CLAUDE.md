@@ -26,6 +26,8 @@ with fault cards, guides fixes, registers tickets. Simulated CRM and network; Pi
 - Eval (real LLM, costs ~0.10 USD per run): `uv run python chatbot_core/src/agent/eval/run_eval.py [--only ID] [--runs N] [--voice]`
   Ask before running the full eval. A scenario that newly fails is first run on `develop` with
   `--only ID --runs 5` in the same session, before any fix.
+  The order is tests, review, fixes, eval, live calls, also for fixes made after live calls: a
+  review done after the eval costs another eval.
 - How to check and fix: `docs/testing/KAIP_TIKRINTI_IR_TAISYTI.md`
 - A PR is merged only when its CI is green. A conflict in the `docs/` tables is resolved locally,
   where pre-commit checks for repeated rows, not in GitHub's editor. CI does not install the voice
