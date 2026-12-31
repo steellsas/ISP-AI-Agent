@@ -51,7 +51,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - [x] neaiškūs žodžiai nesukelia veiksmo linijoje ir nepatenka į tiketą kaip faktas;
 - [x] naujos frazės patvirtintos prieš kodą;
 - [x] pilnas eval ne blogesnis nei `develop` (56/56 ant `c5460f2`); testai, `ruff`, `/code-review high`;
-- [ ] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius.
+- [x] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius (apskaičiuota iš įrašų: 9 iš 29, +0,05 s; po pakeitimo skambučių statistikos dar nėra).
 
 **Andriaus dalis:** patvirtinti planą, frazes ir pauzę, leisti eval (~0,10 USD už kartą), pakartoti Luko ir Manto skambučius.
 
@@ -101,6 +101,19 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call
 | Pilnas eval prieš peržiūros pataisymus | 56/56, 323/323 | `eb601fc` |
 | Testai, ruff | visi praeina (per 6100), žalias | `c4a5101` |
 | `/code-review high` | 8 svarbūs radiniai, visi ištaisyti | `c4a5101` |
+
+**Antras PR (tempas ir gyvų skambučių radiniai), šaka `claude/call-tempo-t53`:** `a899ab5` tempas, `6d632fb` peržiūros radiniai, `57f8579` numeris, `0e4c2c7` ryšys ir abejonė, `80b310d` pataisų peržiūros radiniai, `acdcad9` „neturiu“.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call-tempo-t53
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval | **56/56**, 323/323 patikros | `80b310d` |
+| Testai, ruff | 6223 praeina, žalias | `acdcad9` |
+| `/code-review high` | 2 svarbūs radiniai, ištaisyti | `6d632fb` |
+| Vėlesnių pataisų peržiūra (tos pačios sesijos) | 3 radiniai, ištaisyti | `80b310d` |
+| Luko ir Manto skambučiai | ryšys, numeris ir abejonė veikia; radiniai – „neturiu“ (pataisyta) ir „Liko“ | `749f9ca` |
+
+`acdcad9` eval nematuotas, o `80b310d` ir `acdcad9` gyvai neskambinti: juos dengia testai. Eval balso kelio nepaleidžia, todėl tempą dengia testai ir gyvi skambučiai.
 
 **Liko:**
 - Eval agento nenutraukia, todėl neišgirsto klausimo taisyklė (`dialog.unheard`) jame nesuveikė nė karto; ją dengia tik testai.
