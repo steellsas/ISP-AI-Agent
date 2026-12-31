@@ -345,8 +345,25 @@ class TicketState(BaseModel):
     request_note: str | None = None
 
 
+class PersonState(BaseModel):
+    """A request for a person or a technician and our questions about it
+    (`decide/rules/person_request.py`)."""
+
+    stage: str = ""  # "" | "why" | "choice": the question out
+    kind: str = ""  # "person" | "technician"
+    count: int = 0  # requests this call; the second one registers
+    asked: bool = False  # the caller heard our question about it
+    reason: str = ""  # why, in their words: the ticket carries it
+    unclear: int = 0
+    explained: int = 0
+    reasked: int = 0
+    due: str = ""  # the kind asked for before the caller was identified
+
+
 class DialogState(BaseModel):
     """Turn control: repeat-guard, what we wait for, how the caller follows."""
+
+    person: PersonState = Field(default_factory=PersonState)
 
     last_question: str | None = None
     # Consecutive question-turns with NO progress (drives nudge -> backstop).

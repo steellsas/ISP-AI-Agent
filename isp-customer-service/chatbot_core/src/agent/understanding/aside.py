@@ -20,30 +20,35 @@ from ..contract.locale import vocab
 
 WHAT_NEXT = "what_next"
 ROBOT = "robot"
+PERSON = "person"
+TECHNICIAN = "technician"
 
 # Between the clauses of one turn: the end of a sentence, or a comma no digit follows („868, 321").
 _CLAUSE_RE = re.compile(r"(?<=[.!?…])\s+|(?<=,)\s+(?!\d)")
 
 
 class Aside(BaseModel):
-    """One thing said beside the answer, with the caller's own words."""
+    """One thing said beside the answer, with the caller's own words. `value`: why they want the
+    person, when they said it."""
 
     kind: str
     value: str = ""
     quote: str = ""
 
 
-def split(text: str | None) -> tuple[str, list[Aside]]:
-    """(the words that answer, the asides). The text comes back untouched when it has none."""
+def split(text: str | None, requests: tuple[str, ...] = ()) -> tuple[str, list[Aside]]:
+    """(the words that answer, the asides). The text comes back untouched when it has none.
+    `requests`: which requests the engine takes out now (PERSON, TECHNICIAN); any other stays."""
     said = (text or "").strip()
-    clauses = [c for c in _CLAUSE_RE.split(said) if c.strip()]
-    kinds = [_kind(clause, clauses[i + 1 :]) for i, clause in enumerate(clauses)]
+    clauses = _clauses(said)
+    kinds = [_kind(clause, clauses[i + 1 :], requests) for i, clause in enumerate(clauses)]
     if WHAT_NEXT in kinds and not _answers(
         [c for c, k in zip(clauses, kinds, strict=True) if not k]
     ):
         # „Ką man daryti?" alone, or after „nesupratau", asks for help with the step that is out.
         kinds = [None if k == WHAT_NEXT else k for k in kinds]
-    asides = [Aside(kind=k, quote=c.strip()) for c, k in zip(clauses, kinds, strict=True) if k]
+    _take_the_reason(clauses, kinds)
+    asides = _asides(clauses, kinds)
     if not asides:
         return said, []
     kept = [c for c, k in zip(clauses, kinds, strict=True) if not k]
@@ -52,16 +57,129 @@ def split(text: str | None) -> tuple[str, list[Aside]]:
     return " ".join(kept).strip().rstrip(",").strip(), asides
 
 
+def _clauses(said: str) -> list[str]:
+    """The turn's clauses; „noriu, kad paskambintų žmogus" and „…, nes nesuprantu" are one."""
+    out: list[str] = []
+    joins = set(vocab("clause_joins"))
+    glue = {*vocab("aside_filler"), *vocab("person_glue")}
+    for clause in (c for c in _CLAUSE_RE.split(said) if c.strip()):
+        before = out[-1] if out else ""
+        words = _words(clause)
+        after_comma = before.rstrip().endswith(",")
+        if after_comma and (
+            words[:1] and words[0] in joins or all(w in glue for w in _words(before))
+        ):
+            out[-1] = f"{before} {clause}"
+        else:
+            out.append(clause)
+    return out
+
+
+def _take_the_reason(clauses: list[str], kinds: list[str | None]) -> None:
+    """„Sujunkit su žmogumi, noriu pasikalbėti normaliai": the clause that says why goes with it."""
+    for i, kind in enumerate(kinds[:-1]):
+        if kind in (PERSON, TECHNICIAN) and kinds[i + 1] is None and says_why(clauses[i + 1]):
+            kinds[i + 1] = kind
+
+
+def _asides(clauses: list[str], kinds: list[str | None]) -> list[Aside]:
+    """One aside per kind, in the order said."""
+    out = []
+    for kind in dict.fromkeys(k for k in kinds if k):
+        quote = " ".join(c.strip() for c, k in zip(clauses, kinds, strict=True) if k == kind)
+        request = kind in (PERSON, TECHNICIAN)
+        out.append(
+            Aside(kind=kind, quote=quote, value=quote if request and says_why(quote) else "")
+        )
+    return out
+
+
 def _words(clause: str) -> list[str]:
     return re.findall(r"\w+", clause.lower())
 
 
-def _kind(clause: str, after: list[str]) -> str | None:
+def _kind(clause: str, after: list[str], requests: tuple[str, ...]) -> str | None:
     if _asks_what_next(clause, after):
         return WHAT_NEXT
     if asks_robot(clause):
         return ROBOT
+    if PERSON in requests and wants_person(clause):
+        return PERSON
+    if TECHNICIAN in requests and wants_technician(clause):
+        return TECHNICIAN
     return None
+
+
+def _starts(words: list[str], stems: tuple[str, ...]) -> bool:
+    return any(w.startswith(tuple(stems)) for w in words)
+
+
+def wants_person(text: str | None) -> bool:
+    """„Sujunkit su žmogumi", „Noriu pakalbėti su operatoriumi", „Su robotu nekalbėsiu". Not „ne su
+    žmogumi", „nereikia žmogaus", „kalbėjau su žmogumi", „ar žmogus atvažiuos?", „perjunkit laidą"."""
+    from ..perceive.detectors import denies_consent, starts_a_word
+
+    words = _words(text or "")
+    if refuses_robot(text):
+        return True
+    if denies_consent(text) or _starts(words, vocab("person_not")):
+        return False
+    person = starts_a_word(text, vocab("person_words"), not_after=vocab("handover_negation"))
+    if _starts(words, vocab("person_connect")):
+        # „Sujunkit" alone, or with a person; „perjunkit laidą" is about the equipment.
+        rest = [w for w in words if not w.startswith(tuple(vocab("person_connect")))]
+        return person or all(w in vocab("person_glue") or w in vocab("aside_filler") for w in rest)
+    if _starts(words, vocab("person_wish")) and _starts(words, vocab("person_calls")):
+        return True  # „Noriu, kad man kas nors paskambintų"
+    return person and _starts(words, vocab("person_wish"))
+
+
+def refuses_robot(text: str | None) -> bool:
+    """„Su robotu nekalbėsiu", „Nenoriu kalbėti su robotu"."""
+    words = _words(text or "")
+    return any(
+        a == "su" and b.startswith("robot") for a, b in zip(words, words[1:], strict=False)
+    ) and _starts(words, vocab("robot_refused"))
+
+
+def wants_technician(text: str | None) -> bool:
+    """„Užregistruokit meistrą": the technician named, not only „registruokit gedimą"."""
+    from .guard import demands_ticket
+
+    return demands_ticket(text) and _starts(_words(text or ""), vocab("technician_nouns"))
+
+
+def says_why(text: str | None) -> bool:
+    """The reason is in the words: „nes…", „nenoriu pats krapštytis", „su robotu nekalbėsiu"."""
+    from .guard import demands_ticket
+
+    if refuses_robot(text):
+        return True
+    words = _words(text or "")
+    if any(w in vocab("reason_joins") for w in words):
+        return True
+    clauses = _clauses((text or "").strip())
+    return any(
+        _starts(_words(c), vocab("reason_openers")) and not demands_ticket(c) and not wants_plain(c)
+        for c in clauses
+    )
+
+
+def wants_plain(clause: str) -> bool:
+    """The request itself, with nothing about why."""
+    known = {*vocab("person_glue"), *vocab("aside_filler")}
+    return wants_person(clause) and all(
+        w in known
+        or w.startswith(
+            (
+                *vocab("person_words_alone"),
+                *vocab("person_connect"),
+                *vocab("person_wish"),
+                *vocab("person_calls"),
+            )
+        )
+        for w in _words(clause)
+    )
 
 
 def _says_anything(clauses: list[str]) -> bool:

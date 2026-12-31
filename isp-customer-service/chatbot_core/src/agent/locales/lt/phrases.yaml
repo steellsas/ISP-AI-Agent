@@ -1491,6 +1491,7 @@ ticket:
       helper: "padeda klientui"
       other: "ne sutarties savininkas"
     contact_hours: ", skambinti: {hours}"
+    person_reason: " Klientas apie prašymą: „{text}“."
     anamnesis_when: "dingo {when}"
     anamnesis_trigger: "po: {trigger}"
     anamnesis: " Klientas: {text}."
@@ -1739,3 +1740,16 @@ step_why:
 # Trumpa reakcija į tai, kas pasakyta šalia atsakymo (sutartis 2.1); po jos – eilinis klausimas.
 react:
   robot: "Taip, esu dirbtinis intelektas."
+  person:
+    why: "Sujungti su žmogumi negaliu, bet galiu užregistruoti, kad kolega jums paskambintų artimiausią darbo dieną. Kodėl norėtumėte kalbėti su žmogumi?"
+    why_technician: "Meistrą užregistruoti galiu. Kad žinotume, ką jam perduoti – kam jo reikia?"
+    choice_known: "Suprantu. Sujungti su žmogumi negaliu, bet kolega gali jums paskambinti artimiausią darbo dieną. Tęsiame kartu dabar, ar registruoti skambutį?"
+    choice: "Supratau, užsirašiau. Tęsiame kartu dabar, ar registruoti, kad paskambintų kolega?"
+    choice_unclear: "Kad tiksliai suprasčiau – tęsiame kartu, ar registruoti kolegos skambutį?"
+    choice_technician: "Gedimo priežasties dar nenustatėme. Tęsiame patikrą kartu, ar registruoti meistrą?"
+    registering: "Gerai, užregistruosiu, kad kolega jums paskambintų artimiausią darbo dieną."
+    registering_now: "Sujungti negaliu – kolega jums paskambins, tam ir registruoju."
+    cannot: "Sujungti su žmogumi negaliu."
+    need_address: "Sujungti su žmogumi negaliu. Kad kolega galėtų paskambinti, turiu rasti jūsų sutartį."
+    not_found: "Gerai. Jūsų sutarties neradau, todėl gedimo užregistruoti negaliu. Užsirašiau jūsų numerį ir prašymą, kolega juos peržiūrės. Geros dienos!"
+    not_found_hidden: "Gerai. Jūsų sutarties neradau, o numeris man nerodomas, todėl paskambinti negalėsime. Paskambinkite dar kartą, kai turėsite adresą. Geros dienos!"

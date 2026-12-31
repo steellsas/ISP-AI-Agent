@@ -48,6 +48,7 @@ def reopen_call(state: Any, rt: Any, why: str) -> None:
     s.closing.case_closed = False
     s.closing.is_complete = False
     s.closing.closed_reason = None
+    s.dialog.person.stage = ""
     clarify.close(s)  # the questions of before the close are over
     rt.tracer.emit("decision", intent=why, action="reopen_at_closing")
 

@@ -14,13 +14,17 @@ from typing import Any
 
 from ...understanding import aside
 from ..plan import Say, TurnPlan
+from . import person_request
 from .head import case_owes_ticket
 
 
 def plan(state: Any, rt: Any) -> TurnPlan | None:
     """The turn that was only asides: the reaction, then the question that is out."""
-    if state.turn.user_input != "" or not state.turn.asides:
+    if state.turn.user_input != "" or not state.turn.asides or person_request.opens(state):
         return None
+    ended = person_request.not_found_again(state, rt)
+    if ended is not None:
+        return ended
     words = _reactions(state)
     if not words or case_owes_ticket(state):
         return None  # the conclusion is said: the registration starts, after the reaction
@@ -73,4 +77,7 @@ def _reactions(state: Any) -> list[str]:
     said = []
     if aside.ROBOT in _kinds(state):
         said.append(phrase("react.robot"))
+    person = person_request.words_beside(state)
+    if person:
+        said.append(person)
     return said

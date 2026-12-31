@@ -4420,6 +4420,41 @@ def _technician_wanted(state: Any, rt: Any) -> TurnPlan | None:
     return None
 
 
+def technician_question_open(state: Any) -> bool:
+    """„Užregistruokit meistrą" mid-fix, before it was talked over: phone work the card insists on
+    is left, and no offer to do it, nor any other registration offer, went out."""
+    s = state
+    facts = s.case.facts
+    out = _current(state)
+    return bool(
+        s.case.fault
+        and s.case.in_progress
+        and not s.case.summarised
+        and not facts.get("_phone_work_offer")
+        and not facts.get("_away_offer")
+        and s.case.technician_offer not in ("asked", "clarify")
+        and not (out is not None and out.module == "offer_fix" and _step_was_asked(state))
+        and not _technician_on_the_way(state)
+        and _phone_work_left(state, s.case.fault) is not None
+    )
+
+
+def technician_asked(state: Any, rt: Any, *, declined: bool) -> TurnPlan | None:
+    """The technician the caller asked for, after they were asked what for: the one offer to do the
+    phone work together, or — `declined`: they asked again — the conclusion and the registration."""
+    fault = state.case.fault
+    if not fault or state.case.summarised:
+        return None
+    pending = _phone_work_left(state, fault)
+    if declined and pending is not None:
+        state.case.facts["_phone_work_offer"] = "declined"
+        state.case.facts["_phone_work_declined"] = pending
+        # They asked twice: the card's own offer is not a third thing in the way.
+        state.case.facts["_offered_before"] = "declined"
+    rt.tracer.emit("case", move="technician_demanded", fault=fault)
+    return _escalate(state, rt, fault, why="klientas_praso")
+
+
 def _technician_on_the_way(state: Any) -> bool:
     """The card is at (or past) a step it offers before the technician — the technician is
     its own conclusion now, not a question."""

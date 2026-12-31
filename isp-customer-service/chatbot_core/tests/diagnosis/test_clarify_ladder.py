@@ -310,6 +310,8 @@ def test_a_refusal_leaves_the_ladder(at_lights):
 def test_a_demand_for_a_technician_is_taken(at_lights):
     at_lights.say(UNCLEAR)
     at_lights.say("Registruokit meistrą")
+    assert at_lights.rule == "person.why"
+    at_lights.say("Tiesiog registruokit")
     assert any(e.get("move") == "technician_demanded" for e in at_lights.of("case"))
     assert at_lights.rule != "case.clarify"
 

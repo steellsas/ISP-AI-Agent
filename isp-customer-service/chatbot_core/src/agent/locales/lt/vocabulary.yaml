@@ -2266,3 +2266,22 @@ condition_openers: ["jei", "jeigu", "kai", "kada", "jai"]
 robot_words: ["robot", "dirbtin", "intelekt", "automat"]
 robot_question_words: ["o", "tai", "ar", "gal", "čia", "cia", "tu", "jūs", "jus", "jūsų", "esi", "esate", "aš", "as", "su", "kalbu", "kalbuosi", "bendrauju", "kas", "ten", "žmogus", "zmogus", "žmogumi", "zmogumi", "gyvas", "gyvu", "arba", "koks", "kažkoks", "kazkoks"]
 robot_question_openers: ["ar", "gal", "tu", "esi", "esate"]
+
+# „Sujunkit su žmogumi", „Noriu pakalbėti su operatoriumi": word starts.
+person_words: ["su žmog", "su zmog", "su gyv", "gyvo žmog", "gyvo zmog", "gyvą žmog", "gyvu žmog", "žmogaus", "zmogaus", "žmogų", "zmogu", "žmogumi", "zmogumi", "operator", "konsultant", "vadybinink", "darbuotoj", "specialist"]
+person_words_alone: ["žmog", "zmog", "gyv", "operator", "konsultant", "vadybinink", "darbuotoj", "specialist", "robot"]
+person_connect: ["sujunk", "sujungt", "sujungsi", "sujungtum", "perjunk", "perjungt", "perjungtum", "pakviesk", "pakvies"]
+person_wish: ["nori", "norė", "nore", "reik", "kalbėt", "kalbet", "pakalb", "pasikalb", "pašnek", "pasnek", "šnekėt", "duok", "galima", "galiu", "galit", "galėt"]
+person_calls: ["paskambint", "perskambint", "susisiekt"]
+# In the same clause these make it no request: a visit, a call in the past, the equipment.
+person_not: ["atvaž", "atvaz", "atei", "kalbėjau", "kalbejau", "kalbėjom", "kalbejom", "šnekėj", "sakė", "sake", "laid", "kabel", "router", "maršrut", "marsrut", "lizd", "kompiuter", "telefon", "televiz", "kanal", "internet", "wifi", "wi"]
+person_glue: ["aš", "as", "mane", "man", "su", "kuo", "nors", "kas", "prašau", "prasau", "prašyčiau", "labai", "tiesiog", "geriau", "gal", "ar", "norėčiau", "noreciau", "noriu", "norim", "jūs", "jus", "ne", "kad", "tuomet", "tada", "dabar", "iškart", "vėl", "dar", "kartą", "sakau", "sakiau", "jau"]
+clause_joins: ["kad", "kuris", "kuri", "nes", "kadangi"]
+robot_refused: ["nekalb", "nenori", "nešnek", "nesnek", "nebendr", "nebekalb", "nebenori", "atsibod", "nusibod"]
+reason_joins: ["nes", "kadangi"]
+# A clause that says why: how it starts anywhere in it, unless it is only the request again.
+reason_openers: ["nenori", "nebenori", "nemok", "nesugeb", "nesuprant", "nesusikalb", "neišman", "neisman", "nesigaud", "pavarg", "atsibod", "nusibod", "bijau", "nemoku", "noriu", "pats", "pati"]
+# The answers to „Tęsiame kartu, ar registruoti?".
+person_register: ["registr", "užregistr", "uzregistr", "užrašyk", "uzrasyk", "tegul paskamb", "tegu paskamb", "lai paskamb", "paskambinkit", "perskambinkit", "laukiu skambuč"]
+person_continue: ["tęs", "tesiam", "teskim", "toliau", "pabandom", "pabandyk", "bandom", "bandyk", "pabandysi", "darom", "darykim", "kartu", "neregistr", "neužregistr", "neuzregistr"]
+person_no_reason: ["nesakysiu", "nesvarbu", "nesvarb", "nenoriu sakyt", "ne jūsų reikal", "ne jusu reikal", "koks skirtum", "jums koks"]

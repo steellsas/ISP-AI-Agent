@@ -124,6 +124,9 @@ def reopen_identification(state: Any, rt: Any, user_input: str) -> None:
     state.turn.db_address_note = None
     state.diagnosis.news_delivered = False  # a new address may carry different news
     state.identity.result_pending = False
+    if state.dialog.person.stage:
+        # Asked for a person about the dropped address: asked why once the new one is found.
+        state.dialog.person.stage, state.dialog.person.due = "", state.dialog.person.kind
     state.dialog.end_confirm_pending = False
     state.dialog.end_ticket_offer = False
     state.dialog.resume_hold_due = False

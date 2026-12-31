@@ -89,6 +89,8 @@ def register_ticket_from_state(state: Any, rt: Any) -> None:
     why = for_the_ticket(s.ticket.reason)
     if why and _fold(why) not in _fold(details):
         details += f" Registruota, nes: {why}."
+    if s.dialog.person.reason and s.ticket.reason in ("zmogaus_prasymas", "klientas_praso"):
+        details += phrase("ticket.details.person_reason", text=s.dialog.person.reason.rstrip(".!?"))
     # Bridge attempt outcome (2026-08-12): the technician reads WHAT was
     # already tried — "pajungti PC nepavyko (LAN aktyvus)" changes what
     # they bring and check first.

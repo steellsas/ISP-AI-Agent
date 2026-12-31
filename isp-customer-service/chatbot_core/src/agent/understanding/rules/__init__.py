@@ -12,7 +12,7 @@ from types import ModuleType
 
 
 def module_for(question_id: str) -> ModuleType:
-    from . import debt, free, identify, inform, problem, ticket
+    from . import debt, free, identify, inform, person, problem, ticket
 
     if question_id in identify.READERS:
         return identify
@@ -22,11 +22,13 @@ def module_for(question_id: str) -> ModuleType:
         return debt
     if question_id in inform.READERS:
         return inform
+    if question_id in person.READERS:
+        return person
     return free if question_id in free.READERS else ticket
 
 
 def readers() -> dict:
-    from . import debt, free, identify, inform, problem, ticket
+    from . import debt, free, identify, inform, person, problem, ticket
 
     return {
         **ticket.READERS,
@@ -35,4 +37,5 @@ def readers() -> dict:
         **problem.READERS,
         **debt.READERS,
         **inform.READERS,
+        **person.READERS,
     }

@@ -76,6 +76,9 @@ wrap_content_turns_max: 2           # content turns in the inform wrap-up that s
 wrap_turns_max: 3                   # caller turns after the news that do not end the call; the next one offers to register once (goodbye only after an offer was turned down or the offers are spent)
 news_handover_offers_max: 2         # offers to register a wish for a person after the news (debt or outage); later requests are told it goes only through a registration
 handover_offer_clarify_max: 2       # unclear answers to the outage handover offer asked again; then it is left unanswered
+person_unclear_max: 1               # unclear answers to „tęsiame kartu, ar registruoti kolegos skambutį?“ asked again; then the fix goes on, nothing is registered
+person_explain_max: 2               # questions answered while the agent asks why the caller wants a person, or what they choose; then each counts as unclear
+person_reask_max: 1                 # times that question is asked again after another rule took its turn; then it is dropped
 handover_offer_explain_max: 2       # questions answered while the outage handover offer stands; then each counts as unclear
 required_redeliver_max: 2           # times a cut required sentence (news, disclosure) is said again before the narrator takes over
 debt_claim_asks_max: 4              # questions about a claimed payment (when, how much, how) in all, then the offer

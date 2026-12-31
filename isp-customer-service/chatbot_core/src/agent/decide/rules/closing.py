@@ -30,6 +30,11 @@ def plan(state: Any, rt: Any) -> TurnPlan | None:
     s = state
     if not s.closing.case_closed:
         return None
+    from .person_request import after_solved
+
+    handed_over = after_solved(state, rt)
+    if handed_over is not None:
+        return handed_over
     user_input = s.turn.user_input
     reading = _reading(state, rt, user_input)
     if reading is not None:

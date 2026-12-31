@@ -376,6 +376,13 @@ def _free_context(state: Any, rt: Any) -> dict[str, Any]:
     }
 
 
+def free_turn_context(state: Any, rt: Any) -> dict[str, Any]:
+    """The same, with the caller's own device the fix is about („telefonas jau veikia")."""
+    from ...ledger import fixing_words
+
+    return {**_free_context(state, rt), "fixing": fixing_words(state)}
+
+
 def news_out(state: Any) -> bool:
     """News (an outage, a debt) has been told: a question about it is answered with the news."""
     from ...inform import is_news

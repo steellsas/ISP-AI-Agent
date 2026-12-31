@@ -69,9 +69,17 @@ PATHS = [
         id="registruokite meistrą → klientas prašo",
     ),
     pytest.param(
-        # #79: before the lights and the power, a demand gets one honest offer first.
+        # T50: before the lights and the power the agent asks what the technician is for; asked
+        # again, it registers.
         "no_mac_observed",
         ["Gerai", F, F, "Registruokite meistrą", "Ne, registruokite", "Taip"],
+        "klientas_praso",
+        id="meistrą prieš patikrą → kam reikia, pakartojo",
+    ),
+    pytest.param(
+        # #79: with the reason said, a demand gets one honest offer first.
+        "no_mac_observed",
+        ["Gerai", F, F, "Registruokite meistrą", "Neturiu laiko", "Ne, registruokite", "Taip"],
         "klientas_nenori",
         id="meistrą prieš patikrą → pasiūlymas, atsisakė",
     ),

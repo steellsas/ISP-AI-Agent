@@ -89,7 +89,7 @@ def unheard(state: Any, rt: Any) -> TurnPlan | None:
 
 
 # Whose questions wait here; the end, the wrap-up and the Case have their own waiting.
-_WAITS = ("ticket", "identify")
+_WAITS = ("ticket", "identify", "person")
 
 
 def wait(state: Any, rt: Any) -> TurnPlan | None:

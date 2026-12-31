@@ -109,9 +109,9 @@ priezastys:
     grupe: skyrius
     tipas: pagal_prasyma
   zmogaus_prasymas:
-    kada: "po žinios (gedimas tinkle) klientas prašo žmogaus — sujungti negalima, perduodama tik per registraciją"
+    kada: "klientas prašo žmogaus (sprendžiant, po žinios ar išsprendus) — sujungti negalima, perduodama tik per registraciją"
     sutikimas: taip
-    tiketui: "po žinios klientas paprašė, kad su juo susisiektų žmogus"
+    tiketui: "klientas paprašė, kad su juo susisiektų žmogus"
     grupe: perziura
     tipas: call_unfinished
     klientui: identification.ticket_intro_request

@@ -255,6 +255,8 @@ FREE_QUESTIONS = (
     "caller_name",
     "free_turn",
     "closing_turn",
+    "person_why",
+    "person_choice",
 )
 
 
@@ -274,6 +276,8 @@ def _free_state(state, rt, case: dict, ctx: dict):
         state.identity.reopen_confirm_asked = True
     elif q == "caller_name":
         state.identity.result_pending = True
+    elif q.startswith("person_"):
+        state.dialog.person.stage = q.removeprefix("person_")
     elif q == "free_turn":
         state.diagnosis.verdicts = {"network": {"reason": ctx.get("verdict", "no_mac_observed")}}
     else:

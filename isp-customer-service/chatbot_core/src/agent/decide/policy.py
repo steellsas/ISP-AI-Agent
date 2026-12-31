@@ -15,7 +15,18 @@ from collections.abc import Callable
 from typing import Any
 
 from .plan import TurnPlan
-from .rules import closing, dialog, head, identify_phase, intake, react, stage, ticket, tools
+from .rules import (
+    closing,
+    dialog,
+    head,
+    identify_phase,
+    intake,
+    person_request,
+    react,
+    stage,
+    ticket,
+    tools,
+)
 
 Rule = Callable[[Any, Any], TurnPlan | None]
 
@@ -32,6 +43,8 @@ RULES: list[tuple[float, str, Rule]] = [
     (2.5, "tools.unavailable", tools.plan),
     # „Palaukit" to a contact or identification question answers nothing: we wait, it stays out.
     (2.8, "dialog.wait", dialog.wait),
+    # „Sujunkit su žmogumi": our two questions about it, answered or opened.
+    (2.9, "person", person_request.plan),
     (3, "ticket", ticket.plan),
     # A yes to „another address?" reopens identification and leaves the turn to the phase
     # below, which asks its first step at once; any other answer owns the turn head.

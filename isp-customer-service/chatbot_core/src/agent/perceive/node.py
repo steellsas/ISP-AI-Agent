@@ -72,12 +72,13 @@ def read_turn_start(state: Any, rt: Any, user_input: str | None) -> None:
 def take_asides(state: Any, rt: Any) -> None:
     """What the caller said beside the answer leaves the turn (contract 2.1): the readers read
     the answer alone, the history keeps the whole sentence."""
+    from ..decide.rules.person_request import takes
     from ..understanding.aside import split
     from .detectors import detect_turn_intent
 
     if not state.turn.user_input:
         return
-    rest, asides = split(state.turn.user_input)
+    rest, asides = split(state.turn.user_input, takes(state, state.turn.user_input))
     if not asides:
         return
     state.turn.whole_sentence = state.turn.user_input
