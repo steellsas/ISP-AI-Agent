@@ -1,6 +1,6 @@
 # T53 – Pokalbio tvarka ir tempas
 
-**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
+**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` (pirmas PR), `claude/call-tempo-t53` (tempas) · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
 
 ## Tikslas
 Agentas užbaigia vieną temą ir tik tada pradeda kitą, neklausia to, kas jau pasakyta, ir leidžia klientui baigti mintį.
@@ -51,7 +51,7 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - [x] neaiškūs žodžiai nesukelia veiksmo linijoje ir nepatenka į tiketą kaip faktas;
 - [x] naujos frazės patvirtintos prieš kodą;
 - [x] pilnas eval ne blogesnis nei `develop` (56/56 ant `c5460f2`); testai, `ruff`, `/code-review high`;
-- [ ] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius.
+- [x] po tempo PR per anksti pradėtų atsakymų mažiau, o vidutinis laukimas pailgėja ne daugiau, nei patvirtins Andrius (apskaičiuota iš įrašų: 9 iš 29, +0,05 s; po pakeitimo skambučių statistikos dar nėra).
 
 **Andriaus dalis:** patvirtinti planą, frazes ir pauzę, leisti eval (~0,10 USD už kartą), pakartoti Luko ir Manto skambučius.
 
@@ -65,6 +65,29 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - **Pakeisti seni testai.** Tiketo testų kelyje „Nedega nė viena“ buvo skaitoma kaip „laidas ištrauktas“ ir sukeldavo papildomą ėjimą; kelias sutrumpintas vienu „Taip, galiu.“. S4f eval laukia naujos tiketo frazės.
 - **Po `/code-review high` pataisyta (8 radiniai).** Neišgirstas klausimas pasakomas tais pačiais žodžiais ir vieną kartą (`dialog.unheard`), taip pat „Ar tikrai baigti?“, „Ar užregistruoti?“ ir kito adreso klausimas; jau girdėto klausimo ankstyvas „taip“ galioja. „Routerio nekeičiau, tik kažką prijungiau“ perklausiama. „Taip, routerį“ patvirtina. „Labai ačiū, …“ nėra pasisveikinimas. „Kitos rozetės nebandžiau“ į tiketą nepatenka. „Sutartis ne mano vardu“ ryšio neištrina, o savininko vardas viršesnis už „skambinu dėl vaiko“.
 - **Savininko klausimas** nėra klausimų knygoje, todėl neišgirsto klausimo taisyklė jam negalioja: elgiasi kaip anksčiau.
+- **Tempas: riba vietoj ilgesnės pauzės.** Pauzė 0,6 s būtų sugavusi 1 iš 29 per ankstyvų atsakymų ir sulėtinusi visus 0,4 s. Agentas neprabyla anksčiau nei 1,0 s po kliento balso pabaigos (`voice_reply_floor_s`): sugauna 9 iš 29, vidutinis atsakymas lėtesnis 0,05 s. Pasirinko Andrius (2026-12-31).
+- **Kliento garsas atsakymo nenutraukia.** Atsakymą, kurio klientas dar negirdėjo, išmeta tik nauji žodžiai; triukšmas ar tų pačių žodžių pakartojimas jį tik sulaiko. Iki tol toks garsas palikdavo tylą (9 atvejai, 4,5–22 s).
+- **Tempas: po `/code-review high` pataisyta (2 radiniai).** Senas atsakymas laukia tol, kol klientas kalba ar jo žodžiai atpažįstami, o ne 3 s. Pasikartojantis triukšmas nebestumia 1,0 s ribos: ją nustato tik nauji žodžiai, o po antro tuščio garso iš eilės atsakymas pasakomas.
+- **Po pakartotų Luko ir Manto skambučių pataisyta (3 radiniai, 2026-12-31).**
+  - Numeris, perrašytas iš neaiškių žodžių („068321001“), yra nauji žodžiai: anksčiau jis dingdavo, ir į tiketą patekdavo skambinantis numeris.
+  - „Mano vardas yra Lukas“ nebereiškia „savininkas“ (`as` rastas žodyje „vard**as**“). „Taip“ ir „aš“ apie sutartį galioja tik į savininko klausimą. „Tėvas prašė paskambinti“ įsimenama kaip ryšys.
+  - „Dėžutė, kur su antenėle yra“ nebe klausimas. Po „nežinau, kažką keičiau“ linija liečiama tik po „taip“ arba aiškaus „keičiau“, o ne iš modelio spėjimo.
+- **Šių pataisų peržiūra: 3 radiniai, ištaisyti.** „Lemputė, kur dega, ką ji reiškia“ ir „laidas kur turi būti“ lieka klausimai; „kaimynas liepė išjungti, paskambinau jums“ nėra ryšys; data („2026-12-28“) nėra naujas numeris.
+- **„Neturiu“ nėra „vienintelis įrenginys“ (pakartotas Luko skambutis, 2026-12-31).** Atsakius „Ne, neturiu“ į „Ar turite kompiuterį?“, tikete atsirasdavo „kur neveikia: vienintelis įrenginys“. Dabar plikas „neturiu“ taip skaitomas tik atsakant į klausimą apie kitus įrenginius; „tik vienas“, „neturiu kito“ galioja bet kada.
+
+## Tempo matavimas
+50 gruodžio skambučių, 514 agento atsakymų. Po ėjimo pabaigos klientas tęsė 160 kartų: 131 kartą agentas dar tylėjo, 29 kartus jau buvo prabilęs (ne ilgiau nei 1 s). Laikas skaičiuojamas nuo kliento balso pabaigos. Pauzės prieš 16 ankstyvų atsakymų (gruodžio 18–30 d.) patikrintos pagal garsą: sutapo 15.
+
+| Variantas | Sugauna iš 29 | Vidutiniškai lėčiau | Kiek atsakymų sulėtėja |
+|---|---|---|---|
+| Pauzė 0,6 s | 1 | +0,4 s | beveik visi |
+| Pauzė 1,0 s | 9 | +0,8 s | beveik visi |
+| **Riba 1,0 s** | **9** | **+0,05 s** | **16 %** |
+| Riba 1,2 s | 9 | +0,08 s | 19 % |
+| Riba 1,5 s | 12 | +0,15 s | 25 % |
+| Riba 2,0 s | 17 | +0,33 s | 44 % |
+
+Likusieji tylėjo 1,1–5,6 s, todėl jų riba nesugauna.
 
 ## Rezultatas
 Pirmas PR (0–5 punktai). Antras – 6 punktas (tempas), po šio PR sujungimo.
@@ -79,8 +102,25 @@ Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call
 | Testai, ruff | visi praeina (per 6100), žalias | `c4a5101` |
 | `/code-review high` | 8 svarbūs radiniai, visi ištaisyti | `c4a5101` |
 
+**Antras PR (tempas ir gyvų skambučių radiniai), šaka `claude/call-tempo-t53`:** `a899ab5` tempas, `6d632fb` peržiūros radiniai, `57f8579` numeris, `0e4c2c7` ryšys ir abejonė, `80b310d` pataisų peržiūros radiniai, `acdcad9` „neturiu“.
+Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/call-tempo-t53
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval | **56/56**, 323/323 patikros | `80b310d` |
+| Testai, ruff | 6223 praeina, žalias | `acdcad9` |
+| `/code-review high` | 2 svarbūs radiniai, ištaisyti | `6d632fb` |
+| Vėlesnių pataisų peržiūra (tos pačios sesijos) | 3 radiniai, ištaisyti | `80b310d` |
+| Luko ir Manto skambučiai | ryšys, numeris ir abejonė veikia; radiniai – „neturiu“ (pataisyta) ir „Liko“ | `749f9ca` |
+
+`acdcad9` eval nematuotas, o `80b310d` ir `acdcad9` gyvai neskambinti: juos dengia testai. Eval balso kelio nepaleidžia, todėl tempą dengia testai ir gyvi skambučiai.
+
 **Liko:**
 - Eval agento nenutraukia, todėl neišgirsto klausimo taisyklė (`dialog.unheard`) jame nesuveikė nė karto; ją dengia tik testai.
 - Savininko klausimas nėra klausimų knygoje: nutraukus jį, plikas „taip“ gali jį uždaryti.
 - Agentui paklausus apie kitą rozetę, „Ne, nebandžiau“ skaitoma kaip „neužsidegė“ (`detect_other_socket`); taip buvo ir prieš T53.
-- Pakartoti Luko ir Manto skambučius gyvai (Andrius).
+- „Net net dega, neįvena“ (= „Ne, nedega, nė viena“) perskaityta kaip `lights=on`: praleista kita rozetė, tikete „lemputės: dega“. Siūloma T46.
+- „kur santinėle“ (= „su antenėle“) vis dar laikoma klausimu, todėl patikslinimas apie routerį neišgirstas; linija nepaliesta. Siūloma T47.
+- „Neturiu kito laido“, „daugiau neturiu“ ne į klausimą apie įrenginius vis dar skaitoma kaip „vienintelis įrenginys“ (ne laiku pasakyti faktai, siūloma T50).
+- Po antro neaiškaus atsakymo apie numerį tyliai imamas skambinantis numeris; klientas tai išgirsta tik iš „Skambinsime ***…“. Patarėjas siūlo įtraukti į T50.
+- Ilgo naujo sakinio balso sintezė trunka 1,9–2,6 s (Luko skambutis 2026-12-31, atsakymai po 4,0 ir 4,7 s). Balso ratas.

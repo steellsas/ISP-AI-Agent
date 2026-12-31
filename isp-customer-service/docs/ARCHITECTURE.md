@@ -1026,6 +1026,10 @@ it on, `agent/barge_in.py` decides whether to yield or go on.
 | One answer = one turn | pieces close in time are joined and re-transcribed whole; an unfinished phrase is waited for |
 | „taip" over a yes/no question | a short clear yes or no said over the question is taken as the answer; what the caller says on with it is joined to it like any turn (#124) |
 | Reply held while the turn goes on | while a joined piece is heard, a reply that has not begun to play waits; dropped as stale, it is never heard (#119) |
+| A voice alone cuts no unheard reply | the caller makes a sound while the reply is worked out or waits to play: the turn starts without an interruption and the reply is held. New words (`CallerWordsFrame`, judged by the aggregator) drop it; noise, a lost piece or the same words heard again let it play. The hold lasts while the caller speaks or a piece is being recognised (at most `MAX_TURN_SECS`); an empty piece does not end it when the caller is already heard again, a second one in a row does (`CallerClock.nothing_new`) |
+| The least time to the agent's voice | a reply does not begin before `voice_reply_floor_s` (1.0 s) from the end of the caller's last new words (a noise does not move it), so a caller who goes on sooner is not spoken over; only replies ready earlier wait |
+| A word after a hesitation is new | „Telefonas?" after „Hmm." is the caller going on, not „Hmm." heard another way (`new_tail`) |
+| A long number not heard before is new | „068321001" for the words first heard as „Aš toniu, ta 0 šiandien" (five digits or more, none sent) goes to the engine; the same number heard again does not |
 | A reply not begun joins the next turn | a turn that comes while the reply before it still waits to begin is read with it, as one turn (`reply_merged`); the held reply is not speech, so the caller is not over the agent meanwhile |
 | Kept words open a begun turn | words kept over the agent open the turn the caller began as it stopped, not a turn of their own |
 | Silence after a yes/no question | the same question once more (`voice_repeat_yes_no_s`) |

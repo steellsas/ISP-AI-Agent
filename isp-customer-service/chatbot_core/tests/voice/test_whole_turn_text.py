@@ -44,6 +44,23 @@ D1_WHOLE = "Ketrašimt devynius dėšimt aštuonius mokėjau lapkačio mėnesį.
             "",
         ),
         ("Butas 12.", "Butas dvylika, laiptinė antra.", "laiptinė antra."),
+        # a long number first heard as other words is new
+        ("Aš toniu, ta 0 šiandien.", "068321001", "068321001"),
+        ("Aš toniu, ta 0 šiandien.", "Taip, 0683 21 001.", "0683 21 001."),
+        ("Rašykit, šeši.", "Rašykit 860012345", "860012345"),
+        # the same number again, a short one, and no number at all are not
+        ("068321001", "0683 21001", ""),
+        ("Mano 860012345.", "Manau 860012346", ""),
+        ("Nulis šeši aštuoni trys du vienas", "068321", ""),
+        ("Aš toniu, ta šiandien.", "Namas 60.", ""),
+        ("Trečią dieną neveikia.", "3 dieną neveikia.", ""),
+        ("Galo jau?", "Galiu jau.", ""),
+        # a date written in digits is the same date; the number after it is still new
+        ("Sumokėjau gruodžio dvidešimt aštuntą", "Sumokėjau 2026-12-28", ""),
+        ("Nuo gruodžio neveikia", "Nuo 2026 12 28 neveikia", ""),
+        ("Sumokėjau gruodžio dvidešimt aštuntą", "Sumokėjau 28-12-2026", ""),
+        ("Nuo gruodžio toniu", "Nuo 2026-12-28 068321001", "068321001"),
+        ("Aš toniu", "0683 20261", "0683 20261"),
     ],
 )
 def test_a_number_is_one_word_however_written(sent, whole, tail):

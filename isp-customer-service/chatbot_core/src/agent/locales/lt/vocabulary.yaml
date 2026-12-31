@@ -609,6 +609,13 @@ question_marks:
   - "koks "
   - "kokia "
 
+# „Ta dėžutė, kur su antenėle yra": the caller tells which thing they mean, and asks nothing.
+# The thing before „kur" (its beginning) and the word after it. A question word in the same
+# sentence („…, ką ji reiškia") keeps the sentence a question.
+relative_where_things: ["dėžut", "dezut", "dažut", "dazut", "dežut", "dežiut", "deziut", "router", "rauter", "ruter", "maršrutiz", "marsrutiz", "modem", "laid", "lemput", "prietais", "aparat"]
+relative_where_next: ["su", "stovi", "kabo", "mirksi", "dega", "nedega", "šviečia", "sviecia", "turi"]
+relative_where_asks: ["ką", "kas", "kam", "kaip", "kodėl", "kodel", "ar", "kuris", "kuri", "kurį", "koks", "kokia", "kokį", "kada", "kiek"]
+
 # Ticket-registration consent (Phase 3.11 B): the ESCALATE step asks "užregistruosiu
 # gedimą — ar tinka?" and the ENGINE registers on consent. Vocabulary differs from the
 # device-change confirm (tinka/gerai/sutinku vs keičiau), so it needs its own reader.
@@ -1201,6 +1208,13 @@ stated_relation:
   family: ["tevo", "tevu", "tevuko", "tevelio", "teveliu", "tecio", "mamos", "mamytes", "motinos", "zmonos", "vyro", "sutuoktinio", "sutuoktines", "sunaus", "dukros", "dukters", "vaiko", "vaiku", "brolio", "sesers", "senelio", "seneles", "seneliu", "mociutes", "anuko", "anukes", "uosvio", "uosves", "seimos"]
   helper: ["kaimyno", "kaimynes", "kaimynu", "draugo", "drauges"]
   with_member: ["seimos"]
+  # „Tėvas prašė paskambinti": who, asked, to call.
+  family_asks: ["tevas", "tevai", "tetis", "tetukas", "mama", "mamyte", "motina", "zmona", "vyras", "sutuoktinis", "sutuoktine", "sunus", "dukra", "vaikas", "brolis", "sesuo", "senelis", "senele", "mociute", "anukas", "anuke", "uosvis", "uosve"]
+  helper_asks: ["kaimynas", "kaimyne", "draugas", "drauge"]
+  asked: ["prase", "praso", "paprase", "liepe"]
+  # „prašė paskambinti", or „prašė, kad paskambinčiau".
+  to_call: ["paskambinti", "paskambint", "skambinti", "skambint"]
+  that_i_call: ["paskambin", "skambin"]
   own: ["savo", "mano"]
   for_them: ["jam", "jai", "jiems"]
   # What may follow „dėl tėvo" when the call is about the person, not a thing of theirs.
@@ -1729,7 +1743,7 @@ caller_not_holder: ["ne sutart", "nesu sudar", "ne aš sudar", "ne as sudar"]
 away_callback_words: ["paskambins", "perskambins", "skambinsiu", "pabandysiu", "grįšiu", "grisiu", "grįžęs", "grizes", "grįžusi"]
 name_check_yes_like: ["tiks", "teik", "tink", "teis", "teiš", "tesing", "taip", "tep", "mhm"]
 caller_own_name_markers: ["mano vardas", "mano vardu", "vardas mano", "aš esu", "as esu", "mane vadina", "vadinuosi", "mano pavard"]
-caller_plain_yes: ["taip", "aš", "as "]
+caller_plain_yes: ["taip", "aš", "as"]
 # Homework step: consent words; a ticket/technician wish blocks the consent.
 # "pririškite tada" — asks for the bind itself.
 # Passive done-forms answering the plug instruction ("jungtas, LAN rodo").
@@ -1787,7 +1801,9 @@ self_description_after: ["nesu", "esu"]
 # still carry the v1 pack verdicts they were first written for.
 # „Ar turite kitą įrenginį — ir ar jame veikia?" (2026-11-04): single — kito nėra; all — ir ten
 # neveikia; one — kituose veikia. Kortelė skaito ta eile, todėl „tik vienas" yra single.
-answers_healthy_to_router_fail_scope_single: ["neturiu", "kitų įrenginių", "kitu irenginiu", "kitų nėra", "kitu nera", "tik telefoną", "tik telefona", "tik kompiuterį", "tik kompiuteri", "naudoju tik", "tik naudoj", "neturiu kito", "kito neturiu", "kito nėra", "kito nera", "nėra kito", "nera kito", "tik vienas", "tik viena", "vienintel", "tik šitas", "tik sitas", "tik šitą", "tik sita", "daugiau neturiu", "daugiau nėra", "daugiau nera"]
+# A bare „neturiu" is `others_none`: it means the only device just when the others were asked about.
+answers_healthy_to_router_fail_scope_single: ["kitų įrenginių", "kitu irenginiu", "kitų nėra", "kitu nera", "tik telefoną", "tik telefona", "tik kompiuterį", "tik kompiuteri", "naudoju tik", "tik naudoj", "neturiu kito", "kito neturiu", "kito nėra", "kito nera", "nėra kito", "nera kito", "tik vienas", "tik viena", "vienintel", "tik šitas", "tik sitas", "tik šitą", "tik sita", "daugiau neturiu", "daugiau nėra", "daugiau nera"]
+others_none: ["neturiu"]
 # Atsakant į „ar kituose įrenginiuose veikia?" — „ne, neveikia" reiškia „irgi neveikia".
 others_fail: ["neveikia", "nėra interneto", "nera interneto", "ne, ne"]
 # „… kompiuteryje irgi" next to „neveikia": the other device fails too (K10).

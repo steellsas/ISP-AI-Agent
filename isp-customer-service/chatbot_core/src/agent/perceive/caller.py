@@ -96,9 +96,11 @@ def _distance(a: str, b: str) -> int:
     return prev[-1]
 
 
-def detect_caller_relation(text: str | None) -> str:
+def detect_caller_relation(text: str | None, *, holder_asked: bool = False) -> str:
     """Keyword-read the caller's relation to the contract from their intro. Record
-    + confidence signal only — never a gate."""
+    + confidence signal only — never a gate. `holder_asked`: the words answer our question
+    whose the contract is, so a plain „taip" / „aš" says it is theirs; „Aš Lukas" to any other
+    question says nothing about it."""
     if not text:
         return "unknown"
     low = text.lower()
@@ -111,14 +113,33 @@ def detect_caller_relation(text: str | None) -> str:
         return "other"  # explicitly not the holder, relation unstated
     if any(m in low for m in vocab_map("caller_relation_marks")["holder"]):
         return "holder"
-    if any(m in low for m in vocab("caller_plain_yes")):
+    if holder_asked and set(re.findall(r"\w+", low)) & set(vocab("caller_plain_yes")):
         return "holder"  # a plain yes to "ar jūs sutartį sudaręs asmuo?"
     return "unknown"
 
 
+def _asked_us_to_call(words: list[str], i: int, marks: dict) -> bool:
+    """„Tėvas prašė paskambinti": the call is made for them. Not „meistras prašė paskambinti",
+    „mama sakė, kad neveikia", „tėvas neprašė", „kaimynas liepė išjungti, paskambinau jums"."""
+    if words[i] not in (*marks["family_asks"], *marks["helper_asks"]):
+        return False
+    said = words[i + 1 : i + 8]
+    asked = next((n for n, w in enumerate(said) if w.startswith(tuple(marks["asked"]))), None)
+    if asked is None or any(w in ".,!?;:" for w in said[:asked]):
+        return False
+    what = said[asked + 1 :]
+    if what[:1] == [","] and what[1:2] == ["kad"]:
+        what = what[1:]
+    stop = next((n for n, w in enumerate(what) if w in ".,!?;:"), len(what))
+    what = what[:stop]
+    if what[:1] == ["kad"]:
+        return any(w.startswith(tuple(marks["that_i_call"])) for w in what)
+    return any(w in marks["to_call"] for w in what)
+
+
 def stated_relation(text: str | None) -> str | None:
     """Whose contract the call is about, said unasked: „skambinu dėl tėvo", „dėl mamos, jai
-    neveikia", „tėvo vardu". "family" / "helper", or None.
+    neveikia", „tėvo vardu", „tėvas prašė paskambinti". "family" / "helper", or None.
 
     Only a sentence about the CALL counts. A relative who is merely mentioned („mama sakė",
     „brolis atjungė laidą"), a thing of theirs („dėl vaiko pamokų") or a denial („ne tėvo vardu")
@@ -133,6 +154,8 @@ def stated_relation(text: str | None) -> str | None:
     for i, word in enumerate(words):
         relation = next((r for r in ("family", "helper") if word in marks[r]), None)
         if relation is None:
+            if _asked_us_to_call(words, i, marks):
+                return "helper" if word in marks["helper_asks"] else "family"
             continue
         after = i + 1
         if word in marks["with_member"] and words[after : after + 1] == ["nario"]:

@@ -987,7 +987,8 @@ def detect_others(text: str | None) -> str | None:
         return "all"  # „Kompiuteryje irgi neveikia": the other device fails too
     if "one" in read:
         return "one"
-    if any(_mark_hit(low, m) for m in vocab("answers_healthy_to_router_fail_scope_single")):
+    only_one = vocab("answers_healthy_to_router_fail_scope_single") + vocab("others_none")
+    if any(_mark_hit(low, m) for m in only_one):
         return "single"
     if any(m in low for m in vocab("others_fail")):
         if any(m in low for m in vocab("others_also")):
@@ -1384,7 +1385,27 @@ def asks_when_fixed_text(text: str | None) -> bool:
 def _has_question_mark(low: str) -> bool:
     """A question word at the START of a word: „niekur neveikia" and „niekada" are answers,
     not questions (2026-11-11 — „kur " matched inside „niekur ")."""
+    low = _without_relative_where(low)
     return any(re.search(r"(?<!\w)" + re.escape(m), low) for m in vocab("question_marks"))
+
+
+def _without_relative_where(low: str) -> str:
+    """„Routerį, tą dėžutę, kur su antenėle yra, keičiau" tells which thing: its „kur" is no
+    question word. „Kur tas routeris?", „laidą kur kišti", „laidas kur turi būti" still ask, and
+    so does a sentence with another question word („lemputė, kur dega, ką ji reiškia")."""
+    things = "|".join(map(re.escape, vocab("relative_where_things")))
+    after = "|".join(map(re.escape, vocab("relative_where_next")))
+    asks = "|".join(map(re.escape, vocab("relative_where_asks")))
+    must_do = r"(?!turi(?!\w)[^,]*\wti(?!\w))"
+    clause = rf"(?<!\w)((?:{things})\w*,?\s+)kur(\s+{must_do}(?:{after})(?!\w))"
+
+    def told(sentence: re.Match[str]) -> str:
+        said = sentence.group()
+        if "?" in said or re.search(rf"(?<!\w)(?:{asks})(?!\w)", said):
+            return said
+        return re.sub(clause, r"\1\2", said)
+
+    return re.sub(r"[^.!?…]+[.!?…]*", told, low)
 
 
 def is_real_question(text: str | None) -> bool:
@@ -1394,7 +1415,7 @@ def is_real_question(text: str | None) -> bool:
     substring list required "kokia " with a trailing space."""
     if not text:
         return False
-    low = text.lower()
+    low = _without_relative_where(text.lower())
     if _has_question_mark(low) or any(low.startswith(w) for w in vocab("question_openers")):
         return True
     # „Ar galite …?" — the last sentence opens with „ar" (not „dar", not „ar" mid-sentence).

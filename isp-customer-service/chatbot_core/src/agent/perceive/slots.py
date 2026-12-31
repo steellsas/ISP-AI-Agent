@@ -81,7 +81,7 @@ def prefill_slots_from_text(state: Any, rt: Any, text: str) -> None:
         if state.identity.holder_clarify_open and state.identity.holder_clarify_asked and text:
             from .caller import detect_caller_relation
 
-            state.turn.caller_relation_reading = detect_caller_relation(text)
+            state.turn.caller_relation_reading = detect_caller_relation(text, holder_asked=True)
         else:
             from .caller import contract_is_mine, stated_relation
 

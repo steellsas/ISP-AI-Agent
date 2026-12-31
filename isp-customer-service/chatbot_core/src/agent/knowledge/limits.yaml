@@ -132,6 +132,10 @@ reboot_flap_window_s: 600           # a port flap within this window counts as a
 # A tool call slower than this deserves the caller hearing something (knowledge/tools
 # -> filler_key). Traced as `tool_slow`.
 tool_slow_ms: {value: 1200, env: TOOL_SLOW_MS}
+# The least time from the end of the caller's voice to the agent's: a caller who goes on sooner is
+# not spoken over. Only replies ready earlier wait (50 calls of December 2026: 16 % of them, the
+# average reply 0.05 s later). 0 = off.
+voice_reply_floor_s: {value: 1.0, env: VOICE_REPLY_FLOOR_S}
 voice_checkin_after_s: {value: 35, env: VOICE_CHECKIN_AFTER_S}  # caller silence before the agent speaks
 # While the caller does a task, 35 s of silence sounds like a dropped line (people hang up after
 # 10-15 s): a short „neskubėkite, aš čia" first, the „kaip sekasi?" at voice_checkin_after_s
