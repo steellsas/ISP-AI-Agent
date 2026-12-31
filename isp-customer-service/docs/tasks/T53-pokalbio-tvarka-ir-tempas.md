@@ -1,6 +1,6 @@
 # T53 – Pokalbio tvarka ir tempas
 
-**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
+**Būsena:** peržiūra · **Šaka:** `claude/call-order-t53-ef5f00` (pirmas PR), `claude/call-tempo-t53` (tempas) · **Sprendimai:** D-23, D-30, D-31, D-32 · **Sutartis:** 6.1, 6.3
 
 ## Tikslas
 Agentas užbaigia vieną temą ir tik tada pradeda kitą, neklausia to, kas jau pasakyta, ir leidžia klientui baigti mintį.
@@ -65,6 +65,22 @@ Naujos reakcijos į prašymus ir klausimus (T50); kalbos atpažinimo modelio kei
 - **Pakeisti seni testai.** Tiketo testų kelyje „Nedega nė viena“ buvo skaitoma kaip „laidas ištrauktas“ ir sukeldavo papildomą ėjimą; kelias sutrumpintas vienu „Taip, galiu.“. S4f eval laukia naujos tiketo frazės.
 - **Po `/code-review high` pataisyta (8 radiniai).** Neišgirstas klausimas pasakomas tais pačiais žodžiais ir vieną kartą (`dialog.unheard`), taip pat „Ar tikrai baigti?“, „Ar užregistruoti?“ ir kito adreso klausimas; jau girdėto klausimo ankstyvas „taip“ galioja. „Routerio nekeičiau, tik kažką prijungiau“ perklausiama. „Taip, routerį“ patvirtina. „Labai ačiū, …“ nėra pasisveikinimas. „Kitos rozetės nebandžiau“ į tiketą nepatenka. „Sutartis ne mano vardu“ ryšio neištrina, o savininko vardas viršesnis už „skambinu dėl vaiko“.
 - **Savininko klausimas** nėra klausimų knygoje, todėl neišgirsto klausimo taisyklė jam negalioja: elgiasi kaip anksčiau.
+- **Tempas: riba vietoj ilgesnės pauzės.** Pauzė 0,6 s būtų sugavusi 1 iš 29 per ankstyvų atsakymų ir sulėtinusi visus 0,4 s. Agentas neprabyla anksčiau nei 1,0 s po kliento balso pabaigos (`voice_reply_floor_s`): sugauna 9 iš 29, vidutinis atsakymas lėtesnis 0,05 s. Pasirinko Andrius (2026-12-31).
+- **Kliento garsas atsakymo nenutraukia.** Atsakymą, kurio klientas dar negirdėjo, išmeta tik nauji žodžiai; triukšmas ar tų pačių žodžių pakartojimas jį tik sulaiko. Iki tol toks garsas palikdavo tylą (9 atvejai, 4,5–22 s).
+
+## Tempo matavimas
+50 gruodžio skambučių, 514 agento atsakymų. Po ėjimo pabaigos klientas tęsė 160 kartų: 131 kartą agentas dar tylėjo, 29 kartus jau buvo prabilęs (ne ilgiau nei 1 s). Laikas skaičiuojamas nuo kliento balso pabaigos. Pauzės prieš 16 ankstyvų atsakymų (gruodžio 18–30 d.) patikrintos pagal garsą: sutapo 15.
+
+| Variantas | Sugauna iš 29 | Vidutiniškai lėčiau | Kiek atsakymų sulėtėja |
+|---|---|---|---|
+| Pauzė 0,6 s | 1 | +0,4 s | beveik visi |
+| Pauzė 1,0 s | 9 | +0,8 s | beveik visi |
+| **Riba 1,0 s** | **9** | **+0,05 s** | **16 %** |
+| Riba 1,2 s | 9 | +0,08 s | 19 % |
+| Riba 1,5 s | 12 | +0,15 s | 25 % |
+| Riba 2,0 s | 17 | +0,33 s | 44 % |
+
+Likusieji tylėjo 1,1–5,6 s, todėl jų riba nesugauna.
 
 ## Rezultatas
 Pirmas PR (0–5 punktai). Antras – 6 punktas (tempas), po šio PR sujungimo.
