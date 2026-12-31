@@ -138,7 +138,7 @@ def test_piper_session_is_bounded(monkeypatch):
         def __init__(self, path, sess_options=None, providers=None):
             seen["threads"] = sess_options.intra_op_num_threads
 
-    import onnxruntime
+    onnxruntime = pytest.importorskip("onnxruntime")
 
     monkeypatch.setattr(onnxruntime, "InferenceSession", _Session)
     monkeypatch.setenv("TTS_PIPER_THREADS", "4")
