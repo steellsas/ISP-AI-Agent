@@ -1,6 +1,6 @@
 # T50 – Agentas reaguoja į viską, ką klientas pasakė
 
-**Būsena:** peržiūra · **Šaka:** `claude/react-to-all-t50-a5847b` · **Sprendimai:** D-14, D-30, D-32 · **Sutartis:** 2.1 QUESTION ir OTHER_ANSWER
+**Būsena:** retro · **Šaka:** `claude/react-to-all-t50-a5847b` · **Sprendimai:** D-14, D-30, D-32 · **Sutartis:** 2.1 QUESTION ir OTHER_ANSWER
 
 ## Tikslas
 Kai klientas atsako ir kartu klausia, prašo ar pasako ką nors ne laiku, agentas sureaguoja į kiekvieną dalį ir grįžta prie savo klausimo.
@@ -78,6 +78,8 @@ Tikslinimo laiptų keitimas (T48); prieštaravimai, lėtas internetas (ir #178 l
 ## Rezultatas
 **Commit'ai:** `1bc3f28` užduotis, `87a02aa`, `8106d97`, `e21802b`, `fd2d034`, `c242980`, `487f126` kodas ir testai, `ce3fac6` dokumentai, `ca2c880` peržiūros radiniai.
 Compare: https://github.com/steellsas/ISP-AI-Agent/compare/develop...claude/react-to-all-t50-a5847b
+
+Sujungta: PR #253 (`e73d053`).
 
 | Kas | Rezultatas | Kodas |
 |---|---|---|
