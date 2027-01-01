@@ -723,7 +723,7 @@ kompiuteris) užskaitytas kaip sutikimas laikinam internetui. Andrius patvirtino
 ### T46 Nepavykusi registracija kortelėje (2026-12-31)
 
 **Kodėl:** nepavykus sukurti tiketo, modelis matė „CASE CLOSED (reason: declined)“, lyg klientas būtų atsisakęs, todėl į
-„Kas man paskambins?“ galėjo atsakyti netiesą. Radinys iš `/code-review`, pataisą patvirtino Andrius.
+„Kas man paskambins?“ galėjo atsakyti netiesą. Radinys iš `/code-review`: Andrius pritarė pataisai, tekstas jam parodytas po jos.
 
 | Kur | Prieš | Po |
 |---|---|---|

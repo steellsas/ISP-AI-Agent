@@ -1,6 +1,6 @@
 # T46 – Agentas pastebi, kas nesutampa, ir „išspręsta“ sako tik su įrodymu
 
-**Būsena:** vykdoma · **Šaka:** `claude/mismatch-slow-t46-83efec` · **Sprendimai:** D-05, D-07, D-30, D-32 · **Sutartis:** 2.1 (laiptai, vienakryptis žingsnis), 2.2.1
+**Būsena:** peržiūra (pirmas PR; antras dar nepradėtas) · **Šaka:** `claude/mismatch-slow-t46-83efec` · **Sprendimai:** D-05, D-07, D-30, D-32 · **Sutartis:** 2.1 (laiptai, vienakryptis žingsnis), 2.2.1
 
 ## Tikslas
 Kai kliento žodžiai nesutampa arba neaišku, ar internetas tikrai veikia, agentas perklausia, o ne pats pasirenka.
@@ -63,3 +63,28 @@ T47 smulkmenos („viskas“, laikas, kalba, „kur santinėle“, savininko kla
 - Tiketo sukurti nepavykus, „kolega paskambins“ remiasi peržiūros sąrašu; tą patį skambutį antrą kartą neregistruojama.
 - „Lietas / letas“ skaitomas kaip „lėtas“ tik greta žodžio „internetas“.
 - **PR2 sumažintas iki sąžiningo perdavimo** (Andrius): lėtas internetas ir TV gedimai bus atskiras etapas, kaip nauji gedimai. Pirma sutvarkomas bendravimas ir neveikiančio interneto sprendimas. PR2 planas ir frazės tvirtinami iš naujo.
+
+## Pirmas PR: rezultatas
+
+| Kas | Rezultatas | Kodas |
+|---|---|---|
+| Pilnas eval (gemma) | 57/58, 337/338 patikros; krito tik naujas `S4g`, nes scenarijuje trūko dviejų kliento eilučių | `80b5dbc` |
+| `S4g` su papildytu tekstu, 5 kartai | 5/5 | `fbaa52d` (agento kodas tas pats) |
+| `S9c` (#182), `S9e` „Kartais veikia“ | žali | `80b5dbc` |
+| Testai | visas rinkinys: 6711 praėjo, 3 krito. Vienas pataisytas, po to pakartoti susiję aplankai: 3395 praėjo. Kiti du krinta tik per pilną paleidimą, atskirai praeina: `test_qdrant_index.py` (paieška nespėja per 150 ms) ir `test_asr_errors.py` (priežastis netikrinta) | `80b5dbc` |
+| `ruff check`, `ruff format --check` | žalia | `80b5dbc` |
+| `/code-review high` | 10 svarbių radinių, visi ištaisyti su testais; po taisymų nekartota | `80b5dbc` |
+
+- **Neatsakytas nesutapimas:** jei pokalbis pereina prie registracijos, tikete nelieka nė vienos iš dviejų reikšmių.
+- **Laikinas internetas per kompiuterį lėtas:** meistras vis tiek registruojamas, lėtumas įrašomas tikete.
+- **Nepavykus registracijai** klientas gali pakeisti numerį: jis perskaitomas ir patenka į peržiūros sąrašą.
+
+### Liko
+Balso ratui:
+- „Nedega. Ai ne, dega viena“ ir „Net net dega“: ar agentas perklausia ir ar tikete lieka tas pats.
+- „Kartais veikia“, „Veikia, bet lėtai“, „Buvo lėtas, dabar veikia gerai“ po taisymo.
+- Telefono būsena: Wi-Fi ir sistemos klausiama ne daugiau kaip reikia (#182).
+- Nesutapimo klausimas ir „Registruokit meistrą“ vietoj atsakymo.
+- Nepavykusi registracija: ką agentas atsako į „Kas man paskambins?“.
+
+Antram PR: #174 ir #178 (lėto interneto atpažinimas ir perdavimas kolegai).
