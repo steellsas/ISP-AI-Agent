@@ -27,20 +27,26 @@ Dabar agentas gali užrašyti ne tai, ką klientas pasakė, ir su tuo eiti tolia
 - **Linija viršesnė** ten, kur ją matome (D-07). Kliento žodžiai viršesni už routerio ribų.
 - **Kortelės, ne kodas:** taisyklės nesiremia konkrečių gedimų pavadinimais, kad veiktų ir pakeitus korteles (T52).
 
-## Lėtas internetas: trumpa kortelė
-Dabar lėtas internetas vedamas ta pačia kortele kaip neveikiantis, todėl agentas prašo įjungti Wi-Fi, nors internetas veikia.
+## Lėtas internetas: sąžiningas perdavimas
+Dabar lėtas internetas gali būti vedamas ta pačia kortele kaip neveikiantis, todėl agentas prašo įjungti Wi-Fi, nors internetas veikia.
 
-Bus: patikrina liniją → klausia, kuriame įrenginyje lėta ir ar kitame taip pat → pasiūlo pabandyti prie routerio → padėjo: paaiškina, kad silpnas Wi-Fi; nepadėjo: kolegos peržiūra, tikete „veikia lėtai“ ir kas patikrinta. Jei linijoje matomos klaidos, lieka esama kabelio kortelė.
+| Situacija | Bus |
+|---|---|
+| Linijoje matomas gedimas | sprendžiama esama kortele |
+| Linija tvarkinga | pasako, kad gedimo linijoje nemato, ir perduoda kolegos peržiūrai; tikete „veikia lėtai“; Wi-Fi įjungti neprašo |
+| Pirma „neveikia“, vėliau „labai lėtai veikia“ (#174, #178) | problema pataisoma į lėtą internetą ir eina tuo pačiu keliu |
+
+Priežasčių paieška, kortelės ir matavimai – vėlesnis etapas: [`design/LETAS_INTERNETAS.md`](../design/LETAS_INTERNETAS.md).
 
 ## Du PR
 1. Nesutapimai, „išspręsta“ su įrodymu, „Užregistravau“, telefono būsena.
-2. Lėtas internetas.
+2. Lėto interneto atpažinimas ir perdavimas kolegai.
 
 ## Nedaroma
-T47 smulkmenos („viskas“, laikas, kalba, „kur santinėle“, savininko klausimas klausimų knygoje, „Ne, nebandžiau“ apie kitą rozetę, trys T51 radiniai); greičio matavimo įrankis; nutrūkinėjančio ryšio diagnostika; istorijos naudojimas (B9); prompt'ai; balso kelias `app/pipecat_call.py`; `case_rule.py` skaidymas.
+T47 smulkmenos („viskas“, laikas, kalba, „kur santinėle“, savininko klausimas klausimų knygoje, „Ne, nebandžiau“ apie kitą rozetę, trys T51 radiniai); lėto interneto kortelė, patarimas „pabandykite prie routerio“, Wi-Fi žingsniai ir greičio matavimai lėtam internetui; TV gedimai; nutrūkinėjančio ryšio diagnostika; istorijos naudojimas (B9); prompt'ai; balso kelias `app/pipecat_call.py`; `case_rule.py` skaidymas.
 
 ## Atlikta, kai
-- [ ] frazės ir lėto interneto kortelė patvirtintos prieš kodą;
+- [ ] kiekvieno PR planas ir frazės patvirtinti prieš kodą;
 - [ ] kiekviena situacija turi testą atskiram ir mišriam sakiniui bei ėjimui po jo;
 - [ ] ištestuota, kas nėra nesutapimas: paprastas pataisymas, kitas įrenginys, būsena po mūsų veiksmo („nedegė, dabar dega“);
 - [ ] perklausimo būsena išvaloma kiekviename išėjime, taip pat pakeitus adresą;
@@ -48,11 +54,12 @@ T47 smulkmenos („viskas“, laikas, kalba, „kur santinėle“, savininko kla
 - [ ] eval ne blogesnis nei `develop` (T50: 56/56 ant `ca2c880`); testai, `ruff`, `/code-review high`;
 - [ ] sutartis ir radinių sąrašas atnaujinti.
 
-**Andriaus dalis:** patvirtinti planą, frazes ir kortelę, leisti eval kiekvienam PR (~0,10 USD už kartą). Gyvi skambučiai palikti balso ratui (Andriaus sprendimas).
+**Andriaus dalis:** patvirtinti kiekvieno PR planą ir frazes, leisti eval kiekvienam PR (~0,10 USD už kartą). Gyvi skambučiai palikti balso ratui (Andriaus sprendimas).
 
 ## Sprendimai eigoje
-- **Planas, frazės ir lėto interneto kortelė patvirtinti** (Andrius).
+- **Planas ir frazės patvirtinti** (Andrius). Lėto interneto kortelė, patvirtinta kartu, vėliau atidėta (žr. žemiau).
 - Sutarties 2.1 OTHER_ANSWER: galioja aiškus pataisymas, nepaaiškintas pasikeitimas perklausiamas vieną kartą.
-- „Veikia, bet lėtai“ po taisymo: PR1 – iškart kolegai; PR2 – pirma lėto interneto kortelė.
+- „Veikia, bet lėtai“ po taisymo: iškart kolegai (ir po PR2, nes kortelė atidėta).
 - Tiketo sukurti nepavykus, „kolega paskambins“ remiasi peržiūros sąrašu; tą patį skambutį antrą kartą neregistruojama.
 - „Lietas / letas“ skaitomas kaip „lėtas“ tik greta žodžio „internetas“.
+- **PR2 sumažintas iki sąžiningo perdavimo** (Andrius): lėtas internetas ir TV gedimai bus atskiras etapas, kaip nauji gedimai. Pirma sutvarkomas bendravimas ir neveikiančio interneto sprendimas. PR2 planas ir frazės tvirtinami iš naujo.
