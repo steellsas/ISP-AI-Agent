@@ -48,6 +48,10 @@ class Contradiction(BaseModel):
     now_value: str | None = None
     before_quote: str | None = None  # what the client said earlier, for the question
     asked: bool = False
+    # How many times the question went out; `broke_off`: the caller asked us something instead,
+    # and the answer to ours may still follow.
+    asks: int = 0
+    broke_off: bool = False
     asks: int = 0
 
 

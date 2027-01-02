@@ -69,6 +69,8 @@ device_change:
 # Negatives are tested first because "neveikia" contains "veik".
 restored_no:
   - "neveik"
+  - "nepradėj"
+  - "nepradej"
   - "nebeveik"  # „vėl nebeveikia" (Andrius, 2026-10-13)
   - "vėl dingo"
   - "vel dingo"
@@ -89,23 +91,27 @@ restored_no:
   - "nedirba"
   - "neprisijung"
 
+# „Dar nepradėjau": the caller has not started, which says nothing about the internet.
+not_begun: ["nepradėjau", "nepradejau", "nepradėjom", "nepradejom"]
 # The internet's failure named outright — not „dar ne" / „vis dar ne", which answer whatever
 # the step asked („Ar matote mygtukus?" — „Dar nematau"). With `works_words`, what
 # `names_the_result` reads.
-result_no: ["neveik", "nebeveik", "vėl dingo", "vel dingo", "nevyk", "neatsirad", "nėra internet",
+result_no: ["nepradėj", "nepradej", "neveik", "nebeveik", "vėl dingo", "vel dingo", "nevyk", "neatsirad", "nėra internet",
             "nera internet", "nepadėjo", "nepadejo", "nepadeda", "nedirba"]
 
 # The RESULT said outright — not a bare „taip", which answers whatever was asked (2026-10-13:
 # „Taip, galiu prieiti" was read as „it works").
 # „Man gedimo nebėra, aš išsprendžiau, viskas pasitvarkė" (eval S9c, live call 2026-11-10) was
 # heard as nothing and the model's correct read was dropped as an uncorroborated flip.
-works_words: ["veikia", "atsirad", "atsarad", "satsarad", "susitvark", "pasitvark", "pasisitvark",
+works_words: ["veikia", "pradėjo veik", "pradejo veik", "atsirad", "atsarad", "satsarad", "susitvark", "pasitvark", "pasisitvark",
               "sutvark", "išsprend", "issprend", "gedimo nebėr", "gedimo nebe", "problemos nebėr",
               "pavyko", "sugrįžo", "sugrizo"]
 restored_yes:
   - "taip"  # the plain answer to "ar internetas atsirado?" — was missing, so a
   - "aha"  # confirmed fix looked unanswered and ended in a needless ticket
   - "veikia"
+  - "pradėjo veik"
+  - "pradejo veik"
   - "atsirad"  # atsirado internetas
   - "atsarad"  # STT garble of "atsirado" (live 2026-09-08: "interneto satsarado")
   - "satsarad"  # the same garble with a leading s
@@ -222,6 +228,12 @@ lights_no:
 lights_none_pronoun: ["joki", "nė vien", "ne viena", "nei viena", "niekas"]
 # The speech recogniser writes „nei viena" with a digit. „Nei 1 karto", „nei 10" are no lamps.
 lights_none_digit: "\\bn(?:ei|ė) 1\\b(?=\\s*(?:[,.!]|$|lemp|lamp|neš|nede|neužs|iš jų))"
+# „Dega visos, nė viena nemirksi": the clause denies the blinking, not the light.
+lights_blink_denied: ["nemirks", "nemirg"]
+# „Net net dega, neįvena" (= „nedega nė viena"): the „ne" was lost by ASR, so „dega" says nothing.
+# fact -> the words that make its answer unreadable.
+garbled_answers:
+  lights: "\\bnet,? net\\b|\\bne[įi]ven"
 lights_yes:
   - "dega"
   - "šviečia"
@@ -425,6 +437,8 @@ not_there_yet: ["dar ne prie", "dar neprie", "dar nesu prie", "dar nepriėjau", 
 # „Dega… ai ne, čia televizorius": what was said before these words is taken back. Matched as
 # whole words, punctuation aside.
 correction_marks: ["ai ne", "oi ne", "apsirikau", "suklydau", "sumaišiau", "sumaisiau", "supainiojau"]
+# „Dabar dega": the thing itself changed. Word starts; a trailing space is a whole word.
+changed_now: ["dabar", "jau ", "ką tik", "ka tik", "pagaliau"]
 # „Ne, aš gi sakiau, kad…": the caller objects to how they were understood. Whole words.
 objection_before: ["aš", "as", "tai", "gi", "juk", "bet", "jau", "jums"]
 objection_verbs: ["sakiau", "pasakiau"]
@@ -449,6 +463,22 @@ result_change: ["dabar", "jau ", "vėl ", "vel ", "pagaliau", "atsirad", "atsara
 # „Kartais atsidaro", „atsidaro tik Google", „vieni atsidaro, kiti ne": it works in part. Word
 # starts; a trailing space is a whole word.
 result_partial: ["kartais", "retkarčiais", "tik ", "ne visi", "ne visos", "ne visada", "ne visur", "vieni ", "vienas ", "vienos ", "kai kur", "iš dalies"]
+# The same words where they limit nothing: „Tik dabar pradėjo veikti", „Veikia, tik ačiū".
+result_partial_not: ["tik dabar", "ką tik", "ka tik", "tik ką", "tik ka", "tik ačiū", "tik aciu", "tik tiek", "tik norėjau", "tik norejau", "tik vakar", "tik po", "tik perkrov", "tik įjung", "tik ijung"]
+# „Atsidaro tik vienas puslapis" to the check: how the pages open is how the internet works.
+result_opens: ["atsidar", "užsikrau", "uzsikrau", "krauna", "kraunasi", "rodo"]
+# Which question a limited „veikia" gets: now and then, or only some of it.
+result_sometimes: ["kartais", "retkarčiais", "ne visada"]
+# A complaint said to be over, and words about the time before the fix.
+result_complaint_not: ["nebe lėt", "nebe let", "nebelėt", "nebelet", "nelėt", "nelet", "ne lėt", "ne let", "nebestring", "nestring", "nebetrūk", "nebetruk", "netrūk", "netruk", "nebeding", "nedings", "neblog"]
+# „Buvo lėtas dabar veikia gerai" (no comma from ASR): what is so now starts here.
+result_now: ["dabar", "šiandien", "siandien"]
+result_past: ["anksčiau", "anksciau", "seniau", "prieš tai", "pries tai", "buvo ", "vakar"]
+# How it works, when it does: slowly, or with breaks.
+result_slow: ["lėt", "let", "stringa", "strigin", "vos vos"]
+result_drops: ["trūkin", "trukin", "dingsta", "dingst", "dingin"]
+# „Lėtai einu prie routerio": the caller is slow, not the internet.
+result_slow_not: ["einu", "eisiu", "nueisiu", "ateinu", "kalbėk", "kalbek", "kalbat", "sakyk", "diktuo", "darau", "rašau", "rasau"]
 result_complaint: ["lėt", "letai", "stringa", "strigin", "durniuoj", "trūkin", "trukin", "dingsta", "blogai", "prastai"]
 
 done:
@@ -2022,6 +2052,12 @@ acknowledge:
 # ekrane: „disable", „off", pilkas mygtukas (gyvai 2026-11-03: „Disable parašyta").
 switched_off: ["nespalvot", "nenusidaž", "nepažaliav", "išjung", "isjung", "neįjung", "neijung", "disable", "disabled", "off", "pilk", "lėktuv", "lektuv", "airplane", "flight", "nedega", "nešviečia", "nesviecia", "nėra ženkl", "nera zenkl", "nematau ženkl", "nematau zenkl", "neprijung", "atjung", "not connected", "unplugged"]
 switched_on: ["spalvot", "nusidaž", "pažaliav", "įjungt", "ijungt", "enable", "enabled", "mėlyn", "melyn", "žali", "zali", "dega", "šviečia", "svieci", "matau ženkl", "matau zenkl", "bangel", "prijungt", "connected", " on "]
+# A value the model may not take from words about something else, unless the fact's own reader
+# hears it too: „prie nieko neprisijungęs" says nothing about the Wi-Fi switch.
+not_this_value:
+  wifi_on: {"no": ["neprisijung"], "yes": ["neprisijung"]}
+# Joined to no network: no word about the switch itself.
+not_joined: ["neprisijung"]
 # Savas tinklas ar ne.
 wifi_network_own: ["savo", "mano", "mūsų", "musu", "namų", "namu", "tp-link", "tplink", "kaip lipduk", "tas pats", "toks pat", "sutampa"]
 wifi_network_other: ["kaimyn", "svetim", "kitas tinklas", "kito tinklo", "ne mano", "ne savo", "ne prie savo", "nesutampa", "joks", "jokio", "neprisijung", "nieko nėra", "nieko nera"]
@@ -2183,6 +2219,14 @@ problem_again_but: ["bet", "tik", "o", "gal", "lyg", "turbūt", "turbut"]
 # answers that are no value of the fact; `_told`: an answer to the third question („Vakar
 # vakare") that settles nothing.
 clarify_answers:
+  # „Internetas dabar veikia visą laiką ar kartais dingsta?"
+  _how_sometimes:
+    - ["no", ["dingsta", "dingin", "kartais", "retkarčiais", "trūkin", "trukin", "nutrūk", "nutruk", "ne visą", "ne visa", "ne visada"]]
+    - ["yes", ["visą laiką", "visa laika", "nuolat", "pastoviai", "stabiliai", "visada", "nebeding", "nedings", "nenutrūk", "nenutruk", "netrūk", "netruk", "nebetrūk", "nebetruk", "normaliai", "gerai veikia", "veikia gerai", "puikiai"]]
+  # „Ar kiti puslapiai irgi atsidaro?"
+  _how_some:
+    - ["no", ["neatsidar", "neatidar", "nesikrauna", "neužsikrauna", "tik vien", "tik kai kur", "ne visi", "kiti ne="]]
+    - ["yes", ["atsidar", "visi", "kiti irgi", "irgi", "taip pat", "užsikrauna", "normaliai"]]
   restored:
     - ["_slow", ["lėtai", "lėtokai", "lėtas", "stringa", "strigin", "vos vos", "ilgai krauna", "ilgai kraun"]]
     - ["no", ["neatsidar", "visai ne", "neatidar", "nesikrauna", "neužsikrauna", "tuščias", "klaida", "klaidą"]]
@@ -2278,6 +2322,7 @@ clarify_consents: ["bridge_agreed", "guide_agreed", "fix_wanted"]
 # What a bare „taip" / „ne" means to the third question, when it asks one („… ar jis pajudėjo").
 # A fact not listed: a bare yes or no there answers nothing.
 clarify_bare:
+  _how_some: {"yes": "yes", "no": "no"}
   reachable: {"yes": "yes", "no": "no"}
   power_cable: {"yes": "unplugged", "no": "plugged"}
   bridge_agreed: {"yes": "yes", "no": "no"}

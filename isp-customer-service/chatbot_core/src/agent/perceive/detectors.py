@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 from ..contract import limits
-from ..contract.locale import vocab, vocab_re, vocab_set
+from ..contract.locale import vocab, vocab_map, vocab_re, vocab_set
 from ..resolution import Outcome
 
 
@@ -44,7 +44,7 @@ def detect_restored(text: str | None) -> Outcome | None:
     if not text:
         return None
     low = text.lower()
-    if any(m in low for m in vocab("restored_no")):
+    if names_a_failure(text, vocab("restored_no")):
         return Outcome.NO
     if vocab_re("bare_no").search(low) or low.strip() in vocab("bare_no_replies"):
         return Outcome.NO
@@ -57,13 +57,19 @@ def detect_restored(text: str | None) -> Outcome | None:
     return None
 
 
+def names_a_failure(text: str | None, words: list[str]) -> bool:
+    """„Neveikia", „nepradėjo": one of the failure words. „Dar nepradėjau" is about the caller."""
+    low = without_words(text, vocab("not_begun")).lower()
+    return any(m in low for m in words)
+
+
 def names_the_result(text: str | None) -> bool:
     """The internet's state in so many words („neveikia", „atsirado") — not a bare „ne" / „taip",
     which answers the question the step itself asked („Ar matote mygtukus?" — „Ne")."""
     if not text:
         return False
     low = text.lower()
-    return any(m in low for m in vocab("result_no")) or any(m in low for m in vocab("works_words"))
+    return names_a_failure(text, vocab("result_no")) or any(m in low for m in vocab("works_words"))
 
 
 def statements_only(text: str | None) -> str:
@@ -78,7 +84,7 @@ def says_it_works(text: str | None) -> bool:
     """The caller SAYS the service is back, in a statement and in so many words („veikia",
     „atsirado") — a bare „taip" answers whatever was asked, a question says nothing."""
     low = statements_only(text).lower()
-    if not low or any(m in low for m in vocab("restored_no")):
+    if not low or names_a_failure(low, vocab("restored_no")):
         return False
     return any(m in low for m in vocab("works_words"))
 
@@ -86,7 +92,7 @@ def says_it_works(text: str | None) -> bool:
 def says_it_fails(text: str | None) -> bool:
     """The caller says it still does not work, in a statement."""
     low = statements_only(text).lower()
-    return bool(low) and any(m in low for m in vocab("restored_no"))
+    return names_a_failure(low, vocab("restored_no"))
 
 
 def detect_reboot_check(text: str | None) -> Outcome | None:
@@ -211,8 +217,10 @@ def detect_lights(text: str | None) -> str | None:
     things on the same light, and the catalogue knows which (wave 4b). Otherwise 'yes' / 'no' /
     None if unclear.
     """
+    text = standing_words(text)  # „Nedega. Ai ne, dega viena": what stands is „dega viena"
     if not text:
         return None
+    text = _lights_not_the_blinking(_after_the_no(text))
     colour = detect_light_colour(text)
     if colour:
         return colour
@@ -225,9 +233,44 @@ def detect_lights(text: str | None) -> str | None:
         return None if _nothing_does_something_else(low) else "no"
     if vocab_re("lights_none_digit").search(low):
         return "no"
+    if garbled("lights", text):
+        return None
     if any(m in low for m in vocab("lights_yes")):
         return "yes"
     return None
+
+
+def _after_the_no(text: str) -> str:
+    """„Ne, dega viena": the „ne" set apart by a comma objects to what was understood, and the
+    words after it say what is seen. „Ne dega" and „Ne, nedega" stay a no."""
+    found = re.match(r"\W*(?:(?:ai|oi|ne)\W+)*?ne\s*[,.;!]\s*(?=\w)", text, re.IGNORECASE)
+    if found is None:
+        return text
+    rest = text[found.end() :]
+    low = rest.lower()
+    denied = any(m in low for m in (*vocab("lights_no"), *vocab("lights_none_pronoun")))
+    if denied or vocab_re("bare_no").search(low):
+        return text
+    return rest if any(m in low for m in vocab("lights_yes")) else text
+
+
+def _lights_not_the_blinking(text: str) -> str:
+    """„Dega visos, nė viena nemirksi" without the clause that denies only the blinking, when
+    another clause says whether they are lit."""
+    clauses = [c for c in re.split(r"(?<=[,.;!?])", text) if c.strip()]
+    about_blinking = vocab("lights_blink_denied")
+    rest = [c for c in clauses if not any(m in c.lower() for m in about_blinking)]
+    lit = (*vocab("lights_yes"), *vocab("lights_no"))
+    if len(rest) == len(clauses) or not any(m in c.lower() for c in rest for m in lit):
+        return text
+    return " ".join(c.strip() for c in rest)
+
+
+def garbled(fact: str, text: str | None) -> bool:
+    """Did ASR leave the answer to this fact unreadable („Net net dega")? Then no reader's value
+    for it is taken, the model's neither: the question is asked again."""
+    pattern = vocab_map("garbled_answers").get(fact)
+    return bool(pattern and text and re.search(pattern, text.lower()))
 
 
 def detect_have_device(text: str | None) -> str | None:
@@ -443,6 +486,18 @@ def correction(text: str | None) -> tuple[str, str] | None:
     start = found[last[0]].start()
     end = found[last[1] - 1].end()
     return text[:start].strip(" .,!?…"), text[end:].strip(" .,!…")
+
+
+def opens_with_correction(text: str | None) -> str | None:
+    """„Ai ne, nedega": the words after a correction the sentence opens with — it takes back
+    something said before and is no „ne" to the question out. „Ai ne" alone is a plain no."""
+    found = _bare_words(text)
+    words = [m.group().lower() for m in found]
+    for mark in vocab("correction_marks"):
+        parts = mark.split()
+        if words[: len(parts)] == parts and len(words) > len(parts):
+            return text[found[len(parts) - 1].end() :].strip(" .,!…")
+    return None
 
 
 def standing_words(text: str | None) -> str:
@@ -669,7 +724,7 @@ def detect_cannot_now(text: str | None) -> bool:
 def device_not_here(text: str | None, device: str) -> bool:
     """„Neturiu to telefono dabar prie savęs": the device being fixed is not with the caller.
     Not „neturiu telefono numerio" or „neturiu kito telefono"."""
-    from ..contract.locale import lang, vocab_map
+    from ..contract.locale import lang
 
     if any(_os_named(text, device)):
         return False  # „Neturiu Samsung telefono, turiu iPhone": which phone it is, not where
@@ -805,6 +860,10 @@ def detect_switched(text: str | None) -> str | None:
     low = f" {text.lower()} "
     if any(m in low for m in vocab("switched_off")):
         return "no"
+    if any(m in low for m in vocab("not_joined")):
+        # „Wi-Fi neprisijungta": joined to no network says nothing about the switch.
+        rest = f" {without_words(text, vocab('not_joined')).lower()} "
+        return "yes" if any(m in rest for m in vocab("switched_on")) else None
     if any(m in low for m in vocab("switched_on")):
         return "yes"
     if _not_looked(low):

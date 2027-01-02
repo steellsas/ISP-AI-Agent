@@ -115,6 +115,9 @@ def review_words(state: Any) -> str:
     from .decide.rules.clarify import still_unclear
 
     reason = review_reason(state)
+    how = (state.case.facts or {}).get("_result_how")
+    if reason == "neaiskus_rezultatas" and how:
+        return phrase(f"case.clarify.how.{how}.told")
     unclear = still_unclear(state)
     what = None
     if reason == "neaiskus_rezultatas":

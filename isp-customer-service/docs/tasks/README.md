@@ -56,6 +56,7 @@
 | T51 | Pakeitus adresą nelieka seno adreso gedimo | retro | claude/funny-goldberg-b34a2a | ISP-T51 adreso keitimas |
 | T53 | Pokalbio tvarka ir tempas | retro | claude/call-order-t53-ef5f00 | ISP-T53 pokalbio tvarka ir tempas |
 | T50 | Agentas reaguoja į viską, ką klientas pasakė | retro | claude/react-to-all-t50-a5847b | ISP-T50 agentas reaguoja į viską |
+| T46 | Agentas pastebi, kas nesutampa, ir „išspręsta“ sako tik su įrodymu | peržiūra | claude/mismatch-slow-t46-83efec | ISP-T46 nesutapimai ir lėtas internetas |
 
 Būsenos: `planuojama` → `vykdoma` → `peržiūra` (push, laukia PR) → `atlikta` → `retro` (padaryta).
 

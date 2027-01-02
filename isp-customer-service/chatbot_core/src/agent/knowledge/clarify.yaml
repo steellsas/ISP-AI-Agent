@@ -25,5 +25,10 @@ patient:
   nic: [cable_ready, nic_open, nic_enabled, nic_enable, computer_os, power_on, restart_menu,
         device_restart]
 
+# What the caller wants or can do at the moment: another answer is a change of mind, not a
+# contradiction to ask about (`understanding/change.py`).
+own_choice: [reachable, device_ready, later_agreed, bridge_agreed, guide_agreed, fix_wanted,
+             panel_device]
+
 # Questions with their own second ask and end, outside the ladder.
 own_way: [homework]

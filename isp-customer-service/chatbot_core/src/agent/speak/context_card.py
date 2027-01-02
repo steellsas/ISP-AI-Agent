@@ -968,7 +968,10 @@ def _case_closing(state, rt) -> list[str]:
             "questions."
         )
     elif s.closing.case_closed:
-        out.append(f"CASE CLOSED (reason: {s.closing.closed_reason or 'resolved'}).")
+        why = "registration failed" if s.ticket.failed else s.closing.closed_reason or "resolved"
+        out.append(f"CASE CLOSED (reason: {why}).")
+        if s.ticket.failed:
+            out.append(_registration_failed(s))
         # An engine-registered ticket (consent-free escalate): ANNOUNCE it — never ask
         # permission or offer to register again.
         if s.closing.closed_reason == "registered" and s.ticket.ticket_id:
@@ -989,6 +992,22 @@ def _case_closing(state, rt) -> list[str]:
                 "equipment, do NOT ask them to check again."
             )
     return out
+
+
+def _registration_failed(s) -> str:
+    """The caller refused nothing: our system did not take the ticket, and they were told so."""
+    from ..execute.ticket import NO_NUMBER, caller_id, fmt_phone
+
+    phone = s.ticket.contact_phone or caller_id(s) or NO_NUMBER
+    calls = (
+        "we have no number to call them, so they should phone us later"
+        if phone == NO_NUMBER
+        else f"the call is passed on for review and a colleague will call {fmt_phone(phone)}"
+    )
+    return (
+        "NOT REGISTERED: the registration system did not answer and the caller was told so; "
+        f"{calls}. Never say it is registered, do NOT offer to register, promise no time."
+    )
 
 
 def _debt_facts(state, rt) -> list[str]:

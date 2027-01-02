@@ -30,7 +30,7 @@ def derive(state: Any, *, technical_error: bool = False) -> Outcome:
 
     s = state
     review = _review_reason(s)
-    if technical_error:
+    if technical_error and not s.ticket.failed:
         # A technician's or a department's ticket is in their hands: the error stays the outcome
         # (Monitoring shows it), the review list does not repeat the ticket.
         handled = bool(s.ticket.ticket_id and s.identity.customer_id and not review)
@@ -60,6 +60,8 @@ def derive(state: Any, *, technical_error: bool = False) -> Outcome:
         if s.ticket.ticket_type == "network_fault":
             return Outcome("informed")
         return Outcome("ticket", None, bool(review), review)
+    if s.ticket.failed:
+        return Outcome("unfinished", None, True, review)
     if inform == "debt" and s.diagnosis.news_delivered:
         return Outcome("informed_debt")
     if s.closing.closed_reason == "resolved":
@@ -77,6 +79,8 @@ def _review_reason(s: Any) -> str | None:
     """Why a person reviews this call's registration; None when it is not a review."""
     from ..ticket_types import is_review, review_reason
 
+    if s.ticket.failed:
+        return "ticket_failed"  # the caller was promised a call and no ticket carries it
     if not (s.ticket.ticket_id and s.ticket.reason):
         return None  # a repeat call only noted on an open ticket registered nothing
     return review_reason(s) if is_review(s) else None

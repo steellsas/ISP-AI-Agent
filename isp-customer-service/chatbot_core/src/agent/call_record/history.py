@@ -77,7 +77,8 @@ def _why(s: Any) -> str | None:
     was cut. A solved or declined call, and a technician's ticket, has its own or none."""
     from ..ticket_types import is_review, reason_of, review_reason
 
-    if s.closing.closed_reason in ("resolved", "declined", "callback") and not s.ticket.ticket_id:
+    registered = s.ticket.ticket_id or s.ticket.failed
+    if s.closing.closed_reason in ("resolved", "declined", "callback") and not registered:
         return None
     if reason_of(s):
         return review_reason(s) if is_review(s) else reason_of(s)

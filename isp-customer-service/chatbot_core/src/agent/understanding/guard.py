@@ -23,6 +23,10 @@ TAKEN_BACK = "taken_back"
 HEDGED = "hedged"
 HOLDS = (WAITING, TAKEN_BACK, HEDGED)
 ASKS = "asks"
+PARTLY = "partly"
+
+# How it works when it does not simply work (`how_it_works`).
+SLOW, DROPS, SOMETIMES, SOME = "slow", "drops", "sometimes", "some"
 
 _K = AnswerKind
 # What the words after „palaukit" / „ai ne" may say in place of the held kind.
@@ -171,6 +175,83 @@ def read_offer(text: str | None, *, yes: tuple[str, ...] = (), no: tuple[str, ..
 # --- „it works" --------------------------------------------------------------------------------
 
 
+def _limiting_words(text: str, fixing: Sequence[str] = ()) -> str:
+    """The words that may limit a „veikia": without what was before the fix („buvo lėta, dabar
+    gerai"), a complaint said to be over („nebe lėtai") and a „tik" that limits nothing („tik
+    dabar", „veikia tik telefone" when the phone is what we fix)."""
+    from ..perceive.detectors import starts_a_word
+
+    since = "|".join(map(re.escape, vocab("result_now")))
+    parts = re.split(rf"(?<=[,.;!?…])|\s(?=(?:{since})\b)", text.lower())
+    clauses = [c for c in parts if c.strip()]
+    now = [c for c in clauses if not starts_a_word(c, vocab("result_past"))]
+    now = now or clauses
+    others = vocab("result_other_thing")
+    about_it = [
+        c
+        for c in now
+        if starts_a_word(c, vocab("result_internet")) or not any(m in c for m in others)
+    ]
+    low = " ".join(" ".join(about_it or now).split())
+    for words in (*vocab("result_partial_not"), *vocab("result_complaint_not")):
+        low = low.replace(words, " ")
+    for word in fixing:
+        low = re.sub(rf"\btik (?:\w+ )?{re.escape(word)}\w*", " ", low)
+    return low
+
+
+def limited(text: str, *, fixing: Sequence[str] = ()) -> str | None:
+    """ "complaint" („veikia, bet lėtai"), PARTLY („kartais veikia") or None."""
+    from ..perceive.detectors import starts_a_word
+
+    words = _limiting_words(text, fixing)
+    if any(m in words for m in vocab("result_complaint")):
+        return "complaint"
+    return PARTLY if starts_a_word(words, vocab("result_partial")) else None
+
+
+def denies_the_result(text: str | None) -> bool:
+    """„Ne, vėl neveikia": the internet's failure named outright."""
+    from ..perceive.detectors import names_a_failure
+
+    return names_a_failure(text, vocab("result_no"))
+
+
+def how_it_works(text: str | None, *, asked: bool, fixing: Sequence[str] = ()) -> str | None:
+    """How the internet works by the caller's words when it is no plain „veikia": SLOW, DROPS (it
+    breaks off), SOMETIMES or SOME (only some of it); None when they say nothing of the kind.
+
+    Asked how it is now, „labai lėtai" alone says it; unasked, a „veikia" goes with it. Another
+    thing („televizorius stringa", „telefonas lėtas") and the caller's own pace („lėtai einu")
+    are not about the internet."""
+    from ..fact_catalog import hedged
+    from ..perceive.detectors import asks_us_to_wait, correction, names_the_result, starts_a_word
+
+    corrected = correction(text)
+    text = (corrected[1] if corrected is not None else text) or ""
+    low = text.lower()
+    if not low.strip() or hedged(text) or asks_us_to_wait(text) is not None or asks_back(text):
+        return None
+    if denies_the_result(text):
+        return None
+    works = names_the_result(text)
+    others = [m for m in vocab("result_other_thing") if not (works and m.startswith(tuple(fixing)))]
+    internet = starts_a_word(text, vocab("result_internet"))
+    if not internet and any(m in low for m in others):
+        return None
+    if not (works or asked):
+        return None
+    limits = _limiting_words(text, fixing)
+    if starts_a_word(limits, vocab("result_slow")):
+        return None if starts_a_word(limits, vocab("result_slow_not")) else SLOW
+    if any(m in limits for m in vocab("result_drops")):
+        return DROPS
+    opens = asked and starts_a_word(limits, vocab("result_opens"))
+    if (works or opens) and starts_a_word(limits, vocab("result_partial")):
+        return SOMETIMES if starts_a_word(limits, vocab("result_sometimes")) else SOME
+    return None
+
+
 def not_the_result(text: str | None, *, asked: bool, fixing: Sequence[str] = ()) -> str | None:
     """Why the caller's words are not „the internet works", or None when they are.
 
@@ -179,7 +260,7 @@ def not_the_result(text: str | None, *, asked: bool, fixing: Sequence[str] = ())
     change („dabar veikia", „susitvarkė"). `fixing`: the words for the caller's own device the
     fix is about — „telefonas jau veikia" is the result when the phone is what did not work."""
     from ..fact_catalog import hedged
-    from ..perceive.detectors import detect_restored, says_it_works, starts_a_word
+    from ..perceive.detectors import correction, detect_restored, says_it_works, starts_a_word
     from ..resolution import Outcome
 
     text = text or ""
@@ -201,8 +282,10 @@ def not_the_result(text: str | None, *, asked: bool, fixing: Sequence[str] = ())
     another = any(m in low for m in others)
     if not internet and another:
         return "other_thing"
-    if any(m in low for m in vocab("result_complaint")):
-        return "complaint"
+    corrected = correction(text)
+    limit = limited(text if corrected is None else corrected[1], fixing=fixing)
+    if limit is not None:
+        return limit
     change = starts_a_word(text, vocab("result_change"))
     if not internet and not change:
         if any(m in low for m in vocab("result_my_place")):

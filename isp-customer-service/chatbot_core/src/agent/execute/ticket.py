@@ -27,6 +27,9 @@ def _begin_ticket_dialogue(state: Any, rt: Any) -> None:
     from ..decide.rules import contact_note
 
     contact_note.begin(state)
+    from ..decide import hypothesis
+
+    hypothesis.over(state, rt, "registration")
     rt.tracer.emit("decision", intent="ticket_dialogue", action="start")
 
 
@@ -142,6 +145,8 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
     from ..closing import close_call
 
     close_call(state, rt, "registered" if s.ticket.ticket_id else "declined")
+    if s.ticket.failed:
+        return f"{failed_words(state)} {phrase('identification.wrap_question')}{note}"
     no_number = s.ticket.contact_phone == NO_NUMBER
     if s.closing.appended_ticket_id:
         key = "ticket_appended_no_number" if no_number else "ticket_appended"
@@ -163,6 +168,16 @@ def finish_ticket_dialogue(state: Any, rt: Any) -> str:
         else "identification.ticket_done"
     )
     return phrase(done, phone=fmt_phone(s.ticket.contact_phone), hours=val) + note
+
+
+def failed_words(state: Any) -> str:
+    """What the caller hears when the ticket could not be made: the truth, and who calls them."""
+    from ..contract.locale import phrase
+
+    phone = state.ticket.contact_phone or caller_id(state) or NO_NUMBER
+    if phone == NO_NUMBER:
+        return phrase("identification.ticket_failed_no_number")
+    return phrase("identification.ticket_failed", phone=fmt_phone(phone))
 
 
 def unbacked_promise(state: Any, sentence: str) -> bool:
@@ -209,6 +224,8 @@ def _contact_backed(state: Any) -> bool:
         or s.closing.appended_ticket_id
         or s.closing.unidentified_reason == "callback_requested"
         or case_owes_ticket(s)
+        # The ticket could not be made: the review list holds the call, a colleague phones back.
+        or (s.ticket.failed and (s.ticket.contact_phone or caller_id(s)) not in (None, NO_NUMBER))
     )
 
 

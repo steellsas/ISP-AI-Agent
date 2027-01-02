@@ -470,7 +470,11 @@ def test_no_computer_mid_step_skips_the_bridge(dead_router):
     assert plan.rule == "case.connect_direct"
     state.case.step_said = state.case.step
     _hear(state, "Aš neturiu kompiuterio, tik telefoną naudoju.")
-    record_client(state, rt, "has_computer", "no")
+    # „Turiu" and now „neturiu", unexplained: they are asked which one is true (D-05).
+    assert not record_client(state, rt, "has_computer", "no")
+    assert case_rule.plan(state, rt) is None and state.diagnosis.contradiction.now_value == "no"
+    state.diagnosis.contradiction = None
+    record_client(state, rt, "has_computer", "no", confirmed=True)
     plan = case_rule.plan(state, rt)
 
     assert plan.rule != "case.connect_direct" and plan.rule != "case.confirm"

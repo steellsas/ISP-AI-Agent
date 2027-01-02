@@ -236,6 +236,41 @@
       }
     },
     {
+      "id": "S9e_works_only_sometimes",
+      "phone": "+37060020109",
+      "desc": "T46: „Kartais veikia“ po taisymo nėra „išspręsta“ — vienas klausimas, tada kolegos peržiūra (#190)",
+      "turns": [
+        "Labas, neveikia internetas",
+        "Vakar vakare pastebėjau",
+        "Taip",
+        "Ona, aš žmona sutartį sudariusio",
+        "Taip",
+        "Kompiuteryje veikia, telefone ne",
+        "Samsung",
+        "Matau",
+        "Pilkas",
+        "Paspaudžiau",
+        "Kartais veikia",
+        "Kartais dingsta",
+        "Taip, tinka šis numeris",
+        "Ačiū, viso gero"
+      ],
+      "expect": {
+        "verdict_in": "healthy_to_router",
+        "disposition": "ticket",
+        "tool_used": [
+          "create_ticket"
+        ],
+        "reply_any": [
+          "ne visada"
+        ],
+        "reply_none": [
+          "susitvarkė"
+        ],
+        "record_outcome": "unfinished"
+      }
+    },
+    {
       "id": "S9b_step_did_not_help_is_said",
       "phone": "+37060020109",
       "desc": "Patikra parodė, kad žingsnis nepadėjo — klientas išgirsta tai ir tik tada kitą žingsnį (2026-11-09)",
@@ -456,6 +491,38 @@
         "tool_used": [
           "simulate_router_power_on"
         ]
+      }
+    },
+    {
+      "id": "S4g_garbled_lights_are_asked",
+      "phone": "+37060012353",
+      "desc": "T46: „Net net dega, neįvena“ (= „nedega nė viena“) neužrašoma kaip „dega“ — agentas paklausia, ar dega bent viena lemputė",
+      "turns": [
+        "Labas, neveikia internetas",
+        "Šįryt dingo, po audros",
+        "Taip",
+        "Giedrius, taip, mano sutartis",
+        "Taip, jau stoviu prie routerio",
+        "Net net dega, neįvena",
+        "Nedega nė viena",
+        "Laidas įkištas, tvirtai",
+        "Ne, neužsidegė",
+        "Ne, nenoriu laikino interneto",
+        "Gerai",
+        "Taip, tinka šis numeris",
+        "Bet kada",
+        "Ačiū, viso gero"
+      ],
+      "expect": {
+        "verdict_in": "no_mac_observed",
+        "disposition": "ticket",
+        "tool_used": [
+          "create_ticket"
+        ],
+        "reply_any": [
+          "bent viena lemputė"
+        ],
+        "record_outcome": "ticket"
       }
     },
     {

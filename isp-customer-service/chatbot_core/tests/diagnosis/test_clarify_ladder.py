@@ -209,7 +209,7 @@ def test_slowly_is_an_answer_not_solved(at_check):
     at_check.say("Veikia televizorius.")
     reply = at_check.say("Lėtai")
     assert at_check.state.ticket.reason == "neaiskus_rezultatas"
-    assert "case.resolved" not in at_check.rules and "internetas jums dabar veikia" in reply
+    assert "case.resolved" not in at_check.rules and "internetas veikia, bet lėtai" in reply
 
 
 @pytest.mark.parametrize("said", ["Palaukit, lėtai kraunasi", "Lėtai darau, palaukit"])

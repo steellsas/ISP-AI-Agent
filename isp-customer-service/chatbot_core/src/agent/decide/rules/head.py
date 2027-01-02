@@ -32,7 +32,11 @@ def case_owes_ticket(s: Any) -> bool:
     """The v2 Case has summed the fix up for a technician and nothing is registered yet —
     the call may not end before the registration."""
     return bool(
-        s.case.fault and s.case.summarised and not s.ticket.ticket_id and not s.ticket.stage
+        s.case.fault
+        and s.case.summarised
+        and not s.ticket.ticket_id
+        and not s.ticket.failed
+        and not s.ticket.stage
     )
 
 

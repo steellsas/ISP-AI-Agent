@@ -76,7 +76,6 @@ def test_a_clear_yes_is_solved_at_once(at_check, said):
     [
         ("Veikia televizorius.", CHOICE),  # no word about the internet to remind them of
         ("Veikia pas mane.", CONFIRM),
-        ("Taip, veikia, bet lėtai", CONFIRM),
     ],
 )
 def test_an_unclear_works_is_asked_once(at_check, said, asked):

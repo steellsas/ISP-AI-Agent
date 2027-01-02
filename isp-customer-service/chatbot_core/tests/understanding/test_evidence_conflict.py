@@ -273,10 +273,10 @@ class TestAnswers:
             ("Nedega", {"lights": "off"}, "off"),
             ("Dega", {"lights": "on"}, "on"),
             ("Mirksi", {"lights": "blinking"}, "blinking"),
-            ("Nežinau", None, "off"),
-            ("O kam jums to reikia?", None, "off"),
-            ("Nenoriu atsakinėti", None, "off"),
-            ("Viso gero", None, "off"),
+            ("Nedega", None, "off"),
+            ("Nežinau", None, None),
+            ("Nenoriu atsakinėti", None, None),
+            ("Viso gero", None, None),
         ],
     )
     def test_the_answer_settles_the_fact_and_ends_the_question(
@@ -288,10 +288,18 @@ class TestAnswers:
         self._answer(state, rt, text, facts)
 
         assert state.diagnosis.contradiction is None
-        assert state.diagnosis.evidence["lights"]["value"] == settled
-        assert {"on", "off", settled} <= set(state.diagnosis.conflicts_settled["lights"])
+        assert (state.diagnosis.evidence.get("lights") or {}).get("value") == settled
+        assert {"on", "off", settled} - {None} <= set(state.diagnosis.conflicts_settled["lights"])
         plan = plan_reply(next_turn(state), rt, text)
         assert plan is None or plan.rule != CONFLICT_RULE
+
+    def test_a_question_back_keeps_ours_for_the_next_answer(self, make_state, make_runtime):
+        state, rt = self._asked(make_state, make_runtime)
+        self._answer(state, rt, "O kam jums to reikia?")
+        assert state.diagnosis.contradiction.asked and state.diagnosis.evidence["lights"]
+        self._answer(state, rt, "Nedega")
+        assert state.diagnosis.contradiction is None
+        assert state.diagnosis.evidence["lights"]["value"] == "off"
 
     def test_a_hang_up_while_it_is_out_still_leaves_the_call_record(self, db_connection, tmp_path):
         from adapters.tracing.jsonl_tracer import JsonlFileTracer

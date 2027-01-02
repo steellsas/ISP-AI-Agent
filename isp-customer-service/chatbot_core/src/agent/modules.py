@@ -243,6 +243,9 @@ def read_answer(call: ModuleCall, text: str | None, *, device=None) -> tuple[str
     spec = catalog.module(call.module)
     if spec is None or not spec.detector or not text:
         return None
+    from .perceive.detectors import opens_with_correction
+
+    text = opens_with_correction(text) or text  # „Ai ne, nedega": its „ne" answers nothing
     label = _detect(spec.detector, text)
     if label is None:
         return None

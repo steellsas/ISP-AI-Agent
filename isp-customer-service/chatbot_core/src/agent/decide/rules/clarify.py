@@ -38,6 +38,39 @@ def config() -> dict[str, Any]:
     return read_yaml(KNOWLEDGE_DIR / "clarify.yaml") or {}
 
 
+HOW = "_how_"  # the one question about a limited „veikia" (`guard.how_it_works`)
+
+
+def ask_how(state: Any, rt: Any, how: str) -> None:
+    """„Internetas dabar veikia visą laiką ar kartais dingsta?": one question, no rung after it.
+    It lives in the ladder's own place, so whatever ends the ladder ends it too."""
+    _keep_as_heard(state)
+    question = f"{HOW}{how}"
+    # The either/or question takes no bare „taip"; the yes/no one does.
+    shown = CHOOSE if how == "sometimes" else OTHER
+    state.case.confirming = None
+    state.case.clarify = {
+        "key": key_of(state, question),
+        "question": question,
+        "rung": OTHER,
+        "shown": shown,
+        "value": None,
+        "reminded": [],
+        "seen": [],
+        "rounds": limits.get("clarify_rounds_max"),
+        "turn": mark(state),
+    }
+    rt.tracer.emit("case", move="ask_how", how=how)
+
+
+def asked_how(state: Any) -> str | None:
+    """Which question about a limited „veikia" the caller is answering, or None."""
+    ladder = open_ladder(state)
+    if ladder is None or not ladder["question"].startswith(HOW):
+        return None
+    return ladder["question"][len(HOW) :]
+
+
 def question_id(fact: str | None, module: str | None) -> str:
     """The question as the texts and the readers name it: the fact, or the instruction."""
     return fact or f"_step_{module}"
@@ -172,6 +205,8 @@ def _other(rung: int) -> int:
 def words(state: Any, ladder: dict[str, Any]) -> str:
     """The sentence of the rung that is shown."""
     question, shown = ladder["question"], ladder["shown"]
+    if question.startswith(HOW):
+        return phrase(f"case.clarify.how.{question[len(HOW) :]}.ask")
     if question.startswith("_step_"):
         step = f"case.clarify.step.{question[6:]}"
         done = phrase(f"{step}.done")
@@ -227,6 +262,8 @@ def again(state: Any, ladder: dict[str, Any]) -> str:
     """Back to the same question after something else (their question, a „palaukit"): the other
     rung's sentence, and no rung is climbed."""
     _keep_as_heard(state)
+    if ladder["question"].startswith(HOW):
+        return words(state, ladder)
     if ladder["shown"] in (CHOOSE, OTHER):
         ladder["shown"] = _other(ladder["shown"])
     else:
@@ -296,6 +333,8 @@ def names_no_value(state: Any, fact: str, value: str) -> bool:
     from ...perceive.detectors import bare_yes_no, detect_yes_no
 
     heard = state.dialog.last_heard
+    if fact == "restored" and asked_how(state):
+        return True  # answers „visą laiką ar kartais?", which the Case reads itself
     reminded = state.case.confirming or {}
     if reminded.get("fact") == fact and reminded.get("step") == state.case.step:
         if not bare_yes_no(heard):

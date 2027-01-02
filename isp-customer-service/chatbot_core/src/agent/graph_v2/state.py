@@ -337,6 +337,9 @@ class TicketState(BaseModel):
     """The contact dialogue before registration and the registered ticket."""
 
     ticket_id: str | None = None
+    # The registration system did not take it: the caller was told so and the call goes to the
+    # review list (`call_record/outcome.py`). It is not tried again in the same call.
+    failed: bool = False
     # None | "phone" | "hours" | "done" | "cancelled"
     stage: str | None = None
     contact_phone: str | None = None
@@ -571,6 +574,10 @@ class TurnScratch(BaseModel):
     # This utterance answered the contradiction question (D-05): the Case's step and the
     # context reads of other pending facts do not take these words.
     contradiction_answer: bool = False
+    # The fact it was about: `settled_fact` when they said how it is, `unsettled_fact` when that
+    # stayed unclear and the fact is asked again from the start.
+    settled_fact: str | None = None
+    unsettled_fact: str | None = None
     active_node: str | None = None  # which graph node is running (trace/debug)
     # A background telemetry read that finished between turns (folded in at turn start).
     bg_diagnosis: str | None = None

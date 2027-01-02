@@ -10,7 +10,7 @@ FUNCTION = "Neaiškus rezultatas – sava priežastis"
 PART_OF_AREA = ("solution",)
 
 NOT_CLEAR = "Nepavyko išsiaiškinti, ar internetas jums dabar veikia. Perduosiu kolegai"
-SLOW = "Nepavyko tiksliai išsiaiškinti, ar internetas jums dabar veikia normaliai."
+SLOW = "Supratau — internetas veikia, bet lėtai. Užregistruosiu, kad kolega peržiūrėtų"
 
 
 def _ticket(c):
